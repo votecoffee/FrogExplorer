@@ -28,7 +28,7 @@ var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
-var songbird: Models.SongbirdMotion
+var ground_bird: Models.GroundBirdMotion
 var flight_hum: Catalog.Birds
 var raptor: RaptorFlight
 var insect: InsectFlight
@@ -88,9 +88,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.WoodpeckerMotion.FITS.has(source):
   woodpecker = Models.WoodpeckerMotion.new()
   woodpecker.bind(visual,source)
- if Models.SongbirdMotion.FITS.has(source):
-  songbird = Models.SongbirdMotion.new()
-  songbird.bind(visual,source)
+ if Models.GroundBirdMotion.FITS.has(source):
+  ground_bird = Models.GroundBirdMotion.new()
+  ground_bird.bind(visual,source)
  if Models.SmallBirdFlight.FITS.has(source):
   small_bird = Models.SmallBirdFlight.new()
   small_bird.bind(visual,source)
@@ -205,7 +205,7 @@ func _wings(power: float, display: float, delta: float) -> void:
  visual.transform = Transform3D(tilt,pivot-tilt*pivot)*bind_pose
  if not insect:
   coat.set_shader_parameter("flight_neck",-pitch*airborne*.83)
-  if not songbird:coat.set_shader_parameter("bird_tuck",airborne)
+  if not ground_bird:coat.set_shader_parameter("bird_tuck",airborne)
  for wing in wings:
   var side := signf(wing.position.x)
   wing.visible = stretch>.01
@@ -310,8 +310,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    if motion==Models.WORM:
     coat.set_shader_parameter("motion_weight",maxf(drive,maxf(maxf(brace,display),accent)))
     Models.pose(visual,step+3.*display+brace*1.8)
-   if source=="quail":pitch -= .24*feed
-   elif source=="green-praying-mantis":pitch -= .22*feed
+   if source=="green-praying-mantis":pitch -= .22*feed
    if not arthropod:
     bank += wave*.17
     yaw += .18*wave
@@ -416,16 +415,16 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   Models.BODY:
    Models.pose(visual,.08*sin(time*3.1)+.60*wave)
    if source=="aphid":coat.set_shader_parameter("aphid_kick",maxf(display,accent)*sin(time*29.))
-   if songbird:
+   if ground_bird:
     var playing_call := action=="Wildlife_Call" and left>0.
     if playing_call:
-     var notes: Array = Catalog.Songs.PROFILES[source].contact
+     var notes: Array = Catalog.Birds.CALLS[source].syllables if source==Models.GroundBirdMotion.QUAIL else Catalog.Songs.PROFILES[source].contact
      accent = Catalog.Songs.note_accent(notes,sound_duration-left)
     var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" else -1.
-    songbird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true)
-    ground_y = lerpf(-songbird.footing().y*root.scale.y,ground_y,airborne)
+    ground_bird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true)
+    ground_y = lerpf(-ground_bird.footing().y*root.scale.y,ground_y,airborne)
     bounce = 0.
-    hop = songbird.heave*visual.basis.x.length()/span
+    hop = ground_bird.heave*visual.basis.x.length()/span
     if not flying:pitch = 0.
     yaw = 0.
    elif raptor:

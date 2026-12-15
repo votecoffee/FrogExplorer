@@ -74,8 +74,8 @@ var landing_height := 0.0
 var landing_activity: StringName = &""
 var stroke_phase := 0.0
 var woodpecker: Models.WoodpeckerMotion
-var songbird: Models.SongbirdMotion
-var songbird_meal := -1.
+var ground_bird: Models.GroundBirdMotion
+var ground_bird_meal := -1.
 var bird_voice: BirdCalls
 var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
@@ -158,10 +158,10 @@ func _ready() -> void:
  if Models.WoodpeckerMotion.FITS.has(species):
   woodpecker = Models.WoodpeckerMotion.new()
   woodpecker.bind(visual,species)
- if Models.SongbirdMotion.FITS.has(species):
-  songbird = Models.SongbirdMotion.new()
-  songbird.bind(visual,species)
-  visual.position.y -= songbird.footing().y
+ if Models.GroundBirdMotion.FITS.has(species):
+  ground_bird = Models.GroundBirdMotion.new()
+  ground_bird.bind(visual,species)
+  visual.position.y -= ground_bird.footing().y
  if Models.SmallBirdFlight.FITS.has(species):
   small_bird = Models.SmallBirdFlight.new()
   small_bird.bind(visual,species)
@@ -419,7 +419,7 @@ func _route(delta: float) -> void:
  if is_instance_valid(waterfowl) and reaction_time<=0.0:
   speed *= waterfowl.pace()
  var escape_hop := profile.has("hop_speed") and reaction_time>0.0
- if songbird and species==Models.SongbirdMotion.CROW:
+ if ground_bird and species==Models.GroundBirdMotion.CROW:
   escape_hop = escape_hop and not hopping_bird_voice.was_alert
  if behavior==Behavior.HOP or escape_hop:
   var stride := remaining.limit_length(float(profile.get("hop_stride",.42 if profile.span<.10 else .33)))
@@ -431,7 +431,7 @@ func _route(delta: float) -> void:
   leap_from = body.position
   leap_to = to_local(landing.position)
   leap_elapsed = -_insect_windup() if arthropod else 0.0
-  if songbird and species!=Models.SongbirdMotion.CROW:leap_elapsed = -.046
+  if ground_bird and ground_bird.hops_on_ground():leap_elapsed = -.046
   var leap_speed := float(profile.get("hop_speed",speed))
   leap_duration = maxf(sqrt(8.0*float(profile.hop)/9.81),stride.length()/leap_speed)
   _jump(delta)
@@ -512,7 +512,7 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
-  if (cervid or forager or songbird) and not blocked and random.randf()<.54:
+  if (cervid or forager or ground_bird) and not blocked and random.randf()<.54:
    rest = random.randf_range(2.9,4.1)
    forage_until = seconds+rest
 
@@ -849,16 +849,19 @@ func _pose(delta: float) -> void:
    activity = woodpecker.resident(delta,seconds,reaction_time>0.0,alert_turn)
   Models.BODY:
    var head := .14*ripple if behavior==Behavior.HOP else .16*sin(seconds*1.4)+.063*sin(seconds*3.3)
+   var call_lift := bird_call_lift
+   var emitter: AudioStreamPlayer3D = bird_voice
    if is_instance_valid(hopping_bird_voice):
     var grounded := leap_duration<=0.0 and activity in [&"resting",&"alert"]
-    var call_lift := hopping_bird_voice.advance(delta,reaction_time>0.0,grounded,supported and body.is_visible_in_tree())
+    call_lift = hopping_bird_voice.advance(delta,reaction_time>0.0,grounded,supported and body.is_visible_in_tree())
     coat.set_shader_parameter(&"call_lift",call_lift)
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
-    if songbird:
-     var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not hopping_bird_voice.playing
-     songbird_meal = fposmod(maxf(0.,songbird_meal)+delta,1.18) if feeding else -1.
-     songbird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,songbird_meal,0.,call_lift,alert_turn)
-     hopping_bird_voice.global_position = visual.to_global(songbird.bill)
+    emitter = hopping_bird_voice
+   if ground_bird:
+    var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not emitter.playing
+    ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
+    ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,0.,call_lift,alert_turn)
+    emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)
    if raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
    if species=="aphid":

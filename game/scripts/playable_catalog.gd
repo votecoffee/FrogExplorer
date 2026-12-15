@@ -130,7 +130,7 @@ static func entries() -> Array:
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
-   if Models.SongbirdMotion.FITS.has(source):controls.feed_time = .92
+   if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
    if Models.ForagerMotion.FITS.has(source):controls.feed_time = 1.35

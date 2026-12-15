@@ -74,8 +74,8 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.small_bird:
   var bird := avatar.imported.small_bird
   result.append_array([bird.left,bird.right,bird.tail,bird.mouth])
- if avatar.imported and avatar.imported.songbird:
-  var bird := avatar.imported.songbird
+ if avatar.imported and avatar.imported.ground_bird:
+  var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
@@ -141,7 +141,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
- if a.imported and a.imported.songbird:check_songbird_pose(a,name)
+ if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -191,12 +191,14 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  pilot.reset_position()
  checked+=1
 
-func check_songbird_pose(avatar: Wildlife, name: String) -> void:
- var gait := avatar.imported.songbird
- var rig := Wildlife.Catalog.Models.SongbirdMotion
+func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.ground_bird
+ var rig := Wildlife.Catalog.Models.GroundBirdMotion
  var jay := gait.source==rig.JAY
  var cardinal := gait.source==rig.CARDINAL
  var bluebird := gait.source==rig.BLUEBIRD
+ var sparrow := gait.source==rig.SPARROW
+ var quail := gait.source==rig.QUAIL
  var contacts := {}
  var paired := 0.
  var separate := 0.
@@ -205,7 +207,7 @@ func check_songbird_pose(avatar: Wildlife, name: String) -> void:
   paired = maxf(paired,gait.heave)
   separate = maxf(separate,absf(gait.left.y-gait.right.y))
   if gait.contact>=0:contacts[gait.contact] = true
- if gait.source!=rig.CROW:
+ if gait.hops_on_ground():
   expect(paired>(.18 if jay else .085) and separate<.001 and contacts.has(1) and gait.voice.playing,
    name+" tucks both feet on the hop and sounds the landing")
  else:
@@ -217,9 +219,35 @@ func check_songbird_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.829)
   expect(gait.head.x>.095 and gait.head.w<.05,name+" looks down before making the strike")
  var strike := .237 if cardinal else (.196 if bluebird else .213)
+ if sparrow:strike = .163
+ if quail:
+  strike = .544
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.836)
+  expect(gait.left.x>.16 and gait.right.length()<.04,name+" reaches with one foot before scratching")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.80)
+  expect(gait.scratching and gait.contact==0 and gait.voice.playing and gait.voice.pitch_scale<.9,
+   name+" sounds the rake when the first claw reaches the litter")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.602)
+  expect(gait.scratching and gait.contact==1 and gait.left.length()<.04,
+   name+" alternates scratching claws")
  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.92-strike)
  var foot: Vector3 = gait.fit.sole
  expect(gait.bill.y<foot.y+.19 and gait.head.w>.85,name+" lowers its bill toward food over planted claws")
+ if sparrow:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.649)
+  expect(gait.head.w<.1,name+" raises its head between short pecks")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.565)
+  expect(gait.head.w>.94,name+" pecks again without advancing its feet")
+ if quail:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
+  expect(float(gait.coat.get_shader_parameter(&"ground_bird_ruffle"))>.02,name+" shakes its folded feathers")
+  var cue_length := avatar.imported.sound_duration
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",cue_length-.061)
+  var first_note := gait.gape
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",cue_length-.137)
+  var silent_gap := gait.gape
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",cue_length-.276)
+  expect(first_note>.30 and silent_gap<.03 and gait.gape>.30,name+" opens its bill on the two whistle notes")
  if jay:
   expect(gait.food.visible and absf(gait.bill.z-gait.food.position.z)<.09,name+" pecks down to the acorn")
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.505)

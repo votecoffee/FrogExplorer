@@ -1,9 +1,12 @@
 extends RefCounted
-## Articulation and ground contacts measured in the original songbird meshes.
+## Joint and ground contact positions measured in the original bird meshes.
 const CROW := "black-crow"
 const JAY := "blue-jay"
 const CARDINAL := "red-cardinal"
 const BLUEBIRD := "eastern-bluebird"
+const SPARROW := "house-sparrow"
+const QUAIL := "quail"
+const QUAIL_SCRATCH := [.103,.303]
 const SEED_CRACKS := [.431,.561]
 const Feet := preload("res://scripts/woodland_canid_gait.gd")
 const Audio := preload("res://scripts/playable_grazer.gd")
@@ -39,6 +42,22 @@ const FITS := {
   "tail":Vector2(-.435,-.431),"stride":Vector2(.69,1.05),"tone":1.48,
   "hop_height":.119,"cadence":5.65,"nod":.40,"lean":.984,"tail_rest":.14,
  },
+ SPARROW: {
+  "kind":5,"sole":Vector3(.215,-.715,.322),"ankle":Vector2(-.604,.248),
+  "knee":Vector2(-.512,.143),"hip":Vector2(-.492,.21),
+  "neck":Vector4(.535,.615,.251,.649),"bill":Vector4(.664,.682,.774,.952),
+  "tip":Vector3(0.,.671,.949),"crest":Vector4(.68,.54,.76,.83),
+  "tail":Vector2(-.407,-.505),"stride":Vector2(.63,.86),"tone":1.57,
+  "hop_height":.104,"cadence":6.0,"nod":.37,"lean":1.092,"tail_rest":.076,"toe_curl":-.50,"torso_lean":.80,
+ },
+ QUAIL: {
+  "kind":6,"sole":Vector3(.244,-.912,.075),"ankle":Vector2(-.834,-.063),
+  "knee":Vector2(-.651,-.204),"hip":Vector2(-.644,-.069),
+  "neck":Vector4(.525,.476,.216,.649),"bill":Vector4(.660,.686,.703,.941),
+  "tip":Vector3(0.,.666,.937),"crest":Vector4(.72,.35,.88,.92),
+  "tail":Vector2(.264,-.585),"stride":Vector2(.78,1.08),"tone":1.25,
+  "nod":.59,"lean":.904,"leg_width":2.04,"torso_lean":.66,"head_drop":.074,
+ },
 }
 
 static var leaf: AudioStreamWAV
@@ -59,6 +78,7 @@ var effort := 0.
 var air := 0.
 var heave := 0.
 var contact := -1
+var scratching := false
 var was_hopping := false
 var landed := false
 var left := Vector3.ZERO
@@ -75,19 +95,21 @@ func bind(model: MeshInstance3D, id: String) -> void:
  coat = model.material_override as ShaderMaterial
  fit = FITS[id]
  bind_pose = model.transform
- coat.set_shader_parameter(&"songbird_kind",fit.kind)
- coat.set_shader_parameter(&"songbird_sole",fit.sole)
- coat.set_shader_parameter(&"songbird_ankle",fit.ankle)
- coat.set_shader_parameter(&"songbird_knee",fit.knee)
- coat.set_shader_parameter(&"songbird_hip",fit.hip)
- coat.set_shader_parameter(&"songbird_neck",fit.neck)
- coat.set_shader_parameter(&"songbird_bill",fit.bill)
- coat.set_shader_parameter(&"songbird_crest",fit.crest)
- coat.set_shader_parameter(&"songbird_tail",fit.tail)
- coat.set_shader_parameter(&"songbird_toe_curl",fit.get("toe_curl",0.))
+ coat.set_shader_parameter(&"ground_bird_kind",fit.kind)
+ coat.set_shader_parameter(&"ground_bird_sole",fit.sole)
+ coat.set_shader_parameter(&"ground_bird_ankle",fit.ankle)
+ coat.set_shader_parameter(&"ground_bird_knee",fit.knee)
+ coat.set_shader_parameter(&"ground_bird_hip",fit.hip)
+ coat.set_shader_parameter(&"ground_bird_neck",fit.neck)
+ coat.set_shader_parameter(&"ground_bird_bill",fit.bill)
+ coat.set_shader_parameter(&"ground_bird_crest",fit.crest)
+ coat.set_shader_parameter(&"ground_bird_tail",fit.tail)
+ coat.set_shader_parameter(&"ground_bird_toe_curl",fit.get("toe_curl",0.))
+ coat.set_shader_parameter(&"ground_bird_leg_width",fit.get("leg_width",1.))
+ coat.set_shader_parameter(&"ground_bird_torso_lean",fit.get("torso_lean",1.))
  if leaf==null:leaf = Audio._footfall(false)
  voice = AudioStreamPlayer3D.new()
- voice.name = "SongbirdFootfall"
+ voice.name = "GroundBirdFootfall"
  voice.stream = leaf
  voice.max_distance = 5.8
  voice.unit_size = .64
@@ -128,6 +150,10 @@ func bind(model: MeshInstance3D, id: String) -> void:
  sample(0.,0.,false,false,0.,-1.,0.,0.)
 
 
+func hops_on_ground() -> bool:
+ return source not in [CROW,QUAIL]
+
+
 func footing() -> Vector3:
  var sole: Vector3 = fit.sole
  return bind_pose*Vector3(0.,sole.y,sole.z)
@@ -139,7 +165,9 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  var jay := source==JAY
  var cardinal := source==CARDINAL
  var bluebird := source==BLUEBIRD
- var hops := source!=CROW
+ var sparrow := source==SPARROW
+ var quail := source==QUAIL
+ var hops := hops_on_ground()
  var unit := bind_pose.basis.x.length()
  var speed := distance/maxf(.001,delta*unit)
  var step_size: Vector2 = fit.stride
@@ -154,6 +182,7 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  landed = was_hopping and not real_hop and not flight
  was_hopping = real_hop
  contact = -1
+ scratching = false
  var bound := smoothstep(.22,.47,phase)*(1.-smoothstep(.59,1.,phase)) if simulated and hops else 0.
  var takeoff := smoothstep(.03,.33,hop_phase)*(1.-smoothstep(.56,.95,hop_phase)) if real_hop else 0.
  var spring := maxf(bound*moving,takeoff)
@@ -175,6 +204,17 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
    path = Vector3(-.177*takeoff,.139*takeoff,.42*takeoff)
   elif advance>.00001 and next>.00001 and next<=advance and moving>.54:
    contact = side
+  if quail and feeding and still>.64 and air<.1:
+   var touch: float = QUAIL_SCRATCH[side]
+   var stroke := meal_age-touch
+   var reach := smoothstep(-.098,-.031,stroke)
+   var rake := smoothstep(0.,.067,stroke)
+   var reset := smoothstep(.070,.101,stroke)
+   path += Vector3((.236*reach-.57*rake)*(1.-reset),
+    .075*_pulse(stroke,-.041,.05,.039)+.061*_pulse(stroke,.081,.015,.031),.16*rake*(1.-reset))
+   if last_meal_age>=0. and last_meal_age<touch and stroke>=0. and stroke<.055:
+    contact = side
+    scratching = true
   var tuck := Vector3(-.193,.277,.67) if hops else Vector3(-.278,.289,.52)
   path = path.lerp(tuck,air)
   if side==0:left = path
@@ -182,11 +222,14 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  if landed or (hops and simulated and moving>.52 and phase<previous):contact = 1
  var gaze := .085*sin(clock*2.3)*(1.-absf(wary))+.38*wary
  if jay:gaze += .35*display*sin(clock*5.9)
+ if sparrow:gaze += .32*display*sin(clock*8.3)
+ if quail:gaze += .13*display*sin(clock*30.)
  var bob := .038*spring if hops else Feet.paw(step_phase,.64,.23,.0).x*moving
  var lean := float(fit.get("lean",.995 if jay else .967))*peck-.065*cue
  var glance := _pulse(meal_age,.091,.078,.066)*still*(1.-air) if bluebird and feeding else 0.
+ if quail and feeding:glance = .82*_pulse(meal_age,.30,.27,.18)*still*(1.-air)
  var swallow := _pulse(meal_age,.678,.035,.094)*still*(1.-air) if cardinal and feeding else 0.
- var resting_head := .022*sin(clock*3.1)*(1.-peck) if cardinal or bluebird else .022*sin(clock*3.1)
+ var resting_head := .022*sin(clock*3.1)*(1.-peck) if cardinal or bluebird or sparrow or quail else .022*sin(clock*3.1)
  var nod := float(fit.get("nod",.295))*peck-.182*cue-.44*air+resting_head+.14*glance-.105*swallow
  var turn := gaze*(1.-peck)+.122*peck*float(jay)-.15*glance
  head = Vector4(nod,bob-.03*cue,turn,lean)
@@ -194,15 +237,19 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  crest = lerpf(-.42,.28,alert) if jay else (lerpf(-.18,.31,alert) if cardinal else 0.)
  gape = cue*(.255 if jay else .29)+peck*.085-.19*float(jay)*(1.-cue)
  if cardinal:gape += .18*crack+.13*peck
+ if quail:gape += .11*cue+.055*peck
  if bluebird:gape += .12*peck
  var tail := (.40 if jay else .026)*(1.-air)-.082*spring
- if cardinal or bluebird:
+ if cardinal or bluebird or sparrow:
   tail += float(fit.tail_rest)*(1.-.52*air)+.12*peck+.105*glance
- coat.set_shader_parameter(&"songbird_head",head)
- coat.set_shader_parameter(&"songbird_left",left)
- coat.set_shader_parameter(&"songbird_right",right)
- coat.set_shader_parameter(&"songbird_action",Vector3(gape,crest,tail))
- bill = _bill_at(head)
+ if sparrow:tail += .22*maxf(display,absf(wary))*pow(maxf(0.,sin(clock*20.)),2.)
+ if quail:coat.set_shader_parameter(&"ground_bird_ruffle",.075*display*(.67+.33*sin(clock*35.)))
+ coat.set_shader_parameter(&"ground_bird_head",head)
+ coat.set_shader_parameter(&"ground_bird_left",left)
+ coat.set_shader_parameter(&"ground_bird_right",right)
+ var drop := peck*float(fit.get("head_drop",0.))
+ coat.set_shader_parameter(&"ground_bird_action",Vector4(gape,crest,tail,drop))
+ bill = _bill_at(head,drop)
  if food:
   food.visible = feeding and still>.64 and air<.1 and (not cardinal or meal_age<.69)
   food.position = food_ground
@@ -218,6 +265,9 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  if contact>=0 and visual.is_visible_in_tree():
   var sole: Vector3 = fit.sole
   var path := left if contact==0 else right
+  if quail:
+   voice.pitch_scale = float(fit.tone)*(.61 if scratching else 1.)
+   voice.volume_db = -29. if scratching else -35.
   voice.position = Vector3(sole.x*(-1. if contact==0 else 1.),sole.y+path.y,sole.z+path.x)
   voice.play()
 
@@ -247,6 +297,9 @@ static func _make_seed_click() -> AudioStreamWAV:
 func _meal_peck(age: float) -> float:
  if source==CARDINAL:return _pulse(age,.237,.155,.142)
  if source==BLUEBIRD:return _pulse(age,.196,.070,.092)
+ if source==SPARROW:
+  return maxf(_pulse(age,.163,.086,.105),maxf(_pulse(age,.355,.081,.102),_pulse(age,.592,.087,.136)))
+ if source==QUAIL:return maxf(_pulse(age,.544,.163,.137),.96*_pulse(age,.758,.096,.119))
  return maxf(_pulse(age,.213,.145,.16),_pulse(age,.614,.145,.16))
 
 
@@ -254,7 +307,7 @@ static func _pulse(age: float, peak: float, reach: float, reset: float) -> float
  return smoothstep(peak-reach,peak,age)*(1.-smoothstep(peak+.026,peak+reset,age))
 
 
-func _bill_at(pose: Vector4) -> Vector3:
+func _bill_at(pose: Vector4,drop := 0.) -> Vector3:
  var neck: Vector4 = fit.neck
  var pivot := Vector2(neck.x,neck.y)
  var hip: Vector2 = fit.hip
@@ -262,4 +315,4 @@ func _bill_at(pose: Vector4) -> Vector3:
  var beak := (Vector2(tip.y,tip.z)-pivot).rotated(pose.x)+pivot+Vector2(0.,pose.y)
  var turn := Vector2(0.,beak.y-neck.y).rotated(pose.z)
  beak = (Vector2(beak.x,turn.y+neck.y)-hip).rotated(pose.w)+hip
- return Vector3(turn.x,beak.x,beak.y)
+ return Vector3(turn.x,beak.x-drop,beak.y)

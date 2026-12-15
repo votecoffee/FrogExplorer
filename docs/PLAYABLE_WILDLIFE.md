@@ -109,6 +109,13 @@ quick, shallow strike for an insect.
 See [Cornell Lab on cardinal diet](https://www.allaboutbirds.org/guide/Northern_Cardinal/lifehistory)
 and [bluebird foraging](https://www.allaboutbirds.org/guide/Eastern_Bluebird/id/).
 
+The house sparrow makes short hops and pecks rapidly for seeds. The
+quail walks on alternating claws, lightly rakes the litter with each foot
+and then pecks on **Y / F**. Each rake makes a soft scrape. Its bill opens
+in time with the two notes of its Northern bobwhite-inspired whistle.
+See [Cornell Lab on house sparrow behavior](https://www.allaboutbirds.org/guide/House_Sparrow/lifehistory)
+and [U.S. Forest Service on Northern bobwhite foraging](https://research.fs.usda.gov/feis/species-reviews/covi).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
