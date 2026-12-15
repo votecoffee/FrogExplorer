@@ -3987,12 +3987,30 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Dry to moderately moist woodland slopes and open oak woods."
+          "text": "Dry to moderately moist woodland slopes and open oak woods. Look along the Woodland Lake trail and on the lower Adirondack switchbacks."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Fine, arching leaves form soft carpets as underground runners spread. The small flower spikes sit near the tips of short spring stems."
+          "text": "Fine, arching blades spread in loose mats on underground runners. In spring one narrow pollen spike with pale yellow anthers stands above one to three shorter female spikes, whose threadlike white stigmas reach outward. The lower spikes develop short-beaked, slightly hairy sacs called perigynia. Each holds a tiny fruit."
+        },
+        {
+          "type": "photo",
+          "file": "pennsylvania-sedge-flowers.jpg",
+          "credit": "cwarneke",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/observations/5772895",
+          "text": "Yellow anthers project from the upper spike. The shorter spikes below have curling white stigmas.",
+          "detail": "flowers"
+        },
+        {
+          "type": "photo",
+          "file": "pennsylvania-sedge-woodland-mat.jpg",
+          "credit": "Jay Sturner",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pennsylvania_Sedge_or_Common_Oak_Sedge_%28Carex_pensylvanica%29_in_East_Woods_of_the_Morton_Arboretum_-_Flickr_-_Jay_Sturner.jpg",
+          "text": "Low patches of Pennsylvania sedge spread across the oak woods at the Morton Arboretum.",
+          "detail": "habitat"
         },
         {
           "type": "photo",
@@ -4000,7 +4018,7 @@
           "credit": "Tom Scavo",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/163189280",
-          "text": "Close view of a fruiting spike.",
+          "text": "Below the spent pollen spike, the plump green perigynia enclose the developing fruits.",
           "detail": "fruit"
         },
         {

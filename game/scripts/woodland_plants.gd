@@ -73,7 +73,7 @@ const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
 const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
-const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
+const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
  GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
@@ -259,11 +259,11 @@ static func crown_texture() -> Texture2D:
  return _mipmapped_crown
 
 static func planting_batches(species: StringName, poses: Array, leaves: Material,
- tints := PackedColorArray()) -> Array[Dictionary]:
+ tints := PackedColorArray(), variant_limit := 3) -> Array[Dictionary]:
  var groups: Array[Dictionary] = []
  var varied := (species in VARIED_SPECIES or species in RIPARIAN_SPECIES
   or species in AQUATIC_VARIANTS or species in FEN_FLOWERS or species in [CRAWES_SEDGE,JACK_IN_PULPIT,CHOKEBERRY])
- var variants := mini(3 if varied else 1,poses.size())
+ var variants := mini(variant_limit if varied else 1,poses.size())
  for variant in variants:
   var sample: Array[Transform3D] = []
   var colors := PackedColorArray()
@@ -285,9 +285,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,BUNCHBERRY,DOGWOOD] and leaves is ShaderMaterial:
+ if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD] and leaves is ShaderMaterial:
   var detailed := leaves.duplicate() as ShaderMaterial
-  if species==IRIS:
+  if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
   else:
    detailed.set_shader_parameter("arcuate_vein_pairs",3 if species==BUNCHBERRY else 5)
@@ -316,7 +316,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   CRAWES_SEDGE: WetlandPlants.crawe_sedge(surface,rng,variant)
   CATTAIL: stalk_grips = WetlandPlants.cattail(surface,rng)
   IRIS: _iris(surface,rng,variant)
-  DRY_SEDGE: _dry_sedge(surface,rng)
+  DRY_SEDGE: _dry_sedge(surface,rng,variant)
   MAYAPPLE: _mayapple(surface,rng,variant)
   MARIGOLD: _marigold(surface,rng)
   CARDINAL: _cardinal(surface,rng)
@@ -650,22 +650,140 @@ static func _cabbage(surface: SurfaceTool, rng: RandomNumberGenerator, variant: 
   var color := Color("#416533").lerp(Color("#7b9854"),rng.randf_range(.0,.68) if inner else rng.randf_range(.0,.28))
   _ribbon(surface,strip,rng.randf_range(.105,.166)*(.85 if inner else 1.0),across,color,true)
 
-static func _dry_sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- for blade in 12:
-  var direction := _radial(blade*2.39996+rng.randf_range(-.26,.26))
-  var basal := blade>=5
-  var height := rng.randf_range(.08,.16) if basal else rng.randf_range(.15,.24)
-  var reach := rng.randf_range(.20,.39) if basal else rng.randf_range(.11,.25)
-  var root := direction*rng.randf_range(.008,.044)-Vector3.UP*.008
-  var fresh := Color(.31,.40,.15).lerp(Color(.45,.49,.23),rng.randf_range(0.0,.57))
-  var tone := Color(.47,.40,.21) if blade in [8,11] else fresh
-  var across := Vector3(-direction.z,0,direction.x)
-  var path := PackedVector3Array()
-  for row in 4:
-   var t := row/3.0
-   var rise := height*sin(t*(2.93 if basal else 2.18))
-   path.append(root+direction*reach*pow(t,1.65)+across*.039*sin(t*2.21)*t+Vector3.UP*rise)
-  _ribbon(surface,path,rng.randf_range(.0045,.0073),across,tone)
+static func _dry_sedge(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var offset := _radial(phase)*rng.randf_range(.038,.052)
+ var root := Vector3.DOWN*.039
+ Forms.tube(surface,[root,root+offset*.56-Vector3.UP*.006,root+offset],
+  [.00145,.00125,.00090],Color("#805b44"),5,1.0,.05)
+ for fan in 2:
+  var center := offset*fan
+  var count := 11 if fan==0 else 8
+  for blade in count:
+   var angle := phase+blade*2.399963+fan*1.64+rng.randf_range(-.33,.33)
+   var direction := _radial(angle)
+   var across := direction.cross(Vector3.UP)
+   var root_shoot := center+direction*rng.randf_range(.002,.012)-Vector3.UP*.033
+   var old := blade in [3,7]
+   var upright := blade<4 and not old
+   var length := rng.randf_range(.141,.303)*(.81 if stage==1 or upright else 1.0)
+   var height := rng.randf_range(.077,.176)*(.52 if old else 1.0)
+   var curl := rng.randf_range(2.55,2.98) if not upright else rng.randf_range(1.63,2.28)
+   var path := PackedVector3Array()
+   for row in 8:
+    var t := float(row)/7.0
+    var rise := height*sin(t*curl)
+    path.append(root_shoot+direction*length*pow(t,1.65)+across*.034*sin(t*2.45)*t+Vector3.UP*rise)
+   var green := Color("#4c703b").lerp(Color("#79934f"),rng.randf_range(.07,.73))
+   var tone := Color("#a08c59").lightened(rng.randf_range(-.07,.12)) if old else green
+   _ribbon(surface,path,rng.randf_range(.00100,.00173)*(.76 if old else 1.0),across,tone,false,not old)
+  # The short reddish lower sheaths split into fine strands at the base.
+  var sheath := Color("#774b41")
+  Forms.tube(surface,[center-Vector3.UP*.035,center+Vector3.UP*.009,center+Vector3.UP*.033],
+   [.0041,.0049,.0023],sheath,7,.83,.11)
+  for strand in 5:
+   var ray := _radial(phase+strand*2.399963)
+   var foot := center+ray*.0044
+   var tip := foot+ray*.014+Vector3.UP*rng.randf_range(.012,.024)
+   var edge := ray.cross(Vector3.UP)*.00073
+   Forms.triangle(surface,foot-edge,foot+edge,tip,sheath.lightened(.20+.18*rng.randf()))
+ if stage==0:
+  return
+ for culm in 2:
+  _dry_sedge_culm(surface,rng,offset*culm,phase+culm*2.17,stage==1)
+
+static func _dry_sedge_culm(surface: SurfaceTool, rng: RandomNumberGenerator, root: Vector3,
+                            phase: float, flowering: bool) -> void:
+ var heading := _radial(phase)
+ var spike_base := root+heading*rng.randf_range(.026,.060)+Vector3.UP*rng.randf_range(.174,.252)
+ var bend := root.lerp(spike_base,.57)-heading*.013+heading.cross(Vector3.UP)*.0042
+ var axis := bend.direction_to(spike_base)
+ var green := Color("#688147")
+ Forms.tube(surface,[root-Vector3.UP*.023,bend,spike_base],
+  [.00120,.00092,.00059],green,3,1.0,0.0)
+ _dry_sedge_terminal(surface,spike_base,axis,heading,phase,rng.randf_range(.014,.022),flowering)
+ var lateral := heading.cross(axis).normalized()
+ var count := rng.randi_range(2,3)
+ for spike in count:
+  var ray := lateral.rotated(axis,phase+spike*2.62)
+  var joint := spike_base-axis*(.005+spike*.008)
+  var outward := (axis+ray*.52).normalized()
+  var foot := joint+ray*(.0016+.0009*spike)+axis*.0008
+  Forms.tube(surface,[joint,foot],[.00055,.00036],green,4,1.0,0.0)
+  var length := rng.randf_range(.0064,.0102)
+  Forms.tube(surface,[foot,foot+outward*length],[.00064,.00027],green.darkened(.18),5)
+  for floret in rng.randi_range(5,8):
+   var t := (floret+.4)/8.0
+   var normal := ray.rotated(outward,floret*2.399963+phase)
+   var base := foot+outward*(length*t)+normal*.00056
+   var face := (normal*.68+outward).normalized()
+   _dry_sedge_sac(surface,base,face,normal,phase+floret,flowering,rng)
+  if spike==count-1:
+   var tip := joint+ray*.013+axis*.022
+   Forms.leaflet(surface,joint,tip,axis.cross(ray),.00074,.00060,green.darkened(.08))
+
+static func _dry_sedge_terminal(surface: SurfaceTool, base: Vector3, axis: Vector3, heading: Vector3,
+                                phase: float, length: float, flowering: bool) -> void:
+ var side := axis.cross(heading).normalized()
+ var tip := base+axis*length
+ var chestnut := Color("#644941") if flowering else Color("#6b574b")
+ Forms.tube(surface,[base,base.lerp(tip,.15),base.lerp(tip,.74),tip],
+  [.00061,.00098,.00087,.00022],chestnut,6,1.0,0.0)
+ for floret in 20:
+  var t := (floret+.6)/20.0
+  var ray := side.rotated(axis,phase+floret*2.399963)
+  var root := base.lerp(tip,t)+ray*.00077
+  var width := axis.cross(ray)*.00064
+  var crest := root+axis*.00140+ray*.00083
+  var end := root+axis*.00238+ray*.00041
+  Forms.triangle(surface,root,crest-width,end,chestnut.lightened(.18))
+  Forms.triangle(surface,root,end,crest+width,chestnut.lightened(.11*sin(floret*3.2)))
+  Forms.triangle(surface,crest+width,crest+width*.74+ray*.00018,end,Color("#b9a588"))
+  if not flowering or floret>15 or floret%3==0:
+   continue
+  var filament := crest+ray*.00160+axis*.00049
+  Forms.triangle(surface,crest-width*.10,crest+width*.10,filament,Color("#e6d5a3"))
+  var anther := filament-axis*(.0019+.00038*sin(floret*1.81))+ray*.00067
+  Forms.tube(surface,[filament,filament.lerp(anther,.31),anther],
+   [.00016,.00033,.00016],Color("#ead58e"),5,1.0,.02)
+
+static func _dry_sedge_sac(surface: SurfaceTool, base: Vector3, axis: Vector3, outward: Vector3,
+                           phase: float, flowering: bool, rng: RandomNumberGenerator) -> void:
+ var size := rng.randf_range(.0029,.0040)*(.69 if flowering else 1.0)
+ var tip := base+axis*size
+ var tone := Color("#8a9052").lerp(Color("#b0a16c"),rng.randf_range(.17,.82))
+ if flowering:
+  tone = tone.darkened(.18)
+ Forms.tube(surface,[base,base+axis*size*.22,base+axis*size*.57,base+axis*size*.75,tip],
+  [size*.10,size*.26,size*.23,size*.12,size*.040],tone,6,.81,.03)
+ var edge := outward.cross(axis).normalized()
+ var shoulder := base+axis*size*.40+outward*size*.27
+ var scale_tip := base+axis*size*.89+outward*size*.41
+ var scale := Color("#81584e").lightened(.13*sin(phase*2.61))
+ Forms.triangle(surface,base,shoulder-edge*size*.21,scale_tip,scale.lightened(.10))
+ Forms.triangle(surface,base,scale_tip,shoulder+edge*size*.21,scale)
+ if flowering:
+  for arm in 3:
+   var ray := edge.rotated(axis,(arm-1)*.94)
+   var fork := tip+axis*.00083+ray*.00048
+   var curve := tip+axis*.00141+ray*.00142
+   var end := curve-axis*.00038+ray*.00064
+   var half_width := axis.cross(ray)*.000079
+   var ivory := Color("#efe6cf")
+   Forms.triangle(surface,tip-half_width,tip+half_width,fork,ivory)
+   Forms.triangle(surface,fork-half_width,fork+half_width,curve,ivory)
+   Forms.triangle(surface,curve-half_width,curve+half_width,end,ivory)
+ else:
+  var seam := edge*size*.041
+  for side: float in [-1.0,1.0]:
+   var tooth := tip+axis*.00038+seam*side*1.5
+   Forms.triangle(surface,tip-seam,tip+seam,tooth,Color("#b4a077"))
+  for hair in 6:
+   var normal := edge.rotated(axis,(hair+phase)*2.399963)
+   var root := base+axis*size*(.28+.081*hair)+normal*size*.18
+   var end := root+axis*.00029+normal*.00017
+   var width := axis.cross(normal)*.000055
+   Forms.triangle(surface,root-width,root+width,end,tone.lightened(.20))
 
 static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.039,.165,7,43,SOIL_TONE)

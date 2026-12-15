@@ -2020,6 +2020,44 @@ func _ridge_bunchberry(map: WoodlandWorld) -> void:
  _check(recognizable,"Bunchberry colonies have rhizomes, curved leaf veins, flower bracts and separate red-fruited growth")
 
 
+func _pennsylvania_sedge(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var ridge := expansion.get_node(^"HabitatPlantBeds/adirondack_ridge")
+ var trail := expansion.get_node(^"TrailMargins")
+ var trail_stages := 0
+ var grounded := true
+ var stage_marks := true
+ for stage in 3:
+  var name := String(Plants.DRY_SEDGE) if stage==0 else "%s_%d"%[Plants.DRY_SEDGE,stage+1]
+  var tuft := ridge.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  var margin := trail.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  trail_stages += int(margin!=null and margin.multimesh.instance_count>0)
+  if tuft==null:
+   grounded = false
+   stage_marks = false
+   continue
+  var mesh := tuft.multimesh.mesh
+  var skin := mesh.surface_get_material(0) as ShaderMaterial
+  var bounds := mesh.get_aabb()
+  grounded = grounded and tuft.multimesh.instance_count>0 and bounds.position.y<-.032 and bounds.end.y<.32
+  grounded = grounded and skin.get_shader_parameter("parallel_veins")
+  var arrays := mesh.surface_get_arrays(0)
+  var leaf_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var leaf := 0
+  var anthers := 0
+  var beaks := 0
+  for index in colors.size():
+   leaf += int(leaf_uv[index].y>0.0)
+   var tint := colors[index]
+   anthers += int(tint.is_equal_approx(Color("#ead58e")))
+   beaks += int(tint.is_equal_approx(Color("#b4a077")))
+  stage_marks = stage_marks and leaf>150 and (anthers>8)==(stage==1) and (beaks>12)==(stage==2)
+ _check(grounded and trail_stages==3 and map.field_guide.has_subject("Pennsylvania sedge"),
+  "Low Pennsylvania sedge clumps with parallel-veined blades grow beside both routes and appear in the guide")
+ _check(stage_marks,"Pennsylvania sedge has separate leafy, flowering and beaked-fruit stages")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2043,6 +2081,7 @@ func _run() -> void:
  _wetland_plant_details(game.woodland)
  _ridge_conifer_details(game.woodland)
  _ridge_bunchberry(game.woodland)
+ _pennsylvania_sedge(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)
