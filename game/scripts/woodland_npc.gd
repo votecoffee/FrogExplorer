@@ -48,6 +48,7 @@ var radius := 0.0
 var seconds := 0.0
 var distance_walked := 0.0
 var canid: Models.CanidGait
+var mustelid: Models.MustelidMotion
 var raptor_pose := false
 var wing_insect: InsectFlight
 var arthropod: Models.ArthropodGait
@@ -88,6 +89,7 @@ var last_peck := -1
 var observer_position := Vector3.ZERO
 var threat := Vector3.ZERO
 var dive := 0.0
+var dive_speed := 0.0
 var leap_elapsed := 0.0
 var leap_duration := 0.0
 var spring_landing := 0.0
@@ -129,6 +131,9 @@ func _ready() -> void:
  if Models.CanidGait.FITS.has(species):
   canid = Models.CanidGait.new()
   canid.bind(visual,species)
+ if Models.MustelidMotion.FITS.has(species):
+  mustelid = Models.MustelidMotion.new()
+  mustelid.bind(visual,species)
  if species=="green-praying-mantis":
   coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
  if behavior==Behavior.FEED:
@@ -344,7 +349,9 @@ func _route(delta: float) -> void:
  if behavior==Behavior.DIVE:
   var beat := fposmod(seconds,11.5)
   var dive_cycle := smoothstep(2.7,4.05,beat)*(1.0-smoothstep(6.9,8.2,beat))
+  var previous := dive
   dive = move_toward(dive,1.0 if reaction_time>0.0 else dive_cycle,delta*1.6)
+  dive_speed = absf(dive-previous)/maxf(delta,.001)
  if not supported:
   var initial := _support(body.global_position)
   body.visible = not initial.is_empty()
@@ -674,6 +681,10 @@ func _pose(delta: float) -> void:
     if canid:
      var forward := -body.global_basis.z
      canid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.,seconds)
+    if mustelid:
+     var forward := -body.global_basis.z
+     mustelid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.)
+     mustelid.footfall()
     if species=="green-praying-mantis":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
     elif species=="acorn-weevil":
@@ -739,7 +750,13 @@ func _pose(delta: float) -> void:
     if waterfowl.active():
      activity = waterfowl.profile.activity
   Models.OTTER:
-   Models.pose(visual,_stroke(delta,10.0 if reaction_time>0.0 else 7.1),dive)
+   if mustelid:
+    var forward := -body.global_basis.z
+    var speed := clampf(travel_step/maxf(.001,delta*float(profile.speed))*.71,0.,1.)
+    var level := float(water_at.call(body.global_position.x,body.global_position.z)) if water_at.is_valid() else -INF
+    var depth := smoothstep(.19,.81,level-body.global_position.y)
+    var phase := _stroke(delta,lerpf(5.3,10.8,speed))/TAU
+    mustelid.pose(delta,0.,atan2(forward.x,forward.z),false,Vector3(phase,maxf(speed,.51*dive_speed),depth))
    if is_instance_valid(mammal_voice):
     _otter_surface_voice(delta)
   Models.WADER:
@@ -842,7 +859,7 @@ func _pose_web(delta: float) -> void:
 
 
 func _otter_surface_voice(delta: float) -> void:
- var snout := visual.to_global(mammal_voice.profile.snout)
+ var snout := mustelid.muzzle_at(mammal_voice.profile.snout)
  var water := float(water_at.call(snout.x,snout.z)) if water_at.is_valid() else -INF
  var audible := supported and body.is_visible_in_tree() and is_finite(water)
  var surfaced := audible and snout.y>=water

@@ -13,10 +13,13 @@ const CINQUEFOIL_STIPULE := Color("#838150")
 const CINQUEFOIL_YOUNG_ACHENE := Color("#8a8c47")
 const CINQUEFOIL_RIPE_ACHENE := Color("#583e2d")
 const BILBERRY_EDGE := [
- Vector2(0,0),Vector2(-.51,.12),Vector2(-.86,.31),Vector2(-1,.53),
- Vector2(-.86,.74),Vector2(-.50,.91),Vector2(0,1),Vector2(.50,.91),
- Vector2(.86,.74),Vector2(1,.53),Vector2(.86,.31),Vector2(.51,.12)
+ Vector2(0,0),Vector2(-.34,.11),Vector2(-.67,.25),Vector2(-.89,.42),
+ Vector2(-1,.58),Vector2(-.97,.73),Vector2(-.74,.87),Vector2(-.41,.96),
+ Vector2(0,1),Vector2(.41,.96),Vector2(.74,.87),Vector2(.97,.73),
+ Vector2(1,.58),Vector2(.89,.42),Vector2(.67,.25),Vector2(.34,.11)
 ]
+const BILBERRY_BUD_SCALE := Color("#98654f")
+const BILBERRY_FLOWER_UV := -1.31
 
 const SANDWORT_LEAF := [
  Vector2(0,0),Vector2(-.57,.13),Vector2(-.94,.37),Vector2(-1,.60),
@@ -30,93 +33,159 @@ const SANDWORT_SEED := Color("#624331")
 
 static func bilberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
  var nectar := PackedVector3Array()
- var wood := Color("#716451")
- var phase := rng.randf_range(0.0,TAU)
- for shoot in 6:
-  var out := _radial(phase+shoot*2.399963+rng.randf_range(-.21,.21))
-  var length := rng.randf_range(.091,.164)
-  var foot := out*.019+Vector3.DOWN*.009
-  var bend := out*length*.67+Vector3.UP*rng.randf_range(.027,.058)
-  var tip := out*length+Vector3.UP*rng.randf_range(.09,.17)
-  Forms.tube(surface,[foot,foot.lerp(bend,.52),bend],[.0026,.0023,.0017],wood,8,1.0,.07)
-  Forms.tube(surface,[bend,bend.lerp(tip,.46),tip],[.0017,.00135,.00062],wood.lerp(Color("#81695c"),.62),8,1.0,.04)
-  for row in 8:
-   var progress := .10+row*.121
-   var joint := bend.lerp(tip,progress)
-   var heading := out.rotated(Vector3.UP,row*2.399963+.23*variant)
-   var reach := rng.randf_range(.013,.027)*(1.0-.21*progress)
-   var base := joint+heading*.0018
-   var end := base+heading*reach+Vector3.UP*rng.randf_range(-.0025,.006)
-   var green := Color("#496c5a").lerp(Color("#618671"),rng.randf_range(.05,.80))
-   Forms.tube(surface,[joint,base],[.00079,.00048],wood.lightened(.13),4)
-   _summit_leaf(surface,BILBERRY_EDGE,base,end,heading,green,reach*.31,.00148)
-   if row in [2,5]:
-    var fork := base+heading*.012+Vector3.UP*.0065
-    Forms.tube(surface,[joint,base,fork],[.00110,.00083,.00044],wood.lightened(.10),5)
-    for side: float in [-1.0,1.0]:
-     var spray := heading.rotated(Vector3.UP,side*.65)
-     var leaf := fork+spray*.014+Vector3.UP*.0018
-     _summit_leaf(surface,BILBERRY_EDGE,fork,leaf,spray,green,.0047,.00095)
-  if (shoot+variant)%3==0:
-   continue
-  for head in 3:
-   var joint := bend.lerp(tip,.57+.18*head)
-   var out_bloom := out.rotated(Vector3.UP,head*2.37+variant*.48)
-   var tip_bloom := joint+out_bloom*rng.randf_range(.009,.017)-Vector3.UP*rng.randf_range(.004,.012)
-   var curve := joint.lerp(tip_bloom,.57)+Vector3.UP*.0027
-   Forms.tube(surface,[joint,curve,tip_bloom],[.00072,.00057,.00039],Color("#827e53"),5)
-   if variant==2:
-    _bilberry_fruit(surface,tip_bloom,rng.randf_range(.0034,.0056),(head+shoot)%5==0)
-   else:
-    var anchor := _bilberry_flower(surface,tip_bloom,out_bloom,phase+shoot+head,variant==1)
-    nectar.append(anchor)
+ var phase := rng.randf_range(0,TAU)
+ for shoot in 7:
+  var out := _radial(phase+shoot*2.399963+rng.randf_range(-.24,.24))
+  var reach := rng.randf_range(.077,.135)
+  var foot := out*rng.randf_range(.008,.022)+Vector3.DOWN*.008
+  var knee := foot+out*reach*.67+Vector3.UP*rng.randf_range(.018,.045)
+  var twig := foot+out*reach+Vector3.UP*rng.randf_range(.061,.103)
+  var wood := Color("#6e6252").lerp(Color("#8a7b70"),rng.randf_range(.18,.63))
+  Forms.tube(surface,[foot,foot.lerp(knee,.47),knee,twig],[.0021,.0019,.00139,.00067],wood,6,1.0,.10)
+  var upright := (twig-knee).normalized()
+  var shoot_tip := twig+out*rng.randf_range(.018,.031)+upright*rng.randf_range(.028,.047)
+  _bilberry_leaves(surface,rng,twig,shoot_tip,out,7)
+  for fork in 2:
+   var heading := out.rotated(Vector3.UP,(-1.0 if fork==0 else 1.0)*rng.randf_range(.58,1.12))
+   var start := knee.lerp(twig,.28+.35*fork)
+   var bend := start+heading*.019+Vector3.UP*rng.randf_range(.007,.019)
+   var tip := bend+heading*rng.randf_range(.016,.029)+Vector3.UP*rng.randf_range(.021,.046)
+   Forms.tube(surface,[start,bend],[.00109,.00082],wood.lightened(.035),5)
+   _bilberry_leaves(surface,rng,bend,tip,heading,5)
+   if (shoot+fork)%3==1:
+    var node := bend.lerp(tip,.72)
+    _bilberry_bud(surface,node,heading)
+    _bilberry_cluster(surface,rng,nectar,node,heading,variant,shoot+2*fork)
+  if shoot%3!=2:
+   _bilberry_bud(surface,twig,out)
+   _bilberry_cluster(surface,rng,nectar,twig,out,variant,shoot)
+  # Short sterile shoots fill the low canopy around the woody stems.
+  var inside := out.rotated(Vector3.UP,.92 if shoot%2==0 else -.68)
+  var root := foot.lerp(knee,.56)
+  var sprig := root+inside*.014+Vector3.UP*.015
+  var crown := sprig+inside*rng.randf_range(.021,.039)+Vector3.UP*rng.randf_range(.018,.036)
+  Forms.tube(surface,[root,sprig],[.00105,.00070],wood,5)
+  _bilberry_leaves(surface,rng,sprig,crown,inside,6)
  return nectar
 
-static func _bilberry_flower(surface: SurfaceTool, calyx: Vector3, direction: Vector3,
-                            phase: float, blush: bool) -> Vector3:
- var axis := (Vector3.DOWN+direction*.28).normalized()
- var side := direction.cross(Vector3.UP)
- var size := .91+.14*sin(phase*2.71)
- var ivory := Color("#ceb5b9") if blush else Color("#d7d2be")
- Forms.cluster(surface,calyx+axis*.00056,Vector3(.00235,.00148,.00230)*size,phase,
-  Color("#829066"),7,3)
- var rim := PackedVector3Array()
- var last := PackedVector3Array()
- const FACETS := 30
- for ring in 6:
-  var u: float = [.0010,.0021,.0041,.0064,.00730,.00772][ring]*size
-  var radius: float = [.00139,.00224,.00270,.00240,.00166,.00165][ring]*size
-  var current := PackedVector3Array()
-  for facet in FACETS:
-   var angle := facet*TAU/FACETS
-   var radial := side.rotated(axis,angle)
-   var lobe := (.5+.5*cos(angle*5.0)) if ring==5 else 0.0
-   current.append(calyx+axis*(u+.00056*size*lobe)+radial*(radius+.00029*size*lobe))
-  if ring>0:
-   for facet in FACETS:
-    var next := (facet+1)%FACETS
-    var tone := ivory.lightened(.022*sin(facet*.34)-.034*float(ring==1)+.055*float(ring==5))
-    Forms.triangle(surface,last[facet],current[facet],last[next],tone)
-    Forms.triangle(surface,last[next],current[facet],current[next],tone)
-  last = current
-  rim = current
- var throat := calyx+axis*.0049*size
- for facet in FACETS:
-  Forms.triangle(surface,rim[facet],throat,rim[(facet+1)%FACETS],ivory.darkened(.41))
- return rim[0]
+static func _bilberry_leaves(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ tip: Vector3, heading: Vector3, count: int) -> void:
+ var stem := Color("#788653").lerp(Color("#93805b"),rng.randf_range(.17,.53))
+ Forms.tube(surface,[base,base.lerp(tip,.59)+heading*.002,tip],[.00083,.00059,.00028],stem,5)
+ var phase := rng.randf_range(0,TAU)
+ for node in count:
+  var along := (node+.26)/count
+  var joint := base.lerp(tip,along)+heading*sin(along*PI)*.0014
+  var blade := heading.rotated(Vector3.UP,phase+node*2.399963)
+  var length := rng.randf_range(.0095,.0178)*(1.0-.21*along)
+  var heel := joint+blade*.0017+Vector3.UP*.00067
+  var end := heel+blade*length+Vector3.UP*rng.randf_range(-.003,.005)
+  var tint := Color("#335b43").lerp(Color("#648566"),rng.randf_range(.10,.71))
+  Forms.tube(surface,[joint,heel],[.00056,.00038],stem,4)
+  _summit_leaf(surface,BILBERRY_EDGE,heel,end,blade,tint,length*rng.randf_range(.30,.37),length*.077)
 
-static func _bilberry_fruit(surface: SurfaceTool, stalk: Vector3, size: float, green: bool) -> void:
- var body := stalk-Vector3.UP*size*.78
- var tint := Color("#737d55") if green else Color("#617994")
- Forms.cluster(surface,body,Vector3(1.0,.94,1.02)*size,1.14,tint,22,11,.16)
- var crown := body-Vector3.UP*size*.84
- Forms.cluster(surface,crown,Vector3(.32,.13,.32)*size,1.61,tint.darkened(.47),7,3)
- for sepal in 5:
-  var heading := _radial(sepal*TAU/5.0)
-  var rim := crown+heading*size*.30
-  var tooth := crown+heading*size*.43+Vector3.DOWN*size*.13
-  var width := heading.cross(Vector3.UP)*size*.088
-  Forms.triangle(surface,rim-width,rim+width,tooth,tint.darkened(.29))
+static func _bilberry_bud(surface: SurfaceTool, joint: Vector3, heading: Vector3) -> void:
+ var axis := (Vector3.UP+heading*.48).normalized()
+ var side := heading.cross(Vector3.UP)
+ var tip := joint+axis*.00235
+ Forms.cluster(surface,joint+axis*.00083,Vector3(.00104,.00114,.00102),2.8,BILBERRY_BUD_SCALE,7,4,0)
+ for edge: float in [-1.0,1.0]:
+  var seam := joint+side*edge*.00062
+  var step := tip+side*edge*.00039+heading*.00060
+  Forms.triangle(surface,seam,step,tip+axis*.00059,BILBERRY_BUD_SCALE.lightened(.13))
+
+static func _bilberry_cluster(surface: SurfaceTool, rng: RandomNumberGenerator, nectar: PackedVector3Array,
+ bud: Vector3, heading: Vector3, variant: int, index: int) -> void:
+ var count: int = [2,3,1][index%3]
+ for part in count:
+  var spoke := heading.rotated(Vector3.UP,(part-.5*(count-1))*.99+rng.randf_range(-.19,.19))
+  var length := rng.randf_range(.0031,.0055)
+  var cup := bud+spoke*length+Vector3.DOWN*rng.randf_range(.0015,.0032)
+  var bend := bud.lerp(cup,.56)+Vector3.UP*.00078
+  var axis := (cup-bend+Vector3.DOWN*.004).normalized()
+  Forms.tube(surface,[bud,bend,cup],[.00052,.00042,.00031],Color("#8e765b"),5)
+  var lobes := 5 if (index+part)%5==3 else 4
+  if variant==2:
+   _bilberry_fruit(surface,rng,cup,axis,lobes,(index+part)%4==1)
+  else:
+   var corolla_length := rng.randf_range(.0036,.0052)
+   var blush := rng.randf_range(.46,.77) if variant==1 else rng.randf_range(.06,.29)
+   var anchor := _bilberry_flower(surface,cup,axis,corolla_length,blush,lobes)
+   nectar.append(anchor)
+
+static func _bilberry_flower(surface: SurfaceTool, cup: Vector3, axis: Vector3, length: float,
+ blush: float, lobes: int) -> Vector3:
+ var across := Vector3.UP.cross(axis).normalized()
+ var style := Color("#c2c386")
+ var petal := Color("#f2efda").lerp(Color("#d99aac"),blush)
+ var sides := lobes*4
+ var profile := [Vector2(.23,.07),Vector2(.34,.28),Vector2(.32,.57),
+  Vector2(.225,.85),Vector2(.206,1.0),Vector2(.124,.95),Vector2(.094,.53)]
+ var rings: Array[PackedVector3Array] = []
+ for row in profile.size():
+  var sample: Vector2 = profile[row]
+  var ring := PackedVector3Array()
+  for part in sides:
+   var angle := TAU*part/sides
+   var radial := across.rotated(axis,angle)
+   var curl := cos(lobes*angle) if row in [4,5] else 0.0
+   ring.append(cup+length*(axis*(sample.y+.041*curl)+radial*(sample.x+.036*curl)))
+  rings.append(ring)
+ surface.set_uv2(Vector2(0,BILBERRY_FLOWER_UV))
+ for part in sides:
+  var next := (part+1)%sides
+  for row in range(1,rings.size()):
+   var tint := petal.lightened(.043*row)
+   if row>4:
+    tint = petal.darkened(.18 if row==5 else .32)
+   Forms.triangle(surface,rings[row-1][part],rings[row][part],rings[row-1][next],tint)
+   Forms.triangle(surface,rings[row-1][next],rings[row][part],rings[row][next],tint)
+  Forms.triangle(surface,rings[-1][part],cup+axis*length*.48,rings[-1][next],Color("#ab9369"))
+ surface.set_uv2(Vector2(-1,-1))
+ Forms.cluster(surface,cup+axis*.00025,Vector3(.00106,.00075,.00104),blush,Color("#819263"),8,4,.13)
+ for sepal in lobes:
+  var first := 4*sepal
+  var radial := across.rotated(axis,TAU*sepal/lobes)
+  var point := cup+axis*.00112+radial*.00117
+  Forms.triangle(surface,rings[0][(first+sides-1)%sides],point,rings[0][(first+1)%sides],Color("#849361"))
+ Forms.tube(surface,[cup+axis*length*.49,cup+axis*length*.97],[.000087,.00018],style,5)
+ return rings[4][0]
+
+static func _bilberry_fruit(surface: SurfaceTool, rng: RandomNumberGenerator, cup: Vector3,
+ axis: Vector3, lobes: int, young: bool) -> void:
+ var across := Vector3.UP.cross(axis).normalized()
+ var radius := rng.randf_range(.00255,.00378)*(.84 if young else 1.0)
+ var tint := Color("#a2ae76") if young else Color("#60789e").lerp(Color("#8a9fbb"),rng.randf_range(.15,.74))
+ var wax := .10 if young else rng.randf_range(.69,.99)
+ var sides := lobes*5
+ # The dark scar is recessed within the small, persistent calyx rim.
+ var profile := [Vector2(.36,.02),Vector2(.82,.33),Vector2(.99,.86),Vector2(.91,1.40),
+  Vector2(.56,1.75),Vector2(.35,1.87),Vector2(.151,1.70)]
+ var rings: Array[PackedVector3Array] = []
+ for row in profile.size():
+  var sample: Vector2 = profile[row]
+  var ring := PackedVector3Array()
+  for part in sides:
+   var angle := TAU*part/sides
+   var radial := across.rotated(axis,angle)
+   var calyx := cos(lobes*angle) if row==5 else 0.0
+   var swell := 1.0+.037*cos(angle*2.0+.4)
+   ring.append(cup+radius*(axis*(sample.y+calyx*.076)+radial*(sample.x*swell+calyx*.080)))
+  rings.append(ring)
+ surface.set_uv2(Vector2(wax,Forms.BERRY_BLOOM_UV))
+ for part in sides:
+  var next := (part+1)%sides
+  Forms.triangle(surface,cup,rings[0][part],rings[0][next],tint)
+  for row in range(1,rings.size()):
+   var color := tint if row<5 else tint.darkened(.22 if row==5 else .48)
+   Forms.triangle(surface,rings[row-1][part],rings[row][part],rings[row-1][next],color)
+   Forms.triangle(surface,rings[row-1][next],rings[row][part],rings[row][next],color)
+  Forms.triangle(surface,rings[-1][part],cup+axis*radius*1.66,rings[-1][next],tint.darkened(.60))
+ surface.set_uv2(Vector2(-1,-1))
+ if young or wax>.91:
+  var scar := cup+axis*radius*1.66
+  var tip := scar+axis*.00078+across*.00033
+  Forms.tube(surface,[scar,scar.lerp(tip,.57),tip],[.00015,.00011,.000063],Color("#95765b"),5)
 
 static func cinquefoil(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0,TAU)

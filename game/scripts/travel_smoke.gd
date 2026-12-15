@@ -2276,12 +2276,18 @@ func check_creeping_plants(understory: Node3D) -> void:
     continue
    var mesh := batch.multimesh.mesh
    var bounds := mesh.get_aabb()
-   var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+   var arrays := mesh.surface_get_arrays(0)
+   var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
    var petals := false
    var fruit := false
-   for tint in colors:
+   for index in colors.size():
+    var tint := colors[index]
     petals = petals or (tint.r>.72 and tint.g>.68 and tint.b>.60)
-    fruit = fruit or (tint.r>.55 and tint.g<.43 and tint.r>1.7*tint.g)
+    if species==Plants.STRAWBERRY:
+     fruit = fruit or is_equal_approx(uv[index].y,Plants.STRAWBERRY_FRUIT_UV)
+    else:
+     fruit = fruit or (tint.r>.55 and tint.g<.43 and tint.r>1.7*tint.g)
    correct = correct and bounds.end.y<height_limit and minf(bounds.size.x,bounds.size.z)>.24
    correct = correct and petals==(variant==1) and fruit==(variant==2)
  check(correct,"Strawberry and partridgeberry spread close to the soil with distinct leaf, bloom and fruit stages")

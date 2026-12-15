@@ -783,7 +783,7 @@
           "credit": "Meneerke bloem",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_flowers.jpg",
-          "text": "Pale, hanging bells flare slightly at the mouth. Older twig bark turns gray-brown.",
+          "text": "Short stalks carry one to a few hanging flowers near a shoot tip. The pale bells narrow to a small lobed opening.",
           "detail": "flowers and stems"
         },
         {
@@ -794,7 +794,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "The oval leaves alternate along woody shoots. Their edges are smooth and the undersides are pale. Small white or pink bells hang beneath the shoots. Ripe blue-black berries have a powdery bloom and a small calyx scar."
+          "text": "Look for small, blunt oval leaves with smooth edges, pale blue-green undersides and fine veins. They alternate along shoots that turn gray-brown with age. White to pink bells give way to dusty blue berries with a small sunken calyx scar."
         },
         {
           "type": "photo",
@@ -802,7 +802,7 @@
           "credit": "Bartosz Cuber",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_-_leaves.jpg",
-          "text": "Leaves alternate along the shoot. The upper surface is greener and the underside paler.",
+          "text": "The young stems are green. Compare the smooth upper surface of each leaf with the paler underside and its fine network of veins.",
           "detail": "leaves and undersides"
         },
         {
@@ -813,6 +813,20 @@
           "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_fruit.jpg",
           "text": "A waxy bloom gives the ripe berries a dusty blue finish. The dark scar at each tip is the remains of the calyx.",
           "detail": "fruit and calyx"
+        },
+        {
+          "type": "photo",
+          "file": "bog-bilberry-seed.jpg",
+          "credit": "Krzysztof Ziarnek, Kenraiz",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Vaccinium_uliginosum_kz01.jpg",
+          "text": "Tiny reddish-brown seeds lie below the ripe blue berries. This specimen also shows the four lobes around the calyx scar.",
+          "detail": "seed"
+        },
+        {
+          "type": "link",
+          "title": "World Flora Online description",
+          "url": "https://www.worldfloraonline.org/taxon/wfo-0000422453"
         },
         {
           "type": "link",
@@ -6003,7 +6017,7 @@
           "credit": "Matt Lavin from Bozeman, Montana, USA",
           "license": "CC BY-SA 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_(5069187797).jpg",
-          "text": "Foliage of wild strawberry.",
+          "text": "Three toothed leaflets share a long stalk. On the center leaflet, the middle tooth at the tip is usually shorter than the teeth beside it.",
           "detail": "foliage"
         },
         {
@@ -6014,7 +6028,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Three toothed leaflets sit at the end of each long leaf stalk. Runners connect new plants, and the red fruit carries many tiny fruits on its surface."
+          "text": "Spreading hairs on the leaf stalks, three coarsely toothed leaflets, and runners that root at new crowns help identify this strawberry. The white flowers often open at or below leaf height."
         },
         {
           "type": "photo",
@@ -6022,7 +6036,7 @@
           "credit": "Matt Lavin",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/fragaria-virginiana/",
-          "text": "Fragaria virginiana bloom.",
+          "text": "Five rounded white petals surround a yellow center crowded with stamens and pistils.",
           "detail": "flower"
         },
         {
@@ -6031,8 +6045,26 @@
           "credit": "Sebaz",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_-_fruit.jpg",
-          "text": "Fruits, seeds or spore structures of wild strawberry.",
+          "text": "The red part is a swollen flower base. Each speck in a pit on its surface is an achene, a tiny dry fruit that holds one seed.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "wild-strawberry-achene.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_15-p.bot-fraga.virgin-02.jpg",
+          "text": "A close-up shows the individual achenes deep in the red fruit's pits.",
+          "detail": "seed"
+        },
+        {
+          "type": "photo",
+          "file": "wild-strawberry-runner.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fragaria_virginiana_15-p.bot-fraga.virgin-25.jpg",
+          "text": "Thin red runners spread across the gravel and connect clusters of three-part leaves.",
+          "detail": "runners and foliage"
         },
         {
           "type": "link",

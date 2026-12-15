@@ -473,7 +473,8 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
- return grazer!=null or rodent!=null or surface_swimmer() or profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
+ return grazer!=null or rodent!=null or surface_swimmer() or (imported and imported.mustelid!=null) or \
+  profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
  if grazer:return grazer.paddle_tips()
@@ -483,6 +484,8 @@ func paddle_tips() -> PackedVector3Array:
   return rig.stroke.tips()
  if imported and imported.waterfowl:
   return imported.waterfowl.tips()
+ if imported and imported.mustelid:
+  return PackedVector3Array([imported.mustelid.paw_at(0),imported.mustelid.paw_at(1)])
  var tips := PackedVector3Array()
  if imported:
   for side: float in [-1.,1.]:
@@ -520,27 +523,29 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
  surface_offset = 0.0
  if swim_view and swim_tuning.get("surface_only",false) and is_finite(surface_depth):
   surface_offset = clampf(surface_depth-float(swim_tuning.draft),0.0,.22)
+ var retriever := animal as Retriever
+ if retriever:retriever.update_water_support(delta,swimming)
  var buoyancy := 0.
  if profile.id==&"PaintedTurtle" and is_finite(surface_depth):
   buoyancy = smoothstep(-.002,.078,surface_depth)
  if ground_mount:
   var crossing: bool = ground_stride and not ground_stride.transfer.is_empty()
-  if grazer and swimming:
+  if (grazer or retriever) and swimming:
    # Retire the bank's support angle as buoyancy takes the body level.
    sampled_origin = Vector3.INF
    var ease := 1.-exp(-delta*15.)
    ground_mount.quaternion = ground_mount.quaternion.slerp(Quaternion.IDENTITY,ease)
    ground_mount.position.y = lerpf(ground_mount.position.y,0.,ease)
   else:
-   if grazer:
-    # The bank gets steeper under the forefeet while the hindquarters
-    # still float. Ease in the ground angle as those legs take weight.
-    buoyancy = smoothstep(0.,1.,grazer.hind_float)
-   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,
-    grazer!=null and grazer.hind_float>0.)
+   # Ease in the ground angle while the hindquarters still float.
+   var rear_float := 0.
+   if grazer:rear_float = grazer.hind_float
+   elif retriever:rear_float = retriever.hind_float
+   buoyancy = maxf(buoyancy,smoothstep(0.,1.,rear_float))
+   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,rear_float>0.)
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
-   _waterline_height() if swimming else 0.)
+   _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
   return
  if grazer:
@@ -553,10 +558,14 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   rodent.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,action,remaining,global_rotation.y)
   paddle_effort = rodent.effort if swimming else 0.
   return
- if animal is Retriever:
-  animal.position.y = _waterline_height() if swimming else resting_y
-  animal.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample,mode=="LAND")
-  paddle_effort = animal.paddling
+ if retriever:
+  var wading := smoothstep(.006,.145,surface_depth) if is_finite(surface_depth) else 0.
+  var draft: float = swim_tuning.draft
+  var water := clampf(surface_depth,draft-.04,draft+.22) if is_finite(surface_depth) else draft
+  var swim_height := water-float(swim_tuning.waterline)*retriever.scale.y
+  retriever.position.y = lerpf(resting_y-.067*wading,swim_height,retriever.float_weight())
+  retriever.pose(delta,movement,swimming,jumping,action,remaining,swim_pose,floor_probe,jump_sample,mode=="LAND",wading)
+  paddle_effort = retriever.paddling if swimming else 0.
   return
  if ground_stride:
   var quiet := mode=="LAND" and not airborne and remaining<=0 and movement.length_squared()<.001

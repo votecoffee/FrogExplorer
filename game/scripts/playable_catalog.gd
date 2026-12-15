@@ -150,6 +150,8 @@ static func entries() -> Array:
      entry.aquatic.drag = motion.z
     if Models.CanidGait.FITS.has(id):
      entry.aquatic.waterline = span*Models.CanidGait.FITS[id].waterline
+    if Models.MustelidMotion.FITS.has(id):
+     entry.aquatic.waterline = span*Models.MustelidMotion.FITS[id].waterline
     if dabble:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend

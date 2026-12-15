@@ -18,6 +18,7 @@ uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
 uniform bool christmas_fern = false;
+uniform bool glaucous_leaf_underside = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -200,6 +201,16 @@ void fragment() {
   if (attached_leaf && !FRONT_FACING) {
    tone *= vec3(1.15, 1.12, 1.22);
   }
+  if (glaucous_leaf_underside && !FRONT_FACING) {
+   // The fine net of veins shows through the bilberry's pale lower surface.
+   float mesh_veins = 13.0 * signed_spread + 4.9 * tip + 0.24 * sin(veins * TAU);
+   float network = abs(fract(mesh_veins) - 0.5);
+   float network_width = fwidth(mesh_veins);
+   float fine_veins = (1.0 - smoothstep(0.02, 0.075 + 0.28 * network_width, network))
+    * (1.0 - smoothstep(0.12, 0.5, network_width));
+   vec3 pale = vec3(0.49, 0.62, 0.54) + 0.037 * tissue;
+   tone = mix(tone, pale, 0.73) * (1.0 - 0.12 * max(fine_veins * 0.60, branches));
+  }
   if (christmas_fern && !FRONT_FACING) {
    tone *= vec3(1.16, 1.19, 1.10);
    if (fertile_pinna) {
@@ -236,7 +247,7 @@ void fragment() {
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses reserved UV2 rows below the default wood and roots.
- bool blueberry_skin = abs(UV2.y + 1.33) < 0.005;
+ bool waxy_berry = abs(UV2.y + 1.33) < 0.005;
  bool fruit = UV2.y < -1.5 || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
  bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
@@ -246,10 +257,15 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
- if (blueberry_skin) {
-  // The powdery bloom on ripe blueberries softens the skin's highlights.
+ if (waxy_berry) {
+  // The powdery bloom softens the skin's highlights on ripening berries.
   ROUGHNESS = mix(0.47, 0.75, UV2.x);
   SPECULAR = mix(0.42, 0.24, UV2.x);
+ }
+ if (abs(UV2.y + 1.36) < 0.005) {
+  // The achenes and their recesses scatter more light than the fleshy surface.
+  ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
+  SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
  }
  BACKLIGHT = tone * vec3(0.91, 1.09, 0.75) * (0.065 + 0.29 * transmission);
  ALPHA = coverage;

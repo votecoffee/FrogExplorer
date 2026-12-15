@@ -129,17 +129,22 @@ const BLUEBERRY_LEAF := [
  Vector2(.90,.32),Vector2(.77,.28),Vector2(.71,.21),Vector2(.43,.10)
 ]
 const BLUEBERRY_BELL_UV := -1.32
-const BLUEBERRY_FRUIT_UV := -1.33
+const BLUEBERRY_FRUIT_UV := Forms.BERRY_BLOOM_UV
+# The middle tooth is shorter than the flanking teeth on Virginia strawberry.
 const STRAWBERRY_LEAF := [
- Vector2(0,0),Vector2(-.47,.17),Vector2(-.64,.24),Vector2(-.55,.29),
- Vector2(-.83,.38),Vector2(-.70,.43),Vector2(-.99,.55),Vector2(-.81,.58),
- Vector2(-.99,.71),Vector2(-.79,.72),Vector2(-.83,.85),Vector2(-.63,.83),
- Vector2(-.57,.97),Vector2(-.38,.89),Vector2(-.23,1.0),Vector2(-.09,.92),
- Vector2(.032,.975),Vector2(.18,.91),Vector2(.31,.99),Vector2(.39,.88),
- Vector2(.58,.943),Vector2(.62,.80),Vector2(.82,.84),Vector2(.79,.71),
- Vector2(.97,.73),Vector2(.83,.60),Vector2(1.0,.55),Vector2(.73,.48),
- Vector2(.86,.41),Vector2(.59,.32),Vector2(.68,.25),Vector2(.47,.17)
+ Vector2(0,0),Vector2(-.46,.15),Vector2(-.69,.265),Vector2(-.55,.29),
+ Vector2(-.85,.395),Vector2(-.72,.42),Vector2(-.97,.52),Vector2(-.83,.55),
+ Vector2(-1.0,.645),Vector2(-.87,.655),Vector2(-.94,.758),Vector2(-.78,.75),
+ Vector2(-.76,.866),Vector2(-.64,.823),Vector2(-.55,.958),Vector2(-.41,.893),
+ Vector2(-.28,1.0),Vector2(-.16,.899),Vector2(0,.952),Vector2(.14,.897),
+ Vector2(.275,.992),Vector2(.40,.881),Vector2(.54,.942),Vector2(.62,.824),
+ Vector2(.76,.863),Vector2(.75,.757),Vector2(.94,.771),Vector2(.821,.66),
+ Vector2(1.0,.654),Vector2(.856,.556),Vector2(.97,.535),Vector2(.76,.446),
+ Vector2(.843,.411),Vector2(.562,.30),Vector2(.686,.273),Vector2(.44,.15)
 ]
+const STRAWBERRY_FRUIT_UV := -1.36
+const STRAWBERRY_NODE := Color("#8a5c4e")
+const STRAWBERRY_PETAL := Color("#edeae0")
 const PARTRIDGEBERRY_LEAF := [
  Vector2(0,0),Vector2(-.65,.08),Vector2(-.94,.25),Vector2(-1.0,.48),Vector2(-.76,.75),
  Vector2(-.44,.92),Vector2(0,1),Vector2(.53,.92),Vector2(.83,.72),Vector2(.99,.47),
@@ -297,13 +302,15 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,TOOTHED_CINQUEFOIL] and leaves is ShaderMaterial:
+ if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,TOOTHED_CINQUEFOIL,BOG_BILBERRY] and leaves is ShaderMaterial:
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
   elif species==FERN:
    detailed.set_shader_parameter("christmas_fern",true)
    detailed.set_shader_parameter("leaf_gloss",.22)
+  elif species==BOG_BILBERRY:
+   detailed.set_shader_parameter("glaucous_leaf_underside",true)
   elif species in [BLUEBERRY,TOOTHED_CINQUEFOIL]:
    detailed.set_shader_parameter("leaf_gloss",.47 if species==TOOTHED_CINQUEFOIL else .27)
   else:
@@ -1896,110 +1903,214 @@ static func _chokeberry_fruit(surface: SurfaceTool, rng: RandomNumberGenerator, 
     eye+side.rotated(axis,lobe_angle+.56)*.53-axis*size*.074,Color("#211b22"))
 
 static func _strawberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
- var phase := rng.randf_range(0.0,TAU)
- var stem := Color("#697849")
- var root := Vector3.UP*.007
- Forms.plant_roots(surface,root,.014,.091,4,106+variant,SOIL_TONE)
- _strawberry_rosette(surface,rng,root,phase,5,1.0)
+ var phase := rng.randf_range(0,TAU)
+ var crown := Vector3.UP*.005
+ Forms.plant_roots(surface,crown,.012,.083,5,106+variant,SOIL_TONE)
+ _strawberry_rosette(surface,rng,crown,phase,6,1.0)
  for runner in (2 if variant==0 else 1):
   var heading := _radial(phase+1.3+runner*2.58)
   var across := heading.cross(Vector3.UP)
-  var reach := rng.randf_range(.23,.37)
-  var tip := root+heading*reach
-  var path := PackedVector3Array()
-  for knot in 6:
-   var t := float(knot)/5.0
-   path.append(root.lerp(tip,t)+sin(t*PI)*(across*.033+Vector3.UP*.009))
-  Forms.tube(surface,path,[.0021,.0020,.0018,.0017,.00145,.0013],Color("#765739"),5)
-  Forms.plant_roots(surface,tip,.007,.048,4,89+runner,SOIL_TONE)
-  _strawberry_rosette(surface,rng,tip,phase+runner,3,.48)
- if variant==0:
-  return
- for shoot in (3 if variant==1 else 2):
-  var heading := _radial(phase-.86+shoot*1.31)
-  var arch := root+heading*.051+Vector3.UP*rng.randf_range(.11,.15)
-  var end := arch+heading*rng.randf_range(.04,.062)+Vector3.UP*(.009 if variant==1 else -.048)
-  Forms.tube(surface,[root,arch,end],[.0027,.0019,.00135],stem,5)
-  var size := rng.randf_range(.82,1.2)
-  for sepal in 5:
-   var ray := _radial(phase+sepal*TAU/5.0)
-   Forms.leaflet(surface,end,end+ray*.010*size-Vector3.UP*.002,ray.cross(Vector3.UP),
-    .0027*size,.0007,stem)
-  if variant==1:
-   _strawberry_flower(surface,end+Vector3.UP*.001,heading,.017*size)
-  else:
-   _strawberry_fruit(surface,end-Vector3.UP*.010*size,size,
-    Color("#a62920") if shoot==0 else Color("#bd674d"))
+  var reach := rng.randf_range(.247,.349)
+  var knee := crown+heading*reach*.48+across*.020+Vector3.UP*.009
+  var tip := crown+heading*reach+across*rng.randf_range(-.028,.013)-Vector3.UP*.001
+  var red := Color("#97564c")
+  Forms.tube(surface,[crown,knee,tip],[.00140,.00103,.00086],red,5)
+  Forms.cluster(surface,knee+Vector3.UP*.00035,Vector3(.00152,.00110,.00152),0,STRAWBERRY_NODE,7,4,0)
+  Forms.cluster(surface,tip+Vector3.UP*.0013,Vector3(.0032,.0024,.0032),0,STRAWBERRY_NODE,8,4,0)
+  _strawberry_hairs(surface,crown,knee,.00122,.00155,5,phase)
+  Forms.plant_roots(surface,tip,.0055,.040,5,89+runner,SOIL_TONE)
+  _strawberry_rosette(surface,rng,tip,phase+.59+runner,4,.49+.11*runner)
+  if variant==0 and runner==0:
+   # The first rooted node can send another runner past its own leaves.
+   var follow := heading.rotated(Vector3.UP,-.43)
+   var daughter := tip+follow*.106+across*.017
+   Forms.tube(surface,[tip,tip.lerp(daughter,.51)+Vector3.UP*.010,daughter],
+    [.00086,.00071,.00055],red,5)
+   Forms.cluster(surface,daughter+Vector3.UP*.0010,Vector3(.0023,.0018,.0023),0,STRAWBERRY_NODE,7,4,0)
+   Forms.plant_roots(surface,daughter,.0038,.024,4,109,SOIL_TONE)
+   _strawberry_rosette(surface,rng,daughter,phase+2.8,3,.32)
+ if variant!=0:
+  _strawberry_cyme(surface,rng,crown,_radial(phase-.84),variant==2)
 
-static func _strawberry_rosette(surface: SurfaceTool, rng: RandomNumberGenerator, root: Vector3,
- phase: float, leaves: int, size: float) -> void:
- for leaf in leaves:
-  var heading := _radial(phase+leaf*2.39996+rng.randf_range(-.25,.25))
-  var span := rng.randf_range(.048,.071)*size
-  var joint := root+heading*span*rng.randf_range(.74,1.32)+Vector3.UP*span*rng.randf_range(1.12,2.0)
-  var knee := root.lerp(joint,.52)-heading*.018*size
-  var tint := Color("#365a2b").lerp(Color("#58783b"),rng.randf_range(.04,.64))
-  Forms.tube(surface,[root,knee,joint],[.0028*size,.0021*size,.00135*size],
-   tint.darkened(.08),5)
-  for side: float in [-1.0,0.0,1.0]:
-   var central := side==0.0
-   var direction := heading.rotated(Vector3.UP,side*rng.randf_range(.85,1.12))
-   var base := joint+direction*span*(.19 if central else .035)
-   var tip := base+direction*span*(1.0 if central else .83)+Vector3.UP*span*rng.randf_range(-.16,.17)
+static func _strawberry_rosette(surface: SurfaceTool, rng: RandomNumberGenerator, crown: Vector3,
+ phase: float, count: int, scale_factor: float) -> void:
+ for leaf in count:
+  var heading := _radial(phase+leaf*2.399963+rng.randf_range(-.24,.24))
+  var span := rng.randf_range(.045,.068)*scale_factor
+  var rise := rng.randf_range(.76,1.77)*span
+  var joint := crown+heading*span*rng.randf_range(.78,1.26)+Vector3.UP*rise
+  var knee := crown.lerp(joint,.55)-heading*.010*scale_factor+Vector3.UP*.003
+  var green := Color("#315d36").lerp(Color("#639052"),rng.randf_range(.12,.67))
+  var stalk := Color("#748250").lerp(Color("#8a7451"),rng.randf_range(.08,.67))
+  Forms.tube(surface,[crown,knee,joint],[.0020*scale_factor,.00164*scale_factor,.00103*scale_factor],stalk,6)
+  _strawberry_hairs(surface,crown,knee,.00181*scale_factor,.0021*scale_factor,8,leaf*2.37)
+  _strawberry_hairs(surface,knee,joint,.00134*scale_factor,.0017*scale_factor,7,leaf*1.63)
+  for side: float in [-1.0,1.0]:
+   var flank := heading.rotated(Vector3.UP,side*1.15)
+   var bract := crown+flank*.0030*scale_factor+Vector3.UP*.0056*scale_factor
+   Forms.leaflet(surface,crown,bract,flank.cross(Vector3.UP),.00095*scale_factor,
+    .00044*scale_factor,stalk.lightened(.15))
+  for leaflet: float in [-1.0,0.0,1.0]:
+   var central := leaflet==0.0
+   var direction := heading.rotated(Vector3.UP,leaflet*rng.randf_range(.94,1.23))
+   var heel := joint+direction*span*(.107 if central else .046)
+   var tip := heel+direction*span*(1.0 if central else .83)+Vector3.UP*span*rng.randf_range(-.14,.17)
    var across := direction.cross(Vector3.UP)
-   if central:
-    Forms.tube(surface,[joint,base],[.0014*size,.00095*size],tint.lightened(.13),4)
-   _outline_leaf(surface,STRAWBERRY_LEAF,base,tip,across*span*(.365 if central else .32),
-    span*.083,tint.lightened(.06*side))
+   Forms.tube(surface,[joint,heel],[.00095*scale_factor,.00074*scale_factor],stalk.lightened(.11),4)
+   _outline_leaf(surface,STRAWBERRY_LEAF,heel,tip,across*span*(.302 if central else .278),
+    span*.072,green.lightened(.065*leaflet),false)
 
-static func _strawberry_flower(surface: SurfaceTool, center: Vector3, heading: Vector3, size: float) -> void:
- const PETAL := [Vector2(0,.15),Vector2(-.24,.38),Vector2(-.325,.69),Vector2(-.24,.925),
-  Vector2(-.075,1.0),Vector2(.095,.977),Vector2(.26,.89),Vector2(.34,.68),Vector2(.25,.42)]
+static func _strawberry_hairs(surface: SurfaceTool, base: Vector3, tip: Vector3, radius: float,
+ length: float, count: int, phase: float) -> void:
+ var axis := (tip-base).normalized()
+ var across := axis.cross(Vector3.RIGHT).normalized()
+ for hair in count:
+  var radial := across.rotated(axis,phase+hair*2.399963)
+  var along := (hair+.43)/count
+  var foot := base.lerp(tip,along)+radial*radius*lerpf(1.0,.79,along)
+  var width := axis.cross(radial)*length*.065
+  var end := foot+radial*length*(.72+.29*sin(hair*2.9))+axis*length*.28
+  Forms.triangle(surface,foot-width,foot+width,end,Color("#a8a485"))
+
+static func _strawberry_cyme(surface: SurfaceTool, rng: RandomNumberGenerator, crown: Vector3,
+ heading: Vector3, fruiting: bool) -> void:
+ var stem := Color("#718252")
+ for stalk in 2:
+  var out := heading.rotated(Vector3.UP,stalk*2.24)
+  var base := crown+out*.004
+  var arch := base+out*rng.randf_range(.053,.074)+Vector3.UP*rng.randf_range(.061,.087)
+  var knee := base.lerp(arch,.45)+Vector3.UP*.007
+  Forms.tube(surface,[base,knee,arch],[.0017,.00124,.00099],stem,6)
+  _strawberry_hairs(surface,base,knee,.00148,.00176,8,stalk)
+  _strawberry_hairs(surface,knee,arch,.00112,.00162,6,stalk+.6)
+  for branch in (2 if stalk==0 or not fruiting else 1):
+   var spread := out.rotated(Vector3.UP,float(branch*2-1)*.60)
+   var end := arch+spread*rng.randf_range(.022,.037)+Vector3.UP*(rng.randf_range(.004,.012) if not fruiting else -.030)
+   var bend := arch.lerp(end,.58)+Vector3.UP*.007
+   var face := (end-bend+Vector3.UP*(-.009 if fruiting else .018)).normalized()
+   Forms.tube(surface,[arch,bend,end],[.00098,.00077,.00062],stem,5)
+   _strawberry_hairs(surface,bend,end,.00071,.00116,5,branch*1.9)
+   if fruiting:
+    var is_ripe := branch==0
+    var radius := rng.randf_range(.0065,.0094)*(.88 if not is_ripe else 1.0)
+    _strawberry_calyx(surface,end,face,spread,radius,.76 if is_ripe else .91)
+    _strawberry_fruit(surface,end,face,spread,radius,rng.randf_range(.92,1.11),is_ripe)
+   else:
+    var size := rng.randf_range(.0078,.0116)*(1.0 if branch==0 else .90)
+    _strawberry_calyx(surface,end,face,spread,size,.13)
+    _strawberry_flower(surface,end+face*.0011,face,spread,size)
+
+static func _strawberry_calyx(surface: SurfaceTool, center: Vector3, face: Vector3, heading: Vector3,
+ size: float, clasp: float) -> void:
+ var across := heading.cross(face).normalized()
+ for sepal in 5:
+  var ray := across.rotated(face,TAU*sepal/5.0+.52)
+  var start := center+ray*size*.12
+  var shoulder := start+ray*size*.41+face*size*clasp*.41
+  var point := start+ray*size*.62+face*size*clasp
+  var width := face.cross(ray)*size*.14
+  Forms.triangle(surface,start,shoulder-width,point,Color("#627948"))
+  Forms.triangle(surface,start,point,shoulder+width,Color("#527140"))
+  var outer := ray.rotated(face,PI/5.0)
+  var heel := center+outer*size*.15
+  var middle := heel+outer*size*.27
+  var tip := heel+outer*size*.45+face*size*clasp*.38
+  var edge := face.cross(outer)*size*.062
+  Forms.triangle(surface,heel,middle-edge,tip,Color("#526c40"))
+  Forms.triangle(surface,heel,tip,middle+edge,Color("#637449"))
+
+static func _strawberry_flower(surface: SurfaceTool, center: Vector3, face: Vector3,
+ heading: Vector3, size: float) -> void:
+ const PETAL := [Vector2(0,.13),Vector2(-.241,.37),Vector2(-.340,.62),Vector2(-.285,.84),
+  Vector2(-.162,.962),Vector2(0,1),Vector2(.167,.97),Vector2(.287,.852),
+  Vector2(.339,.65),Vector2(.264,.42)]
+ var across := heading.cross(face).normalized()
  for petal in 5:
-  var ray := heading.rotated(Vector3.UP,petal*TAU/5.0)
-  var across := ray.cross(Vector3.UP)
-  var tint := Color("#e2dbcb").lightened(.05+.029*cos(petal*2.81))
-  var ridge := center+size*(ray*.65+Vector3.UP*.16)
+  var ray := across.rotated(face,petal*TAU/5.0)
+  var side := face.cross(ray)
+  var ridge := center+size*(ray*.60+face*.091)
+  var lift := .17+.076*sin(petal*2.017)
   for edge in PETAL.size():
    var from: Vector2 = PETAL[edge]
    var to: Vector2 = PETAL[(edge+1)%PETAL.size()]
-   var a := center+size*(ray*from.y+across*from.x+Vector3.UP*from.y*.18)
-   var b := center+size*(ray*to.y+across*to.x+Vector3.UP*to.y*.18)
-   Forms.triangle(surface,ridge,b,a,tint)
- Forms.cluster(surface,center+Vector3.UP*size*.11,Vector3(.24,.14,.24)*size,.4,Color("#d6ae38"),8,4)
+   var a := center+size*(ray*from.y+side*from.x+face*from.y*lift)
+   var b := center+size*(ray*to.y+side*to.x+face*to.y*lift)
+   Forms.triangle(surface,ridge,b,a,STRAWBERRY_PETAL)
+ Forms.cluster(surface,center+face*size*.12,Vector3(.19,.15,.19)*size,.59,Color("#b8a747"),10,5,.12)
+ for part in 22:
+  var ray := across.rotated(face,TAU*part/22.0)
+  var foot := center+ray*size*.115+face*size*.046
+  var head := center+ray*size*(.241+.046*(part%2))+face*size*(.191+.064*(part%3))
+  Forms.tube(surface,[foot,head],[size*.011,size*.008],Color("#ded5a9"),4)
+  Forms.cluster(surface,head,Vector3(.032,.023,.029)*size,part,Color("#dab350"),6,3,.14)
+ for pistil in 14:
+  var ray := across.rotated(face,pistil*2.399963)
+  var foot := center+ray*size*.127*sqrt(pistil/14.0)+face*size*.219
+  Forms.tube(surface,[foot,foot+face*size*.058+ray*size*.018],[size*.009,size*.007],
+   Color("#c5ba55"),4)
 
-static func _strawberry_fruit(surface: SurfaceTool, center: Vector3, size: float, tint: Color) -> void:
- # Each panel dips under an achene so the seed sits in the surface.
- const PROFILE := [Vector2(0,.010),Vector2(.009,.008),Vector2(.012,.002),
-  Vector2(.010,-.006),Vector2(.006,-.011),Vector2(0,-.013)]
- const SIDES := 9
+static func _strawberry_fruit(surface: SurfaceTool, stalk: Vector3, axis: Vector3, heading: Vector3,
+ radius: float, fullness: float, ripe: bool) -> void:
+ const SIDES := 12
+ var across := heading.cross(axis).normalized()
+ var profile := [Vector2(.31,.04),Vector2(.72,.23),Vector2(.97,.55),Vector2(1.0,.90),
+  Vector2(.88,1.20),Vector2(.65,1.48),Vector2(.34,1.68)]
  var rings: Array[PackedVector3Array] = []
- for row in PROFILE.size():
-  var profile: Vector2 = PROFILE[row]*size
+ for row in profile.size():
+  var station: Vector2 = profile[row]
   var ring := PackedVector3Array()
-  for index in SIDES:
-   ring.append(center+_radial(index*TAU/SIDES+row*.319)*profile.x+Vector3.UP*profile.y)
+  for side in SIDES:
+   var angle := TAU*(side+.43*row)/SIDES
+   var swell := 1.0+.034*sin(angle*3.0+row*.32)
+   ring.append(stalk+radius*(across.rotated(axis,angle)*station.x*swell+axis*station.y*fullness))
   rings.append(ring)
- for row in PROFILE.size()-1:
-  for index in SIDES:
-   var next := (index+1)%SIDES
-   var panel := [rings[row][index],rings[row+1][index],rings[row+1][next],rings[row][next]]
-   var top := row==0
-   var bottom := row==PROFILE.size()-2
+ var skin := Color("#c03b32") if ripe else Color("#bbbd78")
+ var seed := Color("#ad734c") if ripe else Color("#939350")
+ surface.set_uv2(Vector2(0,STRAWBERRY_FRUIT_UV))
+ for side in SIDES:
+  var next := (side+1)%SIDES
+  Forms.triangle(surface,stalk,rings[0][side],rings[0][next],skin)
+  Forms.triangle(surface,rings[-1][side],stalk+axis*radius*1.76*fullness,rings[-1][next],skin)
+ for row in range(1,rings.size()):
+  for side in SIDES:
+   var next := (side+1)%SIDES
+   var panel := [rings[row-1][side],rings[row][side],rings[row][next],rings[row-1][next]]
    var mid: Vector3 = (panel[0]+panel[1]+panel[2]+panel[3])*.25
-   var skin := tint.lightened(.038*sin(row*3.2+index*1.7))
-   var pit := mid.lerp(center,.115)
+   var radial := (mid-stalk).slide(axis).normalized()
+   var along := (axis+radial*((2.5-row)*.21)).normalized()
+   var face := along.cross(axis.cross(radial)).normalized()
+   var pit := mid+face*radius*.083
+   var rim := PackedVector3Array()
+   var border := PackedVector3Array()
    for edge in 4:
-    if (top and edge==3) or (bottom and edge==1):
-     continue
-    Forms.triangle(surface,panel[edge],panel[(edge+1)%4],pit,skin)
-   if not top and not bottom:
-    var outward := (mid-center).normalized()
-    var cross := outward.cross(Vector3.UP).normalized()*.00061*size
-    var axis := cross.normalized().cross(outward)*.00111*size
-    var seed := pit+outward*.00028*size
-    Forms.triangle(surface,seed+axis,seed-cross,seed+cross,Color("#cd9859"))
-    Forms.triangle(surface,seed-axis,seed+cross,seed-cross,Color("#a86134"))
+    var a: Vector3 = panel[edge]
+    var b: Vector3 = panel[(edge+1)%4]
+    border.append(a)
+    border.append(a.lerp(b,.5))
+    rim.append(mid.lerp(a,.47)+face*radius*.017)
+    rim.append(mid.lerp(a.lerp(b,.5),.69)+face*radius*.019)
+   var blush := skin.lightened(.025*sin(side*2.46+row*1.32))
+   if not ripe:
+    blush = blush.lerp(Color("#d28566"),float(row)*.051+.047*sin(side))
+   surface.set_uv2(Vector2(0,STRAWBERRY_FRUIT_UV))
+   for edge in 8:
+    var to := (edge+1)%8
+    Forms.triangle(surface,border[edge],border[to],rim[edge],blush)
+    Forms.triangle(surface,rim[edge],border[to],rim[to],blush)
+   surface.set_uv2(Vector2(1,STRAWBERRY_FRUIT_UV))
+   for edge in 8:
+    Forms.triangle(surface,rim[edge],rim[(edge+1)%8],pit,blush.darkened(.10))
+   surface.set_uv2(Vector2(2,STRAWBERRY_FRUIT_UV))
+   var seed_face := -face
+   var width := along.cross(seed_face)*radius*.056
+   var ridge := pit+seed_face*radius*.038
+   var tip := pit+along*radius*.100
+   var heel := pit-along*radius*.076
+   Forms.triangle(surface,tip,pit-width,ridge,seed)
+   Forms.triangle(surface,tip,ridge,pit+width,seed.lightened(.07))
+   Forms.triangle(surface,heel,ridge,pit-width,seed.darkened(.09))
+   Forms.triangle(surface,heel,pit+width,ridge,seed.darkened(.04))
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _partridgeberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

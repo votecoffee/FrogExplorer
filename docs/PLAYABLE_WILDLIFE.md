@@ -38,6 +38,14 @@ and each bird's feeding splash still follows its bill. See [surface-swimming
 duck kinematics](https://pubmed.ncbi.nlm.nih.gov/40079220/) and
 [mute swan identification](https://www.allaboutbirds.org/guide/Mute_Swan/id).
 
+The pine marten, American mink and North American river otter use the paw
+positions of their individual models. On land their backs flex as the
+feet pair into a lope. The mink paddles with diagonal pairs, and the otter shifts from paw
+strokes near the surface to a wave down its body and tail during a dive.
+See [Alaska Fish and Game on marten tracks](https://www.awc.adfg.alaska.gov/index.cfm?adfg=wildlifenews.view_article&articles_id=974)
+and swimming research on the [mink](https://pubmed.ncbi.nlm.nih.gov/6854200/)
+and [river otter](https://www.researchgate.net/publication/237811649_Association_of_Propulsive_Swimming_Mode_with_Behavior_in_River_Otters_Lutra_canadensis).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
@@ -107,8 +115,14 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
   the picker labels the actions, and that selection restores correctly.
   Keep the raw roster entries and save IDs stable.
 
-The retriever uses surface paddling, the opossum uses surface swimming and
-trunk climbing, the painted turtle dives, and waterfowl can dabble.
+The retriever shortens its steps in the shallows and starts paddling as its
+forequarters float. The front paws take weight on the bank while the hind
+legs finish their strokes. Once the dog stops on dry ground, it shakes water
+out of its coat. See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-image.php?image=339291&picture=golden-retriever-coming-out-of-pond)
+and [measured swimming strokes in Golden and Labrador retrievers](https://doi.org/10.1371/journal.pone.0133936).
+
+The opossum uses surface swimming and trunk climbing, the painted turtle
+dives, and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 · [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)

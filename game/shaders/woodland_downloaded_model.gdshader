@@ -100,6 +100,17 @@ uniform vec4 canid_toe_roll;
 uniform float canid_tail;
 uniform float canid_tail_drop;
 uniform float canid_chest;
+uniform int mustelid_kind;
+uniform vec4 mustelid_front;
+uniform vec4 mustelid_hind;
+uniform vec4 mustelid_reach;
+uniform vec4 mustelid_lift;
+uniform vec4 mustelid_curl;
+uniform vec4 mustelid_trunk;
+uniform vec4 mustelid_tail;
+uniform float mustelid_tail_root;
+uniform float mustelid_wet;
+uniform vec2 mustelid_trim;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -578,6 +589,48 @@ void vertex() {
    TANGENT.xy = rotated(TANGENT.xy, twist);
    BINORMAL.xy = rotated(BINORMAL.xy, twist);
   }
+ } else if (mustelid_kind > 0) {
+  float fore = step(0.13,source_position.z);
+  int foot = int(step(0.0,source_position.x))+int(1.0-fore)*2;
+  vec4 fit = mix(mustelid_hind,mustelid_front,fore);
+  float side = smoothstep(fit.x*0.20,fit.x*0.52,abs(source_position.x));
+  float height = 1.0-smoothstep(fit.z,fit.z+0.154,source_position.y);
+  float along = 1.0-smoothstep(fit.w*0.70,fit.w,abs(source_position.z-fit.y));
+  float paw = side*height*along;
+  float pads = paw*(1.0-smoothstep(floor_y+0.045,fit.z+0.021,source_position.y));
+  float roll = mustelid_curl[foot]*pads*0.74;
+  vec2 ankle = fit.zy;
+  VERTEX.yz = rotated(VERTEX.yz-ankle,roll)+ankle+vec2(mustelid_lift[foot],mustelid_reach[foot])*paw;
+  float body_progress = smoothstep(-0.40,0.52,source_position.z);
+  float core = (1.0-smoothstep(0.42,0.76,source_position.z)) *
+   smoothstep(mustelid_tail_root-0.13,mustelid_tail_root+0.08,source_position.z);
+  float spine = mix(mustelid_trunk.y,mustelid_trunk.x,body_progress)+
+   mustelid_trunk.z*sin(PI*body_progress);
+  VERTEX.y += spine*core*(1.0-paw)+mustelid_trunk.w*smoothstep(0.44,0.83,source_position.z);
+  float back = smoothstep(-mustelid_tail_root,0.98,-source_position.z);
+  float tail_phase = mustelid_tail.x-2.7*back;
+  float tail_flex = mustelid_tail.y*sin(tail_phase)*back;
+  VERTEX.y += tail_flex;
+  float sway = (mustelid_tail.z+mustelid_tail.w)*back;
+  vec2 pelvis = vec2(0.0,mustelid_tail_root);
+  VERTEX.xz = rotated(VERTEX.xz-pelvis,sway)+pelvis;
+  float twist = roll+0.63*mustelid_reach[foot]*paw*(1.0-pads)-tail_flex*0.81;
+  NORMAL.yz = rotated(NORMAL.yz,twist);
+  TANGENT.yz = rotated(TANGENT.yz,twist);
+  BINORMAL.yz = rotated(BINORMAL.yz,twist);
+  NORMAL.xz = rotated(NORMAL.xz,sway);
+  TANGENT.xz = rotated(TANGENT.xz,sway);
+  BINORMAL.xz = rotated(BINORMAL.xz,sway);
+  float glance = alert_turn*0.34*smoothstep(0.39,0.79,source_position.z);
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,0.52),glance)+vec2(0.0,0.52);
+  NORMAL.xz = rotated(NORMAL.xz,glance);
+  TANGENT.xz = rotated(TANGENT.xz,glance);
+  BINORMAL.xz = rotated(BINORMAL.xz,glance);
+  vec2 swim_pivot = vec2(0.0,0.18);
+  VERTEX.yz = rotated(VERTEX.yz-swim_pivot,mustelid_trim.x)+swim_pivot+vec2(mustelid_trim.y,0.0);
+  NORMAL.yz = rotated(NORMAL.yz,mustelid_trim.x);
+  TANGENT.yz = rotated(TANGENT.yz,mustelid_trim.x);
+  BINORMAL.yz = rotated(BINORMAL.yz,mustelid_trim.x);
  } else if (motion == 7) {
   // Advance the feet in a four-beat walk, blending the stroke to zero above each leg.
   float leg = (1.0 - smoothstep(0.08, 0.42, VERTEX.y - floor_y)) *
@@ -847,6 +900,11 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (mustelid_kind > 0) {
+  ROUGHNESS = mix(0.82,0.48,mustelid_wet);
+  ALBEDO *= 1.0-0.13*mustelid_wet;
+  SPECULAR = mix(0.43,0.58,mustelid_wet);
+ }
  if (webbed_feet) {
   float feather = smoothstep(web_mask.y,0.12,source_position.y);
   ROUGHNESS -= web_shine*feather;

@@ -379,8 +379,10 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   if woodland.field_guide and depth<.21:
    var shade := woodland.field_guide.lily_cover(woodland.to_local(global_position),forward(),metrics.factor)
    swim_pose.z=shade*(1.-smoothstep(.115,.21,depth))
- elif woodland and (mode=="SWIM" and animal_avatar.swim_tuning.get("surface_only",false)
-  or mode in ["LAND","WADE"] and animal_avatar.grazer and not animal_avatar.grazer.deer):
+ elif woodland and (mode=="SWIM" and (animal_avatar.swim_tuning.get("surface_only",false)
+  or (animal_avatar.imported and animal_avatar.imported.mustelid))
+  or mode in ["LAND","WADE"] and (animal_avatar.profile.id==&"GoldenRetriever"
+   or animal_avatar.grazer and not animal_avatar.grazer.deer)):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
  if animal_avatar.grazer and action_name=="Wildlife_Feed" and woodland and woodland.forage:
   var site := food_index if is_physics_processing() else replica_food_index
@@ -400,7 +402,8 @@ func _opossum_bark(point: Vector3) -> Dictionary:
 
 func _animal_floor(point: Vector3, size: float) -> Dictionary:
  var depth := .23
- if mode=="SWIM" and is_instance_valid(animal_avatar) and animal_avatar.grazer and animal_avatar.grazer.deer:
+ if mode=="SWIM" and is_instance_valid(animal_avatar) and (animal_avatar.profile.id==&"GoldenRetriever"
+  or animal_avatar.grazer and animal_avatar.grazer.deer):
   depth = .56
  var hit := woodland.ground_hit(point+Vector3.UP*.19*size,point.y-depth*size,collision_mask,[get_rid()])
  return hit if not hit.is_empty() and hit.normal.y>=.65 else {}
@@ -1350,7 +1353,7 @@ func _physics_process(delta):
   if _try_climb(climb_intent,m,size):return
  var wildlife_stroke: bool = action_name.begins_with("Wildlife") and animal_avatar!=null and (
   animal_avatar.imported or grazer or animal_avatar.rodent or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
- var first_stroke: bool = action_name=="Water_Entry" and aquatic.has("entry_depth")
+ var first_stroke: bool = action_name=="Water_Entry" and (retriever or aquatic.has("entry_depth"))
  if mode=="SWIM" and (action_timer<=0 or wildlife_stroke or first_stroke):
   _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
  elif action_timer<=0:
@@ -1360,9 +1363,7 @@ func _physics_process(delta):
    var yaw_delta=angle_difference(heading_before,heading) if steering or remote else 0.0
    _ground_animation(displacement,yaw_delta,delta)
  if (retriever or grazer) and mode=="SWIM":
-  var bed_probe := Callable()
-  if grazer:bed_probe = _animal_floor
-  _animate_avatar(delta,displacement/delta,false,bed_probe)
+  _animate_avatar(delta,displacement/delta,false,_animal_floor)
 
 func _flight_clearance(size: float) -> float:
  var point := global_position
