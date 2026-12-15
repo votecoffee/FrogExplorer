@@ -25,6 +25,12 @@ they walk. The wolf spider staggers two groups of four legs. The spider's
 See [ant stepping patterns](https://pubmed.ncbi.nlm.nih.gov/9317406/)
 and [wolf spider courtship signal measurements](https://pubmed.ncbi.nlm.nih.gov/16513934/).
 
+The grasshopper, house cricket and katydid load their hind legs before takeoff
+and reach forward with their front legs on descent. The grasshopper rasps with
+its hind legs, while the cricket and katydid close their raised forewings
+in time with their synthesized notes. See [locust jump mechanics](https://pubmed.ncbi.nlm.nih.gov/18373101/)
+and the [house cricket species account](https://ask.ifas.ufl.edu/publication/IN220).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

@@ -244,7 +244,16 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   Models.CRAWL,Models.WORM,Models.HOPPER,Models.SNAIL:
    if arthropod:
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
-    arthropod.advance(delta,speed*delta,not jumping and mode=="LAND",time,feed,display,cue_age)
+    var spring := arthropod.spring!=Vector3.ZERO
+    var bark_stride := spring and climbing
+    var gait_speed := pace*arthropod.stride_meters*4. if bark_stride else speed
+    var planted := not jumping and mode=="LAND" and (not spring or is_zero_approx(jump))
+    arthropod.advance(delta,gait_speed*delta,planted or bark_stride,time,feed,display,cue_age)
+    if spring:
+     var charge := smoothstep(0.,.20,jump) if jump<.20 else 0.
+     var arc := clampf((jump-.20)/.64,0.,1.) if jumping and jump>=.20 else -1.
+     var landing := 1.-smoothstep(.84,1.,jump) if not jumping and jump>=.20 else 0.
+     arthropod.pose_spring(charge,arc,landing,cue_age,display*(1.-arthropod.moving))
     pitch = 0.
     yaw = 0.
    Models.pose(visual,step,.23)

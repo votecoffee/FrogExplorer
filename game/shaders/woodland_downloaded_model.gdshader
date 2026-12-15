@@ -50,6 +50,10 @@ uniform int arthropod_kind;
 uniform float arthropod_reach[8];
 uniform float arthropod_lift[8];
 uniform vec4 arthropod_action;
+uniform float arthropod_forward = 1.0;
+uniform vec4 orthoptera_joint;
+uniform vec4 orthoptera_spring;
+uniform vec2 orthoptera_wings;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
 uniform float pectoral_sweep;
@@ -453,19 +457,60 @@ void vertex() {
    VERTEX.y += 0.32 * rear * abs(aphid_kick);
    VERTEX.x += 0.16 * rear * aphid_kick;
   }
- } else if (motion == 6 && arthropod_kind > 0) {
+ } else if (arthropod_kind > 0) {
   // The fitted skin carries a discrete leg index and the influence from hip to toe.
   int leg_id = int(CUSTOM0.x);
   float weight = CUSTOM0.y;
   float reach = arthropod_reach[leg_id] * weight;
   float lift = arthropod_lift[leg_id] * weight;
-  VERTEX.zy += vec2(reach,lift);
+  VERTEX.zy += vec2(reach*arthropod_forward,lift);
   float flex = lift * 0.78;
   NORMAL.yz = rotated(NORMAL.yz,flex);
   TANGENT.yz = rotated(TANGENT.yz,flex);
   BINORMAL.yz = rotated(BINORMAL.yz,flex);
   float head = smoothstep(0.47,0.76,source_position.z) * (1.0-smoothstep(0.12,0.28,abs(source_position.x)));
-  if (arthropod_kind == 4) {
+  if (arthropod_kind >= 5) {
+   float forward = arthropod_forward;
+   float along = source_position.z*forward;
+   float angle = 0.0;
+   int pair = leg_id%4;
+   if (pair == 2) {
+    vec2 hinge = orthoptera_joint.zw*vec2(1.0,forward);
+    float knee = orthoptera_spring.y*CUSTOM0.z*weight*forward;
+    VERTEX.yz = rotated(VERTEX.yz-hinge,knee)+hinge;
+    vec2 hip = orthoptera_joint.xy*vec2(1.0,forward);
+    float thigh = orthoptera_spring.x*smoothstep(0.0,0.55,weight)*forward;
+    VERTEX.yz = rotated(VERTEX.yz-hip,thigh)+hip;
+    angle = knee+thigh;
+   } else {
+    VERTEX.z += 0.16*orthoptera_spring.z*weight*forward;
+    VERTEX.y += 0.13*orthoptera_spring.z*weight;
+   }
+   VERTEX.y -= orthoptera_spring.w*(1.0-weight);
+   if (orthoptera_wings.x > 0.0 || orthoptera_wings.y > 0.0) {
+    float cricket = float(arthropod_kind==7);
+    float center = mix(-0.075,-0.215,cricket);
+    float shield = smoothstep(center-0.08,center+0.04,source_position.y) *
+     (1.0-smoothstep(0.06,0.28,along))*(1.0-weight);
+    float open = shield*(mix(0.23,0.44,cricket)*orthoptera_wings.x -
+     (0.045+0.055*step(0.0,source_position.x))*orthoptera_wings.y)*forward;
+    vec2 hinge = vec2(center,0.175*forward);
+    VERTEX.yz = rotated(VERTEX.yz-hinge,open)+hinge;
+    angle += open;
+   }
+   NORMAL.yz = rotated(NORMAL.yz,angle);
+   TANGENT.yz = rotated(TANGENT.yz,angle);
+   BINORMAL.yz = rotated(BINORMAL.yz,angle);
+   float feeler = smoothstep(0.22,0.59,source_position.y)*(1.0-weight);
+   if (arthropod_kind==5) feeler *= smoothstep(0.66,0.91,along);
+   if (arthropod_kind==6) feeler *= smoothstep(0.34,0.60,along);
+   float sweep = source_position.x<0.0 ? arthropod_action.x : arthropod_action.y;
+   VERTEX.x += sweep*feeler*(arthropod_kind==5 ? 0.09 : 0.21);
+   VERTEX.y += feeler*abs(sweep)*0.05;
+   float muzzle = smoothstep(0.26,0.48,along+float(arthropod_kind==5)*-0.23) *
+    (1.0-feeler)*(1.0-weight)*(1.0-smoothstep(0.13,0.22,abs(source_position.x)));
+   VERTEX.y -= 0.048*muzzle*arthropod_action.z;
+  } else if (arthropod_kind == 4) {
    // The short pedipalps work near the mouth during a feed, below the eyes.
    float palp = head * (1.0-smoothstep(-0.11,0.01,source_position.y));
    VERTEX.x -= sign(source_position.x) * palp * arthropod_action.z * 0.075;
@@ -810,6 +855,12 @@ void fragment() {
    ALBEDO *= mix(vec3(1.0),mix(vec3(0.94,1.1,0.96),vec3(0.79,1.03,1.23),angle),shell);
    METALLIC = 0.24*shell;
   }
+ }
+ if (arthropod_kind >= 5) {
+  float along = source_position.z*arthropod_forward;
+  float leaf_wing = smoothstep(-0.14,0.12,source_position.y)*(1.0-smoothstep(-0.02,0.34,along));
+  ROUGHNESS = mix(0.86,arthropod_kind==6 ? 0.63 : 0.73,leaf_wing);
+  SPECULAR = mix(0.35,0.43,leaf_wing);
  }
  if (fish_swim) {
   ALBEDO *= fish_skin_gain;
