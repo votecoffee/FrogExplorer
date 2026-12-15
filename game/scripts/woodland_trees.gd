@@ -7,6 +7,7 @@ const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 static var _sapling_templates: Dictionary[Vector2i, ArrayMesh] = {}
 static var _forest_templates: Dictionary[Vector3i, ArrayMesh] = {}
 static var _fruiting_willow: ArrayMesh
+static var _cone_bearing_fir: ArrayMesh
 const BIRCH_SHADER = preload("res://shaders/paper_birch.gdshader")
 const OAK := &"WhiteOak"
 const PINE := &"EasternWhitePine"
@@ -191,19 +192,24 @@ static func fruiting_willow(bark: Material, foliage: Material) -> ArrayMesh:
   _fruiting_willow = _mature_shape(WILLOW,true,false,true)
  return _tree_materials(_fruiting_willow,bark,foliage)
 
-static func _mature_shape(species: StringName, detailed: bool, old_pine: bool, seed_catkins := false) -> ArrayMesh:
+static func cone_bearing_fir(bark: Material, foliage: Material) -> ArrayMesh:
+ if _cone_bearing_fir==null:
+  _cone_bearing_fir = _mature_shape(FIR,true,false,true)
+ return _tree_materials(_cone_bearing_fir,bark,foliage)
+
+static func _mature_shape(species: StringName, detailed: bool, old_pine: bool, reproductive := false) -> ArrayMesh:
  var wood := Forms.start()
  var leaves := Forms.start()
- var details := Forms.start() if species in [SPRUCE,WILLOW] and detailed else null
+ var details := Forms.start() if species in [SPRUCE,FIR,WILLOW] and detailed else null
  var rng := RandomNumberGenerator.new()
  rng.seed = 116232+SPECIES.find(species)*973+int(old_pine)*6581
  match species:
   OAK: _oak(wood,leaves,rng,detailed)
   PINE: _pine(wood,leaves,rng,detailed,old_pine)
   BIRCH: _birch(wood,leaves,rng,detailed)
-  WILLOW: _willow(wood,leaves,details,rng,detailed,seed_catkins)
+  WILLOW: _willow(wood,leaves,details,rng,detailed,reproductive)
   MAPLE: _maple(wood,leaves,rng,detailed)
-  HEMLOCK,CEDAR,FIR: _evergreen(wood,leaves,rng,detailed,species)
+  HEMLOCK,CEDAR,FIR: _evergreen(wood,leaves,details,rng,detailed,species,reproductive)
   SPRUCE: _spruce(wood,leaves,details,rng,detailed)
   _: _regional_hardwood(wood,leaves,rng,detailed,species)
  var mesh := Forms.finish(leaves,Forms.finish(wood,null,true))
@@ -492,8 +498,10 @@ static func _maple(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
    leaf_bough(leaves,outer,Vector3(.72,.57,.68),rng,false,MAPLE,outer-bend)
  leaf_bough(leaves,Vector3(.41,8.12,-.24),Vector3(.95,.81,.91),rng,detailed,MAPLE)
 
-static func _spruce(wood: SurfaceTool, leaves: SurfaceTool, cones: SurfaceTool,
+static func _spruce(wood: SurfaceTool, leaves: SurfaceTool, details: SurfaceTool,
                    rng: RandomNumberGenerator, detailed: bool) -> void:
+ var shoots := RandomNumberGenerator.new()
+ shoots.seed = 579713
  const HEIGHT := 9.8
  const TIERS := [.190,.273,.371,.485,.593,.696,.79,.877,.945]
  var top := Vector3(.12,HEIGHT,.035)
@@ -524,12 +532,17 @@ static func _spruce(wood: SurfaceTool, leaves: SurfaceTool, cones: SurfaceTool,
     if detailed:
      Forms.tube(wood,[foot,foot.lerp(end,.59),end],[.021,.013,.003],Color.WHITE,5)
     leaf_bough(leaves,foot.lerp(end,.75),spread*.74,rng,false,SPRUCE,end-foot)
-   if cones!=null and tier>=1 and branch%2==0:
-    Fruit.append(cones,SPRUCE,bow.lerp(tip,.72),heading,rng)
+   if details!=null and branch%2==0:
+    if tier<4:
+     Shoots.append(details,leaves,tip,(tip-bow).normalized(),SPRUCE,LEAF_TONES[SPRUCE],shoots)
+    if tier>=1:
+     Fruit.append(details,SPRUCE,bow.lerp(tip,.72),heading,rng)
  leaf_bough(leaves,top-Vector3.UP*.24,Vector3(.32,.48,.32),rng,detailed,SPRUCE,Vector3.UP)
 
-static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator,
- detailed: bool, species: StringName) -> void:
+static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, details: SurfaceTool, rng: RandomNumberGenerator,
+                       detailed: bool, species: StringName, reproductive: bool) -> void:
+ var shoots := RandomNumberGenerator.new()
+ shoots.seed = 59247
  var cedar := species==CEDAR
  var fir := species==FIR
  var height := 7.25 if cedar else (8.65 if fir else 9.18)
@@ -562,6 +575,10 @@ static func _evergreen(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumber
    leaf_bough(leaves,middle,size,rng,detailed,species,tip-bend)
    if fir:
     leaf_bough(leaves,start.lerp(bend,.69)+Vector3.UP*.12,size*.83,rng,false,species,bend-start)
+    if details!=null and spoke%2==0 and tier<3:
+     Shoots.append(details,leaves,tip,(tip-bend).normalized(),FIR,LEAF_TONES[FIR],shoots)
+    if reproductive and tier>=6 and spoke in [0,2]:
+     Fruit.balsam_fir_cone(details,bend.lerp(tip,.62),outward,shoots)
    if detailed and tier<4:
     var side := outward.cross(Vector3.UP)
     for offset: float in [-1.0,1.0]:

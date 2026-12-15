@@ -1943,6 +1943,43 @@ func _wetland_plant_details(map: WoodlandWorld) -> void:
  _check(iris_growth,"Marsh blue flag grows parallel-veined leaves, flowers, green capsules and ripe open seed capsules")
 
 
+func _ridge_conifer_details(map: WoodlandWorld) -> void:
+ var mountain := map.get_node(^"WoodlandExpansion/MixedForest/AdirondackRidgeForest")
+ var spruce := mountain.get_node_or_null(^"TrailsideRedSpruce") as MultiMeshInstance3D
+ var fir := mountain.get_node_or_null(^"ConeBearingBalsamFir") as MultiMeshInstance3D
+ var regrowth := mountain.get_node_or_null(^"SpruceFirRegrowth") as MultiMeshInstance3D
+ var needles := spruce!=null and fir!=null and regrowth!=null
+ var cone_height := 0.0
+ var young_height := 0.0
+ if needles:
+  var spruce_mesh := spruce.multimesh.mesh
+  var fir_mesh := fir.multimesh.mesh
+  var spruce_uv: PackedVector2Array = spruce_mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV2]
+  var spruce_bases: PackedColorArray = spruce_mesh.surface_get_arrays(2)[Mesh.ARRAY_COLOR]
+  var fir_color: PackedColorArray = fir_mesh.surface_get_arrays(1)[Mesh.ARRAY_COLOR]
+  var prism_corners := 0
+  var pegs := 0
+  var pale_bands := 0
+  for uv in spruce_uv:
+   prism_corners += int(absf(uv.y-.32)<.002)
+  var peg_tone := Color("#986042").lightened(.11)
+  for tone in spruce_bases:
+   pegs += int(absf(tone.r-peg_tone.r)+absf(tone.g-peg_tone.g)+absf(tone.b-peg_tone.b)<.025)
+  for tone in fir_color:
+   pale_bands += int(tone.g>.75 and tone.b>.67 and tone.r>.67)
+  needles = prism_corners>200 and pegs>200 and pale_bands>200
+
+  var crown: PackedVector3Array = fir_mesh.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
+  var young: PackedVector3Array = regrowth.multimesh.mesh.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
+  for point in crown:
+   cone_height = maxf(cone_height,point.y)
+  for point in young:
+   young_height = maxf(young_height,point.y)
+ _check(needles,"Trailside red spruce has modeled needles on pegs and balsam fir has pale bands below its needles")
+ _check(fir!=null and fir.multimesh.instance_count in range(1,6) and cone_height>5.5 and young_height<4.5,
+  "A few mature balsam firs carry upright cones in the upper crown while the regrowth carries only shoots")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1964,6 +2001,7 @@ func _run() -> void:
  _ebony_jewelwings(game.woodland)
  _marsh_blackbirds(game.woodland)
  _wetland_plant_details(game.woodland)
+ _ridge_conifer_details(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

@@ -518,8 +518,25 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
   for index in range(0,stands.size(),5):
    var base: Vector3 = stands[index].origin
    ridge_litter_sites.append({"point":Vector2(base.x,base.z),"species":Trees.FIR,"spread":1.23})
+ var cone_firs: Array[Transform3D] = []
+ var fir_sites: Array = grove[Trees.FIR]
+ var near_switchbacks: Array[Dictionary] = []
+ for pose: Transform3D in fir_sites:
+  var distance := Landforms.ridge_trail_distance(Vector2(pose.origin.x,pose.origin.z))
+  if distance<14.0 and Landforms.ridge_habitat(pose.origin.y)==Landforms.RIDGE_CONIFERS:
+   near_switchbacks.append({"pose":pose,"distance":distance})
+ near_switchbacks.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.distance<b.distance)
+ for index in mini(5,near_switchbacks.size()):
+  var pose: Transform3D = near_switchbacks[index].pose
+  cone_firs.append(pose)
+  fir_sites.erase(pose)
  for species: StringName in grove:
   _batch(mountain,species,simple[species],grove[species])
+ if not cone_firs.is_empty():
+  var fir: ArrayMesh = detailed[Trees.FIR]
+  var cone_crown := Trees.cone_bearing_fir(fir.surface_get_material(0),fir.surface_get_material(1))
+  _batch(mountain,&"ConeBearingBalsamFir",cone_crown,cone_firs,Trees.FIR)
+  _tree_roots(roots,Trees.FIR,cone_firs)
  _batch(mountain,&"TrailsideRedSpruce",detailed[Trees.SPRUCE],spruce_trailside,Trees.SPRUCE)
  _batch(mountain,&"SpruceFirRegrowth",detailed[Trees.FIR],fir_regrowth,Trees.FIR)
  _batch(mountain,&"WindStuntedFir",detailed[Trees.FIR],young_fir,Trees.FIR)

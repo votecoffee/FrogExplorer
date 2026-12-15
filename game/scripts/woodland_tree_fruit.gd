@@ -23,7 +23,7 @@ static func append(surface: SurfaceTool, species: StringName, anchor: Vector3,
   &"RedSpruce":
    var base := _stalk(surface,anchor,forward*.009+Vector3.DOWN*.009,.0012)
    _cone(surface,base,(Vector3.DOWN+forward*.16).normalized(),across,.042*size,.0108*size,
-    8,7,Color("#976f46"))
+    8,7,Color("#805a38"))
   &"SugarMaple": _samaras(surface,anchor,forward,across,size)
   &"PaperBirch":
    var base := _stalk(surface,anchor,forward*.009+Vector3.DOWN*.012,.0012)
@@ -233,3 +233,28 @@ static func _willow_open_pod(surface: SurfaceTool, foot: Vector3, axis: Vector3,
   var end := root+(ray*.58+axis*rng.randf_range(.21,.76))*size
   var edge := axis.cross(ray)*size*.021
   Forms.triangle(surface,root-edge,root+edge,end,Color("#fff7e9").darkened(.075*rng.randf()))
+
+static func balsam_fir_cone(surface: SurfaceTool, joint: Vector3, heading: Vector3,
+                            rng: RandomNumberGenerator) -> void:
+ var base := _stalk(surface,joint,Vector3.UP*.0048,.0025)
+ var axis := (Vector3.UP+heading*.10).normalized()
+ var lateral := axis.cross(heading).normalized()
+ var outward := lateral.cross(axis)
+ var length := rng.randf_range(.059,.085)
+ var radius := length*rng.randf_range(.173,.205)
+ var tone := Color("#69604f").lerp(Color("#766171"),rng.randf_range(.34,.83))
+ Forms.tube(surface,[base,base+axis*length*.15,base+axis*length*.72,base+axis*length*.93,base+axis*length],
+  [radius*.38,radius*.88,radius*.86,radius*.51,.001],tone.darkened(.23),10,1.0,.03)
+ for row in 11:
+  var t := row/10.0
+  var ring := base+axis*length*lerpf(.035,.904,t)
+  var taper := lerpf(.64,1.0,smoothstep(0.0,.21,t))*(1.0-.48*smoothstep(.72,1.0,t))
+  for slot in 8:
+   var angle := (slot+.51*row)*TAU/8
+   var normal := lateral*cos(angle)+outward*sin(angle)
+   var width := axis.cross(normal)*radius*.39*taper
+   var root := ring+normal*radius*taper*.73
+   var shoulder := root+axis*length*.066+normal*radius*.17*taper
+   var rim := root+axis*length*.10+normal*radius*.14*taper
+   _rounded_scale(surface,root,shoulder,width,rim,normal*radius*.045,
+    tone.lightened(.10*sin(row*1.45+slot*2.47)))
