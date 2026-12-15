@@ -18,7 +18,10 @@ The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
 thumps. The gesture turns the head and ears to listen. Both alarms are
-synthesized. See [Texas Parks and Wildlife on whitetail signals](https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/whitetail_body_language/index.phtml)
+synthesized. Forward speed blends the doe's four-beat walk into a diagonal
+trot and gives the cottontail a longer, higher bound. Hoof and paw sounds
+follow dry ground contacts. See [US Forest Service diagrams of track patterns](https://www.fs.usda.gov/psw/publications/documents/psw_gtr157/psw_gtr157_chapter5.pdf#page=7)
+and the [Missouri Department of Conservation guide to cottontail tracks](https://mdc.mo.gov/discover-nature/field-guide/eastern-cottontail-cottontail-rabbit). See [Texas Parks and Wildlife on whitetail signals](https://tpwd.texas.gov/publications/nonpwdpubs/young_naturalist/animals/whitetail_body_language/index.phtml)
 and [SUNY ESF on cottontail communication](https://www.esf.edu/aec/adks/mammals/cottontail.php).
 
 These two characters use the same skins and joints as the residents. The player

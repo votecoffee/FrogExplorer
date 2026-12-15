@@ -524,7 +524,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   return
  if grazer:
   grazer.animate(delta,movement,swimming,jumping,jump_sample,swim_pose,action,remaining,floor_probe,
-   _waterline_height() if swimming else 0.)
+   _waterline_height() if swimming else 0.,mode=="LAND")
   paddle_effort = grazer.effort if swimming else 0.
   return
  if rodent:
