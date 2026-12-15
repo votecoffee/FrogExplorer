@@ -2441,6 +2441,44 @@ func _jack_in_the_pulpit_forms(map: WoodlandWorld) -> void:
  _check(shapes_fit,"Jack-in-the-pulpit has three leaflets per leaf, a green or striped hood, and a separate scarlet fruiting stage")
 
 
+func _marsh_marigold_forms(map: WoodlandWorld) -> void:
+ var pond := map.get_node(^"WoodlandVegetation")
+ var marsh := map.get_node(^"WoodlandExpansion/WoodlandWetlands/OpenMarsh")
+ var planted := map.field_guide.has_subject("Marsh marigold")
+ var forms_fit := true
+ for variant in 3:
+  var name := String(Plants.MARIGOLD) if variant==0 else "%s_%d"%[Plants.MARIGOLD,variant+1]
+  var colony := pond.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  var bed := marsh.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  if colony==null or bed==null or colony.multimesh.instance_count==0 or bed.multimesh.instance_count==0:
+   planted = false
+   forms_fit = false
+   continue
+  var pond_material := colony.material_override as ShaderMaterial
+  var marsh_material := bed.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+  planted = planted and pond_material!=null and pond_material.get_shader_parameter("marigold_leaf")
+  planted = planted and marsh_material!=null and marsh_material.get_shader_parameter("marigold_leaf")
+  var coordinates: PackedVector2Array = colony.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var bloom := false
+  var bud := false
+  var closed_pod := false
+  var open_pod := false
+  var seeds := false
+  for uv in coordinates:
+   bloom = bloom or is_equal_approx(uv.y,Plants.MARIGOLD_SEPAL_UV)
+   bud = bud or is_equal_approx(uv.y,Plants.MARIGOLD_BUD_UV)
+   seeds = seeds or is_equal_approx(uv.y,Plants.MARIGOLD_SEED_UV)
+   if is_equal_approx(uv.y,Plants.MARIGOLD_POD_UV):
+    closed_pod = closed_pod or is_zero_approx(uv.x)
+    open_pod = open_pod or is_equal_approx(uv.x,1.0)
+  if variant<2:
+   forms_fit = forms_fit and bloom and bud and not (closed_pod or open_pod or seeds)
+  else:
+   forms_fit = forms_fit and closed_pod and open_pod and seeds and not (bloom or bud)
+ _check(planted,"Marsh marigold has three planted forms with glossy leaf material at the pond and marsh")
+ _check(forms_fit,"Marsh marigold flowers and buds give way to green follicles and split pods with seeds")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2474,6 +2512,7 @@ func _run() -> void:
  _partridgeberry_forms(game.woodland)
  _mayapple_forms(game.woodland)
  _jack_in_the_pulpit_forms(game.woodland)
+ _marsh_marigold_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

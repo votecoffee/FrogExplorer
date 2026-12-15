@@ -3191,18 +3191,18 @@
           "credit": "Jasper33",
           "license": "Public domain",
           "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_plant.JPG",
-          "text": "Foliage of marsh marigold.",
+          "text": "Rounded, glossy leaves have a deep notch at the stalk and shallow teeth around the edge.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Spring seepages, swamps, and saturated streambanks."
+          "text": "Spring seepages, swamps, and saturated streambanks. In Woodland, look for clumps at the vernal pond and along the marsh edge."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Glossy rounded leaves have a heart-shaped base. The bright yellow spring flowers open above the mud, and several pointed seed pods develop from each flower."
+          "text": "Follow the veins back to the notch in each heart- or kidney-shaped leaf. In spring, five or more glossy yellow sepals surround a ring of stamens. After the sepals fall, pointed seed pods called follicles develop at the tip of each stalk."
         },
         {
           "type": "photo",
@@ -3210,7 +3210,7 @@
           "credit": "H. Zell",
           "license": "CC BY-SA 3.0",
           "url": "https://plants.ces.ncsu.edu/plants/caltha-palustris/",
-          "text": "Flower.",
+          "text": "Yellow sepals fan around golden stamens. A cluster of green pistils sits in the center.",
           "detail": "flower"
         },
         {
@@ -3219,8 +3219,26 @@
           "credit": "Ayotte, Gilles, 1948-",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_15-p.bot-caltha.pal-007.jpg",
-          "text": "Fruits, seeds or spore structures of marsh marigold.",
+          "text": "Young green follicles stand upright in clusters where the flowers were. Each pod narrows to a short beak.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "marsh-marigold-split.jpg",
+          "credit": "Rosa-Maria Rinkl",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Samenstand_der_Sumpfdotterblume.jpg",
+          "text": "The mature cluster spreads outward. Each follicle opens along one seam to expose its seeds.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "marsh-marigold-seeds.jpg",
+          "credit": "USDA NRCS PLANTS Database",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Caltha_palustris_seeds_USDA.jpg",
+          "text": "Mature seeds are dark, oval, and only a few millimeters long. The scale bar shows one millimeter.",
+          "detail": "seed"
         },
         {
           "type": "link",

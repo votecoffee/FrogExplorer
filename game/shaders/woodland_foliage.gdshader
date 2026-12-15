@@ -22,6 +22,7 @@ uniform bool glaucous_leaf_underside = false;
 uniform bool partridgeberry_leaf = false;
 uniform bool mayapple_leaf = false;
 uniform bool jack_leaf = false;
+uniform bool marigold_leaf = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -193,6 +194,27 @@ void fragment() {
    }
   }
   leaf_detail = 0.73;
+ } else if (marigold_leaf && UV2.y >= 0.0) {
+  // Fan veins radiate from the notch where the long leaf stalk joins the blade.
+  vec2 blade = UV2 - vec2(0.5, 0.41);
+  float reach = length(blade);
+  float angle = atan(blade.x, blade.y + 0.0001);
+  float rays = 1.76 * angle + 0.14 * sin(angle * 4.1 + reach * 5.7);
+  float forks = rays * 1.9 + 0.67 * sqrt(reach);
+  float main_gap = abs(fract(rays + 0.5) - 0.5);
+  float fork_gap = abs(fract(forks + 0.5) - 0.5);
+  float rib = (1.0 - smoothstep(0.023, 0.062 + min(0.10, fwidth(rays)), main_gap))
+   * smoothstep(0.009, 0.070, reach) * (1.0 - 0.80 * smoothstep(0.37, 0.56, reach));
+  float branch = (1.0 - smoothstep(0.017, 0.043 + min(0.11, fwidth(forks)), fork_gap))
+   * smoothstep(0.095, 0.32, reach);
+  float tissue = 0.037 * sin(angle * 9.7 + reach * 28.0) * cos(reach * 21.0);
+  vec3 veins = FRONT_FACING ? vec3(0.55, 0.67, 0.30) : vec3(0.66, 0.72, 0.43);
+  tone = mix(tone * (1.0 + tissue), veins, max(0.38 * rib, 0.16 * branch));
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.53, 0.63, 0.40), 0.28);
+  }
+  leaf_detail = 1.0;
+  transmission = 0.41;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);
@@ -344,6 +366,19 @@ void fragment() {
   // The achenes and their recesses scatter more light than the fleshy surface.
   ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
   SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
+ if (marigold_leaf) {
+  if (abs(UV2.y + 1.43) < 0.004 || abs(UV2.y + 1.45) < 0.004) {
+   // The sepals catch a broad golden highlight, including on the closed buds.
+   ROUGHNESS = mix(0.57, 0.36, UV2.x);
+   SPECULAR = mix(0.31, 0.53, UV2.x);
+  } else if (abs(UV2.y + 1.47) < 0.004) {
+   ROUGHNESS = mix(0.49, 0.72, UV2.x);
+   SPECULAR = mix(0.42, 0.24, UV2.x);
+  } else if (abs(UV2.y + 1.49) < 0.004) {
+   ROUGHNESS = 0.46;
+   SPECULAR = 0.35;
+  }
  }
  if (pitcher_water) {
   ROUGHNESS = 0.135;
