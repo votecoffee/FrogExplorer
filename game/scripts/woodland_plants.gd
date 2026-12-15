@@ -165,6 +165,9 @@ const JEWELWEED_CAPSULE_UV := -1.31
 const JEWELWEED_VALVE_UV := -1.35
 const JEWELWEED_SPUR_UV := -1.40
 const JEWELWEED_SEPAL_UV := -14.0
+const TRILLIUM_PETAL_UV := -1.80
+const TRILLIUM_SEPAL_UV := 3.0
+const TRILLIUM_FRUIT_UV := -1.53
 const PARTRIDGEBERRY_LEAF := [
  Vector2(0,.077),Vector2(-.35,.009),Vector2(-.63,.056),Vector2(-.86,.17),
  Vector2(-.99,.36),Vector2(-.97,.57),Vector2(-.81,.755),Vector2(-.55,.897),
@@ -328,7 +331,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
-   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,JEWELWEED]):
+   TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,JEWELWEED,TRILLIUM]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -338,6 +341,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==MAYAPPLE:
    detailed.set_shader_parameter("mayapple_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.16)
+  elif species==TRILLIUM:
+   detailed.set_shader_parameter("trillium_leaf",true)
+   detailed.set_shader_parameter("leaf_gloss",.33)
   elif species==JEWELWEED:
    detailed.set_shader_parameter("jewelweed",true)
    detailed.set_shader_parameter("leaf_gloss",.27)
@@ -1633,72 +1639,187 @@ static func _pickerel_floret(surface: SurfaceTool, level: Vector3, facing: Vecto
 static func _trillium(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
  var forward := _radial(phase)
- var head := forward*.021+Vector3.UP*(.230+variant*.027)
- Forms.tube(surface,[Vector3.DOWN*.009,head*.56,head],[.0048,.0041,.003],Color("#536d3e"),7)
+ var head := forward*rng.randf_range(.016,.032)+Vector3.UP*(.224+.025*variant)
+ var root := Vector3.DOWN*.013
+ var knee := root.lerp(head,.47)-forward*.007
+ Forms.tube(surface,[root,knee,head],[.0049,.0040,.00315],Color("#607b47"),8)
  for bract in 3:
-  var heading := _radial(phase+bract*TAU/3.0)
-  var length := rng.randf_range(.121,.166)
-  var blade := PackedVector3Array()
-  for row in 11:
-   var t := row/10.0
-   var lift := length*(.143*sin(t*PI)-.263*t*t)
-   blade.append(head+heading*length*t+Vector3.UP*lift)
-  _ribbon(surface,blade,length*rng.randf_range(.35,.44),heading.cross(Vector3.UP),
-   Color("#4b713f").lightened(rng.randf_range(-.04,.063)))
- var flower := head+forward*(.012+.008*variant)+Vector3.UP*(.056-.013*variant)
- Forms.tube(surface,[head,head.lerp(flower,.57)-forward*.003,flower],[.0033,.0026,.0018],Color("#647d3d"),6)
- var face := (Vector3.UP+forward*(.50+.16*variant)).normalized()
- var width_axis := forward.cross(Vector3.UP)
- var plane_axis := width_axis.cross(face).normalized()
- for part in 3:
-  var heading := plane_axis.rotated(face,part*TAU/3.0+.31)
-  var backing := heading.rotated(face,PI/3.0)
-  var length := rng.randf_range(.039,.048)
-  var sepal_tip := flower+backing*(length*.77)-face*.004
-  Forms.leaflet(surface,flower,sepal_tip,face.cross(backing),.0069,.0016,Color("#627941"))
-  if variant<2:
-   var petal_tint := Color("#e5dfd3") if variant==0 else Color("#d88eab")
-   _trillium_petal(surface,flower,heading,face,length,petal_tint,part*1.91+phase)
- if variant==2:
-  var tip := flower+face*.013
-  Forms.tube(surface,[flower,flower+face*.003,flower+face*.009,tip],
-   [.0037,.0070,.0057,.0010],Color("#b0a45d"),6,.92,.04)
-  for part in 3:
-   var faded := plane_axis.rotated(face,part*TAU/3+.42)
-   var end := flower+faded*.024-face*.005
-   _ribbon(surface,[flower,flower.lerp(end,.46)+face*.004,end],.0038,face.cross(faded),Color("#8b4f39"),false,false)
-  return
- Forms.tube(surface,[flower,flower+face*.007],[.0028,.0019],Color("#aeb064"),6)
- for stamen in 6:
-  var heading := plane_axis.rotated(face,stamen*TAU/6)
-  var start := flower+heading*.0023
-  var base := flower+heading*.0044+face*.0044
-  var tip := flower+heading*.0070+face*.0072
-  Forms.tube(surface,[start,base],[.00045,.00042],Color("#d2bd55"),4)
-  Forms.tube(surface,[base,base.lerp(tip,.74),tip],[.00076,.00072,.00042],Color("#e0b736"),5)
+  var ray := _radial(phase+bract*TAU/3.0+rng.randf_range(-.097,.096))
+  var length := rng.randf_range(.118,.154)*(1.0+.035*variant)
+  var green := Color("#496f3e").lerp(Color("#64874b"),rng.randf_range(.10,.62))
+  var joint := head+ray*.0028
+  _trillium_blade(surface,joint,ray,Vector3.UP,length,length*.344,phase+bract*.83,green,false)
 
-static func _trillium_petal(surface: SurfaceTool, base: Vector3, heading: Vector3, face: Vector3,
-                            length: float, tone: Color, phase: float) -> void:
- var across := face.cross(heading)
+ var bloom := head+forward*(.023+.009*variant)+Vector3.UP*(.057-.005*variant)
+ var bend := head.lerp(bloom,.61)-forward*.0047
+ Forms.tube(surface,[head,bend,bloom],[.0028,.0020,.00169],Color("#71894d"),7)
+ var face := (Vector3.UP+forward*(.62+.15*variant)).normalized()
+ var across := forward.cross(Vector3.UP)
+ var plane := across.cross(face).normalized()
+ var twist := phase*.29+.52
+ for part in 3:
+  var ray := plane.rotated(face,part*TAU/3.0+twist)
+  var sepal := ray.rotated(face,PI/3.0)
+  var size := rng.randf_range(.029,.039)
+  var green := Color("#668249").lerp(Color("#899657"),.32 if variant==2 else .10)
+  _trillium_blade(surface,bloom,sepal,face,size,size*.207,phase+part*.74,green,true)
+  if variant<2:
+   var pink := variant==1
+   var length := rng.randf_range(.039,.051)
+   var tone := Color("#cc95ae") if pink else Color("#f2eee5")
+   var attachment := bloom+face*part*.00071
+   _trillium_petal(surface,attachment,ray,face,length,tone,phase+part*1.9,pink)
+ if variant==2:
+  _trillium_capsule(surface,bloom,face,plane,twist,rng.randf_range(.014,.019))
+ else:
+  _trillium_center(surface,bloom,face,plane,twist)
+
+static func _trillium_blade(surface: SurfaceTool, base: Vector3, ray: Vector3, normal: Vector3,
+                            length: float, width: float, phase: float, tone: Color, sepal: bool) -> void:
+ var across := ray.cross(normal).normalized()
  var prior := PackedVector3Array()
- for row in 21:
-  var t := row/20.0
-  var width := length*.39*(.032+.968*pow(sin(PI*pow(t,1.21)),.56))
-  var cup := length*(.25*sin(t*PI*.85)-.092*t*t)
-  var center := base+heading*t*length+face*cup
-  var ring := PackedVector3Array()
-  for column in 7:
-   var u := column/3.0-1.0
-   var margin := absf(u)*absf(u)
-   var frill := sin(t*24.1+phase+u*2.3)*width*.061*margin
-   var fold := width*(.095*margin+.051*cos(u*6.7+t*3.9)*(1.0-margin))
-   ring.append(center+across*u*(width+frill)+face*(fold+frill*.83))
+ var rows := 9 if sepal else 16
+ var columns := 4 if sepal else 8
+ var tag := TRILLIUM_SEPAL_UV if sepal else 0.0
+ for row in rows+1:
+  var t := float(row)/rows
+  var profile := .018+.982*pow(maxf(0.0,sin(PI*pow(t,.78))),.73)
+  var spread := width*profile
+  var lift := length*(.063*sin(PI*t)-.184*t*t)
+  if sepal:
+   lift -= length*.088*sin(PI*t)
+  var middle := base+ray*length*t+normal*lift
+  var band := PackedVector3Array()
+  for col in columns+1:
+   var u := 2.0*col/columns-1.0
+   var margin := u*u
+   var wave := (.065*cos(t*23.0+phase+u*.73)+.026*sin(t*46.0+phase))*margin
+   var skew := spread*.092*sin(t*PI)*cos(phase)
+   var pocket := spread*(.20*margin+.078*sin(t*26.0+u*7.0)*margin)
+   band.append(middle+across*(spread*u*(1.0+wave)+skew)-normal*pocket)
   if row>0:
-   var shade := tone.lerp(Color("#b8b173"),.23*(1.0-smoothstep(.01,.29,t)))
-   for column in 6:
-    Forms.triangle(surface,prior[column],ring[column],prior[column+1],shade)
-    Forms.triangle(surface,prior[column+1],ring[column],ring[column+1],shade)
-  prior = ring
+   var v0 := float(row-1)/rows+tag
+   var v1 := t+tag
+   for col in columns:
+    var u0 := float(col)/columns
+    var u1 := float(col+1)/columns
+    var ink := tone.darkened(.036+.035*cos(t*19.0+phase+col*.61))
+    Forms.leaf_triangle(surface,prior[col],band[col],prior[col+1],
+     Vector2(u0,v0),Vector2(u0,v1),Vector2(u1,v0),ink)
+    Forms.leaf_triangle(surface,prior[col+1],band[col],band[col+1],
+     Vector2(u1,v0),Vector2(u0,v1),Vector2(u1,v1),ink)
+  prior = band
+
+static func _trillium_petal(surface: SurfaceTool, base: Vector3, ray: Vector3, face: Vector3,
+                            length: float, tone: Color, phase: float, pink: bool) -> void:
+ var across := ray.cross(face)
+ var prior := PackedVector3Array()
+ const ROWS := 24
+ const COLS := 8
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var profile := .027+.973*pow(maxf(0.0,sin(PI*pow(t,1.19))),.59)
+  var width := length*(.401+.025*sin(phase))*profile
+  var reach := length*(.042+.958*pow(t,1.56))
+  var lift := length*(.50*sin(t*PI*.83)-.207*t*t)
+  if pink:
+   lift -= length*.081*t*t
+  var center := base+ray*reach+face*lift
+  var band := PackedVector3Array()
+  for col in COLS+1:
+   var u := 2.0*col/COLS-1.0
+   var edge := u*u
+   var frill := smoothstep(.34,.74,t)*edge
+   var ripple := sin(t*29.0+phase+2.13*u)*(.057+.031*float(pink))*frill
+   var curl := width*(.134*edge+.058*cos(t*3.7+u*6.2)*(1.0-edge))*(1.0-.38*t)
+   var camber := curl+width*ripple*1.31
+   band.append(center+across*(u*width*(1.0+ripple)+width*.105*t*sin(phase))+face*camber)
+  if row>0:
+   var u_low := TRILLIUM_PETAL_UV-.10*float(row-1)/ROWS
+   var u_high := TRILLIUM_PETAL_UV-.10*t
+   var throat := 1.0-smoothstep(.02,.36,t)
+   var tint := tone.lerp(Color("#e3dfb4") if not pink else Color("#edd9cc"),.44*throat)
+   for col in COLS:
+    var left := float(col)/COLS
+    var right := float(col+1)/COLS
+    var c0 := Vector2(left,u_low)
+    var c1 := Vector2(left,u_high)
+    var c2 := Vector2(right,u_low)
+    var c3 := Vector2(right,u_high)
+    var paper := tint
+    if pink:
+     var margin := absf(left+right-1.0)
+     var fading := .17*t+.36*smoothstep(.46,.92,margin)+.075*sin(t*14.0+phase+margin*9.0)
+     paper = tint.lerp(Color("#e5d9dc"),clampf(fading,0.0,.54))
+    Forms.leaf_triangle(surface,prior[col],band[col],prior[col+1],c0,c1,c2,paper)
+    Forms.leaf_triangle(surface,prior[col+1],band[col],band[col+1],c2,c1,c3,paper)
+  prior = band
+
+static func _trillium_center(surface: SurfaceTool, base: Vector3, face: Vector3, plane: Vector3, phase: float) -> void:
+ var ovary := base+face*.0078
+ Forms.cluster(surface,ovary,Vector3(.0045,.0048,.0045),phase,Color("#d9dea5"),9,5,.21)
+ for style in 3:
+  var ray := plane.rotated(face,phase+style*TAU/3.0)
+  var root := ovary+ray*.0017+face*.0027
+  var shoulder := root+ray*.0017+face*.0064
+  var tip := shoulder+ray*.0029+face*.0011
+  Forms.tube(surface,[root,shoulder,tip],[.00086,.00069,.00040],Color("#e2e9bc"),6,.88,.13)
+ for stamen in 6:
+  var ray := plane.rotated(face,phase+.27+stamen*TAU/6.0)
+  var side := face.cross(ray)
+  var foot := base+ray*.0032+face*.0051
+  var start := base+ray*.00465+face*.0102
+  Forms.tube(surface,[foot,foot.lerp(start,.58),start],[.00066,.00061,.00052],Color("#e8d68b"),5)
+  var span := .0095+.0021*sin(stamen*2.13+phase)
+  var bend := start+face*span*.59+ray*.00137
+  var end := start+face*span+ray*.00264
+  # The two pollen-bearing sides of each anther leave a narrow line down the middle.
+  for hand: float in [-1.0,1.0]:
+   var offset := side*hand*.00058
+   var gold := Color("#e5b22c").lightened(.075*sin(phase+stamen*.94+hand))
+   Forms.tube(surface,[start+offset,bend+offset,end+offset],
+    [.00070,.00082,.00040],gold,6,.76,.11)
+
+static func _trillium_capsule(surface: SurfaceTool, base: Vector3, face: Vector3, plane: Vector3,
+                              phase: float, length: float) -> void:
+ var prior := PackedVector3Array()
+ const ROWS := 13
+ const SIDES := 36
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var shoulder := pow(maxf(0.0,sin(PI*pow(t,1.16))),.66)
+  var width := length*(.10+.386*shoulder)
+  if row==ROWS:
+   width = length*.063
+  var center := base+face*length*t
+  var band := PackedVector3Array()
+  for col in SIDES:
+   var angle := col*TAU/SIDES
+   var ray := plane.rotated(face,phase+angle)
+   var rib := pow(.5+.5*cos(angle*6.0),1.37)
+   var belly := width*(.84+.231*rib+.031*sin(angle*1.93+t*5.8))
+   band.append(center+ray*belly)
+  if row>0:
+   for col in SIDES:
+    var next := (col+1)%SIDES
+    var ridge := pow(.5+.5*cos((col+.5)*TAU/6.0),1.42)
+    var tint := Color("#a1ac71").lerp(Color("#c2cfa0"),.29+.30*t+.22*ridge)
+    tint = tint.lerp(Color("#a89256"),.24*smoothstep(.81,1.0,t))
+    surface.set_uv2(Vector2(ridge,TRILLIUM_FRUIT_UV))
+    Forms.triangle(surface,prior[col],band[col],prior[next],tint)
+    Forms.triangle(surface,prior[next],band[col],band[next],tint)
+  prior = band
+ for col in SIDES:
+  var tip := base+face*length*1.011
+  Forms.triangle(surface,prior[col],tip,prior[(col+1)%SIDES],Color("#acaa60"))
+ surface.set_uv2(Vector2(-1,-1))
+ for part in 3:
+  var ray := plane.rotated(face,phase+part*TAU/3.0)
+  var start := base+face*length*.986
+  var end := start+(ray*.0031+face*.0025)
+  Forms.tube(surface,[start,start.lerp(end,.58)+face*.0016,end],[.00105,.00079,.00039],
+   Color("#997c4b"),6,.8,.08)
+
 
 static func _wild_ginger(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

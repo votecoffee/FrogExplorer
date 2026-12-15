@@ -2598,6 +2598,40 @@ func _jewelweed_reproductive_forms(map: WoodlandWorld) -> void:
  _check(ready,"Spotted jewelweed grows hooked flowers, intact seed capsules, and coiled discharged pods at the pond")
 
 
+func _trillium_forms(map: WoodlandWorld) -> void:
+ var ready := map.field_guide.has_subject("White trillium")
+ for variant in 3:
+  var label := String(Plants.TRILLIUM) if variant==0 else "%s_%d"%[Plants.TRILLIUM,variant+1]
+  var plant := map.vegetation.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if plant==null or plant.multimesh.instance_count==0:
+   ready = false
+   continue
+  var material := plant.material_override as ShaderMaterial
+  var arrays := plant.multimesh.mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var bracts := {}
+  var sepals := {}
+  var petals := {}
+  var fruit := false
+  var pink := false
+  for i in coordinates.size():
+   var uv := coordinates[i]
+   if uv.is_equal_approx(Vector2(.5,1.0)):
+    bracts[points[i]] = true
+   elif uv.is_equal_approx(Vector2(.5,Plants.TRILLIUM_SEPAL_UV+1.0)):
+    sepals[points[i]] = true
+   elif uv.is_equal_approx(Vector2(.5,Plants.TRILLIUM_PETAL_UV-.10)):
+    petals[points[i]] = true
+    pink = pink or colors[i].r-colors[i].g>.14
+   fruit = fruit or is_equal_approx(uv.y,Plants.TRILLIUM_FRUIT_UV)
+  ready = ready and material!=null and material.get_shader_parameter("trillium_leaf")
+  ready = ready and bracts.size()==3 and sepals.size()==3
+  ready = ready and petals.size()==(3 if variant<2 else 0) and pink==(variant==1) and fruit==(variant==2)
+ _check(ready,"White trillium grows three bracts and sepals with fresh white flowers, aging pink flowers, or pale fruit")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2635,6 +2669,7 @@ func _run() -> void:
  _wild_ginger_forms(game.woodland)
  _sensitive_fern_forms(game.woodland)
  _jewelweed_reproductive_forms(game.woodland)
+ _trillium_forms(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

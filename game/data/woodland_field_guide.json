@@ -5852,18 +5852,18 @@
           "credit": "James St. John",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/trillium-grandiflorum/",
-          "text": "Flower and leaves.",
+          "text": "Three broad, pointed bracts surround the stalk below the flower.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Rich, moist deciduous woods and shaded slopes."
+          "text": "Rich, moist deciduous woods and shaded slopes. Flowers open in spring under the developing hardwood canopy."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Three broad leaflike bracts sit beneath a three-petaled white flower that often turns pink as it ages. Ants can carry away the seeds."
+          "text": "A single stalk carries three broad, leaflike bracts. Above them, the flower has three wavy white petals, three narrow green sepals, and six yellow anthers. The petals often turn pink as they age."
         },
         {
           "type": "photo",
@@ -5871,8 +5871,22 @@
           "credit": "James St. John",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/trillium-grandiflorum/",
-          "text": "Flowers.",
+          "text": "Three broad white petals form a shallow funnel around the yellow anthers.",
           "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "white-trillium-pink-flower.jpg",
+          "credit": "Cbaile19",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_grandiflorum%2C_fading_to_pink%2C_2022-05-12%2C_Trillium_Trail%2C_02.jpg",
+          "text": "Pink spreads through the petals as the white flower ages.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "The pale green fruit develops six shallow angles. Ants carry the seeds to their nests for the oily attachments and leave the seeds behind."
         },
         {
           "type": "photo",
@@ -5880,13 +5894,36 @@
           "credit": "Judy Gallagher",
           "license": "CC BY-SA 4.0",
           "url": "https://www.inaturalist.org/observations/6501673",
-          "text": "The developing fruit on its stalk above the leaves.",
+          "text": "After the flower wilts, three green sepals remain around the developing fruit.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "white-trillium-capsule.jpg",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/68770391",
+          "text": "The pale green fruit has six shallow angles and sits between three persistent sepals.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "white-trillium-seeds.jpg",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/54320764",
+          "text": "A split fruit exposes the brown seeds.",
+          "detail": "seed"
         },
         {
           "type": "link",
           "title": "Cornell Botanic Gardens",
           "url": "https://cornellbotanicgardens.org/plant/white-trillium"
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society",
+          "url": "https://flnps.org/native-plants/one-our-most-showy-spring-ephemerals"
         }
       ]
     },

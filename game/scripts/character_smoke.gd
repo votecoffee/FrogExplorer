@@ -523,6 +523,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   var water := kind in [&"Duck",&"PaintedTurtle"]
   var start := site.global_position+Vector3.FORWARD*float(forage.REACH[kind])
   if kind==&"PaintedTurtle":start.x+=.053
+  if kind==&"Opossum":start.x+=.048
   start.y = -.09 if water else pilot.woodland.ground_height(start.x,start.z)+.01
   pilot.reset_position(start)
   pilot.heading = 0.
@@ -561,6 +562,25 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
     var throat := avatar.animal.get_meta("throat",null) as Node3D
     gulp = gulp or (avatar.turtle_swallow and (not throat or throat.position.y<-.005))
    check(closed and gulp,"The turtle closes its beak and swallows after a successful bite")
+  elif kind==&"Opossum":
+   var avatar := pilot.animal_avatar
+   var target := site.to_global(FrogPilot.Wildlife.OPOSSUM_BERRY)
+   var jaw: Node3D = avatar.rig.jaw
+   var opened := false
+   while site.visible and pilot.action_timer>0.:
+    opened = opened or jaw.rotation.x<-.14
+    await physics_frame
+   var gap := avatar.opossum_mouth_position().distance_to(target)
+   check(opened and not site.visible and gap<.022,
+    "The opossum reaches a berry to one side before picking it up (%.3f m)"%gap)
+   var beats := 0
+   var was_open := false
+   for tick in 25:
+    await physics_frame
+    var chewing := avatar.opossum_chewing and jaw.rotation.x<-.054
+    if chewing and not was_open:beats+=1
+    was_open=chewing
+   check(beats>=2,"The opossum chews the berry after picking it up")
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
   check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
    and pilot.flies_caught==flies and pilot.food_target()==-1,

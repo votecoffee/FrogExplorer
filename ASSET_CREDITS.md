@@ -270,6 +270,8 @@ The shoulder and haunch placement and low head at a walk were checked against
 and [shoulder cineradiography](https://doi.org/10.1111/j.1469-7998.1979.tb03423.x).
 The muzzle, ear profile, whiskers and guard hairs also draw on
 [Mark Wilson's foraging opossum](https://www.inaturalist.org/observations/78600167).
+The berry pickup uses the muzzle posture in
+[Patricia O'Tuama's photograph of an opossum with grapes](https://commons.wikimedia.org/wiki/File:Opossum_with_grapes.jpg).
 The grasping posture and defensive roll draw on the [North Carolina Wildlife
 Resources Commission profile](https://www.ncwildlife.gov/media/2213/open).
 For the alternating grips, belly clearance and hanging tail, see the
