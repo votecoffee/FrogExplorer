@@ -40,7 +40,7 @@ func verify_review_vocabulary(bank: RefCounted) -> void:
     check(false, "Exposed review spelling in the context for " + word)
     return
    count += 1
- check(count == 6660, "Both contexts for every possible review spelling can hide all other answers")
+ check(count == 2 * primary.size(), "Both contexts for every possible review spelling can hide all other answers")
 
 func verify_review_print(path: String) -> void:
  var panel := ReviewPanel.new()
@@ -241,7 +241,7 @@ func verify_review_queue() -> void:
   updates.append({"word":item[0],"correct":false,"helped":false})
  bank.finish_round(updates, 100)
  check(behind.size() >= 2 and bank.review.slice(0, behind.size()) == behind, "Misses cannot block words later in the list")
- check(bank.partners.size() == 768 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device" and bank.partners.get("cents") == "scents", "Symmetric spelling comparisons")
+ check(bank.partners.size() == 900 and bank.partners.get("device") == "devise" and bank.partners.get("devise") == "device" and bank.partners.get("cents") == "scents", "Symmetric spelling comparisons")
 
 func verify_related(bank: RefCounted) -> void:
  var answers: Array[Dictionary] = [{"word":"bridge","correct":true,"helped":false}]
@@ -258,7 +258,7 @@ func verify_related(bank: RefCounted) -> void:
    if one.size() != 1 or one[0][2] != word or not bank.prompts.has(one[0][0]) or one[0][0] == word or one[0][0] == bank.partners.get(word, "") or bank.patterns[word] != bank.patterns[one[0][0]]:
     check(false, "Different example for " + word)
     return
- check(bank.patterns.size() == 3330 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
+ check(bank.patterns.size() == 3813 and bank.recent.is_empty(), "Both contexts for every source, including quick words, allow another example without consuming it")
  answers = [{"word":"bridge","correct":true,"helped":false},{"word":"badge","correct":true,"helped":false},
   {"word":"device","correct":true,"helped":true},{"word":"cooks","correct":false,"helped":false},
   {"word":"teen","correct":true,"helped":false}]
@@ -613,7 +613,7 @@ func verify_all_lessons() -> void:
     bad.append(card.key)
    if number % 10 == 0:
     await process_frame
- check(number == 222 and unique.size() == 666 and lessons.by_word.size() == 3330 and lessons.by_level.size() == 16,
+ check(number == 222 and unique.size() == 666 and lessons.by_word.size() == 3813 and lessons.by_level.size() == 16,
   "Every spelling maps to the matching P card across all levels with three distinct practice words")
  check(bad.is_empty(), "All 222 lessons show two examples, conceal the third until feedback and end with writing · " + str(bad))
  panel.queue_free()
@@ -1159,8 +1159,8 @@ func run() -> void:
  var journal := Journal.new()
  journal.load_from(path)
  var bank = journal.bee_bank
- check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 3318, "Complete skill library loads")
- check(bank.review_sentences.size() == 3330, "Every spelling has an alternate context")
+ check(bank.load_bank() and bank.levels.size() == 16 and bank.skills.size() == 128 and bank.by_word.size() == 3801, "Complete skill library loads")
+ check(bank.review_sentences.size() == 3813, "Every spelling has an alternate context")
  verify_review_vocabulary(bank)
  verify_rounds(bank)
  verify_patterns(bank)

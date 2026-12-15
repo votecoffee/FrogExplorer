@@ -31,7 +31,7 @@ const day="2028-02-28";
 const record=(rows,results,date=day,retry="")=>m.record(rows,new Map(Object.entries(results)),date,retry);
 const words=rows=>rows.map(r=>r.word).join(" ");
 const all=m.add([],prompts.keys());
-assert.equal(all.length,3330);
+assert.equal(all.length,3813);
 assert.equal(m.encode(m.readProgress(m.encode(all),day).rows),m.encode(all));
 assert(m.encode(all).length<1024*1024);
 assert.equal(m.focus(all).length,0);

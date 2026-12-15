@@ -1,41 +1,41 @@
 # Echo Valley phonics roadmap
 
-**Practice after a lesson.** [More practice](spelling-bee.md#more-practice) gives all 222 patterns numbered sets outside the three teaching examples and six check words. The game and offline caller use the same 1,320 words in 450 sets. A helper can print a blank set or use the separate text key. Keep these next steps open for field review.
-
-1. Try P002, P009, P036, P122 and P222 with beginning and older writers. Compare typing with paper and oral spelling. For students who need the sentences read aloud, distinguish difficulty reading the prompt from difficulty spelling the selected word.
-2. Ask a helper to record plausible alternative answers for each pair of sentences before looking at the key. Check vocabulary, pronunciation and meaning with the learner. Revise ambiguous sentences and retest both clues together. A model or a plausible alternative carries no penalty.
-3. Have helpers choose a second set on a later day. Compare a new sentence from the learner’s writing with the attempted spelling. Record whether another example was available and which patterns ran short. Prioritize those patterns for new words. Of the 222 patterns, 150 currently have only three extra words.
-4. For each bank revision, compare the ordered P numbers, sets and words from `practice_sets` in the Python exporter with `batches` in the game. Verify the first and last set in each level. Exercise held words, a pause, a covered retry, the printable sheet during feedback and a return to a saved plan. Keep helper marks and review dates unchanged.
+**Practice after a lesson.** [More practice](spelling-bee.md#more-practice) has 610 short sets with 1,803 words. The expansion adds 483 spellings and 966 sentence clues across 164 patterns. It retains all 666 teaching examples and 1,332 helper check words. The First words level already had 15 extra words per pattern. Its targets stay the same.
 
 ### Word depth by pattern
 
-The proposed next milestone is **two full sets of three practice words per pattern** after reserving the six helper check words and three lesson examples. This gives a learner a second visit with different spellings. Keep two-word sets available to learners who prefer a shorter visit.
+Of 222 patterns, 157 have six extra words, 13 have seven, 50 have fifteen and one has seventeen. These 221 patterns support a second visit with different words before any temporary holds. P126 has three. The original estimate of 475 additions assumed individual words. Completing the sound pairs added 11 more words, while P126 accounts for three deferred words.
 
-The current bank has 57 patterns with six or more practice words. Another 150 have three, 10 have four and five have five. Adding **475 distinct words with 950 sentence clues** would bring all 222 to at least six. The table counts only the extra practice pool. Each P number appears in the column for its current word count. For example, P009 needs two words, while P010 needs three.
+Each row counts library spellings once. The added words are included in both the library and the extra practice pool. The 12 quick-only spellings are separate.
 
-| Level | Available | To add | Three words | Four words | Five words |
-| --- | ---: | ---: | --- | --- | --- |
-| First words | 120 | 0 | — | — | — |
-| Consonant teams | 94 | 26 | P010, P012, P017–P022 | P009 | — |
-| Blends and spelling choices | 79 | 26 | P027, P029–P032, P034–P035 | P026, P028 | P033 |
-| Long vowels and final e | 85 | 23 | P039, P041–P042, P044–P047 | P040 | — |
-| Vowel teams and glides | 58 | 56 | P048–P057, P059–P066 | P058 | — |
-| Vowels with r and changing sounds | 68 | 31 | P068–P069, P071, P075, P077, P079–P081 | P067, P070 | P072, P076, P078 |
-| Tricky and silent letters | 66 | 45 | P082–P090, P092–P095, P097–P098 | — | — |
-| Spelling by syllable | 111 | 6 | P105–P106 | — | — |
-| Endings and spelling changes | 115 | 3 | P115 | — | — |
-| Easily confused words | 90 | 19 | P118–P120, P122, P126 | P117, P127 | — |
-| Prefixes and suffixes | 67 | 65 | P129–P146, P148–P150 | P147 | — |
-| Greek and Latin word parts | 69 | 48 | P151–P166 | — | — |
-| Advanced spelling and editing | 111 | 6 | P169–P170 | — | — |
-| Sound and spelling pairs | 80 | 31 | P180–P181, P183–P184, P186–P191 | — | P185 |
-| Word pairs with endings | 48 | 48 | P192–P207 | — | — |
-| Academic word pairs | 59 | 42 | P208–P221 | — | — |
-| **All levels** | **1,320** | **475** | **150 patterns** | **10 patterns** | **5 patterns** |
+| Level | Library | Added | Extra practice | Sets | Patterns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First words | 192 | 0 | 120 | 40 | 8 |
+| Consonant teams | 246 | 26 | 120 | 40 | 14 |
+| Blends and spelling choices | 222 | 26 | 105 | 35 | 13 |
+| Long vowels and final e | 216 | 23 | 108 | 36 | 12 |
+| Vowel teams and glides | 285 | 56 | 114 | 38 | 19 |
+| Vowels with r and changing sounds | 234 | 31 | 99 | 33 | 15 |
+| Tricky and silent letters | 264 | 45 | 111 | 37 | 17 |
+| Spelling by syllable | 198 | 6 | 117 | 39 | 9 |
+| Endings and spelling changes | 199 | 3 | 118 | 40 | 9 |
+| Easily confused words | 214 | 16 | 106 | 36 | 12 |
+| Prefixes and suffixes | 330 | 65 | 132 | 44 | 22 |
+| Greek and Latin word parts | 279 | 48 | 117 | 39 | 18 |
+| Advanced spelling and editing | 198 | 6 | 117 | 39 | 9 |
+| Sound and spelling pairs | 248 | 42 | 122 | 48 | 14 |
+| Word pairs with endings | 240 | 48 | 96 | 32 | 16 |
+| Academic word pairs | 236 | 42 | 101 | 34 | 15 |
+| **All levels** | **3,801** | **483** | **1,803** | **610** | **222** |
 
-Start with the three-word groups that helpers most often revisit. Without field data, prioritize vowel teams, affixes, Greek and Latin word parts, and ending pairs. Together these four levels account for 217 of the 475 words. For closed sets with few useful examples, retain a smaller pool and vary the writing task instead of adding obscure forms to meet a count.
+### Next classroom and game checks
 
-For each proposed word, check that it illustrates the target in the intended position and sense. Review the reading load, possible pronunciations, related forms and the two sentence clues. Preserve existing lesson and check assignments. Exclude reserved assessment items and quick-set-only words. Rebuild the printable key and compare it with both playable versions. Recount by summing the lengths of each P number’s sets in `practice_sets` and adding up the shortfalls below six. Review changed set numbers with helpers when a pattern gains words.
+1. **Try two visits.** Sample P002, P009, P036, P122 and P222 with beginning and older writers. On a later day use a different set and ask for a new sentence. Record the P number, actual word, type of help, unfamiliar vocabulary and any held words. Compare reading the clue aloud, oral spelling, typing and paper. Keep this practice separate from placement.
+2. **Review the clues.** Ask two helpers to solve each new prompt from both sentences and the first-letter and length hints before looking at the key. Log competing answers, local pronunciations, awkward phrasing and unfamiliar meanings. Revise ambiguous items and repeat the blind check. Accept plausible alternatives during practice.
+3. **Try the P126 extension.** Keep the assessment reserve intact. The [helper key](spelling-bee.md#more-practice) offers full forms for a second conversation using *must've*, *how've* and *there've*. Record this as reuse. Check which forms sound natural to the learner and accept full forms. Revisit the pool only if three familiar, unreserved examples with two good clues each become available.
+4. **Check progress across editions.** Match old bookmarks by P number and word. P009 now puts *shuffle* at the end of Set 1 and *shred* at the start of Set 2. Test all seven-word groups as a trio and two pairs. Confirm shorter sets under review holds, a covered retry, pause and return, printing during feedback and a saved plan. Leave review dates, helper marks and scores unchanged.
+5. **Verify each bank revision.** Compare all ordered P numbers, batches and words from the Python exporter, browser and game. Compare lesson and check assignments with the previous edition. Check for reserved spellings and clue leaks. Confirm both halves of each correction pair appear on separate focused visits when selected. Check that every library spelling appears on the combined S and M schedules. S085 has 60 words and needs five focused visits alongside the mixed route. Keep each printed record with its own key.
+6. **Choose the next expansion from observed gaps.** Count usable words after holds and unfamiliar vocabulary. Start with groups where learners cannot get a second fresh visit. Check the intended sound, letter position, meaning and age fit before accepting new targets. Where the vocabulary is limited, compare a new writing task with another spelling trial.
 
 ### Starting activities
 
@@ -53,13 +53,13 @@ For each proposed word, check that it illustrates the target in the intended pos
 3. For each level, compare the first pattern in the game plan with the helper’s next teaching choice. Use fresh writing on a later visit. Record whether the learner applies the focus independently, whether another part needs work and why the helper would override the order.
 4. Use two disposable profiles and two different offline schedules. Verify the correct learner before adding checks. Exercise a duplicate copy, an older mark, a same-day disagreement and a deliberate removal. Confirm the helper understands which record is local, what the copy contains and why the other device has no automatic update.
 
-**In-game pattern lessons.** [All 222 lessons](spelling-bee.md#pattern-lessons-in-the-game) now share the helper’s examples, teaching moves and meaning clues. All 3,330 spellings have a route to a pattern. Use the following checks before wider rollout.
+**In-game pattern lessons.** [All 222 lessons](spelling-bee.md#pattern-lessons-in-the-game) now share the helper’s examples, teaching moves and meaning clues. All 3,813 spellings have a route to a pattern. Use the following checks before wider rollout.
 
 1. Try P002 with shared writing, P036 with two separated vowel marks, P122 with a final apostrophe and P222 with academic vocabulary. Check readability, focus movement, keyboard and controller access at the smallest supported screen size. Include a paused round and a word that becomes due while a card is open.
 2. Sample every level with a helper. Collect valid alternative answers to the sentence and meaning clue, along with unfamiliar vocabulary. Check the intended word orally before interpreting a different answer as a spelling error. Revise the clue or sentence and rerun both game and caller checks.
 3. Compare the game’s first eligible pattern after a miss with the helper’s choice. Record cases where the target letters were correct, help was needed elsewhere or another pattern should come first. Use a separate check on a later day to assess transfer. Keep the game suggestions independent of placement.
 
-**Spelling Bee.** The [skill library](spelling-bee.md) offers 3,318 spellings across 128 skills and 16 levels, plus 384 spelling comparisons. The three recorded quick sets keep their score IDs and add 12 more distinct spellings. Review my words retries misses, skips and assisted words. Review due words alternates between two contexts for each of the 3,330 spellings after waits of 1, 3, 7, 14 and 30 days. The caller’s sheet prints both sentences and the same intervals for use with a helper. The game and paper plan now offer related examples and 222 writing prompts across all 128 skills.
+**Spelling Bee.** The [skill library](spelling-bee.md) offers 3,801 spellings across 128 skills and 16 levels, plus 450 correction pairs. The three recorded quick sets keep their score IDs and add 12 more distinct spellings. Review my words retries misses, skips and assisted words. Review due words alternates between two contexts for each of the 3,813 spellings after waits of 1, 3, 7, 14 and 30 days. The caller’s sheet prints both sentences and the same intervals for use with a helper. The game and paper plan now offer related examples and 222 writing prompts across all 128 skills.
 
 - **Pilot the [teaching plan](spelling-bee.md#teaching-plan).** Each pattern now has three teaching words outside its two short checks. Have a helper choose a next lesson from the written attempts before viewing the plan. Compare the choices for a beginning writer, a learner revisiting vowel spellings and an older learner working on academic word parts. Record why a helper would change the order, especially when another part of the word caused the error. Check that the two learner cards keep the third word covered. Return on a later day with the other check and a new sentence. Compare the latest attempts with the original marks, including same-day help, a later independent response and an unresolved spelling. Review age fit, vocabulary and previous exposure before drawing conclusions.
 
@@ -68,8 +68,8 @@ For each proposed word, check that it illustrates the target in the intended pos
 - **Pilot [guided visits](spelling-bee.md#guided-visits).** Try a single supported spelling with a beginning writer, a mixed list with a learner revisiting vowels and a high school list with related academic words. Have two helpers independently mark the same attempts. Compare how they classified shared writing, a skip and an untried item. Check that each can locate the suggested lesson, teach from two different example sets when available and retry a word without changing its neighbors. Reopen the private file on a later day, including one late visit. Verify the sentence and date against the paper record. Revise unclear prompts before wider use. Use unseen items separately to check transfer.
 
 - **Check [mixed practice](spelling-bee.md#follow-a-skill-across-mixed-visits) across all 16 levels.** Both library contexts now exclude exact spellings from the same level. The 16 paper records map 3,072 positions to skills. The caller builds its own key for up to three shuffled rounds. Try one level with a beginning writer, one with an older learner revisiting vowel patterns and one with an advanced speller. Have a second helper trace the same responses to the same skills. Resolve any disagreement about item numbers or help given before expanding to all levels.
-- **Protect cross-level review.** A scan of the 3,330 review spellings found 3,029 with a different possible review answer in at least one sentence. For 432 of those, both sentences contain a shared target. These are potential overlaps across the bank. Actual overlap depends on the learner’s list. The offline caller now flags affected sentences on the active list and review plan. The game covers pending spellings in [review clues and feedback](spelling-bee.md#development-and-review). Test whether a beginning writer can point to the answer blank when the sentence also contains an ellipsis. Repeat with a longer academic word, a pair of homophones and an apostrophe. Check that the caller can supply the full context and that the learner knows which word to spell. Review regional pronunciation and related forms separately.
-- **Pilot [three visits per skill and mixed practice](spelling-bee.md#practice-eight-words-at-a-time).** The 41 smaller skills gained 155 words and 310 clues. All 128 skills have at least 24 targets. Use the M key after one mixed visit to find the S card behind a miss. Try one supported visit on that skill and another with less help. Later, check the same skill in a different mixed visit. Note whether a word was seen during feedback and distinguish a new spelling from a familiar word in a new sentence. Review cases where vocabulary, pronunciation or the age of the example confuses the spelling choice. Keep placement forms independent.
+- **Protect cross-level review.** A scan of the 3,813 review spellings found 3,506 with a different possible review answer in at least one sentence. For 475 of those, the same other answer appears in both sentences. These are potential overlaps across the bank. Actual overlap depends on the learner’s list. The offline caller now flags affected sentences on the active list and review plan. The game covers pending spellings in [review clues and feedback](spelling-bee.md#development-and-review). Test whether a beginning writer can point to the answer blank when the sentence also contains an ellipsis. Repeat with a longer academic word, a pair of homophones and an apostrophe. Check that the caller can supply the full context and that the learner knows which word to spell. Review regional pronunciation and related forms separately.
+- **Pilot [focused visits and mixed practice](spelling-bee.md#practice-eight-words-at-a-time).** All 128 skills have at least 24 targets. Use the M key after one mixed visit to find the S card behind a miss. Try one supported visit on that skill and another with less help. Later, check the same skill in a different mixed visit. Note whether a word was seen during feedback and distinguish a new spelling from a familiar word in a new sentence. Review cases where vocabulary, pronunciation or the age of the example confuses the spelling choice. Keep placement forms independent.
 - **Pilot [sentence practice](spelling-bee.md#sentence-practice) across the 16 levels.** The game, browser and 150 helper cards share 300 sentences covering 222 groups. Start with one comparison per level. Use up to five printed comparison rounds before the matching sentence cards. Round six can reuse sentence targets. Give A on one visit and B on another, reversing their order for some learners. Keep the support the same for both attempts. Record previous exposure, read-and-cover practice, dictation, shared writing and skipped words separately. Ask the learner to explain one choice and use it in a new sentence. Flag ambiguous wording, unfamiliar vocabulary or regional pronunciation for revision. Check each flagged card again in all three formats before expanding to the other comparisons. Keep placement independent.
 - **Pilot the 150 mixed comparisons.** All 222 groups now have a partner. For each level, have a helper compare a focused round with a four-word mix and a new sentence written or dictated later. Note whether one side changes disproportionately, whether model words were already seen and whether the learner explained the spelling without cues. Flag comparisons that turn on local pronunciation or vocabulary. Use the [mixed practice guide](spelling-bee.md#mix-two-patterns) for examples. Keep these results outside automatic placement.
 - **Pilot three rounds of four.** All 222 groups now have at least twelve library targets. Offer the first four with a helper, the next four after a pause and the last four on another day. Check the six balanced rounds available for each of the 150 mixed comparisons. Record assistance, words shown during correction and the learner’s own sentence. Compare performance on the broader skill after removing the pattern cue. Keep mixed adaptive rounds and independent assessment results separate.

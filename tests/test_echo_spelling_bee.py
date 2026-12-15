@@ -24,23 +24,24 @@ class SpellingBeeTests(unittest.TestCase):
         self.assertEqual(len(self.report["skills"]), 128)
         self.assertEqual(self.report["lessons"], 124)
         self.assertGreaterEqual(min(self.report["skills"].values()), 24)
-        self.assertEqual(self.report["library"], 3318)
+        self.assertEqual(self.report["library"], 3801)
         self.assertEqual(self.report["recorded"], 36)
-        self.assertEqual(self.report["combined"], 3330)
-        self.assertEqual(self.report["pairs"], 384)
+        self.assertEqual(self.report["combined"], 3813)
+        self.assertEqual(self.report["pairs"], 450)
         self.assertEqual(self.report["patterns"], 222)
         self.assertEqual(self.report["contrasts"], 150)
         self.assertEqual(self.report["sentence_practice"], 300)
         self.assertEqual(self.report["sentence_targets"], 600)
         self.assertEqual(self.report["review_sentences"], self.report["combined"])
 
-    def test_three_visits_per_skill_balance_patterns_and_separate_pairs(self):
+    def test_focused_visits_balance_patterns_and_separate_pairs(self):
         for level in self.bank["levels"]:
             for skill in level["skills"]:
                 batches = bee.skill_batches(skill)
                 self.assertEqual(batches, bee.skill_batches(skill))
-                self.assertEqual([len(row) for row in batches], [8, 8, 8])
-                self.assertEqual(len({w for row in batches for w, _ in row}), 24)
+                count = 5 if skill["id"] == "useful" else 3
+                self.assertEqual([len(row) for row in batches], [8] * count)
+                self.assertEqual(len({w for row in batches for w, _ in row}), 8 * count)
                 for batch in batches:
                     self.assertTrue(set(batch) <= {tuple(item) for item in skill["items"]})
                     targets = {w for w, _ in batch}
@@ -74,7 +75,7 @@ class SpellingBeeTests(unittest.TestCase):
             path = Path(folder) / "visits.txt"
             bee.build_visits(self.bank, path)
             text = path.read_text(encoding="utf-8")
-            self.assertEqual(text.count("Independent ___ / 8"), 768)
+            self.assertEqual(text.count("Independent ___ / 8"), 770)
             self.assertEqual(text.count("Skill key in order"), 384)
             records = text.split("/    Mixed visit record\n")[1:]
             self.assertEqual(len(records), 16)
@@ -499,15 +500,19 @@ class SpellingBeeTests(unittest.TestCase):
         lessons = bee.lesson_cards(self.bank, bee.read_json(bee.LESSONS), checks)
         practice = bee.practice_sets(self.bank, cards, lessons)
         self.assertEqual(len(practice), 222)
-        self.assertEqual(practice["P009"], [["shallow", "shrub"], ["shuffle", "shred"]])
-        self.assertEqual(sum(map(len, practice.values())), 450)
+        self.assertEqual(practice["P009"], [["shallow", "shrub", "shuffle"], ["shred", "shelter", "shimmer"]])
+        self.assertEqual({k for k, batches in practice.items() if sum(map(len, batches)) < 6}, {"P126"})
+        self.assertEqual(sum(map(len, practice.values())), 610)
         with tempfile.TemporaryDirectory() as directory:
             export = Path(directory) / "sets.txt"
             bee.build_practice(self.bank, export)
             text = export.read_text(encoding="utf-8")
-        self.assertEqual(text.count("\n Set "), 450)
+        self.assertEqual(text.count("\n Set "), 610)
+        self.assertEqual(practice["P126"], [["must've", "how've", "there've"]])
+        self.assertEqual(text.count("Another day    Say the full form."), 1)
         all_words = set()
         for (key, _, skill, group, _, forms), lesson in zip(cards, lessons):
+            self.assertIn("After spelling    " + group["write"], text)
             protected = {word for form in forms for word, _, _ in form}
             models = {bee.focus_word(marked, key) for marked in lesson["examples"]}
             primary = dict(skill["items"])
@@ -522,7 +527,7 @@ class SpellingBeeTests(unittest.TestCase):
                     self.assertIn("  " + word + "\n    " + primary[word].replace("{word}", word)
                                   + "\n    " + self.bank["review_sentences"][word].replace("{word}", word), text)
             self.assertEqual(extra | protected | models, set(group["words"]) & primary.keys())
-        self.assertEqual(len(all_words), 1320)
+        self.assertEqual(len(all_words), 1803)
 
     def test_more_practice_rejects_disclosures_and_too_few_words(self):
         checks = bee.read_json(bee.CHECKS)
