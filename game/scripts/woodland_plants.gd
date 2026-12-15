@@ -107,9 +107,14 @@ const CARDINAL_LEAF := [
  Vector2(-.91,.33),Vector2(-.61,.26),Vector2(-.64,.21),Vector2(-.38,.12)
 ]
 const FERN_PINNA := [
- Vector2(0,0),Vector2(-.66,.16),Vector2(-.94,.38),Vector2(-.86,.59),
- Vector2(-.49,.83),Vector2(0,1),Vector2(.43,.81),Vector2(.71,.55),
- Vector2(.79,.30),Vector2(1.37,.14),Vector2(.58,.06)
+ Vector2(0,0),Vector2(-.56,.15),Vector2(-.81,.235),Vector2(-.76,.27),
+ Vector2(-1,.35),Vector2(-.86,.41),Vector2(-.99,.48),Vector2(-.84,.53),
+ Vector2(-.88,.60),Vector2(-.70,.65),Vector2(-.70,.71),Vector2(-.50,.76),
+ Vector2(-.44,.82),Vector2(-.23,.91),Vector2(0,1),Vector2(.26,.90),
+ Vector2(.36,.85),Vector2(.47,.80),Vector2(.53,.77),Vector2(.67,.70),
+ Vector2(.58,.68),Vector2(.77,.59),Vector2(.67,.56),Vector2(.81,.47),
+ Vector2(.70,.43),Vector2(.83,.35),Vector2(.70,.30),Vector2(.91,.22),
+ Vector2(1.55,.125),Vector2(1.29,.066),Vector2(.64,.032)
 ]
 const BLUEBERRY_LEAF := [
  Vector2(0,0),Vector2(-.48,.12),Vector2(-.81,.24),Vector2(-.78,.32),
@@ -285,10 +290,13 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD] and leaves is ShaderMaterial:
+ if species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN] and leaves is ShaderMaterial:
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
+  elif species==FERN:
+   detailed.set_shader_parameter("christmas_fern",true)
+   detailed.set_shader_parameter("leaf_gloss",.22)
   else:
    detailed.set_shader_parameter("arcuate_vein_pairs",3 if species==BUNCHBERRY else 5)
    if species==BUNCHBERRY:
@@ -437,39 +445,119 @@ static func _outline_leaf(surface: SurfaceTool, outline: Array, foot: Vector3, t
   Forms.leaf_triangle(surface,margin[edge],fold[next],fold[edge],texcoords[edge],far_uv,near_uv,tint)
 
 static func _fern_arc(direction: Vector3, unit: float, reach: float, lift: float, upright: bool) -> Vector3:
- return direction*pow(unit,1.24)*reach+Vector3.UP*(.015+lift*sin(unit*(1.76 if upright else 2.14)))
+ var rise := lift*sin(unit*(1.59 if upright else 2.55))
+ return direction*pow(unit,1.37)*reach+Vector3.UP*(rise-.011)
 
 static func _fern(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.031,.165,6,17+variant,SOIL_TONE)
  var stems := 5+variant
+ var phase := rng.randf_range(0,TAU)
  for stem in stems:
-  var direction := _radial(float(stem)*TAU/stems+rng.randf_range(-.34,.32))
-  var across := Vector3(-direction.z,0,direction.x)
-  var upright := variant==2 and stem<3
-  var length := rng.randf_range(.37,.64)*(.69 if upright else 1.0)
-  var rise := rng.randf_range(.23,.43)*(1.37 if upright else 1.0)
-  var axis := PackedVector3Array()
-  var radii := PackedFloat32Array()
-  for row in 11:
-   var t := row/10.0
-   axis.append(_fern_arc(direction,t,length,rise,upright))
-   radii.append(lerpf(.0055,.0012,t))
-  Forms.tube(surface,axis,radii,Color("#596942"),4)
-  var pinnae := rng.randi_range(22,27)+variant
-  var frond_tone := Color("#345c2b").lerp(Color("#587339"),rng.randf_range(.08,.63))
-  for leaf in pinnae:
-   var t := lerpf(.18,.985,(leaf+rng.randf_range(-.29,.29))/pinnae)
-   var side := float((leaf%2)*2-1)
-   var base := _fern_arc(direction,t,length,rise,upright)
-   var forward := _fern_arc(direction,minf(t+.035,1.0),length,rise,upright)-base
-   forward = forward.normalized()
-   var fertile := upright and t>.69
-   var size := (.048+.030*sin(t*PI))*lerpf(1.0,.30,smoothstep(.54,1.0,t))
-   size *= rng.randf_range(.85,1.14)
-   var tip := base+(across*side+forward*.32-Vector3.UP*rng.randf_range(.08,.29))*size
-   var tint := frond_tone.lightened(.13*t).darkened(rng.randf_range(0,.13))
-   var width := size*(.16 if fertile else .23)
-   _outline_leaf(surface,FERN_PINNA,base,tip,forward*width,width*.37,tint)
+  var angle := phase+float(stem)*TAU/stems+rng.randf_range(-.26,.24)
+  var fertile := variant==2 and stem in [0,2]
+  _fern_frond(surface,rng,_radial(angle),fertile,stem%2==0)
+ if variant==0:
+  _fern_fiddlehead(surface,rng,_radial(phase+.81))
+  _fern_fiddlehead(surface,rng,_radial(phase+3.32)*.82)
+
+static func _fern_frond(surface: SurfaceTool, rng: RandomNumberGenerator,
+                       direction: Vector3, fertile: bool, weathered: bool) -> void:
+ var side := direction.cross(Vector3.UP)
+ var reach := rng.randf_range(.29,.45) if fertile else rng.randf_range(.38,.62)
+ var lift := rng.randf_range(.38,.54) if fertile else rng.randf_range(.20,.34)
+ var axis := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ for row in 13:
+  var t := row/12.0
+  axis.append(_fern_arc(direction,t,reach,lift,fertile))
+  radii.append(lerpf(.0037,.00045,t))
+ Forms.tube(surface,axis,radii,Color("#697348"),5,.94,.025)
+ for index in 18:
+  var t := lerpf(.045,.41,index/17.0)
+  var joint := _fern_arc(direction,t,reach,lift,fertile)
+  var tangent := joint.direction_to(_fern_arc(direction,t+.024,reach,lift,fertile))
+  var ray := side.rotated(tangent,index*2.399963)
+  var base := joint+ray*lerpf(.0034,.0021,t)
+  var length := rng.randf_range(.004,.011)*(1.10-.76*t)
+  _fern_scale(surface,base,tangent,ray,length,Color("#ad865d").darkened(rng.randf_range(0,.27)))
+ var pinnae := rng.randi_range(40,49)
+ var green := Color("#396137").lerp(Color("#4d6b39"),rng.randf())
+ for index in pinnae:
+  var t := lerpf(.245,.986,(float(index)+.23+.19*rng.randf())/float(pinnae))
+  var root := _fern_arc(direction,t,reach,lift,fertile)
+  var tangent := root.direction_to(_fern_arc(direction,minf(t+.014,1.0),reach,lift,fertile))
+  var hand := side*(1.0 if index%2==0 else -1.0)
+  var pinna_size := .046+.009*sin(PI*t)
+  pinna_size *= lerpf(.84,1.0,smoothstep(.24,.38,t))*(1.0-.82*smoothstep(.69,1.0,t))
+  pinna_size *= rng.randf_range(.89,1.10)*(1.0-.50*smoothstep(.67,.735,t) if fertile else 1.0)
+  var spread := (hand+tangent*(.08+.29*t)-Vector3.UP*rng.randf_range(.035,.19)).normalized()
+  var tint := green.lightened(rng.randf_range(-.09,.12))
+  if weathered and index<5 and not fertile:
+   tint = tint.lerp(Color("#787b44"),.27)
+  _fern_pinna(surface,root,spread,tangent,pinna_size,tint,fertile and t>.705)
+ var end := axis[-1]
+ var tangent := axis[-2].direction_to(end)
+ _fern_pinna(surface,end-tangent*.009,tangent,side,.019 if not fertile else .014,green,fertile)
+
+static func _fern_pinna(surface: SurfaceTool, base: Vector3, direction: Vector3, tangent: Vector3,
+                       length: float, tone: Color, has_sori: bool) -> void:
+ var across := (tangent-direction*tangent.dot(direction)).normalized()
+ var normal := across.cross(direction)
+ if normal.y<0:
+  normal = -normal
+ var half_width := length*(.129 if has_sori else .122)
+ var center := base+direction*length*.42+normal*length*.037
+ var band := 2.0 if has_sori else 0.0
+ var previous := Vector3.ZERO
+ var uv_previous := Vector2.ZERO
+ for index in FERN_PINNA.size()+1:
+  var shape: Vector2 = FERN_PINNA[index%FERN_PINNA.size()]
+  var edge := shape.x*(.82 if has_sori and shape.x>1.0 else 1.0)
+  var point := base+direction*length*shape.y+across*edge*half_width
+  point -= normal*(absf(edge)*.00104+shape.y*shape.y*length*.049)
+  var uv := Vector2(clampf(.5+shape.x*.36,0.0,1.0),band+shape.y)
+  if index>0:
+   var winding := (point-previous).cross(center-previous).dot(normal)
+   var mid := Vector2(.5,band+.42)
+   if winding>0.0:
+    Forms.leaf_triangle(surface,point,previous,center,uv,uv_previous,mid,tone)
+   else:
+    Forms.leaf_triangle(surface,previous,point,center,uv_previous,uv,mid,tone)
+  previous = point
+  uv_previous = uv
+
+static func _fern_scale(surface: SurfaceTool, base: Vector3, direction: Vector3, outward: Vector3,
+                        length: float, tone: Color) -> void:
+ var center := base+(direction*.58+outward*.17)*length
+ var edge := direction.cross(outward)*length*.15
+ var rib := center+outward*length*.10
+ var tip := base+(direction*.91+outward*.49)*length
+ Forms.triangle(surface,base,center-edge,rib,tone.darkened(.10))
+ Forms.triangle(surface,base,rib,center+edge,tone)
+ Forms.triangle(surface,rib,center-edge,tip,tone.lightened(.09))
+ Forms.triangle(surface,rib,tip,center+edge,tone.darkened(.15))
+
+static func _fern_fiddlehead(surface: SurfaceTool, rng: RandomNumberGenerator, ray: Vector3) -> void:
+ var side := ray.normalized().cross(Vector3.UP)
+ var scale := ray.length()
+ var center := ray*.042+Vector3.UP*.140*scale
+ var points := PackedVector3Array([ray*.007-Vector3.UP*.016,ray*.014+Vector3.UP*.044*scale,
+  ray*.019+Vector3.UP*.091*scale])
+ var radii := PackedFloat32Array([.0035,.0032,.0029])
+ for index in 20:
+  var t := index/19.0
+  var angle := PI-t*TAU*1.02
+  var radius := lerpf(.018,.0028,t)
+  points.append(center+(ray*cos(angle)+Vector3.UP*sin(angle)*scale)*radius)
+  radii.append(lerpf(.0029,.0013,t))
+ Forms.tube(surface,points,radii,Color("#859268"),7,.92,.024)
+ for index in range(1,points.size()-1):
+  var direction := points[index-1].direction_to(points[index+1])
+  for side_sign: float in [-1.0,1.0]:
+   var foot := points[index]+side*radii[index]*.74*side_sign
+   var out := (side*side_sign+direction.cross(side)*rng.randf_range(-.75,.75)).normalized()
+   var tone := Color("#bcb29a").lightened(rng.randf_range(-.11,.14))
+   _fern_scale(surface,foot,direction,out,rng.randf_range(.0033,.0075),tone)
 
 static func _bunchberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

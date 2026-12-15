@@ -2058,6 +2058,45 @@ func _pennsylvania_sedge(map: WoodlandWorld) -> void:
  _check(stage_marks,"Pennsylvania sedge has separate leafy, flowering and beaked-fruit stages")
 
 
+func _christmas_fern(map: WoodlandWorld) -> void:
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var ridge := cover.get_node(^"adirondack_ridge")
+ var hardwood := cover.get_node(^"hardwood_forest")
+ var found := map.field_guide.has_subject("Christmas fern")
+ var shapes_fit := true
+ for variant in 3:
+  var label := String(Plants.FERN) if variant==0 else "%s_%d"%[Plants.FERN,variant+1]
+  var upland := ridge.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  var lowland := hardwood.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  found = found and upland!=null and lowland!=null and lowland.multimesh.instance_count>0
+  if upland==null:
+   shapes_fit = false
+   continue
+  var mesh := upland.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var arrays := mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var texcoords: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var scales := 0
+  var pale := 0
+  var fertile := 0
+  var low_fertile := 0
+  for index in points.size():
+   var tint := colors[index]
+   if texcoords[index].y<0:
+    scales += int(tint.r>.55 and tint.g>.36 and tint.g<.61 and tint.b<.46)
+    pale += int(tint.r>.68 and tint.g>.64 and tint.b>.53)
+   if texcoords[index].y>=2.0:
+    fertile += 1
+    low_fertile += int(points[index].y<.30)
+  shapes_fit = shapes_fit and material.get_shader_parameter("christmas_fern")
+  shapes_fit = shapes_fit and scales>80 and (pale>50)==(variant==0)
+  shapes_fit = shapes_fit and (fertile>200)==(variant==2) and low_fertile==0
+ _check(found,"Both woodland bands contain the separate Christmas fern forms with a Field Guide entry")
+ _check(shapes_fit,"Christmas fern has scaly stipes, early fiddleheads and sori restricted to tall fern tips")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -2082,6 +2121,7 @@ func _run() -> void:
  _ridge_conifer_details(game.woodland)
  _ridge_bunchberry(game.woodland)
  _pennsylvania_sedge(game.woodland)
+ _christmas_fern(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

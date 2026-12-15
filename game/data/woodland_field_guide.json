@@ -1222,7 +1222,16 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "The evergreen fronds have leathery leaflets with a small forward-pointing lobe. Fertile fronds narrow at the tip, where the spore cases sit underneath."
+          "text": "Look for dark, leathery leaflets with fine teeth and an ear-shaped lobe pointing toward the frond tip. The broader sterile fronds arch outward and stay green through winter. Taller fertile fronds have noticeably smaller leaflets near the tip, with rows of round spore clusters called sori underneath. In spring, new fiddleheads rise covered in pale scales."
+        },
+        {
+          "type": "photo",
+          "file": "christmas-fern-fiddlehead.jpg",
+          "credit": "Cbaile19",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Polystichum_acrostichoides_fiddlehead%2C_2023-04-22%2C_Trillium_Trail%2C_01.jpg",
+          "text": "Pale scales cover a tightly curled spring fiddlehead along Trillium Trail in Pennsylvania.",
+          "detail": "fiddlehead"
         },
         {
           "type": "photo",

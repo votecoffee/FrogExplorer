@@ -17,6 +17,7 @@ uniform bool underwater_current = false;
 uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
 uniform bool parallel_veins = false;
+uniform bool christmas_fern = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -157,7 +158,8 @@ void fragment() {
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);
-  float tip = clamp(UV2.y, 0.0, 1.0);
+  bool fertile_pinna = christmas_fern && UV2.y >= 2.0;
+  float tip = clamp(fertile_pinna ? UV2.y - 2.0 : UV2.y, 0.0, 1.0);
   float width = max(fwidth(UV2.x), 0.006);
   float rib = (1.0 - smoothstep(width, width * 2.1 + 0.013 * (1.0 - tip), spread))
    * (1.0 - smoothstep(0.08, 0.23, width));
@@ -197,6 +199,24 @@ void fragment() {
   tone *= mix(vec3(1.0), vec3(1.27, 1.22, 1.05), max(0.64 * rib, 0.36 * branches));
   if (attached_leaf && !FRONT_FACING) {
    tone *= vec3(1.15, 1.12, 1.22);
+  }
+  if (christmas_fern && !FRONT_FACING) {
+   tone *= vec3(1.16, 1.19, 1.10);
+   if (fertile_pinna) {
+    // The crowded, round sori only cover the undersides of the narrowed pinnae.
+    float lane = (spread - 0.112) * 6.85;
+    float row = floor(lane + 0.5);
+    vec2 repeat_uv = vec2(lane, tip * 8.75 + 0.39 * row + 0.13 * signed_spread);
+    vec2 cell = fract(repeat_uv + 0.5) - 0.5;
+    float disc = length(cell * vec2(1.00, 0.91));
+    float edge = min(0.26, max(fwidth(disc), 0.018));
+    float extent = smoothstep(0.054, 0.083, spread) * (1.0 - smoothstep(0.315, 0.382, spread));
+    extent *= smoothstep(0.13, 0.245, tip) * (1.0 - smoothstep(0.81, 0.95, tip));
+    float sori = (1.0 - smoothstep(0.38, 0.43 + edge, disc)) * extent;
+    vec3 spore_color = mix(vec3(0.315, 0.129, 0.053), vec3(0.48, 0.253, 0.118),
+     smoothstep(0.09, 0.35, disc));
+    tone = mix(tone, spore_color, sori);
+   }
   }
   leaf_detail = 1.0;
  }
