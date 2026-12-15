@@ -6,6 +6,7 @@ const Fruit = preload("res://scripts/woodland_tree_fruit.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 static var _sapling_templates: Dictionary[Vector2i, ArrayMesh] = {}
 static var _forest_templates: Dictionary[Vector3i, ArrayMesh] = {}
+static var _fruiting_willow: ArrayMesh
 const BIRCH_SHADER = preload("res://shaders/paper_birch.gdshader")
 const OAK := &"WhiteOak"
 const PINE := &"EasternWhitePine"
@@ -185,24 +186,29 @@ static func prototype(species: StringName, bark: Material, foliage: Material, de
   _forest_templates[slot] = _mature_shape(species,detailed,old_pine)
  return _tree_materials(_forest_templates[slot],bark,foliage)
 
-static func _mature_shape(species: StringName, detailed: bool, old_pine: bool) -> ArrayMesh:
+static func fruiting_willow(bark: Material, foliage: Material) -> ArrayMesh:
+ if _fruiting_willow==null:
+  _fruiting_willow = _mature_shape(WILLOW,true,false,true)
+ return _tree_materials(_fruiting_willow,bark,foliage)
+
+static func _mature_shape(species: StringName, detailed: bool, old_pine: bool, seed_catkins := false) -> ArrayMesh:
  var wood := Forms.start()
  var leaves := Forms.start()
- var cones := Forms.start() if species==SPRUCE and detailed else null
+ var details := Forms.start() if species in [SPRUCE,WILLOW] and detailed else null
  var rng := RandomNumberGenerator.new()
  rng.seed = 116232+SPECIES.find(species)*973+int(old_pine)*6581
  match species:
   OAK: _oak(wood,leaves,rng,detailed)
   PINE: _pine(wood,leaves,rng,detailed,old_pine)
   BIRCH: _birch(wood,leaves,rng,detailed)
-  WILLOW: _willow(wood,leaves,rng,detailed)
+  WILLOW: _willow(wood,leaves,details,rng,detailed,seed_catkins)
   MAPLE: _maple(wood,leaves,rng,detailed)
   HEMLOCK,CEDAR,FIR: _evergreen(wood,leaves,rng,detailed,species)
-  SPRUCE: _spruce(wood,leaves,cones,rng,detailed)
+  SPRUCE: _spruce(wood,leaves,details,rng,detailed)
   _: _regional_hardwood(wood,leaves,rng,detailed,species)
  var mesh := Forms.finish(leaves,Forms.finish(wood,null,true))
- if cones!=null:
-  Forms.finish(cones,mesh)
+ if details!=null:
+  Forms.finish(details,mesh)
  return mesh
 
 static func sapling(species: StringName, bark: Material, foliage: Material, variant: int) -> ArrayMesh:
@@ -440,7 +446,12 @@ static func _birch(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGene
    leaf_bough(leaves,tip,Vector3(.84,.68,.73),rng,detailed,BIRCH,tip-fork)
   leaf_bough(leaves,terminal,Vector3(.92,.76,.72),rng,detailed,BIRCH,terminal-elbow)
 
-static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
+static func _willow(wood: SurfaceTool, leaves: SurfaceTool, details: SurfaceTool,
+                    rng: RandomNumberGenerator, detailed: bool, seed_catkins: bool) -> void:
+ var shoots := RandomNumberGenerator.new()
+ shoots.seed = 72819
+ var seeds := RandomNumberGenerator.new()
+ seeds.seed = 57836
  Forms.tube(wood,[Vector3(0,-.20,0),Vector3(.04,.41,.03),Vector3(.28,1.63,-.16),Vector3(.80,3.37,-.34),Vector3(1.51,5.2,-.67)],
   [.44,.33,.25,.157,.049],Color.WHITE,9)
  for branch in 7 if detailed else 5:
@@ -458,7 +469,10 @@ static func _willow(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGen
     var twig := tip+sideways*.48-Vector3.UP*.40
     var end := twig+sideways*.12-Vector3.UP*.33
     Forms.tube(wood,[tip,twig,end],[.026,.012,.004],Color.WHITE,5)
-    leaf_bough(leaves,twig,Vector3(.37,.46,.37),rng,false,WILLOW,end-tip)
+    var heading := (end-twig).normalized()
+    var joint := Shoots.append(details,leaves,end,heading,WILLOW,LEAF_TONES[WILLOW],shoots)
+    if seed_catkins and index==1 and branch%2==0:
+     Fruit.willow_catkin(details,joint,sideways,seeds)
 
 static func _maple(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  Forms.tube(wood,[Vector3(0,-.14,0),Vector3(.02,.32,0),Vector3(-.08,2.66,.04),Vector3(.12,4.91,-.15),

@@ -433,9 +433,17 @@ func _wetland_trees(habitat: Node3D, sites: Array, flooded := false) -> void:
  for species: StringName in groups:
   var bark := Trees.bark_material(species,bark_color,bark_normal,bark_moss,true)
   var tree := Trees.prototype(species,bark,canopy_material,true)
-  var stand: MultiMeshInstance3D = batch_at.call(trees,species,tree,groups[species],species)
-  stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-  stand.layers |= REFLECTION_SOURCES
+  var poses: Array = groups[species]
+  if species==Trees.WILLOW:
+   # One female tree in each wetland grove carries the ripening capsules.
+   var female := Trees.fruiting_willow(bark,canopy_material)
+   var seed_tree: MultiMeshInstance3D = batch_at.call(trees,&"BlackWillowFruiting",female,[poses.pop_front()],species)
+   seed_tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+   seed_tree.layers |= REFLECTION_SOURCES
+  var stand: MultiMeshInstance3D = batch_at.call(trees,species,tree,poses,species)
+  if stand:
+   stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+   stand.layers |= REFLECTION_SOURCES
   var roots := MeshInstance3D.new()
   roots.name = StringName("%sRoots"%species)
   roots.mesh = Forms.finish(root_meshes[species],null,true)

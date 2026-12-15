@@ -1889,6 +1889,60 @@ func _marsh_blackbirds(map: WoodlandWorld) -> void:
  blackbirds._process(0.0)
 
 
+func _wetland_plant_details(map: WoodlandWorld) -> void:
+ var marsh := map.get_node(^"WoodlandExpansion/WoodlandWetlands/OpenMarsh")
+ var floodplain := marsh.get_node(^"FloodplainTrees")
+ var barren := floodplain.get_node_or_null(^"BlackWillow") as MultiMeshInstance3D
+ var female := floodplain.get_node_or_null(^"BlackWillowFruiting") as MultiMeshInstance3D
+ var stands := barren!=null and female!=null
+ if stands:
+  var leaf_mesh := female.multimesh.mesh
+  var blade_uv: PackedVector2Array = leaf_mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV2]
+  var blades := 0
+  for uv in blade_uv:
+   if uv.y>0:
+    blades += 1
+  var shoots: PackedColorArray = barren.multimesh.mesh.surface_get_arrays(2)[Mesh.ARRAY_COLOR]
+  var with_seeds: PackedColorArray = leaf_mesh.surface_get_arrays(2)[Mesh.ARRAY_COLOR]
+  var cotton := func(tone: Color) -> bool: return tone.r>.85 and tone.g>.84 and tone.b>.72
+  stands = blades>1000 and not Array(shoots).any(cotton) and Array(with_seeds).any(cotton)
+  stands = stands and female.multimesh.instance_count==1 and barren.multimesh.instance_count>0
+ _check(stands,"Flooded black willows have modeled leaf shoots and selected trees carry cottony seed catkins")
+
+ var iris_growth := true
+ for stage in 3:
+  var label := String(Plants.IRIS) if stage==0 else "%s_%d"%[Plants.IRIS,stage+1]
+  var iris := marsh.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if iris==null:
+   iris_growth = false
+   continue
+  var mesh := iris.multimesh.mesh
+  var mat := mesh.surface_get_material(0) as ShaderMaterial
+  var arr := mesh.surface_get_arrays(0)
+  var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+  var petals := 0
+  var veins := 0
+  for point in uv:
+   petals += int(point.y<=-4.0)
+   veins += int(point.y>0.0)
+  var seeds := 0
+  var green_valves := 0
+  var colors: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+  var positions: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+  var seed_tone := Color("#74503b")
+  var valve_tone := Color("#718147").lightened(.038)
+  for index in colors.size():
+   if positions[index].y<.50:
+    continue
+   var tone := colors[index]
+   seeds += int(Vector3(tone.r-seed_tone.r,tone.g-seed_tone.g,tone.b-seed_tone.b).length()<.045)
+   green_valves += int(Vector3(tone.r-valve_tone.r,tone.g-valve_tone.g,tone.b-valve_tone.b).length()<.018)
+  iris_growth = iris_growth and veins>100 and mat.get_shader_parameter("parallel_veins")==true
+  iris_growth = iris_growth and (petals>0)==(stage<2) and (seeds>0)==(stage==2)
+  iris_growth = iris_growth and (green_valves>0)==(stage>0)
+ _check(iris_growth,"Marsh blue flag grows parallel-veined leaves, flowers, green capsules and ripe open seed capsules")
+
+
 func _run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -1909,6 +1963,7 @@ func _run() -> void:
  _four_toed_salamanders(game.woodland)
  _ebony_jewelwings(game.woodland)
  _marsh_blackbirds(game.woodland)
+ _wetland_plant_details(game.woodland)
  _scavenger(game.woodland)
  _woodland()
  _bay_perch_cover(game.woodland)

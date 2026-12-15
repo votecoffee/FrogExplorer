@@ -190,3 +190,46 @@ static func _bristled_head(surface: SurfaceTool, center: Vector3, radius: float,
   var color := tone.lightened(.17*sin(index*2.1))
   Forms.triangle(surface,foot-side,foot+side,tip,color)
   Forms.triangle(surface,foot+side,foot+direction.cross(side),tip,color.darkened(.15))
+
+static func willow_catkin(surface: SurfaceTool, joint: Vector3, heading: Vector3, rng: RandomNumberGenerator) -> void:
+ var base := _stalk(surface,joint,heading*.009-Vector3.UP*.012,.00115)
+ var axis := (heading*.57-Vector3.UP).normalized()
+ var across := axis.cross(heading).normalized()
+ var face := axis.cross(across)
+ var length := rng.randf_range(.047,.063)
+ var tip := base+axis*length
+ Forms.tube(surface,[base,base.lerp(tip,.58),tip],[.00142,.00118,.00048],Color("#82914b"),6,1.0,0.0)
+ for pod in 17:
+  var t := lerpf(.07,.97,pod/16.0)
+  var angle := pod*2.399963
+  var radial := across*cos(angle)+face*sin(angle)
+  var stalk := base.lerp(tip,t)
+  var foot := stalk+radial*.0024
+  var outward := (radial*.83+axis*.52).normalized()
+  var size := rng.randf_range(.0062,.0099)*(1.0-.17*t)
+  var green := Color("#a6ae56").darkened(.17*rng.randf())
+  Forms.tube(surface,[stalk,foot],[.00068,.00062],green,5,1.0,0.0)
+  if pod in [5,8,9,12]:
+   _willow_open_pod(surface,foot,outward,size,green,rng)
+  else:
+   Forms.tube(surface,[foot,foot+outward*size*.21,foot+outward*size*.44,foot+outward*size*.78,
+    foot+outward*size],[.00073,size*.195,size*.185,size*.085,.00018],green,8,1.0,.015)
+
+static func _willow_open_pod(surface: SurfaceTool, foot: Vector3, axis: Vector3, size: float,
+                             green: Color, rng: RandomNumberGenerator) -> void:
+ var wing := axis.cross(Vector3.RIGHT).normalized()
+ if absf(axis.x)>.92:
+  wing = axis.cross(Vector3.UP).normalized()
+ var base := foot+axis*size*.23
+ for side: float in [-1.0,1.0]:
+  var tip := foot+(axis*.72+wing*side*.63)*size
+  Forms.leaflet(surface,foot,tip,wing.cross(axis),size*.15,size*.074,green)
+ var center := base+axis*size*.34
+ Forms.cluster(surface,center,Vector3(size*.29,size*.34,size*.28),.49,Color("#ede8d6"),7,4,.23)
+ Forms.cluster(surface,center+axis*size*.31,Vector3(size*.22,size*.25,size*.22),.81,Color("#f1ecdb"),7,4,.18)
+ for hair in 16:
+  var ray := wing.rotated(axis,hair*2.399963)
+  var root := center+ray*size*rng.randf_range(.09,.20)
+  var end := root+(ray*.58+axis*rng.randf_range(.21,.76))*size
+  var edge := axis.cross(ray)*size*.021
+  Forms.triangle(surface,root-edge,root+edge,end,Color("#fff7e9").darkened(.075*rng.randf()))

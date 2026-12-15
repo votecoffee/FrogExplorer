@@ -28,7 +28,11 @@ void vertex() {
  float anchor = smoothstep(0.07, 1.02, VERTEX.y);
  float flutter = 0.0;
  leaf_shimmer = 0.0;
- if (canopy) {
+ if (canopy && UV2.y >= 0.0 && UV.x == 1.0) {
+  // Modeled blades share the canopy surface while their petioles stay on the twig.
+  anchor = 0.046 * UV2.y * UV2.y;
+  flutter = 0.095 * sin(dot(world_point, vec3(2.1, 3.4, -2.6)) - TIME * 6.4);
+ } else if (canopy) {
   // UV2.x runs along the woody shoot. Keep the petiole end near the branch.
   anchor = 0.10 + 0.75 * UV2.x * UV2.x;
   flutter = 0.17 * sin(dot(world_point, vec3(1.9, 3.1, -2.4)) - TIME * 5.0);
@@ -94,7 +98,7 @@ void fragment() {
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
   leaf_detail = 0.64 + 0.17 * tissue;
- } else if (canopy) {
+ } else if (canopy && (UV2.y < 0.0 || UV.x != 1.0)) {
   leaf_detail = 0.74;
   transmission = 0.53;
  } else if (pitcher_veins && UV2.y >= 0.0) {

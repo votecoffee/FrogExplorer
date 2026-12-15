@@ -8,6 +8,7 @@ const FIR := &"BalsamFir"
 const CEDAR := &"NorthernWhiteCedar"
 const HICKORY := &"ShagbarkHickory"
 const OAK := &"WhiteOak"
+const WILLOW := &"BlackWillow"
 const MAPLES := [&"RedMaple",&"SugarMaple"]
 
 static var _shapes: Dictionary[StringName, Dictionary] = {}
@@ -21,12 +22,19 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  var twig := Color("#766547")
  if species in MAPLES:
   twig = Color("#6d4839") if species==&"RedMaple" else Color("#80654d")
+ elif species==WILLOW:
+  twig = twig.lerp(Color("#936d43"),.68)
  var reach := rng.randf_range(.28,.43)
  if species in [HEMLOCK,FIR,CEDAR]:
   reach *= .76
  var elbow := root+direction*reach*.48+Vector3.UP*.024
  var tip := root+direction*reach+Vector3.UP*.018+across*rng.randf_range(-.049,.049)
- Forms.tube(wood,[root,elbow,tip],[.009,.005,.0014],twig,5,1.0,.025)
+ var radii := PackedFloat32Array([.009,.005,.0014])
+ if species==WILLOW:
+  elbow.y -= .038
+  tip.y -= .091
+  radii = [.0044,.0026,.0009]
+ Forms.tube(wood,[root,elbow,tip],radii,twig,5,1.0,.025)
  match species:
   PINE: _fascicles(leaves,elbow,tip,direction,across,tone,rng)
   HEMLOCK,FIR: _needle_ranks(leaves,root,elbow,tip,direction,across,tone,species==FIR,rng)
@@ -49,7 +57,7 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
                          species: StringName, rng: RandomNumberGenerator) -> void:
  var profile := _shape(species)
  var opposite := species in MAPLES
- var nodes := 3 if opposite or species==HICKORY else 6
+ var nodes := 3 if opposite or species==HICKORY else 7 if species==WILLOW else 6
  var stalk := twig.lerp(tone,.61)
  for node in nodes:
   var t := lerpf(.17,.95,float(node)/(nodes-1))
@@ -67,7 +75,7 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
    if species==HICKORY:
     _compound_leaf(wood,leaves,profile,joint,outward,length,roll,tint,stalk)
     continue
-   var base := joint+outward*length*float(profile.petiole)+Vector3.UP*.009
+   var base := joint+outward*length*float(profile.petiole)+Vector3.UP*(.0015 if species==WILLOW else .009)
    Forms.tube(wood,[joint,base],[.0018,.0009],stalk,4,1.0,0)
    _blade(leaves,profile,base,outward,length,roll,tint)
 
@@ -108,6 +116,7 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
  var side_axis := forward.cross(Vector3.UP).normalized().rotated(forward,roll)
  var normal := side_axis.cross(forward)
  var width := float(profile.half_width)*length
+ var bow: float = profile.get("bow",0.0)*length
  var points: PackedVector2Array = profile.points
  var indices: PackedInt32Array = profile.triangles
  leaves.set_uv(Vector2(1,0))
@@ -118,7 +127,8 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
     var point := points[indices[index+(corner if side>0.0 else 2-corner)]]
     var camber := sin(PI*point.y)*length*(.092-.085*point.x)-point.y*point.y*length*.055
     leaves.set_uv2(Vector2(.5+side*point.x*.49,point.y))
-    leaves.add_vertex(base+forward*length*point.y+side_axis*width*point.x*side+normal*camber)
+    var sweep := bow*point.y*point.y
+    leaves.add_vertex(base+forward*length*point.y+side_axis*(width*point.x*side+sweep)+normal*camber)
 
 static func _fascicles(leaves: SurfaceTool, elbow: Vector3, tip: Vector3, forward: Vector3,
                        across: Vector3, tone: Color, rng: RandomNumberGenerator) -> void:

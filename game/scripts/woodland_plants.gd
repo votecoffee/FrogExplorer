@@ -285,7 +285,12 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- mesh.surface_set_material(0,leaves)
+ if species==IRIS and leaves is ShaderMaterial:
+  var iris_leaves := leaves.duplicate() as ShaderMaterial
+  iris_leaves.set_shader_parameter("parallel_veins",true)
+  mesh.surface_set_material(0,iris_leaves)
+ else:
+  mesh.surface_set_material(0,leaves)
  return mesh
 
 static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
@@ -305,7 +310,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   SEDGE: WetlandPlants.sedge(surface,rng)
   CRAWES_SEDGE: WetlandPlants.crawe_sedge(surface,rng,variant)
   CATTAIL: stalk_grips = WetlandPlants.cattail(surface,rng)
-  IRIS: _iris(surface,rng)
+  IRIS: _iris(surface,rng,variant)
   DRY_SEDGE: _dry_sedge(surface,rng)
   MAYAPPLE: _mayapple(surface,rng,variant)
   MARIGOLD: _marigold(surface,rng)
@@ -578,7 +583,7 @@ static func _dry_sedge(surface: SurfaceTool, rng: RandomNumberGenerator) -> void
    path.append(root+direction*reach*pow(t,1.65)+across*.039*sin(t*2.21)*t+Vector3.UP*rise)
   _ribbon(surface,path,rng.randf_range(.0045,.0073),across,tone)
 
-static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
+static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.039,.165,7,43,SOIL_TONE)
  var phase := rng.randf_range(0,TAU)
  var axis := _radial(phase)
@@ -596,8 +601,13 @@ static func _iris(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
   var branch := base.lerp(tip,.87)
   var leaf_green := Color("#587b4d")
   Forms.tube(surface,[base-Vector3.UP*.013,base.lerp(tip,.54),branch,tip],[.0060,.0050,.0037,.0027],leaf_green,6)
-  _iris_bloom(surface,tip,phase+stem*1.21,rng.randf_range(.86,1.06))
+  var bloom_size := rng.randf_range(.86,1.06)
   var bud_direction := _radial(phase+.92+stem*2.8)
+  if variant==2 or (variant==1 and stem==0):
+   var ripe := variant==2 and stem==0
+   _iris_pod(surface,tip,bud_direction,bloom_size,ripe)
+   continue
+  _iris_bloom(surface,tip,phase+stem*1.21,bloom_size)
   var bud := branch+bud_direction*.041+Vector3.UP*.036
   Forms.tube(surface,[branch,branch.lerp(bud,.46),bud],[.0031,.0028,.0016],leaf_green,5)
   var end := bud+bud_direction*.021+Vector3.UP*.027
@@ -615,9 +625,58 @@ static func _iris_blade(surface: SurfaceTool, base: Vector3, axis: Vector3, heig
   var current := PackedVector3Array([middle-axis*width,middle+fold*width*.24,middle+axis*width])
   for side in 2:
    var tone := green.lightened(.095 if side==0 else -.083)
-   Forms.triangle(surface,previous[side],current[side],previous[side+1],tone)
-   Forms.triangle(surface,previous[side+1],current[side],current[side+1],tone)
+   var u0 := side*.5
+   var u1 := (side+1)*.5
+   var v0 := t-1.0/9.0
+   Forms.leaf_triangle(surface,previous[side],current[side],previous[side+1],
+    Vector2(u0,v0),Vector2(u0,t),Vector2(u1,v0),tone)
+   Forms.leaf_triangle(surface,previous[side+1],current[side],current[side+1],
+    Vector2(u1,v0),Vector2(u0,t),Vector2(u1,t),tone)
   previous = current
+
+static func _iris_pod(surface: SurfaceTool, base: Vector3, heading: Vector3, scale: float, ripe: bool) -> void:
+ var axis := (Vector3.UP+heading*.42).normalized()
+ var across := heading.cross(axis).normalized()
+ var length := .047*scale
+ var skin := Color("#92724b") if ripe else Color("#718147")
+ var sheath := Color("#97855f") if ripe else Color("#748358")
+ for side: float in [-1.0,1.0]:
+  _rounded_lobe(surface,base-axis*.017,base+axis*.012+across*side*.008,
+   heading*.0046,across*side*.0029,sheath)
+ for valve in 3:
+  var ridge := across.rotated(axis,valve*TAU/3.0)
+  var previous := PackedVector3Array()
+  for row in 9:
+   var t := row/8.0
+   var profile := sin(PI*lerpf(.12,1.0,t))
+   var radius := (.0011+.0107*pow(profile,.62))*scale
+   var spread := .012*scale*smoothstep(.25,1.0,t) if ripe else 0.0
+   var round := base+axis*(length*t)+ridge*spread
+   var rim := PackedVector3Array()
+   for slot in 5:
+    var offset := (slot-2.0)*PI/6.0
+    var angle := ridge.rotated(axis,offset)
+    var edge := radius*lerpf(1.0,.73,absf(offset)*3.0/PI)
+    rim.append(round+angle*edge)
+   if row>0:
+    for slot in 4:
+     var shade := skin.lightened(.038 if slot in [1,2] else -.06)
+     Forms.triangle(surface,previous[slot],rim[slot],previous[slot+1],shade)
+     Forms.triangle(surface,rim[slot],rim[slot+1],previous[slot+1],shade)
+    if ripe:
+     var center := round-ridge*.0016
+     var back := center-axis*length/8.0
+     for edge in [0,4]:
+      var margin := Color("#ccb08c").darkened(.075*float(edge==0))
+      Forms.triangle(surface,previous[edge],back,rim[edge],margin)
+      Forms.triangle(surface,back,center,rim[edge],margin)
+   previous = rim
+  if ripe:
+   for row in 4:
+    var t := .32+row*.132
+    var seat := base+axis*length*t+ridge*(.003+.004*t)*scale
+    var seed := Color("#74503b").lightened(.031*sin(row*2.3+valve))
+    Forms.cluster(surface,seat,Vector3(.0028,.00215,.0026)*scale,float(row+valve),seed,7,5,.14)
 
 static func _iris_bloom(surface: SurfaceTool, receptacle: Vector3, phase: float, scale: float) -> void:
  for part in 3:
