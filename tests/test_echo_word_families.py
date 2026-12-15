@@ -83,9 +83,10 @@ class WordFamiliesTests(unittest.TestCase):
         protected = families.protected_words()
         for word in ("hat", "catnap", "faip", "loin", "slurp", "wears", "portability",
                      "handbell", "viaduct", "griddle", "sandbank", "rubble",
-                     "bunks", "swirls", "fizzes", "perked", "cooed", "seeded", "dabbed"):
+                     "bunks", "swirls", "fizzes", "perked", "cooed", "seeded", "dabbed",
+                     "reseal", "illiquid", "overfeed", "drinkable", "injection", "lectures", "refraction"):
             self.assertIn(word, protected)
-        for word in ("hat", "daybreak", "greatly", "steakhouses", "handbell", "rubble", "waxing"):
+        for word in ("hat", "daybreak", "greatly", "steakhouses", "handbell", "rubble", "waxing", "reseal"):
             sample = copy.deepcopy(self.bank)
             sample["decks"][0]["groups"][0]["words"].append(word)
             with self.subTest(word=word), self.assertRaisesRegex(ValueError, "Reserved"):

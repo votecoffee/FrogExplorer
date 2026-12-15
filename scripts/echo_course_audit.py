@@ -115,6 +115,49 @@ def paired_inventory(bank, targets, paired, play, first, pools):
     }
 
 
+def lesson_coverage(content, focus):
+    """Locate every draft by actual lesson ID. Several sections can serve the same lesson."""
+    sources = defaultdict(list)
+    expected = {row["id"] for section in ("oral", "letters", "lessons") for row in content[section]}
+    for section in ("routes", "play_cards"):
+        for code in sorted({key.split(".")[0] for key in focus[section]}):
+            sources[code].append(section)
+    for part in ("letters", "words"):
+        for code in focus["first_steps"][part]:
+            sources[code].append("first_steps")
+    for section in ("consonants", "vowels", "alternatives", "syllables", "endings", "derivation"):
+        for code in focus[section]["lessons"]:
+            sources[code].append(section)
+    return {"lesson_sources": dict(sorted(sources.items())),
+            "missing": sorted(expected - sources.keys()), "unknown": sorted(sources.keys() - expected),
+            "overlapping": sorted(code for code, groups in sources.items() if len(groups) > 1)}
+
+
+def derivation_inventory(focus, targets, paired, play, first, pools):
+    section = focus["derivation"]
+    result = paired_inventory(section, targets, paired, play, first, pools)
+    earlier = set().union(*(words(json.dumps(bank, ensure_ascii=False))
+                            for name, bank in focus.items() if name != "derivation"))
+    links, contexts, reports, background = {}, [], [], {}
+    for key, card in section["cards"].items():
+        for pair in card["forms"].values():
+            for item in pair:
+                word = item["word"]
+                if card["modes"]["read"] == "context":
+                    contexts.append(word)
+                if key.endswith(".apply"):
+                    reports.append(word)
+                if item["link"]:
+                    links[word] = item["link"]
+                background[word] = sorted((words(item["line"]) - {word}) & targets.keys())
+    independent = result["prompts"].keys() - set(contexts)
+    result.update(context_only=sorted(contexts), report_targets=sorted(reports),
+                  independent=sorted(independent), independent_in_prior_focus=sorted(independent & earlier),
+                  family_links=links, links_in_core=sorted(set(links.values()) & targets.keys()),
+                  sentence_background_in_core=background)
+    return result
+
+
 def ending_inventory(focus, targets, paired, play, first, pools):
     bank = focus["endings"]
     result = paired_inventory(bank, targets, paired, play, first, pools)
@@ -129,7 +172,7 @@ def ending_inventory(focus, targets, paired, play, first, pools):
                     stems[word] = item["stem"]
                 sentences[word] = sorted((words(item["line"]) - {word}) & targets.keys())
     prior = set().union(*(words(json.dumps(section, ensure_ascii=False))
-                          for key, section in focus.items() if key != "endings"))
+                          for key, section in focus.items() if key not in {"endings", "derivation"}))
     result["context_only"] = contexts
     result["new_targets_in_prior_focus"] = sorted(stems.keys() & prior)
     result["familiar_contractions_in_prior_focus"] = sorted(contexts.keys() & prior)
@@ -149,7 +192,7 @@ def syllable_inventory(focus, targets, paired, play, first, pools):
     result["all_in_earlier_pools"] = {name: sorted(all_words & pool) for name, pool in pools.items()}
     result["all_in_prior_focus"] = {
         key: sorted(all_words & words(json.dumps(section, ensure_ascii=False)))
-        for key, section in focus.items() if key not in {"syllables", "endings"}
+        for key, section in focus.items() if key not in {"syllables", "endings", "derivation"}
     }
     result["all_in_instruction"] = sorted(all_words & words(json.dumps(bank["lessons"])))
     result["reports_in_core"] = {w: targets[w] for w in reports if w in targets}
@@ -308,6 +351,7 @@ def focused_overlap(focus, targets, pools):
         "alternatives": alternatives,
         "syllables": syllable_inventory(focus, targets, prompts, play["possible_print"], first["prompts"], pools),
         "endings": ending_inventory(focus, targets, prompts, play["possible_print"], first["prompts"], pools),
+        "derivation": derivation_inventory(focus, targets, prompts, play["possible_print"], first["prompts"], pools),
         "private_review_targets": dict(review_targets),
         "comparison_words": dict(sorted(comparisons.items())),
         "shared_comparison_words": sorted(w for w, refs in comparisons.items() if len(refs) > 1),
@@ -410,6 +454,7 @@ def analyze():
         ) + "\n").encode()).hexdigest(),
         "targets": len(targets), "pools": results, "same_word_in_contrast": cases,
         "focus": focused_overlap(checks["focus"], targets, pools),
+        "coverage": lesson_coverage(content, checks["focus"]),
         "B_in_earlier_practice": orders, "selected_literal_spellings": contrasts,
         "invented_label_lessons": sorted(checks["novel"]),
         "note": "Exact matches flag possible exposure only. No player history, timing, pronunciation, family similarity or effectiveness is inferred."

@@ -50,6 +50,9 @@ def protected_words():
     for key, card in focus["endings"]["cards"].items():
         if not key.startswith("F108."):
             collect(card["forms"])
+    for card in focus["derivation"]["cards"].values():
+        if card["modes"]["read"] != "context":
+            collect(card["forms"])
     for lesson in read_json(GAME / "echo_valley_lessons.json")["lessons"]:
         blocked.update(row[0] for row in lesson.get("probes", []))
         blocked.update(lesson.get("spelling_check", []))

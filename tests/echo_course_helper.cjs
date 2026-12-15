@@ -56,6 +56,71 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Every lesson has a private starting point. Searching may not expose a word.
+{
+ const p=fresh();
+ for(const lesson of [...c.oral,...c.letters,...c.lessons]){
+  p.findFocus(lesson.id.toLowerCase());
+  assert.ok(controls.found.innerHTML.includes("('"+lesson.id+"'"),lesson.id);
+ }
+ p.findFocus("  interregional ");assert.ok(controls.found.innerHTML.includes("F113.inter"));
+ p.findFocus("overwater");assert.ok(controls.found.innerHTML.includes("edgePreview('F113.over','B','spell')"));
+ p.findFocus("dented");assert.ok(controls.found.innerHTML.includes("F102.dictate','A','spell"));
+ assert.ok(!controls.found.innerHTML.includes("F102.dictate','A','read"));
+ p.edgePreview("F113.over","B","spell");see("both unused");
+}
+let derivationPaths=0;
+for(const [key,card] of Object.entries(b.focus.derivation.cards)){
+ const id=key.slice(0,4),lesson=b.focus.derivation.lessons[id];
+ for(const [dir,mode] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),items=card.forms[f];
+  p.focusMenu();see("Prefixes and word families");
+  p.edgeMenu(id,f,dir);see("All 6 lessons");see(card.title);
+  p.edgePreview(key,f,dir);see(lesson.model);
+  if(mode==="context"){absent("unused · begin");see("Context practice only")}
+  else see("unused · begin");
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of items.entries()){
+   if(i)p.earlyTurn(0,i);
+   see("PRIVATE");see("Helper word · "+x.word);see(x.gloss);see(x.link?"Related word · "+x.link:"No shorter family word required");
+   see("Meaning in this text");see("Family connection");absent("Show short report");
+   if(dir==="read"){
+    see("Pronunciation");p.earlyBoard(0);see(">"+x.line+"</div>");
+    absent("PRIVATE");absent("<mark>");absent("Related word");absent("One meaning");absent("Family connection");
+    p.earlyCover(0);absent(x.line);p.earlyTurn(0);
+   }else{p.earlyBoard(0);see("PRIVATE");see(x.line);absent("Show learner card");absent("Pronunciation")}
+   p.earlyNote(0,"familiarity","Known word");p.earlyNote(0,"interpretation","Explained with help");
+   p.earlyNote(0,"familyLink",x.link?"Related word given":"No useful split");
+   p.earlyNote(0,"interpretation","not an option");
+   card.fields[dir].forEach((field,j)=>{see(field);p.edgePart(0,j,j?"Observed":"Changed")});
+   p.earlyMark(0,"target");
+   if(!i){absent(lesson.model);p.plan();see("Partial visit");p.earlyTurn(0);see("Second turn")}
+  }
+  see(lesson.model);see(lesson.repair);p.plan();see("Browse prefixes and suffixes");
+  see("Meaning in this text · Explained with help");absent("not an option");
+  if(mode==="pair")see("Try focused practice · "+card.fields[dir][0]);else absent("Try focused practice");
+  if(mode==="context")see("Context practice only");
+  p.edgePreview(key,f,dir==="spell"?"read":"spell");see("Earlier encounter");absent("unused · begin");
+  derivationPaths++;
+ }
+}
+assert.equal(derivationPaths,128);
+{
+ const p=fresh();
+ p.noteExtra({textContent:"Please seal the jar."});p.edgeBegin("F110.re","A","read",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);p.earlyBoard(0);p.earlyTurn(0);
+  if(!i)see("Related word seen earlier");
+  p.edgePart(0,0,"Observed");p.edgePart(0,1,"Observed");p.earlyMark(0,"ok");
+  p.earlyNote(0,"familiarity",i?"Unfamiliar word":"Known word");
+ }
+ p.plan();see("Related word seen earlier · seal");see("Leave open");absent("Observed twice");
+ p.earlyTurn(0,1);p.earlyNote(0,"familiarity","Known word");p.earlyNote(0,"rhythm","Local variation");
+ p.plan();see("Leave open");p.earlyTurn(0,1);p.earlyNote(0,"rhythm","Familiar reading");
+ p.plan();see("Observed twice");p.earlyTurn(0,1);p.earlyNote(0,"familiarity","Open");p.plan();see("Leave open");
+ p.edgePreview("F110.re","B","spell");see("both unused");
+}
+console.log("OK: 163 lesson lookups, 128 derivation paths, familiarity, family links, meaning and context practice");
 let endingPaths=0;
 for(const [key,card] of Object.entries(b.focus.endings.cards)){
  const id=key.slice(0,4),lesson=b.focus.endings.lessons[id];

@@ -1489,6 +1489,76 @@ def validate_endings(bank, roots, earlier_labels):
                         key + " ending disclosed in sentence")
 
 
+# Brackets mark a spelling to inspect, which need not be a morpheme.
+# The independent family key names a related word, or '-' for no useful link.
+DERIVATION_CARDS = {
+    "F110.re": ("pp", "[re]seal [re]wash [re]send [re]wrap", "seal wash send wrap"),
+    "F110.un": ("pp", "[un]clasp [un]bend [un]curl [un]screw", "clasp bend curl screw"),
+    "F110.mis": ("pp", "[mis]name [mis]dial [mis]report [mis]route", "name dial report route"),
+    "F110.join": ("cc", "[mis]state [mis]spend [mis]speak [mis]shape", "state spend speak shape"),
+    "F110.look": ("cc", "[re]type [re]sin [mis]ery [mis]cast", "type - - cast"),
+    "F110.apply": ("cc", "[re]scan [un]ripe [mis]align [re]weigh", "scan ripe align weigh"),
+    "F112.in": ("pp", "[in]exact [in]edible [in]frequent [in]animate", "exact edible frequent animate"),
+    "F112.im": ("pp", "[im]modest [im]plausible [im]material [im]permanent", "modest plausible material permanent"),
+    "F112.il": ("pp", "[il]legible [il]liquid [il]legitimate [il]liberal", "legible liquid legitimate liberal"),
+    "F112.ir": ("pp", "[ir]reversible [ir]replaceable [ir]reparable [ir]refutable", "reversible replaceable reparable refutable"),
+    "F112.look": ("cc", "[in]let [ir]is [im]pulse [in]come", "- - - -"),
+    "F112.bridge": ("xx", "[il]legal [ir]regular [il]logical [ir]responsible", "legal regular logical responsible"),
+    "F112.apply": ("cc", "[in]elastic [im]perceptible [ir]reducible [in]efficient", "elastic perceptible reducible efficient"),
+    "F113.inter": ("pp", "[inter]school [inter]regional [inter]faith [inter]county", "school regional faith county"),
+    "F113.over": ("pp", "[over]feed [over]pack [over]water [over]book", "feed pack water book"),
+    "F113.under": ("pp", "[under]count [under]charge [under]use [under]spend", "count charge use spend"),
+    "F113.super": ("cc", "[super]fast [super]highway [super]strong [super]heavy", "fast highway strong heavy"),
+    "F113.apply": ("cc", "[inter]stellar [over]graze [under]powered [super]heated", "stellar graze powered heated"),
+    "F115.able": ("pp", "drink[able] fold[able] climb[able] bend[able]", "drink fold climb bend"),
+    "F115.ible": ("cw", "digest[ible] combust[ible] express[ible] exhaust[ible]", "digest combust express exhaust"),
+    "F115.ous": ("pp", "thunder[ous] venom[ous] riot[ous] odor[ous]", "thunder venom riot odor"),
+    "F115.ive": ("cw", "prevent[ive] restrict[ive] connect[ive] instinct[ive]", "prevent restrict connect instinct"),
+    "F115.apply": ("cc", "breath[able] reproduc[ible] gase[ous] elect[ive]", "breathe reproduce gas elect"),
+    "F116.ion": ("pp", "inject[ion] evict[ion] depict[ion] disrupt[ion]", "inject evict depict disrupt"),
+    "F116.ation": ("cc", "vibr[ation] hesit[ation] imit[ation] renov[ation]", "vibrate hesitate imitate renovate"),
+    "F116.mix": ("cc", "interrup[tion] seclu[sion] transfu[sion] abstrac[tion]", "interrupt seclude transfuse abstract"),
+    "F116.apply": ("cc", "refrac[tion] implo[sion] inci[sion] excav[ation]", "refract implode incise excavate"),
+    "F119.plural": ("pp", "lec[ture]s frac[ture]s tex[ture]s punc[ture]s", "lecture fracture texture puncture"),
+    "F119.past": ("pp", "cap[ture]d nur[ture]d pic[ture]d rup[ture]d", "capture nurture picture rupture"),
+    "F119.rhythm": ("xx", "tempera[ture] furni[ture] litera[ture] minia[ture]", "- furnish literary miniaturize"),
+    "F119.family": ("xx", "na[tur]al struc[tur]al cul[tur]al architec[tur]al", "nature structure culture architecture"),
+    "F119.apply": ("cc", "portrai[ture] monocul[ture] arma[ture]s sculp[ture]s", "portrait culture armature sculpture"),
+}
+
+
+def validate_derivation_item(key, task, item, index):
+    _, frames, links = DERIVATION_CARDS[key]
+    require(isinstance(item, dict) and set(item) == {"word", "part", "line", "link", "gloss"},
+            key + " word record")
+    word, part = item["word"], item["part"]
+    require(isinstance(part, list) and len(part) == 3 and all(isinstance(s, str) for s in part)
+            and "".join(part) == word and "{}[{}]{}".format(*part) == frames.split()[index],
+            key + " reviewed spelling")
+    require((item["link"] or "-") == links.split()[index] and isinstance(item["link"], str)
+            and item["link"] != "-", key + " family key")
+    line, gloss = item["line"], item["gloss"]
+    require(isinstance(gloss, str) and gloss.strip() and word not in tokens(gloss),
+            key + " meaning key")
+    require(isinstance(line, str) and line.endswith((".", "?")) and line[0].isupper()
+            and not any(c in line for c in "[]<>/|*")
+            and len(re.findall(r"[.?]", line)) == (2 if key.endswith(".apply") else 1)
+            and re.findall(r"[a-z]+(?:[-'][a-z]+)*", line.lower()).count(word) == 1,
+            key + " plain sentence")
+
+
+def validate_derivation(bank, roots, earlier_labels):
+    groups = {(key, mode): key for key, (mode, _, _) in DERIVATION_CARDS.items()}
+    validate_pair_bank(bank, roots, earlier_labels, groups, validate_derivation_item, set())
+    items = [item for card in bank["cards"].values() for form in card["forms"].values() for item in form]
+    targets = {item["word"] for item in items}
+    for code, lesson in bank["lessons"].items():
+        require(not tokens(" ".join(lesson.values())) & targets, code + " target in teaching")
+    for item in items:
+        require(tokens(item["line"]) & targets == {item["word"]} and item["link"] not in targets
+                and not tokens(item["gloss"]) & targets, item["word"] + " disclosed another target")
+
+
 def validate_pair_bank(bank, roots, earlier_labels, groups, validate_item, repeats, triples=()):
     require(isinstance(bank, dict) and set(bank) == {"lessons", "cards"}, "Vowel bank")
     expected = {key: spec for spec, group in groups.items() for key in group.split()}
@@ -1621,6 +1691,7 @@ def validate(course, bank):
     validate_alternatives(focus.get("alternatives"), MIXED_GROUPS["F077.families"].split(), novel)
     validate_syllables(focus.get("syllables"), MIXED_GROUPS["F077.families"].split(), novel)
     validate_endings(focus.get("endings"), MIXED_GROUPS["F077.families"].split(), novel)
+    validate_derivation(focus.get("derivation"), MIXED_GROUPS["F077.families"].split(), novel)
     return (f"{len(groups)} groups, {len(known)} teaching targets, {len(targets)} core words, "
             f"{len(novel)} invented words, 55 contrasts, {len(focus['routes'])} focused checks, "
             f"{len(focus['review_cards'])} observation cards, {len(focus['mixed'])} mixed visits, "
@@ -1631,7 +1702,8 @@ def validate(course, bank):
             f"{len(focus['vowels']['cards'])} vowel cards, "
             f"{len(focus['alternatives']['cards'])} alternating vowel and r cards, "
             f"{len(focus['syllables']['cards'])} longer-word cards, "
-            f"{len(focus['endings']['cards'])} ending cards")
+            f"{len(focus['endings']['cards'])} ending cards, "
+            f"{len(focus['derivation']['cards'])} derivation cards")
 
 
 def main():

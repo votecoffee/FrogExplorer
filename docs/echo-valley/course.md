@@ -1,5 +1,9 @@
 # Echo Valley phonics fieldbook
 
+**Find an assessment.** Open **Focused checks** and enter a lesson ID such as F110. The fieldbook now finds a starting activity for each of the 163 lessons. Search for a specific paired word to open its form privately. Check outside exposure before choosing an independent visit. The [coverage register](roadmap.md#revision-and-extension-register) distinguishes drafted activities from the educator and learner reviews still needed.
+
+**For prefixes and word families**, choose **Focused checks → Prefixes and word families**. The [six-lesson guide](focused-checks.md#prefixes-and-word-families) includes matched prefixes, lookalikes, adjective endings, verb and noun pairs, and changes around ture. Record how the learner reads or spells a word separately from the meaning they give. Save the subject reports for later.
+
 **For word endings and contractions**, choose **Focused checks → Word endings and contractions**. The [eight-lesson guide](focused-checks.md#word-endings-and-contractions) separates the base from the sound and letters of an ending. Use one matched pair first. After teaching all three readings of s or ed, return for a mixed visit with new sentences and different dictation words. Use the contraction activities for practice only.
 
 **For syllables and longer words**, choose **Focused checks → Syllables and longer words**. Use the [seven-lesson guide](focused-checks.md#syllables-and-longer-words) to compare compounds with other long words, try a different division, or check final e, adjacent vowels, r and final le. After two reading attempts, offer an unmarked short report. Keep the first reading, any repair, spelling and meaning separate.
