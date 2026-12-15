@@ -67,7 +67,10 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([hoof.reach,hoof.lift,hoof.head])
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
-  result.append_array([paws.reach,paws.lift,paws.tail,paws.head])
+  result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power])
+ if avatar.imported and avatar.imported.woodpecker:
+  var pecker := avatar.imported.woodpecker
+  result.append_array([pecker.head,pecker.grip,pecker.tail_angle,pecker.ground])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -131,6 +134,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.feline:check_feline_pose(a,name)
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
+ if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -179,6 +183,28 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  pilot.reset_position()
  checked+=1
 
+func check_woodpecker_pose(avatar: Wildlife, name: String) -> void:
+ var driver := avatar.imported.woodpecker
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var toepoint := avatar.animal.transform*(driver.visual.transform*driver.foot_center())
+ expect(driver.ground>.98 and absf(toepoint.y)<.008,name+" places its modeled claws on level ground")
+ var changed := false
+ var tail_at := driver.tail_angle
+ for tick in 31:
+  avatar.animate(.016,Vector3.UP,"CLIMB",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),0.,tick*.027)
+  changed = changed or (driver.grip.y<-.042 and absf(driver.grip.w)<.001)
+ expect(changed and driver.brace>.98 and driver.tail_angle<tail_at-.35,name+" alternates claws and braces the tail on bark")
+ var strikes: PackedFloat32Array = driver.score[1].strikes
+ var length: float = driver.score[1].stream.get_length()
+ avatar.animate(.008,Vector3.ZERO,"CLIMB",false,"Wildlife_Call",length-strikes[4],Vector4.ZERO,Vector3.ZERO,Callable(),0.,.81)
+ var plane: Vector2 = driver.fit.bark
+ expect(driver.stroke>.99 and absf(driver.bill.z-plane.x-plane.y*driver.bill.y)<.007,
+  name+" reaches the bark at an audible stroke in the drum")
+ avatar.animate(.016,Vector3.ZERO,"CLIMB",false,"Wildlife_Feed",.882)
+ expect(driver.voice.playing and driver.voice.stream==driver.score[0].stream,name+" uses a separate foraging tap phrase")
+
+
 func check_forager_pose(avatar: Wildlife, name: String) -> void:
  var gait := avatar.imported.forager
  var unit := gait.mesh_scale*avatar.animal.scale.x
@@ -187,6 +213,9 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.FORWARD*.69*unit,"LAND",false,"",0.)
   if gait.touch>=0:touched[gait.touch] = true
  expect(touched.size()==4 and gait.voice.playing and gait.quick<.03,name+" sounds four fitted paw contacts")
+ if gait.rodent!=0:
+  check_rodent_forager(avatar,name)
+  return
  var paws := {}
  for tick in 86:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.65)
@@ -210,6 +239,32 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
    avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
   expect(gait.lift.x>.15 and gait.lift.y<.001 and gait.lift.z<.001 and gait.lift.w<.001,
    name+" raises one paw for its separate gesture")
+
+
+func check_rodent_forager(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.forager
+ var croppings := 0
+ for tick in 72:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.66)
+  if gait.chewing:croppings+=1
+ expect(croppings>=2 and gait.chew_sound.playing and gait.lift.is_zero_approx() and gait.head.x>.32,
+  name+" crops or browses with timed mouth sounds over planted paws")
+ var tail_swing := 0.
+ for tick in 31:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.61)
+  tail_swing = maxf(tail_swing,absf(gait.tail.y))
+ if gait.rodent==Wildlife.Catalog.Models.ForagerMotion.GROUNDHOG:
+  var data := gait.visual.mesh.surface_get_arrays(0)
+  expect(gait.sit>.96 and data[Mesh.ARRAY_CUSTOM0].size()==data[Mesh.ARRAY_VERTEX].size()*3,
+   name+" rises into its original lookout pose")
+ else:
+  var raised := float(gait.quills.material_override.get_shader_parameter(&"raised"))
+  expect(raised>.96 and gait.quills.multimesh.instance_count>70 and tail_swing>.09,
+   name+" erects the fitted quills and shakes its tail")
+ for tick in 31:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
+ expect(gait.sit<.12 and gait.quill_power<.12 and absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,
+  name+" relaxes its display and paddles without dry contacts")
 
 
 func check_cervid_pose(avatar: Wildlife, name: String) -> void:

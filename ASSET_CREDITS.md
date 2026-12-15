@@ -328,8 +328,8 @@ The surfacing pose references the
 The diagonal rows and turning stroke use
 [painted turtle swimming measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3052254/)
 and the [aquatic turning study](https://doi.org/10.1242/jeb.02488).
-The inside feet hold steady on tight turns following the
-[swimming trials in Integrative Organismal Biology](https://academic.oup.com/iob/article/1/1/oby001/5262656).
+During forward turns the inside forefoot holds its position as the other three feet row,
+following the [swimming trials in Integrative Organismal Biology](https://academic.oup.com/iob/article/1/1/oby001/5262656).
 The extended webbing and folded wrists reference
 [Jean-Louis Courteau's underwater photograph](https://doris.ffessm.fr/Especes/Chrysemys-picta-Tortue-peinte-2152)
 and the [Royal Alberta Museum's western painted turtle](https://royalalbertamuseum.ca/blog/western-painted-turtles).

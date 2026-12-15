@@ -23,6 +23,7 @@ uniform bool partridgeberry_leaf = false;
 uniform bool mayapple_leaf = false;
 uniform bool jack_leaf = false;
 uniform bool marigold_leaf = false;
+uniform bool ginger_leaf = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -194,12 +195,12 @@ void fragment() {
    }
   }
   leaf_detail = 0.73;
- } else if (marigold_leaf && UV2.y >= 0.0) {
+ } else if ((marigold_leaf || ginger_leaf) && UV2.y >= 0.0) {
   // Fan veins radiate from the notch where the long leaf stalk joins the blade.
   vec2 blade = UV2 - vec2(0.5, 0.41);
   float reach = length(blade);
   float angle = atan(blade.x, blade.y + 0.0001);
-  float rays = 1.76 * angle + 0.14 * sin(angle * 4.1 + reach * 5.7);
+  float rays = (ginger_leaf ? 1.32 : 1.76) * angle + 0.14 * sin(angle * 4.1 + reach * 5.7);
   float forks = rays * 1.9 + 0.67 * sqrt(reach);
   float main_gap = abs(fract(rays + 0.5) - 0.5);
   float fork_gap = abs(fract(forks + 0.5) - 0.5);
@@ -212,6 +213,15 @@ void fragment() {
   tone = mix(tone * (1.0 + tissue), veins, max(0.38 * rib, 0.16 * branch));
   if (!FRONT_FACING) {
    tone = mix(tone, vec3(0.53, 0.63, 0.40), 0.28);
+  }
+  if (ginger_leaf) {
+   float network = 2.6 * rays + 13.0 * reach + 0.29 * sin(angle * 9.0);
+   float cell = abs(fract(network + 0.5) - 0.5);
+   float net = (1.0 - smoothstep(0.022, 0.07 + min(0.12, fwidth(network)), cell))
+    * (1.0 - smoothstep(0.22, 0.58, fwidth(network))) * smoothstep(0.09, 0.32, reach);
+   float pile = cos(blade.x * 715.0 + sin(blade.y * 93.0)) * sin(blade.y * 637.0);
+   float close_view = 1.0 - smoothstep(0.0025, 0.0085, max(fwidth(blade.x), fwidth(blade.y)));
+   tone = mix(tone, veins, 0.10 * net) * (1.0 + 0.042 * close_view * pile);
   }
   leaf_detail = 1.0;
   transmission = 0.41;
@@ -366,6 +376,18 @@ void fragment() {
   // The achenes and their recesses scatter more light than the fleshy surface.
   ROUGHNESS = mix(0.49, 0.78, clamp(UV2.x * 0.65, 0.0, 1.0));
   SPECULAR = mix(0.38, 0.19, clamp(UV2.x * 0.7, 0.0, 1.0));
+ }
+ if (ginger_leaf) {
+  if (abs(UV2.y + 1.26) < 0.004) {
+   ROUGHNESS = 0.64;
+   SPECULAR = 0.26;
+  } else if (abs(UV2.y + 1.27) < 0.004) {
+   ROUGHNESS = mix(0.66, 0.82, UV2.x);
+   SPECULAR = mix(0.29, 0.20, UV2.x);
+  } else if (abs(UV2.y + 1.28) < 0.004) {
+   ROUGHNESS = mix(0.37, 0.66, UV2.x);
+   SPECULAR = mix(0.45, 0.31, UV2.x);
+  }
  }
  if (marigold_leaf) {
   if (abs(UV2.y + 1.43) < 0.004 || abs(UV2.y + 1.45) < 0.004) {

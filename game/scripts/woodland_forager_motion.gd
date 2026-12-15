@@ -2,6 +2,9 @@ extends RefCounted
 ## Mesh-local paw centers and hinges. The textured skins face +Z.
 const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
+const Quills := preload("res://scripts/woodland_porcupine_quills.gd")
+const GROUNDHOG := 1
+const PORCUPINE := 2
 const WALK := Vector4(0.,.50,.75,.25)
 const FITS := {
  "raccoon": {
@@ -16,9 +19,24 @@ const FITS := {
   "stride":Vector2(.66,.96),"clearance":.087,"pace":Vector2(1.34,2.27),
   "fast":Vector4(0.,.15,.51,.62),"tone":.97,"waterline":.283,"skunk":true,
  },
+ "groundhog": {
+  "fore":Vector4(.280,.474,-.661,.400),"hind":Vector4(.326,-.074,-.682,-.179),
+  "head":Vector4(-.439,.629,.561,1.006),"tail":Vector4(-.511,-.61,-.84,-.99),
+  "stride":Vector2(.53,.82),"clearance":.120,"pace":Vector2(1.35,2.68),
+  "fast":Vector4(0.,.16,.54,.65),"tone":1.22,"waterline":.195,"skunk":false,
+  "rodent":GROUNDHOG,"mouth":Vector3(0,-.526,1.03),"chew":Vector2(.99,2.8),
+ },
+ "north-american-porcupine": {
+  "fore":Vector4(.183,.596,-.417,.462),"hind":Vector4(.176,-.068,-.409,-.168),
+  "head":Vector4(-.205,.540,.490,.867),"tail":Vector4(-.212,-.426,-.311,-.699),
+  "stride":Vector2(.55,.83),"clearance":.087,"pace":Vector2(1.77,2.73),
+  "fast":Vector4(0.,.50,.68,.18),"tone":.91,"waterline":.326,"skunk":false,
+  "rodent":PORCUPINE,"mouth":Vector3(0,-.240,.90),"chew":Vector2(.74,2.28),
+ },
 }
 
 static var leaf_step: AudioStreamWAV
+static var plant_bite: AudioStreamWAV
 var visual: MeshInstance3D
 var coat: ShaderMaterial
 var voice: AudioStreamPlayer3D
@@ -42,12 +60,19 @@ var previous_stamp := 0.
 var previous_rhythm := 0.
 var forage := 0.
 var warning := 0.
+var rodent := 0
+var sit := 0.
+var quill_power := 0.
+var quills: MultiMeshInstance3D
+var chew_sound: AudioStreamPlayer3D
+var chewing := false
 
 
 func bind(model: MeshInstance3D, source: String) -> void:
  visual = model
  coat = model.material_override as ShaderMaterial
  fit = FITS[source]
+ rodent = fit.get("rodent",0)
  mesh_scale = model.basis.x.length()
  floor_y = model.mesh.get_aabb().position.y
  coat.set_shader_parameter(&"forager_fit",true)
@@ -57,6 +82,21 @@ func bind(model: MeshInstance3D, source: String) -> void:
  coat.set_shader_parameter(&"forager_tail",fit.tail)
  tail.x = -.63 if fit.skunk else 0.
  coat.set_shader_parameter(&"forager_tail_pose",tail)
+ if rodent!=0:
+  coat.set_shader_parameter(&"rodent_form",rodent)
+  coat.set_shader_parameter(&"forager_mouth",fit.mouth)
+  if plant_bite==null:plant_bite = FootAudio.Rodent.Voice.synthesize(FootAudio.Rodent.CHEW,430)
+  chew_sound = AudioStreamPlayer3D.new()
+  chew_sound.name = "ForagerCrop"
+  chew_sound.stream = plant_bite
+  chew_sound.position = fit.mouth
+  chew_sound.unit_size = .70
+  chew_sound.max_distance = 4.1
+  chew_sound.volume_db = -25. if rodent==GROUNDHOG else -27.
+  var chew: Vector2 = fit.chew
+  chew_sound.pitch_scale = chew.x
+  visual.add_child(chew_sound)
+ if rodent==PORCUPINE:quills = Quills.add(model)
  if leaf_step==null:leaf_step = FootAudio._footfall(false)
  voice = AudioStreamPlayer3D.new()
  voice.name = "ForagerPawContact"
@@ -84,17 +124,22 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
  phase = fposmod(phase+advance,1.)
  var duty := lerpf(.71,.49,quick)
  var stationary := (1.-smoothstep(.06,.60,speed))*float(planted)
- var raised_paw := gesture*stationary if not skunk else 0.
+ var raised_paw := gesture*stationary if not skunk and rodent==0 else 0.
+ if rodent==GROUNDHOG:
+  sit = move_toward(sit,maxf(gesture,alert.x*.92)*stationary,delta*(5.9 if stationary>.7 else 10.))
+ if rodent==PORCUPINE:
+  quill_power = move_toward(quill_power,maxf(alert.x,gesture),delta*6.7)
  forage = move_toward(forage,feeding*stationary,delta*7.)
  warning = move_toward(warning,alert.x,delta*(8.1 if alert.x>warning else 4.2))
  var new_stamp := alert.y*stationary
  stamp = new_stamp<.02 and previous_stamp>=.02 and stationary>.75 and alert.x>.01
  previous_stamp = new_stamp
- var rhythm := fposmod(clock*(3.6 if skunk else 2.65),1.)
- var target_paw := floori(clock*(3.6 if skunk else 2.65))%2
+ var rhythm_rate := 3.60 if skunk else 2.65
+ if rodent!=0:rhythm_rate = fit.chew.y
+ var rhythm := fposmod(clock*rhythm_rate,1.)
+ var target_paw := floori(clock*rhythm_rate)%2
  var dig := sin(PI*rhythm)*forage
  var makes_contact := stationary>.70 and forage>.33 and previous_rhythm<.90 and rhythm>=.90
- previous_rhythm = rhythm
  var airborne := sin(PI*clampf((leap.x-.20)/.64,0.,1.))*leap.y
  var load := smoothstep(.0,.20,leap.x) if leap.x<.20 and leap.y==0. else 0.
  touch = -1
@@ -115,13 +160,15 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
    path += Vector3(.147,.195,.71)*new_stamp
   if foot==0:
    path += Vector3(.056,.162,.46)*raised_paw
-  if foot==target_paw and forage>0.:
+  if foot==target_paw and forage>0. and rodent==0:
    var sweep := lerpf(.23,-.12,rhythm) if skunk else lerpf(-.042,.228,rhythm)
    path += Vector3(sweep*dig,.115*dig,.62*dig)
   reach[foot] = path.x
   lift[foot] = path.y
   curl[foot] = path.z
- if makes_contact:touch = target_paw
+ chewing = rodent!=0 and stationary>.78 and sit<.25 and forage>.38 and previous_rhythm<.78 and rhythm>=.78
+ previous_rhythm = rhythm
+ if makes_contact and rodent==0:touch = target_paw
  if stamp:touch = 0
  var sway := sin(TAU*phase)*effort
  var arch := .092*warning-.098*load
@@ -131,6 +178,19 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
   tail = Vector2(lerpf(-.63,.13,warning)-.12*forage+.050*sway,.07*sway)
  else:
   tail = Vector2(-.048*cos(clock*2.)+.18*airborne+.09*forage,.22*sway*(.37+.63*quick)+.05*sin(clock*2.3))
+ if rodent==GROUNDHOG:
+  head = Vector2(.46*forage-.12*warning,.055*sway+.085*sin(clock*7.3)*forage)
+  coat.set_shader_parameter(&"groundhog_sit",sit)
+ if rodent==PORCUPINE:
+  chest += Vector2(.025,.048)*absf(sway)
+  head = Vector2(.41*forage+.095*quill_power,.059*sway)
+  tail = Vector2(.18*quill_power+.052*sway,.27*sin(clock*17.0)*quill_power+.075*sway)
+  quills.position.y = lerpf(chest.x,chest.y,.6)
+  (quills.material_override as ShaderMaterial).set_shader_parameter(&"raised",quill_power)
+ if rodent!=0:
+  var opening := forage*(1.-sit)*pow(sin(PI*rhythm),2.)
+  coat.set_shader_parameter(&"forager_chew",opening)
+  if chewing and visual.is_visible_in_tree():chew_sound.play()
  coat.set_shader_parameter(&"forager_reach",reach)
  coat.set_shader_parameter(&"forager_lift",lift)
  coat.set_shader_parameter(&"forager_curl",curl)

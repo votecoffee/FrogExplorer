@@ -691,25 +691,39 @@ func check_turtle_turns(avatar: FrogPilot.Wildlife) -> void:
  var turtle := avatar.animal
  var neck: Node3D = turtle.get_meta("head")
  var rest := neck.rotation.x
- for sign_turn: float in [-1.,1.]:
-  var held := true
-  var reach := [0.,0.,0.,0.]
-  var initial := PackedVector3Array()
-  for tick in 68:
-   avatar.rotation.y -= sign_turn*.045
-   var swim := Vector3(float(tick)/39.,.94,0.)
-   avatar.animate(1./60,avatar.basis.z*.5,"SWIM",false,"",0,Vector4.ZERO,swim,Callable(),0.,0.,.27)
-   if tick<25:continue
-   for index in 4:
-    var leg: Dictionary = avatar.ground_stride.legs[index]
-    var palm := turtle.to_local(leg.palm.global_position)
-    if tick==25:initial.append(palm)
-    if leg.side==sign_turn:
-     held = held and palm.distance_to(initial[index])<.002 and leg.palm.rotation.x<-.55
-    else:reach[index]=maxf(reach[index],absf(palm.z-initial[index].z))
-  var outside := 0 if sign_turn>0. else 2
-  check(held and reach[outside]>.025 and reach[outside+1]>.022,
-   "The turtle steers with both inside feet set and the outside pair rowing on a %s turn"%("right" if sign_turn>0. else "left"))
+ for speed: float in [0.,.5]:
+  for sign_turn: float in [-1.,1.]:
+   avatar.release_footholds()
+   var held := true
+   var lowest := Vector4(INF,INF,INF,INF)
+   var highest := Vector4(-INF,-INF,-INF,-INF)
+   var initial := PackedVector3Array()
+   var roll := 0.
+   for tick in 68:
+    avatar.rotation.y -= sign_turn*.045
+    var swim := Vector3(float(tick)/39.,.94,0.) if speed>0. else Vector3.ZERO
+    avatar.animate(1./60,avatar.basis.z*speed,"SWIM",false,"",0,Vector4.ZERO,swim,Callable(),0.,0.,.27)
+    if tick<25:continue
+    roll += turtle.rotation.z
+    for index in 4:
+     var leg: Dictionary = avatar.ground_stride.legs[index]
+     var palm := turtle.to_local(leg.palm.global_position)
+     if tick==25:initial.append(palm)
+     if leg.side==sign_turn and (not leg.hind or speed==0.):
+      held = held and palm.distance_to(initial[index])<.002 and leg.palm.rotation.x<-.55
+     lowest[index] = minf(lowest[index],palm.z)
+     highest[index] = maxf(highest[index],palm.z)
+   var reach := highest-lowest
+   var outside := 0 if sign_turn>0. else 2
+   var direction := "right" if sign_turn>0. else "left"
+   var outside_rows := reach[outside]>.025 and reach[outside+1]>.022
+   if speed>0.:
+    var inside_hind := 3-outside
+    check(held and outside_rows and reach[inside_hind]>.022 and absf(roll/43.)<.014,
+     "The turtle holds the inside forefoot and rows with both hindfeet and the outside forefoot in a level %s turn"%direction)
+   else:
+    check(held and outside_rows,
+     "The turtle braces the inside feet and rows with the outside feet in a stationary %s pivot"%direction)
  for tick in 24:
   avatar.animate(1./60,avatar.basis.z*.27,"SWIM",false,"",0,Vector4.ZERO,Vector3.ZERO,Callable(),0.,0.,.27)
  var limbs: Array = turtle.get_meta("legs")
@@ -1004,6 +1018,7 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
  var prior_pads := PackedVector3Array()
  var largest_shell := 0.
  var largest_paw := 0.
+ var lowest_wrist_clearance := INF
  var exit_tick := -1
  var front_plant := -1
  var rear_plant := -1
@@ -1018,6 +1033,9 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
   for leg in avatar.ground_stride.legs:
    var pad: Vector3 = leg.palm.global_position
    var local := pad-pilot.global_position
+   if pilot.mode in ["SWIM","WADE"]:
+    var bed: float = pilot.woodland.ground_height(pad.x,pad.z)
+    lowest_wrist_clearance = minf(lowest_wrist_clearance,pad.y-bed)
    if exit_tick>=0:
     largest_paw=maxf(largest_paw,local.distance_to(prior_pads[pads.size()]))
     if leg.contact.is_finite() and pad.distance_to(leg.contact)<.008:
@@ -1037,6 +1055,8 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
   "The turtle's shell and feet transition continuously from swimming to wading")
  check(front_plant>=0 and rear_plant>front_plant and clears_bank,
   "The turtle gets its forefeet onto the bank while the hindfeet finish paddling")
+ check(lowest_wrist_clearance>=-.003 and lowest_wrist_clearance<.014,
+  "The turtle's lowest wrist skims the pond bed on approach (clearance %.3f m)"%lowest_wrist_clearance)
  pilot.reset_position()
 
 func check_turtle_land(pilot: FrogPilot) -> void:

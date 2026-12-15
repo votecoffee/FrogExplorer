@@ -144,6 +144,16 @@ uniform vec4 forager_curl;
 uniform vec2 forager_chest;
 uniform vec2 forager_head;
 uniform vec2 forager_tail_pose;
+uniform int rodent_form;
+uniform float groundhog_sit;
+uniform vec3 forager_mouth;
+uniform float forager_chew;
+uniform vec4 woodpecker_neck;
+uniform vec4 woodpecker_foot;
+uniform vec4 woodpecker_tail;
+uniform vec4 woodpecker_head;
+uniform vec4 woodpecker_grip;
+uniform float woodpecker_tail_angle;
 varying vec3 source_position;
 
 vec2 rotated(vec2 point, float angle) {
@@ -256,7 +266,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit) {
+ if (call_lift > 0.0 && !cervid_fit && rodent_form!=1) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -652,7 +662,12 @@ void vertex() {
   vec2 neck = forager_neck.xy;
   float muzzle = smoothstep(forager_neck.z,forager_neck.w,source_position.z)*
    smoothstep(0.20,0.40,h);
-  float tilt = forager_head.x*muzzle;
+  if (rodent_form>0) {
+   float lip = (1.0-smoothstep(0.055,0.145,length(source_position.yz-forager_mouth.yz)))*
+    (1.0-smoothstep(forager_mouth.y,forager_mouth.y+0.055,source_position.y));
+   VERTEX.y -= forager_chew*0.043*lip;
+  }
+  float tilt = (forager_head.x-0.17*call_lift*float(rodent_form==1))*muzzle;
   float glance = (forager_head.y+0.39*alert_turn)*muzzle;
   VERTEX.yz = rotated(VERTEX.yz-neck,tilt)+neck;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
@@ -673,6 +688,19 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz,glance+sweep);
   TANGENT.xz = rotated(TANGENT.xz,glance+sweep);
   BINORMAL.xz = rotated(BINORMAL.xz,glance+sweep);
+  if (rodent_form==1 && groundhog_sit>0.0) {
+   vec3 upright = CUSTOM0.xyz;
+   vec3 up_normal = CUSTOM1.xyz;
+   float watch = smoothstep(0.23,0.61,upright.y);
+   float flick = -0.18*call_lift*watch;
+   vec2 snout = vec2(0.59,-0.039);
+   upright.yz = rotated(upright.yz-snout,flick)+snout;
+   up_normal.yz = rotated(up_normal.yz,flick);
+   VERTEX = mix(VERTEX,upright,groundhog_sit);
+   NORMAL = normalize(mix(NORMAL,up_normal,groundhog_sit));
+   TANGENT = normalize(TANGENT-NORMAL*dot(TANGENT,NORMAL));
+   BINORMAL = normalize(cross(NORMAL,TANGENT));
+  }
  } else if (cervid_fit) {
   float fore = step(-0.215,source_position.z);
   int foot = int(step(0.0,source_position.x))+int(1.0-fore)*2;
@@ -920,18 +948,31 @@ void vertex() {
   BINORMAL.xy = rotated(BINORMAL.xy, flap);
   BINORMAL.xz = rotated(BINORMAL.xz, sweep);
  } else if (motion == 9) {
-  // Tilt the head toward the bark while the tail and feet stay against the trunk.
-  float nod = amount * smoothstep(0.24, 0.59, VERTEX.y);
-  vec2 neck = vec2(0.28, 0.17);
-  VERTEX.yz = rotated(VERTEX.yz - neck, nod) + neck;
-  NORMAL.yz = rotated(NORMAL.yz, nod);
-  TANGENT.yz = rotated(TANGENT.yz, nod);
-  BINORMAL.yz = rotated(BINORMAL.yz, nod);
-  float glance = alert_turn * smoothstep(0.32, 0.61, VERTEX.y);
-  VERTEX.xz = rotated(VERTEX.xz - vec2(0.0, neck.y), glance) + vec2(0.0, neck.y);
-  NORMAL.xz = rotated(NORMAL.xz, glance);
-  TANGENT.xz = rotated(TANGENT.xz, glance);
-  BINORMAL.xz = rotated(BINORMAL.xz, glance);
+  float head = smoothstep(woodpecker_neck.z,woodpecker_neck.w,source_position.y);
+  vec2 neck = woodpecker_neck.xy;
+  float nod = woodpecker_head.x*head;
+  float glance = woodpecker_head.z*head;
+  VERTEX.yz = rotated(VERTEX.yz-neck,nod)+neck;
+  VERTEX.z += woodpecker_head.y*head;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
+  // Alternating claws only release near their fitted grip. The tail shafts
+  // bend against the bark below the wing tips.
+  vec3 claw = vec3(sign(source_position.x)*woodpecker_foot.x,woodpecker_foot.yz);
+  float grip = (1.0-smoothstep(woodpecker_foot.w*0.59,woodpecker_foot.w*1.52,length(source_position-claw)))*
+   smoothstep(0.102,0.198,source_position.z);
+  vec2 paw = mix(woodpecker_grip.xy,woodpecker_grip.zw,step(0.0,source_position.x));
+  VERTEX.yz += paw*grip;
+  float rectrices = 1.0-smoothstep(woodpecker_tail.z,woodpecker_tail.w,source_position.y);
+  float tail = rectrices*woodpecker_tail_angle;
+  VERTEX.yz = rotated(VERTEX.yz-woodpecker_tail.xy,tail)+woodpecker_tail.xy;
+  float breast = smoothstep(0.04,0.21,source_position.y)*(1.0-head);
+  VERTEX.z -= woodpecker_head.w*breast;
+  NORMAL.yz = rotated(NORMAL.yz,nod+tail);
+  TANGENT.yz = rotated(TANGENT.yz,nod+tail);
+  BINORMAL.yz = rotated(BINORMAL.yz,nod+tail);
+  NORMAL.xz = rotated(NORMAL.xz,glance);
+  TANGENT.xz = rotated(TANGENT.xz,glance);
+  BINORMAL.xz = rotated(BINORMAL.xz,glance);
  } else if (motion == 10) {
   // Tuck the paws as a wave travels down the spine and tail.
   float tail = smoothstep(-0.14, 1.0, -VERTEX.z);

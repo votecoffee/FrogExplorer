@@ -9,7 +9,6 @@ const Insects = preload("res://scripts/woodland_insect_sounds.gd")
 const Fish = preload("res://scripts/woodland_fish_activity.gd")
 const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const Caribou = preload("res://scripts/woodland_caribou.gd")
-const NPC = preload("res://scripts/woodland_npc.gd")
 const Dabble = preload("res://scripts/woodland_waterfowl_feeding.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -131,6 +130,7 @@ static func entries() -> Array:
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
+   if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
    if Models.ForagerMotion.FITS.has(source):controls.feed_time = 1.35
    var scale_factor := clampf(span,.16,.88)/span
@@ -202,8 +202,8 @@ static func voice(source: String) -> AudioStream:
    cue = Birds.synthesize(fish,hash(source))
  elif source=="caribou":
   cue = Caribou._make_hoof_stream()
- elif source in ["pileated-woodpecker","red-headed-woodpecker"]:
-  cue = NPC._make_peck_stream()
+ elif Models.WoodpeckerMotion.FITS.has(source):
+  cue = Models.WoodpeckerMotion.program(source,Models.WoodpeckerMotion.DRUM).stream
  else:
   return null
  if cue.loop_mode!=AudioStreamWAV.LOOP_DISABLED:
@@ -219,9 +219,9 @@ static func voice(source: String) -> AudioStream:
   # Group short contacts into a drum, footfall or wingbeat phrase.
   var original := cue.data
   var phrase := PackedByteArray()
-  var spacing := .115 if source=="pileated-woodpecker" else Insects.CONTACT_PHRASE_SPACING
+  var spacing := Insects.CONTACT_PHRASE_SPACING
   var count := maxi(original.size() >> 1,roundi(spacing*cue.mix_rate))
-  for i in (5 if source.ends_with("woodpecker") else 3):
+  for i in 3:
    phrase.append_array(original)
    phrase.resize((i+1)*count*2)
   cue.data = phrase

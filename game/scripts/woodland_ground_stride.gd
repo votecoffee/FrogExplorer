@@ -174,6 +174,36 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   _solve(leg,parent.affine_inverse()*target,parent.basis.inverse()*palm_basis)
   leg.previous_pad = (leg.palm.global_position-origin)/size
 
+# Let submerged feet brush the bottom without changing the stroke phase
+# or stretching the two segments of a leg.
+func clear_turtle_paddles(animal: Node3D, floor_probe: Callable) -> void:
+ if not floor_probe.is_valid():return
+ var size := animal.global_basis.x.length()
+ for leg in legs:
+  var socket: Node3D = leg.socket
+  var palm: Node3D = leg.palm
+  var pad := palm.global_position
+  var hit: Dictionary = floor_probe.call(pad,size)
+  if hit.is_empty():continue
+  var normal: Vector3 = hit.normal
+  var support: Vector3 = hit.position
+  var clearance: float = (pad-support).dot(normal)
+  var grip: float = leg.height*size
+  if clearance>=grip:continue
+  var reach := pad-socket.global_position
+  var length := reach.length()
+  # Rotate the whole leg about the girdle. Its sweep along the bottom
+  # comes from the stroke, so only change elevation to clear the surface.
+  var elevation := minf((support-socket.global_position).dot(normal)+grip,length*.92)
+  if elevation<=reach.dot(normal):continue
+  var along := reach.slide(normal).normalized()
+  var target := along*sqrt(length*length-elevation*elevation)+normal*elevation
+  var palm_basis := palm.global_basis
+  socket.global_basis = Basis(Quaternion(reach.normalized(),target.normalized()))*socket.global_basis
+  var contact := smoothstep(0.,.023*size,grip-clearance)
+  var align := Quaternion(palm_basis.y.normalized(),normal)
+  palm.global_basis = Basis(Quaternion.IDENTITY.slerp(align,contact))*palm_basis
+
 # For a step at the base of a tree, keep both sets of contacts. The
 # forefeet climb the bark while the hind feet still push against the dirt.
 func begin_transfer(animal: Node3D, tree: Dictionary, ground: Vector3, perch: Vector3,

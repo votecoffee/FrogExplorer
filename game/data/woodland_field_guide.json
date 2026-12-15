@@ -6044,18 +6044,18 @@
           "credit": "Bruce Kirchoff",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/asarum-canadense/",
-          "text": "Asarum canadense.",
+          "text": "Two heart- or kidney-shaped leaves spread from separate hairy stalks. Notice the veins fanning out from each notch.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Shaded, moist deciduous woods with rich soil."
+          "text": "Moist, rich soil under a deciduous canopy. Wild ginger spreads along the ground by creeping stems and often forms patches in the shade."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Pairs of broad heart-shaped leaves hide a low maroon flower near the soil. Its three pointed lobes are easiest to see by looking beneath the leaves."
+          "text": "Look between the two hairy leaf stalks for one maroon flower close to the ground. Its cup opens into three pointed lobes. Later, a hairy capsule splits to expose brown seeds. Each seed has a pale food attachment called an elaiosome that attracts ants, which carry the seed away."
         },
         {
           "type": "photo",
@@ -6063,13 +6063,27 @@
           "credit": "Fritzflohrreynolds",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Asarum_canadense_-_Wild_Ginger.jpg",
-          "text": "Flowers or flowering structures of wild ginger.",
+          "text": "Three pointed lobes curl away from the maroon cup, exposing the pale interior and the flower parts inside.",
           "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "wild-ginger-capsule.jpg",
+          "credit": "Norma Malinowski",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/202417373",
+          "text": "A pale, hairy seed capsule with the pointed lobes of the old flower still attached.",
+          "detail": "fruit"
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/asarum-canadense/"
+        },
+        {
+          "type": "link",
+          "title": "Arkansas Native Plant Society · Split capsule and seeds",
+          "url": "https://anps.org/know-your-natives-wild-ginger/"
         }
       ]
     },
@@ -7269,7 +7283,7 @@
         {
           "type": "text",
           "title": "Calls",
-          "text": "When startled, a groundhog may sound a sharp whistle before heading for cover."
+          "text": "A groundhog may rise toward a lookout posture and give a sharp whistle before it runs for cover."
         },
         {
           "type": "link",
@@ -7723,8 +7737,8 @@
         },
         {
           "type": "text",
-          "title": "Warning sounds",
-          "text": "A threatened porcupine can chatter its teeth. Listen for a rapid string of dry clacks."
+          "title": "Warning display",
+          "text": "A porcupine can raise the quills along its back and lash its tail. Listen for the dry clacks of its teeth."
         },
         {
           "type": "link",
@@ -7936,6 +7950,11 @@
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/pileated_Woodpecker/id"
+        },
+        {
+          "type": "text",
+          "title": "Drumming",
+          "text": "Listen for a deep, rolling drum lasting a few seconds. The beats quicken slightly at either end."
         }
       ]
     },
@@ -8196,7 +8215,7 @@
         {
           "type": "text",
           "title": "Behavior",
-          "text": "Watch for short pecking bouts on trunks and exposed branches. Red-headed woodpeckers also catch flying insects."
+          "text": "Watch for short pecking bouts on trunks and exposed branches. The drum can come in repeated, quick bursts. Red-headed woodpeckers also catch flying insects."
         },
         {
           "type": "link",

@@ -68,6 +68,7 @@ func _check_alarm(npc: Node3D) -> void:
  if npc.species=="groundhog":
   _check(npc.activity==&"alert" and npc.body.position.distance_to(initial)<.002,
    "the groundhog pauses briefly to whistle")
+  _check(npc.forager.sit>.18,"the groundhog raises its chest toward the lookout pose while whistling")
  else:
   _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.012,
    label+" warns while moving away")
@@ -172,17 +173,20 @@ func _check_porcupine(npc: Node3D) -> void:
  var initial: Vector3 = npc.body.position
  _near(npc)
  var opening_count := 0
+ var tallest_quills := 0.
  var opened := false
  var planted := true
  for tick in 45:
   npc._physics_process(.008)
   var opening := float(npc.coat.get_shader_parameter(&"call_lift"))>.42
+  tallest_quills = maxf(tallest_quills,npc.forager.quill_power)
   if opening and not opened:
    opening_count += 1
   opened = opening
   planted = planted and npc.body.position.distance_to(initial)<.002
  _check(opening_count==5 and planted and npc.activity==&"alert" and npc.coat.get_shader_parameter(&"lower_call_jaw"),
   "the porcupine plants its feet and opens its lower muzzle before each of five clacks")
+ _check(tallest_quills>.90,"the porcupine erects the quills during its warning")
  _advance(npc,10)
  _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.03 and _quiet(npc),
   "the porcupine resumes its retreat after chattering")
@@ -302,6 +306,25 @@ func _check_skunk(npc: Node3D) -> void:
  _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.03
   and _quiet(npc) and is_zero_approx(float(npc.coat.get_shader_parameter(&"forepaw_stamp"))),
   "the skunk retreats after stamping")
+
+
+func _check_cropping(stage: Node3D, source: String) -> void:
+ var actor := _create(stage,source)
+ _advance(actor,1)
+ actor.random.seed = 2
+ for tick in 10:
+  actor._pause(false)
+  if actor.forage_until>actor.seconds:break
+ var at: Vector3 = actor.body.position
+ var bites := 0
+ for tick in 46:
+  _advance(actor,1)
+  if actor.forager.chewing:bites+=1
+ _check(bites>=2 and actor.forager.chew_sound.playing and actor.body.position.is_equal_approx(at)
+  and actor.forager.lift.is_zero_approx(),source+" crops or browses over planted paws during a pause")
+ _near(actor)
+ _advance(actor,8)
+ _check(actor.forager.forage<.03,source+" stops cropping after detecting a disturbance")
 
 
 func _check_forager_pause(stage: Node3D, source: String) -> void:
@@ -573,6 +596,7 @@ func _run() -> void:
     _:
      _check_alarm(npc)
   if source in ["raccoon","striped-skunk"]:_check_forager_pause(stage,source)
+  if source in ["groundhog","north-american-porcupine"]:_check_cropping(stage,source)
   if source=="field-mouse":
    var threshold_mouse := _create(stage,source)
    _advance(threshold_mouse,1)

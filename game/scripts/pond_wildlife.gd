@@ -717,7 +717,8 @@ func _turtle_ripple(point: Vector3) -> void:
 
 
 static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, dive: float = 0.0,
-                                turn: float = 0.0, bite: float = 0.0, coast: float = 0.0) -> void:
+                                turn: float = 0.0, bite: float = 0.0, coast: float = 0.0,
+                                forward_swim: float = 0.0) -> void:
  var legs: Array = turtle.get_meta("legs")
  var paddles: Array = turtle.get_meta("paddles")
  for index in legs.size():
@@ -729,9 +730,10 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
   # The opposite forefoot and hindfoot row together. Turn the broad hindfoot
   # across the flow during the power stroke and fold it edgewise to recover.
   var strike := fposmod(cadence/TAU+(.5 if right!=hind else 0.0)+(.07 if hind else 0.0),1.0)
-  # On a tight turn the inside forefoot and hindfoot brake at a steady
-  # angle. The opposite pair keep rowing, even for a pivot in place.
-  var brake := smoothstep(.10,.66,side*turn)
+  # The forward turn braces the inside forefoot into the flow while
+  # both hindfeet keep rowing (Rivera et al. 2006). Ease into the
+  # stronger two-foot brake during a slow pivot.
+  var brake := smoothstep(.10,.66,side*turn)*(1.-forward_swim if hind else 1.)
   var power := smoothstep(0.,.85,effort)
   var sweep := 1.0-2.0*smoothstep(0.0,.43,strike)+2.0*smoothstep(.43,1.0,strike)
   var thrust := smoothstep(0.0,.12,strike)*(1.0-smoothstep(.35,.55,strike))
@@ -747,7 +749,8 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
   var catch := (.10+(.95 if hind else .78)*thrust)*power
   yaw = lerpf(yaw,-.55 if hind else .31,coast)
   bend = lerpf(bend,.18 if hind else .54,coast)
-  yaw = lerpf(yaw,-.15 if hind else -.08,brake)
+  var brace_yaw := -.15 if hind else lerpf(-.08,.10,forward_swim)
+  yaw = lerpf(yaw,brace_yaw,brake)
   bend = lerpf(bend,.08 if hind else .13,brake)
   roll = lerpf(roll,-.24,brake)
   catch = lerpf(catch,.83 if hind else .68,brake)
