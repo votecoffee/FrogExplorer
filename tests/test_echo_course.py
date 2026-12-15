@@ -14,6 +14,30 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_derivation_keys_and_sentence_disclosure(self):
+        section = self.checks["focus"]["derivation"]
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_derivation(section, roots, set())
+        for key, changes, error in [
+                ("F110.join", {"part": ["", "miss", "tate"]}, "reviewed spelling"),
+                ("F112.il", {"link": "egible"}, "family key"),
+                ("F112.look", {"link": "let"}, "family key"),
+                ("F113.inter", {"gloss": "interschool"}, "meaning key"),
+                ("F115.able", {"line": "Is the [drinkable] water safe?"}, "plain sentence"),
+                ("F116.ion", {"part": ["injec", "tion", ""]}, "reviewed spelling"),
+                ("F116.apply", {"line": "We studied refraction."}, "plain sentence"),
+                ("F119.plural", {"line": "The lectures mention refraction."}, "disclosed another"),
+                ("F119.past", {"word": "capture"}, "reviewed spelling")]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, error):
+                changed = copy.deepcopy(section)
+                changed["cards"][key]["forms"]["A"][0].update(changes)
+                echo_course.validate_derivation(changed, roots, set())
+        for key in ("F112.bridge", "F119.rhythm", "F119.family"):
+            changed = copy.deepcopy(section)
+            changed["cards"][key]["modes"]["spell"] = "pair"
+            with self.assertRaisesRegex(ValueError, "directions"):
+                echo_course.validate_derivation(changed, roots, set())
+
     def test_endings_and_expansion_keys(self):
         section = self.checks["focus"]["endings"]
         roots = echo_course.MIXED_GROUPS["F077.families"].split()

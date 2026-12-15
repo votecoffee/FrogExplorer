@@ -1,5 +1,26 @@
 # Echo Valley game implementation guide
 
+## Assessment handoff after the eight curriculum revisions
+
+Every teaching ID has a fieldbook draft. The browser is the reference for the expanded visits. The Godot catalog can read the bundled data. Index the new activities separately from existing scored checks. Keep the legacy course history, adaptive Bee rounds and word-family queues intact.
+
+| Source under `checks.focus` | What to implement in the game | First acceptance case |
+| --- | --- | --- |
+| [play_cards](focused-checks.md#shared-play-handoff) | Helper-led invitations for 12 oral and print lessons. Permit gestures, home language and stopping freely. | Resume the second print line in O02. Leave all scoring unchanged. |
+| [first_steps](focused-checks.md#first-steps-handoff) | Separate letter observations and directional history for the first eight word lessons. | A known reading mapping does not establish dictation. |
+| [consonants](focused-checks.md#consonant-handoff) | Match one spelling or sound position across two attempts. | Record a dropped component separately from the target consonant. |
+| [vowels](focused-checks.md#vowel-handoff) | Honor prior reading evidence, the permitted direction and protected family. | Recheck F044 before opening its dependent spelling comparison. |
+| [alternatives](focused-checks.md#alternating-vowel-handoff) | Preserve context, local sound, stress and an optional related word. | Resume a repeated spelling by turn index, even when the sentence changes. |
+| [syllables](focused-checks.md#longer-word-handoff) | Separate first grouping, repair, report reading and report meaning. | Keep a second showing of the same report as practice. |
+| [endings](focused-checks.md#word-ending-handoff) | Support two or three turns, distinct mixed dictation and familiar contractions. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
+| [derivation](focused-checks.md#derivation-handoff) | Preserve familiarity, word reading or spelling, meaning and family link separately. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
+
+**Build order.** First export a read-only list from `coverage.lesson_sources` in the [audit](../../scripts/echo_course_audit.py) and compare it with the catalog. Resolve a visit by player, content version, section, full card key, form, direction and turn. Validate the selected card before saving or revealing anything. Keep one lesson entry for O08, LC, LK and LQ, each with both available routes. Match the 163 IDs and reject unknown IDs. Preserve the original 219 focused routes for the 52 Hold lessons.
+
+Next build one private visit in each of three age contexts. Try O02 print tracking, a two-word F097 spelling check and F116.apply reading. Verify the learner screen with text scaling and assistive navigation. Restore a partial visit after restarting with an isolated profile. Confirm a second profile sees no notes. Record the first response, assistance and actual displays separately. Compare those observations with the fieldbook before extending the same controls to the rest of the table.
+
+Finally exercise every supported direction, prior exposures, mixed turns, skips and missing optional save fields. Verify that the same word cannot produce independent evidence twice. Retain the existing practice choice when no conclusion is available. Require classroom review of comparable forms before adding automatic placement rules. The [release checklist](roadmap.md#release-checks) covers the remaining tests.
+
 **Spelling Bee** has its own [skill bank, caller’s sheet and test guide](spelling-bee.md). Choose a pattern for four words, one skill for eight words or a mix of eight skills. Each skill supports [three eight-word rounds](spelling-bee.md#practice-eight-words-at-a-time) without repeated targets. The [mixed visit records](spelling-bee.md#follow-a-skill-across-mixed-visits) map every answer to a skill card. Use a level’s record for its 24 fixed visits. For the offline caller’s shuffled rounds use the key below that preview. The live game uses its own word rotation. Use **Mix two patterns** for two words per group in shuffled order. Give the group names, separate unaided counts and the model sentence on the results screen. **Practice only** revisits one side. **Mix** on a focused result returns to a comparison. Each of the 222 patterns supports three consecutive rounds of four. Every comparison supports six rounds of four. Draw from the least recently used words on each side. Short pattern rounds share the ordinary rotation and review lists. They leave bests and adaptive difficulty unchanged.
 
 [Sentence practice](spelling-bee.md#sentence-practice) is available from a level or a mixed comparison result. Use **Read and cover** for study or have a helper read the matching sentence card aloud. Ask for both missing words in order. Check them together, then invite a sentence of the learner’s own. Use B on a later visit. The activity leaves the review schedule and paused adaptive round intact.

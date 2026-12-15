@@ -37776,6 +37776,2272 @@
           }
         }
       }
+    },
+    "derivation": {
+      "lessons": {
+        "F110": {
+          "title": "Does the beginning change the meaning?",
+          "model": "Write paint and repaint. Slide a card over re, read paint, then uncover re. To repaint is to paint again. Try the same move with red. The last letter alone cannot name what is being done again.",
+          "together": "Compare wrap with unwrap and count with miscount. Show the action or explain it. In misspell, mis ends in s and spell starts with s. Keep both letters even if you hear one sound.",
+          "repair": "When the opening disappears, blend the whole base first and add the beginning. If a reader cuts up every similar word, try uncle. Ask what meaning the proposed parts would give it.",
+          "line": "We had to repaint the sign and untie the cord.",
+          "transfer": "Act out one change. Write a new instruction with the same prefix and a different base. Recheck both the prefix and the spelling after it."
+        },
+        "F112": {
+          "title": "One negative meaning with four spellings",
+          "model": "Start with correct and incorrect. Keep correct in view and mark the added in. Try patient and impatient. Before p the negative prefix here is im. The original p remains.",
+          "together": "Compare literate with illiterate and rational with irrational. Mark both l letters or both r letters. Check which letter belongs to the base. Compare input. The first letters do not always make a word negative.",
+          "repair": "When a new word is unfamiliar, explain the positive form during teaching. Place a counter for each printed letter at the join. Let the reader say the result naturally. Return to a familiar word before testing another form.",
+          "line": "An impatient reader may copy an incorrect date.",
+          "transfer": "Make the two descriptions positive and reread. Ask what changed in meaning. Use a dictionary when the shorter word is hard to explain."
+        },
+        "F113": {
+          "title": "How much, where or between whom?",
+          "model": "Compare city and intercity. An intercity train travels between cities. Read the whole word, find the complete base, then describe the connection in the sentence.",
+          "together": "Compare overcook and undercook. One points to too much and the other to too little. In superhero, super adds a sense of exceptional ability. Ask which part helps explain each word.",
+          "repair": "If the beginning is secure, cover it and check the rest of the word separately. Accept a local pronunciation of r. Use a picture or a familiar example for an unknown idea before returning to the spelling.",
+          "line": "An intercity bus can carry a superhero in our story.",
+          "transfer": "Use a familiar action and change its amount with over or under. Explain why it fits. Compare the word with a term from a new subject on a later day."
+        },
+        "F115": {
+          "title": "Choose an adjective ending",
+          "model": "Compare wash and washable. A washable cloth can be washed. Circle able. Now read visible. Its final letters are ible. A weak vowel can make these endings sound alike.",
+          "together": "Compare danger with dangerous and act with active. Use each describing word in a short phrase. Look for a word in the same family. Sometimes spelling or pronunciation changes inside the family.",
+          "repair": "If the learner writes a plausible ending, check a related word and a dictionary. Mark the exact ending, cover it and try again. Avoid treating every group of letters left over as a separate word.",
+          "line": "A washable cover keeps the bright pattern visible.",
+          "transfer": "Ask which property each adjective describes. Replace one with a different adjective, then spell it from memory. Check the ending and the earlier letters separately."
+        },
+        "F116": {
+          "title": "From an action to a noun",
+          "model": "Write collect and collection. Underline collect inside the noun. The t is already in the verb. The last four letters look like tion, but here we added ion. Say the noun at normal speed.",
+          "together": "Compare create and creation. Notice which e disappears. Next compare decide and decision. Point to the changing letters and listen to the middle sound in measure. Try each noun in a sentence.",
+          "repair": "If a reader removes the t from the verb, rebuild the verb before adding ion. When the family changes more, place both complete words side by side. Check their meanings and spellings without forcing one rule.",
+          "line": "The collection grew after a decision to save old maps.",
+          "transfer": "Name an action connected to each noun. Change the sentence to use a verb. Read a new process word and check the last letters in a later dictation."
+        },
+        "F119": {
+          "title": "Track ture through a family",
+          "model": "Write feature and features. Cover only the final s. The original word ends in ture. Read at speaking speed without forcing a separate sound for every letter.",
+          "together": "Compare venture with ventured. Keep the e and add d. Then compare agriculture with agricultural. Find the part that stays and notice the e before the change. Listen for any shift in stress.",
+          "repair": "If the spoken rhythm differs, confirm the intended word and ask for the printed letters separately. Mark a lost plural or past ending apart from ture. For an unknown term, use a picture or a definition after the attempt.",
+          "line": "The report features a drawing of an agricultural tool.",
+          "transfer": "Retell the line, then restore the two shorter forms. Compare a word ending in ture with a relative that changes the final e. Use another family on a different day."
+        }
+      },
+      "cards": {
+        "F110.re": {
+          "title": "Re means again",
+          "task": "F110.re",
+          "watch": "Check re and the entire base. Ask what happens a second time.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "reseal",
+                "part": [
+                  "",
+                  "re",
+                  "seal"
+                ],
+                "link": "seal",
+                "gloss": "close it again",
+                "line": "Please reseal the bag after lunch."
+              },
+              {
+                "word": "rewash",
+                "part": [
+                  "",
+                  "re",
+                  "wash"
+                ],
+                "link": "wash",
+                "gloss": "wash a second time",
+                "line": "We had to rewash the muddy socks."
+              }
+            ],
+            "B": [
+              {
+                "word": "resend",
+                "part": [
+                  "",
+                  "re",
+                  "send"
+                ],
+                "link": "send",
+                "gloss": "send again",
+                "line": "Can you resend the lost message?"
+              },
+              {
+                "word": "rewrap",
+                "part": [
+                  "",
+                  "re",
+                  "wrap"
+                ],
+                "link": "wrap",
+                "gloss": "wrap again",
+                "line": "I will rewrap the torn parcel."
+              }
+            ]
+          }
+        },
+        "F110.un": {
+          "title": "Un reverses an action",
+          "task": "F110.un",
+          "watch": "Try the action in both directions. Listen for the whole base after un.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "unclasp",
+                "part": [
+                  "",
+                  "un",
+                  "clasp"
+                ],
+                "link": "clasp",
+                "gloss": "open the clasp",
+                "line": "Please unclasp the bracelet."
+              },
+              {
+                "word": "unbend",
+                "part": [
+                  "",
+                  "un",
+                  "bend"
+                ],
+                "link": "bend",
+                "gloss": "make straight again",
+                "line": "Can you unbend this wire?"
+              }
+            ],
+            "B": [
+              {
+                "word": "uncurl",
+                "part": [
+                  "",
+                  "un",
+                  "curl"
+                ],
+                "link": "curl",
+                "gloss": "open out from a curl",
+                "line": "The fern will uncurl in spring."
+              },
+              {
+                "word": "unscrew",
+                "part": [
+                  "",
+                  "un",
+                  "screw"
+                ],
+                "link": "screw",
+                "gloss": "turn to loosen",
+                "line": "I can unscrew the jar lid."
+              }
+            ]
+          }
+        },
+        "F110.mis": {
+          "title": "Mis means wrongly",
+          "task": "F110.mis",
+          "watch": "Ask what went wrong. Keep the final s of mis apart from the first letter of the base.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "misname",
+                "part": [
+                  "",
+                  "mis",
+                  "name"
+                ],
+                "link": "name",
+                "gloss": "give the wrong name",
+                "line": "A visitor might misname the bird."
+              },
+              {
+                "word": "misdial",
+                "part": [
+                  "",
+                  "mis",
+                  "dial"
+                ],
+                "link": "dial",
+                "gloss": "enter the wrong number",
+                "line": "It is easy to misdial a long number."
+              }
+            ],
+            "B": [
+              {
+                "word": "misreport",
+                "part": [
+                  "",
+                  "mis",
+                  "report"
+                ],
+                "link": "report",
+                "gloss": "give incorrect information",
+                "line": "An error could make us misreport the score."
+              },
+              {
+                "word": "misroute",
+                "part": [
+                  "",
+                  "mis",
+                  "route"
+                ],
+                "link": "route",
+                "gloss": "send the wrong way",
+                "line": "A smudged label can misroute a parcel."
+              }
+            ]
+          }
+        },
+        "F110.join": {
+          "title": "Mis before a base starting in s",
+          "task": "F110.join",
+          "watch": "Look at the two s letters. One closes mis and one belongs to the base. Accept a single sound.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "misstate",
+                "part": [
+                  "",
+                  "mis",
+                  "state"
+                ],
+                "link": "state",
+                "gloss": "say something inaccurately",
+                "line": "A missing digit could misstate the total."
+              },
+              {
+                "word": "misspend",
+                "part": [
+                  "",
+                  "mis",
+                  "spend"
+                ],
+                "link": "spend",
+                "gloss": "use unwisely",
+                "line": "We do not want to misspend our time."
+              }
+            ],
+            "B": [
+              {
+                "word": "misspeak",
+                "part": [
+                  "",
+                  "mis",
+                  "speak"
+                ],
+                "link": "speak",
+                "gloss": "say something by mistake",
+                "line": "I sometimes misspeak when I hurry."
+              },
+              {
+                "word": "misshape",
+                "part": [
+                  "",
+                  "mis",
+                  "shape"
+                ],
+                "link": "shape",
+                "gloss": "give the wrong shape",
+                "line": "Too much pressure can misshape the clay."
+              }
+            ]
+          }
+        },
+        "F110.look": {
+          "title": "Does the beginning have a job?",
+          "task": "F110.look",
+          "watch": "Try taking off the opening letters. Compare a meaningful prefix with a lookalike. Keep an unfamiliar word open.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "retype",
+                "part": [
+                  "",
+                  "re",
+                  "type"
+                ],
+                "link": "type",
+                "gloss": "type again",
+                "line": "Please retype the final line."
+              },
+              {
+                "word": "resin",
+                "part": [
+                  "",
+                  "re",
+                  "sin"
+                ],
+                "link": "",
+                "gloss": "sticky material from a tree",
+                "line": "A drop of resin stuck to my hand."
+              }
+            ],
+            "B": [
+              {
+                "word": "misery",
+                "part": [
+                  "",
+                  "mis",
+                  "ery"
+                ],
+                "link": "",
+                "gloss": "deep unhappiness",
+                "line": "The long delay caused misery for travelers."
+              },
+              {
+                "word": "miscast",
+                "part": [
+                  "",
+                  "mis",
+                  "cast"
+                ],
+                "link": "cast",
+                "gloss": "give someone an unsuitable role",
+                "line": "The director did not want to miscast the lead."
+              }
+            ]
+          }
+        },
+        "F110.apply": {
+          "title": "Try a new base in a field report",
+          "task": "F110.apply",
+          "watch": "Read the report before explaining the changed meaning. Ask for the whole spelling before giving the base.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "rescan",
+                "part": [
+                  "",
+                  "re",
+                  "scan"
+                ],
+                "link": "scan",
+                "gloss": "scan again",
+                "line": "The image was blurry. We had to rescan the map."
+              },
+              {
+                "word": "unripe",
+                "part": [
+                  "",
+                  "un",
+                  "ripe"
+                ],
+                "link": "ripe",
+                "gloss": "not ripe yet",
+                "line": "The berry was still green. We marked it as unripe."
+              }
+            ],
+            "B": [
+              {
+                "word": "misalign",
+                "part": [
+                  "",
+                  "mis",
+                  "align"
+                ],
+                "link": "align",
+                "gloss": "put out of line",
+                "line": "The stand tilted. That could misalign the lens."
+              },
+              {
+                "word": "reweigh",
+                "part": [
+                  "",
+                  "re",
+                  "weigh"
+                ],
+                "link": "weigh",
+                "gloss": "measure the weight again",
+                "line": "The scale shifted. We had to reweigh the sample."
+              }
+            ]
+          }
+        },
+        "F112.in": {
+          "title": "In can mean not",
+          "task": "F112.in",
+          "watch": "Ask for the positive adjective. A familiar example can help after the two attempts.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "inexact",
+                "part": [
+                  "",
+                  "in",
+                  "exact"
+                ],
+                "link": "exact",
+                "gloss": "not precise",
+                "line": "The estimate was close but inexact."
+              },
+              {
+                "word": "inedible",
+                "part": [
+                  "",
+                  "in",
+                  "edible"
+                ],
+                "link": "edible",
+                "gloss": "not fit to eat",
+                "line": "The tough rind is inedible."
+              }
+            ],
+            "B": [
+              {
+                "word": "infrequent",
+                "part": [
+                  "",
+                  "in",
+                  "frequent"
+                ],
+                "link": "frequent",
+                "gloss": "not happening often",
+                "line": "Rain is infrequent in the desert."
+              },
+              {
+                "word": "inanimate",
+                "part": [
+                  "",
+                  "in",
+                  "animate"
+                ],
+                "link": "animate",
+                "gloss": "not alive",
+                "line": "A chair is an inanimate object."
+              }
+            ]
+          }
+        },
+        "F112.im": {
+          "title": "Im before m or p",
+          "task": "F112.im",
+          "watch": "Find the base first. With a base starting in m, keep both m letters in writing.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "immodest",
+                "part": [
+                  "",
+                  "im",
+                  "modest"
+                ],
+                "link": "modest",
+                "gloss": "too boastful",
+                "line": "Taking all the credit seemed immodest."
+              },
+              {
+                "word": "implausible",
+                "part": [
+                  "",
+                  "im",
+                  "plausible"
+                ],
+                "link": "plausible",
+                "gloss": "hard to believe",
+                "line": "A flying horse seemed implausible."
+              }
+            ],
+            "B": [
+              {
+                "word": "immaterial",
+                "part": [
+                  "",
+                  "im",
+                  "material"
+                ],
+                "link": "material",
+                "gloss": "not relevant here",
+                "line": "The color is immaterial to the test."
+              },
+              {
+                "word": "impermanent",
+                "part": [
+                  "",
+                  "im",
+                  "permanent"
+                ],
+                "link": "permanent",
+                "gloss": "not lasting",
+                "line": "Our chalk drawings are impermanent."
+              }
+            ]
+          }
+        },
+        "F112.il": {
+          "title": "Il before l",
+          "task": "F112.il",
+          "watch": "Use with readers who know these bases. Check one l in the prefix and one in the base. Save rare senses for supported work.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "illegible",
+                "part": [
+                  "",
+                  "il",
+                  "legible"
+                ],
+                "link": "legible",
+                "gloss": "too hard to read",
+                "line": "The wet ink made the label illegible."
+              },
+              {
+                "word": "illiquid",
+                "part": [
+                  "",
+                  "il",
+                  "liquid"
+                ],
+                "link": "liquid",
+                "gloss": "hard to turn into cash quickly",
+                "line": "The land was valuable but illiquid."
+              }
+            ],
+            "B": [
+              {
+                "word": "illegitimate",
+                "part": [
+                  "",
+                  "il",
+                  "legitimate"
+                ],
+                "link": "legitimate",
+                "gloss": "not valid or lawful",
+                "line": "The court rejected an illegitimate claim."
+              },
+              {
+                "word": "illiberal",
+                "part": [
+                  "",
+                  "il",
+                  "liberal"
+                ],
+                "link": "liberal",
+                "gloss": "restricting freedom",
+                "line": "The illiberal rule banned public debate."
+              }
+            ]
+          }
+        },
+        "F112.ir": {
+          "title": "Ir before r",
+          "task": "F112.ir",
+          "watch": "Recover the positive form without dropping its first r. Accept a single continuous r in speech.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "irreversible",
+                "part": [
+                  "",
+                  "ir",
+                  "reversible"
+                ],
+                "link": "reversible",
+                "gloss": "unable to be undone",
+                "line": "The color change was irreversible."
+              },
+              {
+                "word": "irreplaceable",
+                "part": [
+                  "",
+                  "ir",
+                  "replaceable"
+                ],
+                "link": "replaceable",
+                "gloss": "impossible to replace",
+                "line": "The only copy was irreplaceable."
+              }
+            ],
+            "B": [
+              {
+                "word": "irreparable",
+                "part": [
+                  "",
+                  "ir",
+                  "reparable"
+                ],
+                "link": "reparable",
+                "gloss": "beyond repair",
+                "line": "The damage to the old lens was irreparable."
+              },
+              {
+                "word": "irrefutable",
+                "part": [
+                  "",
+                  "ir",
+                  "refutable"
+                ],
+                "link": "refutable",
+                "gloss": "impossible to disprove",
+                "line": "The new evidence was irrefutable."
+              }
+            ]
+          }
+        },
+        "F112.look": {
+          "title": "Is this a negative prefix?",
+          "task": "F112.look",
+          "watch": "Compare the meaning with a negative form. Allow other meanings of in. No negative prefix needs to be removed here.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "inlet",
+                "part": [
+                  "",
+                  "in",
+                  "let"
+                ],
+                "link": "",
+                "gloss": "narrow arm of water",
+                "line": "A small boat entered the inlet."
+              },
+              {
+                "word": "iris",
+                "part": [
+                  "",
+                  "ir",
+                  "is"
+                ],
+                "link": "",
+                "gloss": "colored part of an eye",
+                "line": "The iris of her eye was brown."
+              }
+            ],
+            "B": [
+              {
+                "word": "impulse",
+                "part": [
+                  "",
+                  "im",
+                  "pulse"
+                ],
+                "link": "",
+                "gloss": "sudden urge",
+                "line": "I felt an impulse to wave."
+              },
+              {
+                "word": "income",
+                "part": [
+                  "",
+                  "in",
+                  "come"
+                ],
+                "link": "",
+                "gloss": "money received",
+                "line": "The shop earns income from repairs."
+              }
+            ]
+          }
+        },
+        "F112.bridge": {
+          "title": "D47 familiar words in sentences",
+          "task": "F112.bridge",
+          "watch": "These four words occur in D47. Use them for supported comparison. Never count a second appearance as a new check.",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "illegal",
+                "part": [
+                  "",
+                  "il",
+                  "legal"
+                ],
+                "link": "legal",
+                "gloss": "against a rule or law",
+                "line": "The referee spotted an illegal move."
+              },
+              {
+                "word": "irregular",
+                "part": [
+                  "",
+                  "ir",
+                  "regular"
+                ],
+                "link": "regular",
+                "gloss": "not following a pattern",
+                "line": "The drum made an irregular beat."
+              }
+            ],
+            "B": [
+              {
+                "word": "illogical",
+                "part": [
+                  "",
+                  "il",
+                  "logical"
+                ],
+                "link": "logical",
+                "gloss": "not making sense",
+                "line": "The last step seemed illogical."
+              },
+              {
+                "word": "irresponsible",
+                "part": [
+                  "",
+                  "ir",
+                  "responsible"
+                ],
+                "link": "responsible",
+                "gloss": "not showing proper care",
+                "line": "Leaving a pet without water is irresponsible."
+              }
+            ]
+          }
+        },
+        "F112.apply": {
+          "title": "Negative forms in explanations",
+          "task": "F112.apply",
+          "watch": "Use a science or history context. Ask for a positive form and a paraphrase separately.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "inelastic",
+                "part": [
+                  "",
+                  "in",
+                  "elastic"
+                ],
+                "link": "elastic",
+                "gloss": "not stretchy",
+                "line": "The cord did not stretch. We called it inelastic."
+              },
+              {
+                "word": "imperceptible",
+                "part": [
+                  "",
+                  "im",
+                  "perceptible"
+                ],
+                "link": "perceptible",
+                "gloss": "too slight to notice",
+                "line": "The step was tiny. Its effect was imperceptible."
+              }
+            ],
+            "B": [
+              {
+                "word": "irreducible",
+                "part": [
+                  "",
+                  "ir",
+                  "reducible"
+                ],
+                "link": "reducible",
+                "gloss": "cannot be made simpler",
+                "line": "No common factor remained. The fraction was irreducible."
+              },
+              {
+                "word": "inefficient",
+                "part": [
+                  "",
+                  "in",
+                  "efficient"
+                ],
+                "link": "efficient",
+                "gloss": "wasteful of resources",
+                "line": "The machine wasted power. Its motor was inefficient."
+              }
+            ]
+          }
+        },
+        "F113.inter": {
+          "title": "Inter links two or more",
+          "task": "F113.inter",
+          "watch": "Ask what is linked. Keep the pronunciation of r separate from the written letters.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "interschool",
+                "part": [
+                  "",
+                  "inter",
+                  "school"
+                ],
+                "link": "school",
+                "gloss": "between schools",
+                "line": "Three teams met for an interschool race."
+              },
+              {
+                "word": "interregional",
+                "part": [
+                  "",
+                  "inter",
+                  "regional"
+                ],
+                "link": "regional",
+                "gloss": "between regions",
+                "line": "An interregional train crossed the valley."
+              }
+            ],
+            "B": [
+              {
+                "word": "interfaith",
+                "part": [
+                  "",
+                  "inter",
+                  "faith"
+                ],
+                "link": "faith",
+                "gloss": "between faiths",
+                "line": "An interfaith group hosted the meal."
+              },
+              {
+                "word": "intercounty",
+                "part": [
+                  "",
+                  "inter",
+                  "county"
+                ],
+                "link": "county",
+                "gloss": "between counties",
+                "line": "The clubs held an intercounty match."
+              }
+            ]
+          }
+        },
+        "F113.over": {
+          "title": "Over means too much",
+          "task": "F113.over",
+          "watch": "Check the complete base. Ask what would be excessive in this situation.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "overfeed",
+                "part": [
+                  "",
+                  "over",
+                  "feed"
+                ],
+                "link": "feed",
+                "gloss": "give too much food",
+                "line": "Do not overfeed the fish."
+              },
+              {
+                "word": "overpack",
+                "part": [
+                  "",
+                  "over",
+                  "pack"
+                ],
+                "link": "pack",
+                "gloss": "pack too much",
+                "line": "It is easy to overpack for a short trip."
+              }
+            ],
+            "B": [
+              {
+                "word": "overwater",
+                "part": [
+                  "",
+                  "over",
+                  "water"
+                ],
+                "link": "water",
+                "gloss": "give too much water",
+                "line": "We did not want to overwater the herbs."
+              },
+              {
+                "word": "overbook",
+                "part": [
+                  "",
+                  "over",
+                  "book"
+                ],
+                "link": "book",
+                "gloss": "take too many reservations",
+                "line": "The hotel tries not to overbook its rooms."
+              }
+            ]
+          }
+        },
+        "F113.under": {
+          "title": "Under means too little",
+          "task": "F113.under",
+          "watch": "Ask what would be insufficient. Distinguish this sense from a physical position below.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "undercount",
+                "part": [
+                  "",
+                  "under",
+                  "count"
+                ],
+                "link": "count",
+                "gloss": "count too few",
+                "line": "We might undercount the hidden birds."
+              },
+              {
+                "word": "undercharge",
+                "part": [
+                  "",
+                  "under",
+                  "charge"
+                ],
+                "link": "charge",
+                "gloss": "ask for too little money",
+                "line": "The shop could undercharge a customer."
+              }
+            ],
+            "B": [
+              {
+                "word": "underuse",
+                "part": [
+                  "",
+                  "under",
+                  "use"
+                ],
+                "link": "use",
+                "gloss": "use too little",
+                "line": "We underuse the empty hall."
+              },
+              {
+                "word": "underspend",
+                "part": [
+                  "",
+                  "under",
+                  "spend"
+                ],
+                "link": "spend",
+                "gloss": "spend less than planned",
+                "line": "The club may underspend its budget."
+              }
+            ]
+          }
+        },
+        "F113.super": {
+          "title": "Super adds scale or intensity",
+          "task": "F113.super",
+          "watch": "Ask how the meaning changes. A technical term may need more than a literal translation.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "superfast",
+                "part": [
+                  "",
+                  "super",
+                  "fast"
+                ],
+                "link": "fast",
+                "gloss": "very fast",
+                "line": "The lab has a superfast camera."
+              },
+              {
+                "word": "superhighway",
+                "part": [
+                  "",
+                  "super",
+                  "highway"
+                ],
+                "link": "highway",
+                "gloss": "large high-capacity road",
+                "line": "A superhighway connects the two cities."
+              }
+            ],
+            "B": [
+              {
+                "word": "superstrong",
+                "part": [
+                  "",
+                  "super",
+                  "strong"
+                ],
+                "link": "strong",
+                "gloss": "very strong",
+                "line": "This rope uses a superstrong fiber."
+              },
+              {
+                "word": "superheavy",
+                "part": [
+                  "",
+                  "super",
+                  "heavy"
+                ],
+                "link": "heavy",
+                "gloss": "extremely heavy",
+                "line": "A crane lifted the superheavy load."
+              }
+            ]
+          }
+        },
+        "F113.apply": {
+          "title": "Relationships in science reports",
+          "task": "F113.apply",
+          "watch": "Explain the connection, amount or scale. Check subject knowledge separately from the written prefix.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Opening",
+              "Rest of word"
+            ],
+            "spell": [
+              "Opening letters",
+              "Remaining letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "interstellar",
+                "part": [
+                  "",
+                  "inter",
+                  "stellar"
+                ],
+                "link": "stellar",
+                "gloss": "between stars",
+                "line": "The probe left our solar system. It measured interstellar gas."
+              },
+              {
+                "word": "overgraze",
+                "part": [
+                  "",
+                  "over",
+                  "graze"
+                ],
+                "link": "graze",
+                "gloss": "eat more than can grow back",
+                "line": "The herd stayed too long. It could overgraze the field."
+              }
+            ],
+            "B": [
+              {
+                "word": "underpowered",
+                "part": [
+                  "",
+                  "under",
+                  "powered"
+                ],
+                "link": "powered",
+                "gloss": "lacking enough power",
+                "line": "The cart stalled on a hill. Its motor was underpowered."
+              },
+              {
+                "word": "superheated",
+                "part": [
+                  "",
+                  "super",
+                  "heated"
+                ],
+                "link": "heated",
+                "gloss": "heated above the boiling point at that pressure",
+                "line": "The steam was heated further. The engine used superheated steam."
+              }
+            ]
+          }
+        },
+        "F115.able": {
+          "title": "Adjectives ending in able",
+          "task": "F115.able",
+          "watch": "Ask what can be done. Check the complete family word before judging the choice of ending.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Final part",
+              "Earlier part"
+            ],
+            "spell": [
+              "Adjective ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "drinkable",
+                "part": [
+                  "drink",
+                  "able",
+                  ""
+                ],
+                "link": "drink",
+                "gloss": "safe to drink",
+                "line": "The filter made the water drinkable."
+              },
+              {
+                "word": "foldable",
+                "part": [
+                  "fold",
+                  "able",
+                  ""
+                ],
+                "link": "fold",
+                "gloss": "can be folded",
+                "line": "We packed a foldable chair."
+              }
+            ],
+            "B": [
+              {
+                "word": "climbable",
+                "part": [
+                  "climb",
+                  "able",
+                  ""
+                ],
+                "link": "climb",
+                "gloss": "possible to climb",
+                "line": "The low wall is climbable."
+              },
+              {
+                "word": "bendable",
+                "part": [
+                  "bend",
+                  "able",
+                  ""
+                ],
+                "link": "bend",
+                "gloss": "can be bent",
+                "line": "Use a bendable straw."
+              }
+            ]
+          }
+        },
+        "F115.ible": {
+          "title": "Adjectives ending in ible",
+          "task": "F115.ible",
+          "watch": "Listen for a weak vowel. Ask for a related word. Avoid guessing the vowel from speech alone.",
+          "modes": {
+            "read": "compare",
+            "spell": "word"
+          },
+          "fields": {
+            "read": [
+              "Final part",
+              "Earlier part"
+            ],
+            "spell": [
+              "Adjective ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "digestible",
+                "part": [
+                  "digest",
+                  "ible",
+                  ""
+                ],
+                "link": "digest",
+                "gloss": "easy to digest",
+                "line": "Cooking makes this grain more digestible."
+              },
+              {
+                "word": "combustible",
+                "part": [
+                  "combust",
+                  "ible",
+                  ""
+                ],
+                "link": "combust",
+                "gloss": "able to burn",
+                "line": "Dry paper is combustible."
+              }
+            ],
+            "B": [
+              {
+                "word": "expressible",
+                "part": [
+                  "express",
+                  "ible",
+                  ""
+                ],
+                "link": "express",
+                "gloss": "can be put into words",
+                "line": "The idea is expressible in a single sentence."
+              },
+              {
+                "word": "exhaustible",
+                "part": [
+                  "exhaust",
+                  "ible",
+                  ""
+                ],
+                "link": "exhaust",
+                "gloss": "can be used up",
+                "line": "Coal is an exhaustible resource."
+              }
+            ]
+          }
+        },
+        "F115.ous": {
+          "title": "Adjectives ending in ous",
+          "task": "F115.ous",
+          "watch": "Ask what quality the adjective describes. Keep the noun and the ending separate.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Final part",
+              "Earlier part"
+            ],
+            "spell": [
+              "Adjective ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "thunderous",
+                "part": [
+                  "thunder",
+                  "ous",
+                  ""
+                ],
+                "link": "thunder",
+                "gloss": "loud like thunder",
+                "line": "A thunderous cheer filled the hall."
+              },
+              {
+                "word": "venomous",
+                "part": [
+                  "venom",
+                  "ous",
+                  ""
+                ],
+                "link": "venom",
+                "gloss": "able to deliver venom",
+                "line": "The sign described a venomous snake."
+              }
+            ],
+            "B": [
+              {
+                "word": "riotous",
+                "part": [
+                  "riot",
+                  "ous",
+                  ""
+                ],
+                "link": "riot",
+                "gloss": "wild and noisy",
+                "line": "The crowd burst into riotous laughter."
+              },
+              {
+                "word": "odorous",
+                "part": [
+                  "odor",
+                  "ous",
+                  ""
+                ],
+                "link": "odor",
+                "gloss": "having a noticeable smell",
+                "line": "The bin held odorous scraps."
+              }
+            ]
+          }
+        },
+        "F115.ive": {
+          "title": "Adjectives ending in ive",
+          "task": "F115.ive",
+          "watch": "Check the written ending. Ask for a family member without assuming the earlier spelling stays unchanged.",
+          "modes": {
+            "read": "compare",
+            "spell": "word"
+          },
+          "fields": {
+            "read": [
+              "Final part",
+              "Earlier part"
+            ],
+            "spell": [
+              "Adjective ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "preventive",
+                "part": [
+                  "prevent",
+                  "ive",
+                  ""
+                ],
+                "link": "prevent",
+                "gloss": "intended to stop trouble",
+                "line": "A helmet is a preventive measure."
+              },
+              {
+                "word": "restrictive",
+                "part": [
+                  "restrict",
+                  "ive",
+                  ""
+                ],
+                "link": "restrict",
+                "gloss": "limiting what is allowed",
+                "line": "The rule was too restrictive."
+              }
+            ],
+            "B": [
+              {
+                "word": "connective",
+                "part": [
+                  "connect",
+                  "ive",
+                  ""
+                ],
+                "link": "connect",
+                "gloss": "serving to join",
+                "line": "The writer added a connective phrase."
+              },
+              {
+                "word": "instinctive",
+                "part": [
+                  "instinct",
+                  "ive",
+                  ""
+                ],
+                "link": "instinct",
+                "gloss": "done without learning",
+                "line": "The duckling made an instinctive turn."
+              }
+            ]
+          }
+        },
+        "F115.apply": {
+          "title": "Choose the adjective by meaning",
+          "task": "F115.apply",
+          "watch": "Compare endings across fields. Recover the family link only after the complete response.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Final part",
+              "Earlier part"
+            ],
+            "spell": [
+              "Adjective ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "breathable",
+                "part": [
+                  "breath",
+                  "able",
+                  ""
+                ],
+                "link": "breathe",
+                "gloss": "lets air pass through",
+                "line": "The jacket lets air through. Its fabric is breathable."
+              },
+              {
+                "word": "reproducible",
+                "part": [
+                  "reproduc",
+                  "ible",
+                  ""
+                ],
+                "link": "reproduce",
+                "gloss": "can be obtained again",
+                "line": "Another team got the same result. It was reproducible."
+              }
+            ],
+            "B": [
+              {
+                "word": "gaseous",
+                "part": [
+                  "gase",
+                  "ous",
+                  ""
+                ],
+                "link": "gas",
+                "gloss": "in the form of a gas",
+                "line": "The ice changed to vapor. Water was now in a gaseous state."
+              },
+              {
+                "word": "elective",
+                "part": [
+                  "elect",
+                  "ive",
+                  ""
+                ],
+                "link": "elect",
+                "gloss": "chosen rather than required",
+                "line": "Students chose one class. Art was an elective course."
+              }
+            ]
+          }
+        },
+        "F116.ion": {
+          "title": "A final t followed by ion",
+          "task": "F116.ion",
+          "watch": "Ask for the related verb after the attempt. The final t belongs to that verb. Listen for the whole ending.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Added ion",
+              "Verb including final t"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "injection",
+                "part": [
+                  "inject",
+                  "ion",
+                  ""
+                ],
+                "link": "inject",
+                "gloss": "act of putting something in",
+                "line": "The engine uses fuel injection."
+              },
+              {
+                "word": "eviction",
+                "part": [
+                  "evict",
+                  "ion",
+                  ""
+                ],
+                "link": "evict",
+                "gloss": "forced removal from a property",
+                "line": "The family received an eviction notice."
+              }
+            ],
+            "B": [
+              {
+                "word": "depiction",
+                "part": [
+                  "depict",
+                  "ion",
+                  ""
+                ],
+                "link": "depict",
+                "gloss": "a representation",
+                "line": "The mural is a depiction of spring."
+              },
+              {
+                "word": "disruption",
+                "part": [
+                  "disrupt",
+                  "ion",
+                  ""
+                ],
+                "link": "disrupt",
+                "gloss": "a disturbance",
+                "line": "Flooding caused a disruption to travel."
+              }
+            ]
+          }
+        },
+        "F116.ation": {
+          "title": "From ate to ation",
+          "task": "F116.ation",
+          "watch": "Compare the related verb with the noun. Check the final e change, stress and the spelling of the noun separately.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Noun ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "vibration",
+                "part": [
+                  "vibr",
+                  "ation",
+                  ""
+                ],
+                "link": "vibrate",
+                "gloss": "a shaking movement",
+                "line": "We felt a vibration in the floor."
+              },
+              {
+                "word": "hesitation",
+                "part": [
+                  "hesit",
+                  "ation",
+                  ""
+                ],
+                "link": "hesitate",
+                "gloss": "a pause before acting",
+                "line": "She answered without hesitation."
+              }
+            ],
+            "B": [
+              {
+                "word": "imitation",
+                "part": [
+                  "imit",
+                  "ation",
+                  ""
+                ],
+                "link": "imitate",
+                "gloss": "a copy",
+                "line": "The stone was an imitation of marble."
+              },
+              {
+                "word": "renovation",
+                "part": [
+                  "renov",
+                  "ation",
+                  ""
+                ],
+                "link": "renovate",
+                "gloss": "work to renew a building",
+                "line": "The library closed for renovation."
+              }
+            ]
+          }
+        },
+        "F116.mix": {
+          "title": "Compare tion and sion",
+          "task": "F116.mix",
+          "watch": "Use after separate practice. Compare the sound in ship with the middle sound of measure. Ask for the verb and check the final letters independently.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Noun ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "interruption",
+                "part": [
+                  "interrup",
+                  "tion",
+                  ""
+                ],
+                "link": "interrupt",
+                "gloss": "a pause caused by something else",
+                "line": "A phone call caused an interruption."
+              },
+              {
+                "word": "seclusion",
+                "part": [
+                  "seclu",
+                  "sion",
+                  ""
+                ],
+                "link": "seclude",
+                "gloss": "being apart from others",
+                "line": "The writer worked in seclusion."
+              }
+            ],
+            "B": [
+              {
+                "word": "transfusion",
+                "part": [
+                  "transfu",
+                  "sion",
+                  ""
+                ],
+                "link": "transfuse",
+                "gloss": "transfer of blood to a patient",
+                "line": "The hospital arranged a transfusion."
+              },
+              {
+                "word": "abstraction",
+                "part": [
+                  "abstrac",
+                  "tion",
+                  ""
+                ],
+                "link": "abstract",
+                "gloss": "an idea apart from specific examples",
+                "line": "The artist moved from detail to abstraction."
+              }
+            ]
+          }
+        },
+        "F116.apply": {
+          "title": "Link a process to its name",
+          "task": "F116.apply",
+          "watch": "Read the whole report. Compare the noun with a related verb. Check the ending before discussing the subject.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Noun ending",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "refraction",
+                "part": [
+                  "refrac",
+                  "tion",
+                  ""
+                ],
+                "link": "refract",
+                "gloss": "bending of light between materials",
+                "line": "The straw looked bent in water. We observed refraction."
+              },
+              {
+                "word": "implosion",
+                "part": [
+                  "implo",
+                  "sion",
+                  ""
+                ],
+                "link": "implode",
+                "gloss": "a sudden inward collapse",
+                "line": "The can collapsed inward. We saw an implosion."
+              }
+            ],
+            "B": [
+              {
+                "word": "incision",
+                "part": [
+                  "inci",
+                  "sion",
+                  ""
+                ],
+                "link": "incise",
+                "gloss": "a cut",
+                "line": "The artist cut into the clay. Each incision left a line."
+              },
+              {
+                "word": "excavation",
+                "part": [
+                  "excav",
+                  "ation",
+                  ""
+                ],
+                "link": "excavate",
+                "gloss": "digging out a site",
+                "line": "A crew dug at the site. The excavation revealed a wall."
+              }
+            ]
+          }
+        },
+        "F119.plural": {
+          "title": "Find ture before plural s",
+          "task": "F119.plural",
+          "watch": "Ask for the singular after the attempt. Keep the final s separate from the letters ture.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Sound of ture",
+              "Earlier part",
+              "Added sound"
+            ],
+            "spell": [
+              "Letters ture",
+              "Earlier letters",
+              "Added letter"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "lectures",
+                "part": [
+                  "lec",
+                  "ture",
+                  "s"
+                ],
+                "link": "lecture",
+                "gloss": "formal talks",
+                "line": "Two lectures covered local history."
+              },
+              {
+                "word": "fractures",
+                "part": [
+                  "frac",
+                  "ture",
+                  "s"
+                ],
+                "link": "fracture",
+                "gloss": "cracks in a hard material",
+                "line": "The scan revealed two fractures."
+              }
+            ],
+            "B": [
+              {
+                "word": "textures",
+                "part": [
+                  "tex",
+                  "ture",
+                  "s"
+                ],
+                "link": "texture",
+                "gloss": "surface qualities",
+                "line": "We compared the textures of two fabrics."
+              },
+              {
+                "word": "punctures",
+                "part": [
+                  "punc",
+                  "ture",
+                  "s"
+                ],
+                "link": "puncture",
+                "gloss": "small holes",
+                "line": "The tire had two punctures."
+              }
+            ]
+          }
+        },
+        "F119.past": {
+          "title": "Find ture before a final d",
+          "task": "F119.past",
+          "watch": "Ask for the base verb and identify its final e. The past form adds a single written d. Record the last sound separately.",
+          "modes": {
+            "read": "pair",
+            "spell": "pair"
+          },
+          "fields": {
+            "read": [
+              "Sound of ture",
+              "Earlier part",
+              "Added sound"
+            ],
+            "spell": [
+              "Letters ture",
+              "Earlier letters",
+              "Added letter"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "captured",
+                "part": [
+                  "cap",
+                  "ture",
+                  "d"
+                ],
+                "link": "capture",
+                "gloss": "recorded",
+                "line": "The camera captured a flash of light."
+              },
+              {
+                "word": "nurtured",
+                "part": [
+                  "nur",
+                  "ture",
+                  "d"
+                ],
+                "link": "nurture",
+                "gloss": "cared for",
+                "line": "The class nurtured a small seedling."
+              }
+            ],
+            "B": [
+              {
+                "word": "pictured",
+                "part": [
+                  "pic",
+                  "ture",
+                  "d"
+                ],
+                "link": "picture",
+                "gloss": "imagined",
+                "line": "I pictured a quiet beach."
+              },
+              {
+                "word": "ruptured",
+                "part": [
+                  "rup",
+                  "ture",
+                  "d"
+                ],
+                "link": "rupture",
+                "gloss": "burst open",
+                "line": "A pipe ruptured during the storm."
+              }
+            ]
+          }
+        },
+        "F119.rhythm": {
+          "title": "Familiar words with reduced vowels",
+          "task": "F119.rhythm",
+          "watch": "Accept local differences in stress and syllable count. Check which letters survive in writing. These are familiar practice examples.",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Final pattern",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "temperature",
+                "part": [
+                  "tempera",
+                  "ture",
+                  ""
+                ],
+                "link": "",
+                "gloss": "how hot or cold it is",
+                "line": "The temperature fell at night."
+              },
+              {
+                "word": "furniture",
+                "part": [
+                  "furni",
+                  "ture",
+                  ""
+                ],
+                "link": "furnish",
+                "gloss": "movable items in a room",
+                "line": "The movers carried the furniture upstairs."
+              }
+            ],
+            "B": [
+              {
+                "word": "literature",
+                "part": [
+                  "litera",
+                  "ture",
+                  ""
+                ],
+                "link": "literary",
+                "gloss": "written works",
+                "line": "The class discussed literature from many countries."
+              },
+              {
+                "word": "miniature",
+                "part": [
+                  "minia",
+                  "ture",
+                  ""
+                ],
+                "link": "miniaturize",
+                "gloss": "very small",
+                "line": "A miniature train ran on the track."
+              }
+            ]
+          }
+        },
+        "F119.family": {
+          "title": "Compare ture and tural",
+          "task": "F119.family",
+          "watch": "Say the related word after the whole attempt. Compare the spelling before al. The ending may sound different across the family.",
+          "modes": {
+            "read": "context",
+            "spell": "context"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Final pattern",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "natural",
+                "part": [
+                  "na",
+                  "tur",
+                  "al"
+                ],
+                "link": "nature",
+                "gloss": "found in nature",
+                "line": "The cave had a natural entrance."
+              },
+              {
+                "word": "structural",
+                "part": [
+                  "struc",
+                  "tur",
+                  "al"
+                ],
+                "link": "structure",
+                "gloss": "related to how something is built",
+                "line": "The bridge needs a structural repair."
+              }
+            ],
+            "B": [
+              {
+                "word": "cultural",
+                "part": [
+                  "cul",
+                  "tur",
+                  "al"
+                ],
+                "link": "culture",
+                "gloss": "related to shared traditions",
+                "line": "We visited a cultural festival."
+              },
+              {
+                "word": "architectural",
+                "part": [
+                  "architec",
+                  "tur",
+                  "al"
+                ],
+                "link": "architecture",
+                "gloss": "related to building design",
+                "line": "The arch is an architectural detail."
+              }
+            ]
+          }
+        },
+        "F119.apply": {
+          "title": "Find ture in subject words",
+          "task": "F119.apply",
+          "watch": "Ask what the word means in the report. Some words have no useful shorter base for this task. Locate the letters without inventing a split.",
+          "modes": {
+            "read": "compare",
+            "spell": "compare"
+          },
+          "fields": {
+            "read": [
+              "Ending in speech",
+              "Earlier part"
+            ],
+            "spell": [
+              "Final pattern",
+              "Earlier letters"
+            ]
+          },
+          "forms": {
+            "A": [
+              {
+                "word": "portraiture",
+                "part": [
+                  "portrai",
+                  "ture",
+                  ""
+                ],
+                "link": "portrait",
+                "gloss": "art of depicting people",
+                "line": "The gallery showed painted faces. The exhibit focused on portraiture."
+              },
+              {
+                "word": "monoculture",
+                "part": [
+                  "monocul",
+                  "ture",
+                  ""
+                ],
+                "link": "culture",
+                "gloss": "growing a single crop",
+                "line": "Only corn grew on this farm. We studied monoculture."
+              }
+            ],
+            "B": [
+              {
+                "word": "armatures",
+                "part": [
+                  "arma",
+                  "ture",
+                  "s"
+                ],
+                "link": "armature",
+                "gloss": "supporting frames",
+                "line": "The artists bent wire. These armatures held the clay in place."
+              },
+              {
+                "word": "sculptures",
+                "part": [
+                  "sculp",
+                  "ture",
+                  "s"
+                ],
+                "link": "sculpture",
+                "gloss": "works of art in three dimensions",
+                "line": "The team carved stone. The sculptures stood in a garden."
+              }
+            ]
+          }
+        }
+      }
     }
   }
 }

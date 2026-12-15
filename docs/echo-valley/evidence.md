@@ -196,6 +196,14 @@ The [Boston University pronunciation resource](https://www.bu.edu/teaching-writi
 
 [Cambridge English Grammar Today](https://dictionary.cambridge.org/grammar/british-grammar/contraction) describes how an apostrophe marks omitted letters. F108 uses a sentence to disambiguate a contraction, then asks the learner to restore and rebuild it. The [standards crosswalk](grade-standards.md) links these tasks to grade expectations. All sentences, the specific forms and the choice of three mixed turns are local instructional decisions. Neither the sources nor the standards establish these items as equivalent test forms.
 
+### How the prefix and family checks use the research
+
+The [IES PRISMS toolkit](https://ies.ed.gov/ncee/rel/reading-intervention-grades-6-8) connects word analysis with the meanings of related words and their use in sentences. The fieldbook first asks for the whole reading or spelling, then a paraphrase and a possible family connection. F110 contrasts a meaningful beginning with the same letters in a different word. F113 and F115 revisit that reasoning in unfamiliar subject examples. An accurate reading and an uncertain meaning can occur together.
+
+England’s [English Appendix 1 on spelling](https://assets.publishing.service.gov.uk/media/5a7ccc06ed915d63cc65ce61/English_Appendix_1_-_Spelling.pdf) gives examples of negative in, im, il and ir, choices involving able and ible, verb families for noun endings and words with final ture. We used those distinctions as a comparison for F112, F115, F116 and F119. The [New York and Common Core crosswalk](grade-standards.md) remains the reference for US grade expectations. The specific words, order and reports here are local choices.
+
+For a rarer word such as [illiberal](https://dictionary.cambridge.org/dictionary/english/illiberal), check that the reader knows the intended sense before interpreting the response. The F112 advanced pair assumes familiarity with terms from public life and economics. D47 is available as a supported comparison. F119 distinguishes the visible spelling from a family relationship. The highlighted letters do not always form a suffix. The three contextual sets and six sets of subject reports remain outside any new placement recommendation.
+
 ### Boundaries for reuse
 
 [Open Source Phonics](https://www.opensourcephonics.org/) provides a teaching sequence and [UFLI’s toolbox](https://ufli.education.ufl.edu/foundations/toolbox/) provides materials accompanying its manual. [OER Commons](https://help.oercommons.org/support/solutions/articles/42000120388-use-advanced-search) can filter resources by use conditions. Record individual work, author, license, permitted changes, attribution and source location before adopting any outside resource. Use new examples and original passages by default. Reference numbers and links are comparisons. They do not confer permission to redistribute outside tests or content.
