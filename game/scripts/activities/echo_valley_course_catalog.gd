@@ -7,6 +7,16 @@ const DIRECTIONS := ["spell", "read"]
 const OWNERSHIP_DIRECTIONS := ["spell", "meaning"]
 const CHECK_DIRECTIONS := ["spell", "read", "meaning"]
 const EA_FAMILY_ROOTS := ["break", "great", "steak"]
+# A beat is meaningful only for its word. Guard against a swapped or stale
+# helper key even when both numbers look plausible (including reversed B pairs).
+const SECONDARY_BEATS := {
+ "F122.ity":[["active activity", 1, 2], ["stable stability", 1, 2]],
+ "F122.fieldShift":[["neutral neutrality", 1, 2], ["practicality practical", 3, 1]],
+ "F122.fieldSteady":[["impure impurity", 2, 2], ["serenity serene", 2, 2]],
+ "F123.family":[["economy economic", 2, 3], ["academy academic", 2, 3]],
+ "F123.fieldShift":[["symbol symbolic", 1, 2], ["ironic irony", 2, 1]],
+ "F123.fieldSteady":[["orbit orbital", 1, 1], ["logical logic", 1, 1]],
+}
 
 var chapters: Array[Dictionary] = []
 var group_names: Dictionary = {}
@@ -295,6 +305,29 @@ func _valid_secondary_form(item: Variant) -> bool:
  return item.word in tokens(item.cue) and item.term in tokens(item.passage) and (
   ([item.word, item.term] + item.read).all(func(word: Variant) -> bool:
    return word is String and tokens(word) == [word]))
+
+func secondary_reference(id: String, form: String) -> Dictionary:
+ if not secondary_cards.has(id) or form not in FORMS:
+  return {}
+ var item: Dictionary = secondary_cards[id].forms[form]
+ var reference := {}
+ var family := id.get_slice(".", 1)
+ if family.begins_with("field") and _has_text(item, ["build", "example"]):
+  reference.build = item.build
+  reference.example = item.example
+ var parts: Variant = item.get("reading_parts")
+ var beats: Variant = item.get("reading_beats")
+ if id.get_slice(".", 0) in ["F120", "F121"] and item.read.size() == 1 and parts is Array and parts.size() == 3:
+  var target := family.trim_prefix("field").to_lower()
+  if parts.all(func(part: Variant) -> bool: return part is String) and parts[1] == target and not target.is_empty() and (
+   item.read[0] != target and "".join(parts) == item.read[0]):
+   reference.reading_parts = parts
+ elif SECONDARY_BEATS.has(id) and item.read.size() == 2 and beats is Array and beats.size() == 2:
+  var expected: Array = SECONDARY_BEATS[id][FORMS.find(form)]
+  if beats.all(func(beat: Variant) -> bool: return beat is int or beat is float) and (
+   " ".join(item.read) == expected[0] and beats[0] == expected[1] and beats[1] == expected[2]):
+   reference.reading_beats = beats
+ return reference
 
 func _index_mixed_visits(entries: Variant) -> void:
  if not entries is Dictionary:

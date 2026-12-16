@@ -541,11 +541,27 @@ func advance_secondary() -> bool:
 func secondary_result(id: String, form: String) -> Dictionary:
  return secondary_records.get(_route(id, form), {})
 
+func secondary_domains(id: String, form: String) -> Dictionary:
+ var domains := SECONDARY_DOMAINS.duplicate()
+ var reference := catalog.secondary_reference(id, form)
+ if reference.has("build"):
+  domains["related_word"] = "Build a related word"
+ if reference.has("reading_parts"):
+  domains["other_part"] = "Other word part"
+  domains["target_letters"] = "Target letters in reading"
+ elif reference.has("reading_beats"):
+  domains["first_stress"] = "First word stress"
+  domains["second_stress"] = "Second word stress"
+  domains["first_reading"] = "First word reading"
+  domains["second_reading"] = "Second word reading"
+ return domains
+
 func finish_secondary(notes: Dictionary) -> bool:
  if secondary_draft.get("step") != "observations":
   return false
  var key := _route(secondary_draft.id, secondary_draft.form)
- secondary_records[key] = {"day":Time.get_date_string_from_system(),"notes":_secondary_notes(notes)}
+ secondary_records[key] = {"day":Time.get_date_string_from_system(),
+  "notes":secondary_notes(notes, secondary_draft.id, secondary_draft.form)}
  secondary_draft = {}
  return true
 
@@ -556,12 +572,12 @@ func add_secondary_goal(id: String) -> bool:
  practice_order.append("subject:" + id)
  return true
 
-func _secondary_notes(notes: Variant) -> Dictionary:
+func secondary_notes(notes: Variant, id: String, form: String) -> Dictionary:
  var clean := {}
  if notes is Dictionary:
-  for domain: String in SECONDARY_DOMAINS:
+  for domain: String in secondary_domains(id, form):
    var mark: Variant = notes.get(domain)
-   if mark in SECONDARY_MARKS and mark != "Open":
+   if mark is String and mark in SECONDARY_MARKS and mark != "Open":
     clean[domain] = mark
   if notes.get("response") is String and not notes.response.strip_edges().is_empty():
    clean.response = notes.response.strip_edges().left(120)
@@ -575,7 +591,7 @@ func _restore_secondary(value: Variant) -> void:
   active.get("form") in Catalog.FORMS and active.get("step") in SECONDARY_STEPS):
   secondary_draft = {"id":active.id,"form":active.form,"step":active.step}
   if active.step == "observations" and active.get("notes") is Dictionary:
-   secondary_draft.notes = _secondary_notes(active.notes)
+   secondary_draft.notes = secondary_notes(active.notes, active.id, active.form)
  if value.get("goals") is Array:
   for id: Variant in value.goals:
    if id is String:
@@ -589,7 +605,7 @@ func _restore_secondary(value: Variant) -> void:
    if parts.size() == 2 and catalog.secondary_cards.has(parts[0]) and parts[1] in Catalog.FORMS and row is Dictionary:
     var day: Variant = row.get("day")
     if day is String and day.length() == 10:
-     secondary_records[key] = {"day":day,"notes":_secondary_notes(row.get("notes"))}
+     secondary_records[key] = {"day":day,"notes":secondary_notes(row.get("notes"), parts[0], parts[1])}
 
 func snapshot() -> Variant:
  if unreadable != null:
