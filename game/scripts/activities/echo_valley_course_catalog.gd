@@ -306,6 +306,47 @@ func _valid_secondary_form(item: Variant) -> bool:
   ([item.word, item.term] + item.read).all(func(word: Variant) -> bool:
    return word is String and tokens(word) == [word]))
 
+func transfer_card(id: String, form: String) -> String:
+ var entry: Dictionary = focused_checks.get(id, {})
+ var link: Variant = entry.get("transfer_card")
+ if form not in FORMS or not link is String or not secondary_cards.has(link):
+  return ""
+ # Use only an explicit link. Reject a pilot card or a sibling family even
+ # when the destination exists and shares the same parent lesson.
+ var parent := id.get_slice(".", 0)
+ var family := ""
+ if parent in ["F120", "F121"]:
+  var detail := review_details(entry.forms[form].read[0])
+  if detail.is_empty():
+   return ""
+  family = detail.focus_part[1]
+ elif parent in ["F122", "F123"]:
+  family = id.get_slice(".", 1)
+ if family.is_empty() or link != parent + ".field" + family.capitalize():
+  return ""
+ return link
+
+func focused_pair(id: String, form: String, turn: Dictionary) -> Array:
+ if id.get_slice(".", 0) not in ["F122", "F123"] or form not in FORMS or not is_application(id):
+  return []
+ var item: Dictionary = focused_checks[id].forms[form].read[0]
+ var source: Variant = item.get("source_word")
+ var beats: Variant = item.get("stress")
+ if not source is String or source != turn.get("source_word") or item.word != turn.get("word") or (
+  item.get("after") != turn.get("after") or turn.get("id") != prompt(id, form, "read", 0).id):
+  return []
+ if not beats is Array or beats.size() != 2 or not beats.all(func(beat: Variant) -> bool:
+  return (beat is int or beat is float) and beat >= 1 and beat == floor(beat)):
+  return []
+ if beats[0] > source.length() or beats[1] > item.word.length() or (beats[0] != beats[1]) != id.ends_with(".shift"):
+  return []
+ # Focused checks store base first. Subject cards already store display order.
+ var words := [source, item.word] if form == "A" else [item.word, source]
+ if item.get("lines") != [" · ".join(words)] or turn.get("lines") != item.lines:
+  return []
+ var first := 0 if form == "A" else 1
+ return [{"word":words[0],"beat":beats[first]}, {"word":words[1],"beat":beats[1 - first]}]
+
 func secondary_reference(id: String, form: String) -> Dictionary:
  if not secondary_cards.has(id) or form not in FORMS:
   return {}

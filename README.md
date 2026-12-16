@@ -672,6 +672,10 @@ or **Several owners, regular plural**. A helper can offer a written choice
 or paper dictation and check the meaning separately.
 Focused results keep each visit, with matching practice available for
 **My Course Plan**.
+After a check on roots, combining forms or word stress, choose **Try a
+subject passage** to use the matching form in a new context. To return
+to an earlier form, open **View focused visits**. Helpers can record
+individual word parts or each word’s stress under **Review turn 1 privately**.
 Choose **Word applications** for a single reading or paper spelling
 example. Some activities use sentences to show how the same spelling
 can sound different in context. The helper can log the visit and choose

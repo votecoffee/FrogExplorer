@@ -5,9 +5,11 @@ const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 var panel: Control
 var return_to_course: Callable
 var return_from_practice: Callable
+var return_to_visit: Callable
 var card_id := ""
 
 func show_menu() -> void:
+ return_to_visit = Callable()
  _begin("menu", "Subject vocabulary", "Word Study Course")
  var state: State = panel.journal.course
  if not state.secondary_draft.is_empty():
@@ -46,7 +48,28 @@ func back() -> void:
   "course_secondary_menu": return_to_course.call()
   "course_secondary_practice": return_from_practice.call()
   "course_secondary_observations": _pause_observations()
-  _: show_menu()
+  _: _leave_visit()
+
+func open_transfer(id: String, form: String, back_to: Callable) -> void:
+ var state: State = panel.journal.course
+ var draft := state.secondary_draft
+ if not draft.is_empty() and (draft.id != id or draft.form != form):
+  return
+ return_to_visit = back_to
+ if draft.is_empty():
+  _start(id, form, not state.secondary_result(id, form).is_empty())
+  if state.secondary_draft.is_empty():
+   return_to_visit = Callable()
+ else:
+  _show_step()
+
+func _leave_visit() -> void:
+ if return_to_visit.is_valid():
+  var back_to := return_to_visit
+  return_to_visit = Callable()
+  back_to.call()
+ else:
+  show_menu()
 
 func _show_card(id: String) -> void:
  card_id = id
@@ -207,7 +230,7 @@ func _pause_observations() -> void:
  var previous := state.secondary_draft.duplicate()
  state.secondary_draft.notes = _entered_notes()
  if panel.journal.save() == OK:
-  show_menu()
+  _leave_visit()
  else:
   state.secondary_draft = previous
   panel.footer.text = "The visit could not be saved. Try again."
@@ -220,7 +243,10 @@ func _save_observations() -> void:
  if not state.finish_secondary(_entered_notes()):
   return
  if panel.journal.save() == OK:
-  _show_card(previous.id)
+  if return_to_visit.is_valid():
+   _leave_visit()
+  else:
+   _show_card(previous.id)
   panel.footer.text = "Observations saved."
  else:
   state.secondary_draft = previous
