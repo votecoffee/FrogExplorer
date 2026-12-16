@@ -1177,7 +1177,7 @@
           "credit": "K. Andre",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/",
-          "text": "Seedling Lobelia cardinalis.",
+          "text": "The young rosette has pointed leaves with finely toothed edges.",
           "detail": "foliage"
         },
         {
@@ -1188,7 +1188,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Scarlet tubular flowers rise in a tall one-sided spike. Ruby-throated hummingbirds visit the flowers for nectar."
+          "text": "Scarlet flowers rise above alternate, pointed leaves. Each tubular bloom has two narrow upper lobes and three spreading lower lobes."
         },
         {
           "type": "photo",
@@ -1196,8 +1196,22 @@
           "credit": "Barnes, Dr. Thomas G.",
           "license": "Public domain",
           "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis_-_Cardinal_Flower.jpg",
-          "text": "Flowers or flowering structures of cardinal flower.",
+          "text": "Lower flowers open first, with unopened buds still visible at the top of the stalk.",
           "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "cardinal-flower-anther-column.jpg",
+          "credit": "Helen Lowe Metzman, USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis,_Cardinal_Flower,_Howard_County,_MD,_Helen_Lowe_Metzman_2017-09-13-16.36_(38709427934).jpg",
+          "text": "The curved anther tube extends above the flower opening and ends in a tuft of white hairs.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Hummingbird pollination",
+          "text": "Ruby-throated hummingbirds reach into the scarlet tube for nectar. The curved column brushes the top of a bird's head and transfers pollen between flowers."
         },
         {
           "type": "photo",
@@ -1205,13 +1219,23 @@
           "credit": "sonnia hill",
           "license": "CC BY 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis_-_fruit.jpg",
-          "text": "Fruits, seeds or spore structures of cardinal flower.",
+          "text": "Young green capsules sit between five narrow sepals and the remains of the flowers.",
           "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Capsules and seeds",
+          "text": "Lower capsules can start forming while the tip is still in flower. When dry, each capsule opens at the tip in two sections and releases tiny, honey-brown seeds."
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/"
+        },
+        {
+          "type": "link",
+          "title": "Tallgrass Prairie Center seed close-up",
+          "url": "https://tallgrassprairiecenter.org/native-seed-production-manual/species-production-guides/forbs/cardinalflower"
         }
       ]
     },

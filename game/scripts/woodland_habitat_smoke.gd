@@ -227,6 +227,7 @@ func _woodland() -> void:
  _shore_flowers(map)
  _pickerel_reproductive_forms(map)
  _arrowhead_reproductive_forms(map)
+ _cardinal_flower_stages(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
@@ -354,6 +355,32 @@ func _arrowhead_reproductive_forms(map: WoodlandWorld) -> void:
   var water := map.water_level_at(foot.x,foot.z)
   emerged = emerged and is_finite(water) and foot.y+plant.height>water+.10
  _check(emerged,"Broadleaf arrowhead stalks emerge above the water in every existing bed")
+
+func _cardinal_flower_stages(map: WoodlandWorld) -> void:
+ var ready := map.field_guide.has_subject("Cardinal flower")
+ for stage in 3:
+  var label := String(Plants.CARDINAL) if stage==0 else "%s_%d"%[Plants.CARDINAL,stage+1]
+  var batch := map.vegetation.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null or batch.multimesh.instance_count==0:
+   ready = false
+   continue
+  var material := batch.material_override as ShaderMaterial
+  var uv2: PackedVector2Array = batch.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var petals := false
+  var anthers := false
+  var capsules := false
+  var valves := false
+  var seeds := false
+  for uv in uv2:
+   petals = petals or (uv.y>=Plants.CARDINAL_PETAL_UV-.001 and uv.y<=Plants.CARDINAL_PETAL_UV+.101)
+   anthers = anthers or is_equal_approx(uv.y,Plants.CARDINAL_ANTHER_UV)
+   capsules = capsules or is_equal_approx(uv.y,Plants.CARDINAL_CAPSULE_UV)
+   valves = valves or is_equal_approx(uv.y,Plants.CARDINAL_VALVE_UV)
+   seeds = seeds or is_equal_approx(uv.y,Plants.CARDINAL_SEED_UV)
+  ready = ready and material!=null and material.get_shader_parameter("cardinal_flower")
+  ready = ready and petals==(stage<2) and petals==anthers and capsules==(stage>0)
+  ready = ready and valves==(stage==2) and seeds==valves
+ _check(ready,"Shoreline cardinal flowers have scarlet blooms, forming capsules and split seed valves")
 
 func _wetland_seed_heads(map: WoodlandWorld) -> void:
  var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D
