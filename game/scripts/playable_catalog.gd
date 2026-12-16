@@ -27,7 +27,7 @@ const LAND := {
  "striped-skunk":[1.0,"Hiss","Root","Stamp forefeet"],
  "bobcat":[1.63,"Growl","Sniff","Stalk"],
  "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
- "black-bear":[1.42,"Huff","Root","Sniff the wind"],
+ "black-bear":[1.42,"Huff","Eat berries","Sniff the wind"],
  "red-fox":[1.72,"Bark","Sniff","Prick ears"],
  "wild-coyote":[1.81,"Yip","Sniff","Listen"],
  "wolf":[1.86,"Howl","Sniff","Scent the air"],

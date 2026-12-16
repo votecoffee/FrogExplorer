@@ -487,6 +487,9 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    elif action=="Wildlife_Display":
     const STAMPS := [[.31],[.68]]
     warning = Vector2(display,Catalog.Mammals.contact_lift(STAMPS,1.18-left,.146))
+  elif forager.bear and action=="Wildlife_Call":
+   var notes: Array = Catalog.Mammals.PROFILES[source].syllables
+   warning.y = Catalog.Songs.note_accent(notes,sound_duration-left)
   elif forager.rodent!=0:
    warning.x = signal_power
   var distance := pace*span*1.75*delta if climbing else speed*delta

@@ -749,7 +749,10 @@ func _pose(delta: float) -> void:
       warning.x = 1.
      elif forager.rodent==Models.ForagerMotion.PORCUPINE and reaction_time>0.0:
       warning.x = 1.-smoothstep(.59,1.04,body.global_position.distance_to(observer_position))
+     elif forager.bear:
+      warning = Vector2(.64*float(reaction_time>0.0),float(coat.get_shader_parameter(&"call_lift")))
      forager.sample(delta,travel_step,supported,forage,0.,warning)
+     if forager.bear:mammal_voice.global_position = visual.to_global(forager.bear_muzzle())
      forager.footfall()
     if species=="green-praying-mantis":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))

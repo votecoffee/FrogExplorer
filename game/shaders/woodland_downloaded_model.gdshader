@@ -134,6 +134,8 @@ uniform vec4 cervid_curl;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
 uniform bool forager_fit;
+uniform bool bear_fit;
+uniform vec3 bear_pose;
 uniform vec4 forager_front;
 uniform vec4 forager_rear;
 uniform vec4 forager_neck;
@@ -301,7 +303,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit && rodent_form!=1 && ground_bird_kind==0) {
+ if (call_lift > 0.0 && !cervid_fit && !bear_fit && rodent_form!=1 && ground_bird_kind==0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -726,13 +728,14 @@ void vertex() {
    BINORMAL.xy = rotated(BINORMAL.xy, twist);
   }
  } else if (forager_fit) {
-  float fore = step(0.23,source_position.z);
+  float fore = step(bear_fit ? -0.16 : 0.23,source_position.z);
   int foot = int(step(0.0,source_position.x))+2*int(1.0-fore);
   vec4 joint = mix(forager_rear,forager_front,fore);
   float h = source_position.y-floor_y;
   float paw = 1.0-smoothstep(0.060,0.172,h);
   float center = mix(joint.w,joint.y,paw);
-  float along = 1.0-smoothstep(0.108,0.245,abs(source_position.z-center));
+  float pad_width = bear_fit ? 1.73 : 1.0;
+  float along = 1.0-smoothstep(0.108,0.245,abs(source_position.z-center)/pad_width);
   float weight = smoothstep(0.045,0.090,abs(source_position.x))*along*
    (1.0-smoothstep(joint.z+0.012,joint.z+0.248,source_position.y));
   vec2 hinge = joint.zw;
@@ -751,18 +754,25 @@ void vertex() {
   float trunk = mix(forager_chest.y,forager_chest.x,smoothstep(-0.14,0.46,source_position.z));
   float upper = smoothstep(joint.z-0.015,joint.z+0.22,source_position.y);
   VERTEX.y += upper*trunk;
+  VERTEX.x += upper*bear_pose.x;
 
   vec2 neck = forager_neck.xy;
-  float muzzle = smoothstep(forager_neck.z,forager_neck.w,source_position.z)*
-   smoothstep(0.20,0.40,h);
-  if (rodent_form>0) {
+  float muzzle_plane = source_position.z;
+  if (bear_fit) {
+   // The ear and forehead move with the muzzle. The sloped seam runs down to the throat.
+   muzzle_plane += 0.36*(source_position.y-0.28);
+  }
+  float muzzle = smoothstep(forager_neck.z,forager_neck.w,muzzle_plane)*smoothstep(0.20,0.40,h);
+  if (rodent_form>0 || bear_fit) {
    float lip = (1.0-smoothstep(0.055,0.145,length(source_position.yz-forager_mouth.yz)))*
     (1.0-smoothstep(forager_mouth.y,forager_mouth.y+0.055,source_position.y));
-   VERTEX.y -= forager_chew*0.043*lip;
+   float jaw = bear_fit ? 0.088*bear_pose.z : 0.043*forager_chew;
+   VERTEX.y -= jaw*lip;
   }
   float tilt = (forager_head.x-0.17*call_lift*float(rodent_form==1))*muzzle;
   float glance = (forager_head.y+0.39*alert_turn)*muzzle;
   VERTEX.yz = rotated(VERTEX.yz-neck,tilt)+neck;
+  VERTEX.y -= bear_pose.y*muzzle;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
 
   // Lower the skunk's already-raised source plume at ease. The tail blend

@@ -67,7 +67,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([hoof.reach,hoof.lift,hoof.head])
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
-  result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power])
+  result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
  if avatar.imported and avatar.imported.woodpecker:
   var pecker := avatar.imported.woodpecker
   result.append_array([pecker.head,pecker.grip,pecker.tail_angle,pecker.ground])
@@ -300,6 +300,9 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
  if gait.rodent!=0:
   check_rodent_forager(avatar,name)
   return
+ if gait.bear:
+  check_bear_pose(avatar)
+  return
  var paws := {}
  for tick in 86:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.65)
@@ -323,6 +326,30 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
    avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
   expect(gait.lift.x>.15 and gait.lift.y<.001 and gait.lift.z<.001 and gait.lift.w<.001,
    name+" raises one paw for its separate gesture")
+
+
+func check_bear_pose(avatar: Wildlife) -> void:
+ var gait := avatar.imported.forager
+ var bites := 0
+ for tick in 84:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.71)
+  if gait.chewing:bites+=1
+ expect(bites>=2 and gait.chew_sound.playing and gait.lift.is_zero_approx()
+   and gait.bear_muzzle().y<gait.floor_y+.165,"bear lowers its muzzle to berries with planted paws and sounds each bite")
+ var sweep := 0.
+ for tick in 44:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.61)
+  sweep = maxf(sweep,absf(gait.head.y))
+ expect(gait.head.x<-.19 and sweep>.22 and gait.bear_muzzle().y>.32,"bear lifts its nose and samples the air")
+ var call_time := avatar.imported.sound_duration
+ var breaths := PackedFloat32Array()
+ for age: float in [.09,.247,.385]:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",call_time-age)
+  breaths.append(gait.bear_pose.z)
+ expect(breaths[0]>.55 and breaths[1]<.05 and breaths[2]>.55,"bear makes two muzzle accents separated by the gap in its huff")
+ for tick in 38:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
+ expect(absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,"bear paddles with opposing paws without dry footfalls")
 
 
 func check_rodent_forager(avatar: Wildlife, name: String) -> void:
