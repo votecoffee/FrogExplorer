@@ -5182,18 +5182,18 @@
           "credit": "Kallum McDonald",
           "license": "CC0 1.0",
           "url": "https://www.inaturalist.org/observations/229548353",
-          "text": "Foliage of spatterdock.",
+          "text": "Floating pads spread across the shallow edge of a pond.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Still or slow freshwater in ponds, sheltered bays, and marshes."
+          "text": "Still or slow freshwater in ponds, sheltered bays, and marshes. A thick horizontal rhizome anchors the plant in soft sediment."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Floating leaves have a deep basal notch. Rounded yellow flowers rise above the water, with thick sepals surrounding the inner flower parts."
+          "text": "Also called variegated yellow pond-lily. Its oval floating leaves have a deep, narrow notch and a leaf stalk flattened along one side. Younger leaves below the surface can be thinner and wavier."
         },
         {
           "type": "photo",
@@ -5201,8 +5201,40 @@
           "credit": "Jomegat",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Nuphar_variegata.jpg",
-          "text": "Flowers or flowering structures of spatterdock.",
+          "text": "A round yellow flower rises above the water beside the notched pads.",
           "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "The showy yellow cup usually has six thick sepals, often maroon at the base inside. Small true petals and a ring of stamens surround a central disk marked with rays. The fruit is ribbed and often purple-tinged, and the disk remains on top as it ripens."
+        },
+        {
+          "type": "photo",
+          "file": "spatterdock-open-flower.jpg",
+          "credit": "Gilles Ayotte, Université Laval",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Nuphar_variegata_15-p.bot-nuphar.vari-014.jpg",
+          "text": "A view into the flower shows the radiating lines on the central disk and the surrounding stamens.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "spatterdock-flower-section.jpg",
+          "credit": "Gilles Ayotte, Université Laval",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Nuphar_variegata_15-p.bot-nuphar.vari-010.jpg",
+          "text": "A lengthwise section reveals the maroon bases of the sepals and the curved yellow stamens inside.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "spatterdock-intact-fruit.jpg",
+          "credit": "Gilles Ayotte, Université Laval",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Nuphar_variegata_15-p.bot-nuphar.vari-030.jpg",
+          "text": "A young intact fruit shows the purple-tinged ribs and the persistent disk on top.",
+          "detail": "fruit"
         },
         {
           "type": "photo",
@@ -5217,6 +5249,11 @@
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/nuphar/variegata/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · World Flora Online",
+          "url": "https://www.worldfloraonline.org/taxon/wfo-0001086877"
         }
       ]
     },

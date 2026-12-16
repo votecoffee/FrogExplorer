@@ -228,6 +228,7 @@ func _woodland() -> void:
  _pickerel_reproductive_forms(map)
  _arrowhead_reproductive_forms(map)
  _cardinal_flower_stages(map)
+ _spatterdock_stages(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
@@ -381,6 +382,48 @@ func _cardinal_flower_stages(map: WoodlandWorld) -> void:
   ready = ready and petals==(stage<2) and petals==anthers and capsules==(stage>0)
   ready = ready and valves==(stage==2) and seeds==valves
  _check(ready,"Shoreline cardinal flowers have scarlet blooms, forming capsules and split seed valves")
+
+func _spatterdock_stages(map: WoodlandWorld) -> void:
+ var beds := map.get_node(^"WoodlandExpansion/AquaticPlants")
+ var flourishing := map.field_guide.has_subject("Spatterdock")
+ var waterline := true
+ for shore: Node in beds.get_children():
+  for stage in 3:
+   var label := String(Plants.SPATTERDOCK) if stage==0 else "%s_%d"%[Plants.SPATTERDOCK,stage+1]
+   var batch := shore.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    flourishing = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var bud := false
+   var disk := false
+   var fruit := false
+   var submerged := false
+   var floating := 0
+   for i in coordinates.size():
+    var uv := coordinates[i].y
+    var point := points[i]
+    if uv>=0.0 and uv<=1.001:
+     floating += 1
+     waterline = waterline and point.y>.014 and point.y<.045
+    elif uv>=Plants.SPATTERDOCK_SUBMERGED_UV:
+     submerged = submerged or point.y<-.20
+    bud = bud or is_equal_approx(uv,Plants.SPATTERDOCK_BUD_UV)
+    disk = disk or is_equal_approx(uv,Plants.SPATTERDOCK_DISK_UV)
+    fruit = fruit or is_equal_approx(uv,Plants.SPATTERDOCK_FRUIT_UV)
+   for index in batch.multimesh.instance_count:
+    var placement := batch.multimesh.get_instance_transform(index)
+    var base := batch.to_global(placement.origin)
+    waterline = waterline and absf(base.y-map.water_level_at(base.x,base.z))<.001
+   flourishing = flourishing and material!=null and material.get_shader_parameter("spatterdock_leaf")
+   flourishing = flourishing and disk and bud==(stage==1) and fruit==(stage==2) and submerged==(stage<2)
+   waterline = waterline and floating>0 and material!=null and material.get_shader_parameter("water_wave_scale")>0.0
+ _check(flourishing,"Spatterdock has buds, open disks, ribbed fruit and occasional underwater blades in both water bodies")
+ _check(waterline,"Spatterdock pads hug the water and follow the same waves as the surrounding surface")
 
 func _wetland_seed_heads(map: WoodlandWorld) -> void:
  var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D

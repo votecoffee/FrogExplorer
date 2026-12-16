@@ -30,6 +30,7 @@ uniform bool trillium_leaf = false;
 uniform bool pickerelweed = false;
 uniform bool arrowhead_leaf = false;
 uniform bool cardinal_flower = false;
+uniform bool spatterdock_leaf = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -279,6 +280,32 @@ void fragment() {
   }
   leaf_detail = 1.0;
   transmission = 0.44;
+ } else if (spatterdock_leaf && UV2.y >= 0.0) {
+  bool submerged = UV2.y >= 2.0;
+  float t = UV2.y - (submerged ? 2.0 : 0.0);
+  float side = UV2.x - 0.5;
+  float span = abs(side);
+  float blur = min(0.045, fwidth(UV2.x));
+  float midrib = (1.0 - smoothstep(0.007, 0.023 + blur, span)) * smoothstep(0.32, 0.41, t);
+  // Curve the side veins toward the margin. The basal pair turns back into the lobes.
+  float side_vein = 8.4 * (t - 0.35) - (0.79 + 1.07 * (t - 0.33)) * pow(2.0 * span, 0.72);
+  float cross_gap = abs(fract(side_vein + 0.5) - 0.5);
+  float cross_blur = fwidth(side_vein);
+  float branch = (1.0 - smoothstep(0.018, 0.077 + min(0.18, cross_blur), cross_gap))
+   * smoothstep(0.025, 0.105, span) * (1.0 - smoothstep(0.14, 0.49, cross_blur))
+   * smoothstep(0.30, 0.40, t);
+  float base_vein = abs(span - 0.54 * max(0.355 - t, 0.0) - 0.023);
+  float basal = (1.0 - smoothstep(0.008, 0.021 + blur, base_vein))
+   * (1.0 - smoothstep(0.33, 0.44, t));
+  float tissue = sin(t * 38.0 + side * 27.0) * cos(t * 48.0 - side * 22.0);
+  vec3 rib_color = FRONT_FACING ? vec3(0.56, 0.68, 0.39) : vec3(0.67, 0.72, 0.49);
+  tone = mix(tone * (0.99 + tissue * (submerged ? 0.088 : 0.033)), rib_color,
+   max(0.51 * midrib, max(0.24 * branch, 0.32 * basal)));
+  if (!FRONT_FACING && !submerged) {
+   tone = mix(tone, vec3(0.34, 0.29, 0.24), 0.28);
+  }
+  leaf_detail = submerged ? 0.42 : 0.92;
+  transmission = submerged ? 0.69 : 0.31;
  } else if (cardinal_petal) {
   float along = clamp((UV2.y + 3.10) * 10.0, 0.0, 1.0);
   float vein = 6.1 * UV2.x + 0.095 * sin(along * 8.0);
@@ -531,6 +558,22 @@ void fragment() {
  if (pickerel_fruit) {
   tone *= 1.01 - 0.15 * smoothstep(0.44, 1.0, UV2.x);
  }
+ bool spatterdock_outer_sepal = spatterdock_leaf && abs(UV2.y + 1.20) < 0.004;
+ bool spatterdock_inner_sepal = spatterdock_leaf && abs(UV2.y + 1.22) < 0.004;
+ if (spatterdock_outer_sepal) {
+  tone = mix(tone, vec3(0.88, 0.74, 0.29), smoothstep(0.14, 0.94, UV2.x));
+ } else if (spatterdock_inner_sepal) {
+  tone = mix(vec3(0.43, 0.13, 0.18), tone, smoothstep(0.12, 0.61, UV2.x));
+ }
+ bool spatterdock_capsule = spatterdock_leaf && abs(UV2.y + 1.97) < 0.004;
+ if (spatterdock_capsule) {
+  // The glossy green ribs surround purplish furrows and meet the green crown.
+  float ridge = 0.5 + 0.5 * cos(TAU * 14.0 * UV.x);
+  float fading = (0.24 + 0.51 * ridge) * (0.70 + 0.23 * cos(TAU * UV.x + 0.3));
+  float neck = smoothstep(0.57, 1.0, UV.y);
+  vec3 green = vec3(0.41, 0.57, 0.27);
+  tone = mix(tone, green, mix(fading, 0.84, neck));
+ }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses reserved UV2 rows below the default wood and roots.
@@ -615,6 +658,14 @@ void fragment() {
    ROUGHNESS = 0.46;
    SPECULAR = 0.35;
   }
+ }
+ if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
+  ROUGHNESS = 0.63;
+  SPECULAR = 0.29;
+ }
+ if (spatterdock_capsule) {
+  ROUGHNESS = 0.42;
+  SPECULAR = 0.43;
  }
  if (cardinal_petal) {
   ROUGHNESS = 0.63;
