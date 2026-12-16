@@ -659,6 +659,15 @@ reading and spelling tasks you choose. Open **Choose a course check**
 to pick up to two patterns and sample reading, spelling on paper, or
 both with a helper. The active player can resume an unfinished check
 or revisit their **Saved course check results** by pattern.
+For an unscored activity, choose **Word Study Course → Story and sound
+play**. A helper can offer a story, two-line page, picture choice, blank
+counters or an optional letter activity. Pick one form, allow a gesture
+or communication aid and stop at any time. **Back to helper** covers the
+screen before private notes reopen. Mode, support and opened materials
+save with the visit. Typed responses stay in the session unless the helper
+chooses **Save private text for both invitations**. See the
+[shared play guide](docs/echo-valley/game-guide.md#story-and-sound-play).
+
 Words already shown in the course or in outpost reading and spelling
 panels are marked as rehearsal when they come up in a course check.
 Choose **Focused checks** for specific spelling patterns or **Join two

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Play = preload("res://scripts/activities/echo_valley_play.gd")
 const ROOT := "res://data/echo_course/"
 const PILOT_LESSONS := ["F050", "F089"]
 const FORMS := ["A", "B"]
@@ -25,6 +26,8 @@ var checks: Dictionary = {}
 var focused_checks: Dictionary = {}
 var mixed_visits: Dictionary = {}
 var secondary_cards: Dictionary = {}
+var play_cards: Dictionary = {}
+var play_titles: Dictionary = {}
 var review_cards: Dictionary = {}
 var observation_lessons: Dictionary = {}
 var ea_families: Dictionary = {}
@@ -52,6 +55,8 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  focused_checks.clear()
  mixed_visits.clear()
  secondary_cards.clear()
+ play_cards.clear()
+ play_titles.clear()
  review_cards.clear()
  observation_lessons.clear()
  ea_families.clear()
@@ -89,8 +94,32 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  if chapters.is_empty() or not PILOT_LESSONS.all(func(id: String) -> bool: return checks.has(id)):
   return false
  _index_focused_checks(bank.get("focus"))
+ _index_play(course.get("oral"), bank.get("focus"))
  error = ""
  return true
+
+func _index_play(oral: Variant, focus: Variant) -> void:
+ if not oral is Array or not focus is Dictionary or focus.get("version") != 1 or not focus.get("play_cards") is Dictionary:
+  return
+ for lesson: Variant in oral:
+  if lesson is Dictionary and _has_text(lesson, ["id","name"]) and Play.TASKS.has(lesson.id):
+   play_titles[lesson.id] = lesson.name
+ for key: Variant in focus.play_cards:
+  if not key is String or not play_titles.has(key.get_slice(".", 0)):
+   continue
+  var card: Variant = focus.play_cards[key]
+  if not Play.valid_card(key, card):
+   continue
+  play_cards[key] = card
+  for form: String in FORMS:
+   for item: Dictionary in card.forms[form]:
+    if Play.board_for(key) == "page":
+     for word: String in tokens(" ".join(item.lines)):
+      probe_words[word] = true
+    if Play.has_letters(key):
+     probe_words["".join(item.tiles)] = true
+     if key.get_slice(".", 0) in ["O11","O12"]:
+      probe_words[item.start] = true
 
 func has_check(id: String) -> bool:
  return checks.has(id) or focused_checks.has(id)

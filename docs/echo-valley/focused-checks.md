@@ -16,7 +16,7 @@ If a direction is unclear, teach one example together and arrange a later observ
 
 ## Shared play
 
-Open **Shared play** in the fieldbook. Pick one activity based on interest and familiarity, at any age. Read the **Older reader** suggestion privately before deciding how to present it. The 32 cards offer two invitations on Form A and two more on Form B. The learner can stop before or after any turn. No series needs to be completed.
+Open **Shared play** in the fieldbook or **Word Study Course → Story and sound play** in the game. Pick one activity based on interest and familiarity, at any age. Read the **Older reader** suggestion privately before deciding how to present it. The 32 cards offer two invitations on Form A and two more on Form B. The learner can stop before or after any turn. No series needs to be completed.
 
 1. Check that the learner knows the objects or spoken words. Give instructions in a familiar language. For picture choices, name both pictures in display order and confirm the names the learner uses. Substitute objects if the pictures or labels are unclear. Record the change. A different label may change the target sound.
 2. Read the first prompt privately. Say it aloud to the learner or use their usual communication system. Open only the requested pictures, page or blank counters. A point, gaze, movement, spoken answer or communication aid can all tell you something. Record what was observable. Counting out three counters alone gives no evidence about which sounds the learner identified.
@@ -554,7 +554,7 @@ The offline fieldbook implements this flow. Godot can read the enlarged bank. Th
 
 ### Shared play handoff
 
-The offline fieldbook is the working reference. The game still needs a helper screen and learner materials for this extension. Keep the existing Play route and its saved IDs. Offer a separate entry when `checks.focus.play_cards` exists.
+The [game visit](game-guide.md#story-and-sound-play) and offline fieldbook use the same `checks.focus.play_cards` invitations. In the game the entry appears when the catalog finds valid cards. The saved records use `course_v1.play`. The earlier prompts and existing word-family activities keep their own IDs.
 
 1. Read the card by stable key such as `O02.return`. Use the prefix before the dot to link the lesson. Show `title` in the picker. Keep `prepare`, `older`, `watch`, `model`, `together`, `repair` and `transfer` on the helper side. Each `forms.A` and `forms.B` array holds two turns in order. Select the form explicitly. Do not randomize keys or answer positions.
 2. Keep `ask`, `note`, `units`, `anchor` and the zero-based `match` private. Show only the two `lines` with their `picture`, the ordered `pictures` pair or a blank counter area as appropriate. Use each symbol’s `name` for accessible labeling. Preserve English line breaks and reading direction, including at large text sizes. If a symbol is missing, let the helper use physical objects. O01 needs no board.
