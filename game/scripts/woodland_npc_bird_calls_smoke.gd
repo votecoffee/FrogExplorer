@@ -2,6 +2,7 @@ extends SceneTree
 
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_bird_calls.gd")
+const Crane := preload("res://scripts/woodland_crane_motion.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const MODELS := ["barn-owl","eastern-screech-owl","sandhill-crane","white-swan"]
 const CARDS := ["Barn owl","Barn swallow","Eastern screech owl","Red-tailed hawk","House sparrow",
@@ -78,12 +79,40 @@ func _test_crane(npc: Node3D) -> void:
  var original: Vector3 = npc.body.position
  _advance(npc,6)
  _check(npc.activity==&"resting" and npc.bird_voice.playing and npc.body.position==original
-  and npc.rest>.8 and float(npc.coat.get_shader_parameter(&"amount"))<-.20,
+  and npc.rest>.8 and npc.crane.head.x<-.18 and npc.crane.head.z>.30,
   "the crane holds its stance and raises its bill in time with its call")
  _near(npc)
  _advance(npc,7)
  _check(npc.activity==&"retreating" and not npc.bird_voice.playing
   and npc.body.position.distance_to(original)>.025,"the crane breaks off and retreats through the shallows")
+
+
+func _test_crane_probe(npc: Node3D) -> void:
+ var crane: RefCounted = npc.crane
+ npc.rest = 0.
+ npc.has_target = true
+ npc.target = Vector2(.92,0.)
+ var waters := {}
+ for tick in 84:
+  _advance(npc,1)
+  if crane.plant>=0 and crane.step_voice.playing:
+   waters[crane.plant] = crane.step_voice.stream==Crane.WATER_STEP
+ _check(waters.size()==2 and bool(waters.get(0,false)) and bool(waters.get(1,false)),
+  "crane sounds wet steps on both feet")
+ npc.has_target = false
+ npc.rest = 3.
+ npc.forage_until = npc.seconds+3.
+ var taps := 0
+ var reach := INF
+ for tick in 47:
+  _advance(npc,1)
+  if crane.probe_tap and crane.probe_voice.playing:
+   taps += 1
+   reach = minf(reach,npc.visual.to_global(crane.mouth).y)
+ _check(taps==2 and absf(reach)<.051,"resident crane probes the surface twice in a foraging pause")
+ _near(npc)
+ _advance(npc,3)
+ _check(npc.crane_meal<0. and not crane.probe_tap,"the crane ends its probe on an approach")
 
 
 func _test_swan(npc: Node3D) -> void:
@@ -143,6 +172,7 @@ func _run() -> void:
     _test_swan(npc)
    "sandhill-crane":
     _test_crane(npc)
+    _test_crane_probe(_create(stage,source))
    _:
     _test_owl(npc)
  _check(signatures.size()==MODELS.size(),"the four new birds have distinct waveforms")

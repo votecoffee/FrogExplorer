@@ -9,8 +9,6 @@ uniform float second;
 uniform float floor_y;
 uniform bool rear_wing_mask;
 uniform bool red_headed_plumage;
-uniform vec2 left_foot;
-uniform vec2 right_foot;
 uniform bool webbed_feet;
 uniform vec3 web_ankle;
 uniform vec4 web_mask;
@@ -22,6 +20,12 @@ varying float web_texture;
 uniform float forage_bend;
 uniform vec2 forage_joint;
 uniform vec4 forage_mask;
+uniform bool crane_fit;
+uniform vec4 crane_spine;
+uniform vec4 crane_head;
+uniform vec4 crane_leg_l;
+uniform vec4 crane_leg_r;
+uniform vec2 crane_toes;
 uniform bool beaver_fit;
 uniform vec4 beaver_body;
 uniform vec2 beaver_tail;
@@ -207,6 +211,15 @@ vec3 small_bird_rotate(vec3 point, vec3 axis, float angle) {
  return point*c+cross(axis,point)*s+axis*dot(axis,point)*(1.0-c);
 }
 
+// Rotate a leg segment and extend its long axis to the solved joint.
+vec2 crane_segment(vec2 point, vec2 root, vec2 new_root, vec2 original, vec2 posed) {
+ vec2 axis = normalize(original);
+ vec2 local = point-root;
+ local += axis*dot(local,axis)*(length(posed)/length(original)-1.0);
+ float pitch = atan(original.x*posed.y-original.y*posed.x,dot(original,posed));
+ return rotated(local,pitch)+new_root;
+}
+
 void vertex() {
  source_position = VERTEX;
  insect_membrane = 0.0;
@@ -311,7 +324,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && rodent_form!=1 && ground_bird_kind==0) {
+ if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && !crane_fit && rodent_form!=1 && ground_bird_kind==0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -1157,18 +1170,54 @@ void vertex() {
   NORMAL.yz = rotated(NORMAL.yz, twist);
   TANGENT.yz = rotated(TANGENT.yz, twist);
   BINORMAL.yz = rotated(BINORMAL.yz, twist);
- } else if (motion == 11) {
-  // Offsets are measured against the terrain under each planted foot.
-  vec2 foot = mix(left_foot, right_foot, step(0.0, VERTEX.x));
-  float leg = 1.0 - smoothstep(0.10, 0.82, VERTEX.y - floor_y);
-  VERTEX.z += foot.x * leg;
-  VERTEX.y += foot.y * leg;
-  float nod = amount * smoothstep(0.12, 0.57, VERTEX.y);
-  vec2 hinge = vec2(0.27, 0.10);
-  VERTEX.yz = rotated(VERTEX.yz - hinge, nod) + hinge;
-  NORMAL.yz = rotated(NORMAL.yz, nod);
-  TANGENT.yz = rotated(TANGENT.yz, nod);
-  BINORMAL.yz = rotated(BINORMAL.yz, nod);
+ } else if (crane_fit) {
+  vec3 original = source_position;
+  vec2 hip_base = vec2(-0.140,-0.057);
+  vec2 hock_base = vec2(-0.414,-0.081);
+  vec2 ankle_base = vec2(-0.861,-0.051);
+  vec2 throat_base = vec2(0.327,0.251);
+  vec2 throat_mid = vec2(0.569,0.340);
+  vec2 cranium = vec2(0.793,0.305);
+  float side = step(0.0,original.x);
+  vec4 leg = mix(crane_leg_l,crane_leg_r,side);
+  float curl = mix(crane_toes.x,crane_toes.y,side);
+  vec2 hip_now = hip_base+vec2(crane_spine.w,0.0);
+  vec2 thigh = leg.xy-hip_now;
+  vec2 shank = leg.zw-leg.xy;
+  float knee_blend = smoothstep(-0.462,-0.353,original.y);
+  float foot_blend = 1.0-smoothstep(-0.854,-0.791,original.y);
+  float leg_mask = (1.0-smoothstep(-0.254,-0.098,original.y))*smoothstep(-0.266,-0.126,original.z);
+  vec2 upper = crane_segment(original.yz,hip_base,hip_now,hock_base-hip_base,thigh);
+  vec2 lower = crane_segment(original.yz,hock_base,leg.xy,ankle_base-hock_base,shank);
+  vec2 toes = rotated(original.yz-ankle_base,curl)+leg.zw;
+  vec2 foot = mix(mix(lower,upper,knee_blend),toes,foot_blend);
+
+  float skull_mask = smoothstep(0.629,0.732,original.y);
+  float middle_mask = smoothstep(0.449,0.713,original.y);
+  float throat_mask = smoothstep(0.218,0.529,original.y)*smoothstep(0.075,0.251,original.z);
+  float mandible = smoothstep(0.388,0.576,original.z)*(1.0-smoothstep(0.761,0.801,original.y));
+  float gape_pitch = mandible*crane_head.z;
+  VERTEX.yz = rotated(VERTEX.yz-vec2(0.778,0.396),gape_pitch)+vec2(0.778,0.396);
+  VERTEX.yz = rotated(VERTEX.yz-cranium,crane_head.x*skull_mask)+cranium;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,cranium.y),crane_head.y*skull_mask)+vec2(0.0,cranium.y);
+  VERTEX.yz = rotated(VERTEX.yz-throat_mid,crane_spine.z*middle_mask)+throat_mid;
+  VERTEX.yz = rotated(VERTEX.yz-throat_base,crane_spine.y*throat_mask)+throat_base;
+  VERTEX.yz = rotated(VERTEX.yz-hip_base,crane_spine.x)+hip_base+vec2(crane_spine.w,crane_head.w);
+  VERTEX.yz = mix(VERTEX.yz,foot,leg_mask);
+
+  vec2 thigh_rest = hock_base-hip_base;
+  vec2 shank_rest = ankle_base-hock_base;
+  float upper_pitch = atan(thigh_rest.x*thigh.y-thigh_rest.y*thigh.x,dot(thigh_rest,thigh));
+  float lower_pitch = atan(shank_rest.x*shank.y-shank_rest.y*shank.x,dot(shank_rest,shank));
+  float leg_pitch = mix(mix(lower_pitch,upper_pitch,knee_blend),curl,foot_blend);
+  float bend = mix(crane_spine.x+crane_spine.y*throat_mask+crane_spine.z*middle_mask+
+   crane_head.x*skull_mask+gape_pitch,leg_pitch,leg_mask);
+  NORMAL.yz = rotated(NORMAL.yz,bend);
+  TANGENT.yz = rotated(TANGENT.yz,bend);
+  BINORMAL.yz = rotated(BINORMAL.yz,bend);
+  NORMAL.xz = rotated(NORMAL.xz,crane_head.y*skull_mask);
+  TANGENT.xz = rotated(TANGENT.xz,crane_head.y*skull_mask);
+  BINORMAL.xz = rotated(BINORMAL.xz,crane_head.y*skull_mask);
  } else if (beaver_fit) {
   vec2 hip = vec2(-0.44,-0.30);
   vec2 neck = vec2(0.48,0.46);
@@ -1332,6 +1381,17 @@ void fragment() {
   float facial_feathers = max(smoothstep(0.065, 0.24, luminance), smoothstep(0.14, 0.42, coat.r));
   vec3 crimson = vec3(0.43 + 0.23 * luminance, 0.020 + 0.029 * luminance, 0.033 + 0.022 * luminance);
   coat = mix(coat, crimson, collar * beak * facial_feathers);
+ }
+ if (crane_fit) {
+  // Grey body and slate extremities, retaining the source's cheek and crown.
+  float plumage = 1.0-smoothstep(0.677,0.787,source_position.y);
+  float iron_stain = smoothstep(0.12,0.34,source_position.y)*
+   (1.0-smoothstep(-0.23,0.24,source_position.z));
+  vec3 feathers = mix(vec3(0.68,0.67,0.64),vec3(0.77,0.66,0.54),0.48*iron_stain);
+  coat *= mix(vec3(1.0),feathers,plumage);
+  float legs = (1.0-smoothstep(-0.330,-0.163,source_position.y))*smoothstep(-0.24,-0.12,source_position.z);
+  float bill = smoothstep(0.392,0.506,source_position.z);
+  coat *= mix(vec3(1.0),vec3(0.51,0.56,0.60),max(legs,bill));
  }
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;

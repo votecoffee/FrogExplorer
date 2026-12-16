@@ -132,6 +132,15 @@ feet. The wakes follow those feet, and **B / G** raises the tail and
 slaps it down with one splash.
 See [National Park Service on beaver swimming and tail use](https://www.nps.gov/bica/learn/nature/beavers.htm).
 
+The Sandhill crane's toes land in alternating steps and fold back during
+high recovery steps through the shallows. **Y / F** lowers the neck for
+two bill probes. Wet foot and bill contacts sound at their fitted
+positions. The crane raises and opens its bill on **A / V** in time with
+the three rattles. In flight it extends the neck and trails both legs.
+A resident crane also probes during stops between wading steps.
+See [U.S. Fish and Wildlife Service on crane probing](https://www.fws.gov/species/sandhill-crane-grus-canadensis)
+and [Smithsonian's National Zoo on crane flight](https://nationalzoo.si.edu/animals/sandhill-crane).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

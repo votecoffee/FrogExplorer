@@ -68,6 +68,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
+ if avatar.imported and avatar.imported.crane:
+  var crane := avatar.imported.crane
+  result.append_array([crane.spine,crane.head,crane.legs.duplicate(),crane.toes])
  if avatar.imported and avatar.imported.beaver:
   var beaver := avatar.imported.beaver
   result.append_array([beaver.body,beaver.tail,beaver.branch.transform,beaver.branch.visible])
@@ -144,6 +147,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
  if a.imported and a.imported.beaver:check_beaver_pose(a)
+ if a.imported and a.imported.crane:check_crane_pose(a)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -291,6 +295,37 @@ func check_woodpecker_pose(avatar: Wildlife, name: String) -> void:
   name+" reaches the bark at an audible stroke in the drum")
  avatar.animate(.016,Vector3.ZERO,"CLIMB",false,"Wildlife_Feed",.882)
  expect(driver.voice.playing and driver.voice.stream==driver.score[0].stream,name+" uses a separate foraging tap phrase")
+
+
+func check_crane_pose(avatar: Wildlife) -> void:
+ var crane := avatar.imported.crane
+ var stance := Wildlife.Catalog.CraneMotion.TOE.y
+ var contacts := {}
+ var clearance := 0.
+ for tick in 118:
+  avatar.animate(.016,Vector3.FORWARD*.36,"WADE",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),0.,0.,.16)
+  clearance = maxf(clearance,maxf(crane.toe_point(0).y,crane.toe_point(1).y)-stance)
+  if crane.plant>=0:
+   contacts[crane.plant] = absf(crane.toe_point(crane.plant).y-stance)<.035
+ expect(contacts.size()==2 and bool(contacts.get(0,false)) and bool(contacts.get(1,false)) and clearance>.171
+  and crane.step_voice.stream==Wildlife.Catalog.CraneMotion.WATER_STEP,"crane alternates planted toes with a high wading recovery")
+ var probe_height := INF
+ var taps := 0
+ for tick in 70:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",1.36-.016*tick)
+  probe_height = minf(probe_height,crane.mouth.y)
+  if crane.probe_tap and crane.probe_voice.playing:taps+=1
+ expect(absf(probe_height-stance)<.075 and taps==2,"crane crouches to the ground and sounds two bill contacts")
+ var duration := avatar.imported.sound_duration
+ var accents := PackedFloat32Array()
+ for age: float in [.14,.405,.565]:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-age)
+  accents.append(crane.head.z)
+ expect(accents[0]>.37 and accents[1]<.05 and accents[2]>.37,"crane opens its lower bill in time with the rattles")
+ for tick in 36:
+  avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.14,-.04,.72,0.))
+ expect(crane.airborne>.99 and crane.toe_point(0).z<-.60 and crane.mouth.z>.60
+  and avatar.imported.wings[0].visible and crane.plant<0,"crane extends the neck and trails both legs in flight")
 
 
 func check_beaver_pose(avatar: Wildlife) -> void:

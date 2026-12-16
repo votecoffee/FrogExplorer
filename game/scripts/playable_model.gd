@@ -12,7 +12,7 @@ const FishSwim = preload("res://scripts/woodland_fish_swim.gd")
 const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const WING_COLORS := {
  "blue-jay":0x3868a6,"eastern-bluebird":0x3c75ba,"red-cardinal":0xb63928,
- "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x797971,
+ "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x99958e,
  "wood-duck":0x364948,"black-crow":0x24242b,"house-sparrow":0x76533f,
  "quail":0x866349,
  "red-headed-woodpecker":0x28282b,"pileated-woodpecker":0x292931,
@@ -28,6 +28,7 @@ var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
 var beaver: BeaverMotion
+var crane: Catalog.CraneMotion
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
@@ -109,6 +110,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
+ if source==Catalog.CraneMotion.SOURCE:
+  crane = Catalog.CraneMotion.new()
+  crane.bind(visual)
  if source==BeaverMotion.SOURCE:
   beaver = BeaverMotion.new()
   beaver.bind(visual)
@@ -147,7 +151,7 @@ func _extend_wings() -> void:
  var color := Color.hex((int(WING_COLORS.get(source,0x574435))<<8)+255)
  if insect:color = Color(.81,.74,.58,.48)
  var center := bounds.get_center()+Vector3(0,bounds.size.y*(.10 if insect else .03),-.072*span)
- if spec.motion==Models.WADER:center.y = bounds.position.y+.53*bounds.size.y
+ if crane:center = bind_pose*Catalog.CraneMotion.SHOULDER
  if spec.motion==Models.WATERFOWL:center.y = bounds.position.y+.46*bounds.size.y
  if source=="cicada":center.y += span*.16
  for side: float in [-1.,1.]:
@@ -175,16 +179,20 @@ func _extend_wings() -> void:
     if i>0:
      for k in 2:
       var tint := color.lightened(.12 if k==0 else .032)
+      if crane and outer:tint = tint.darkened(.51*smoothstep(.42,.95,u))
       Forms.triangle(mesh,previous[k],strip[k],strip[k+1],tint)
       Forms.triangle(mesh,previous[k],strip[k+1],previous[k+1],tint)
     previous = strip
-    if not insect and i<12:
+    if not insect and i<12 and (not crane or outer and i%2==0):
      var start := strip[1]
      var end := strip[2]+Vector3(side*(.07+.18*u if outer else .06),-.026,.125-.10*u if outer else .103)
      var axis := Vector3(.67,0,-side*.74) if outer else Vector3.RIGHT
-     Forms.leaflet(mesh,start,end,axis,.061,.015,color.lightened(.11*absf(sin(i*2.5))))
+     var feather := color.lightened(.11*absf(sin(i*2.5)))
+     if crane and outer:feather = feather.darkened(.66*smoothstep(.42,.93,u))
+     Forms.leaflet(mesh,start,end,axis,.076 if crane else .061,.015,feather)
    var material := StandardMaterial3D.new()
    material.vertex_color_use_as_albedo = true
+   material.vertex_color_is_srgb = crane!=null
    material.cull_mode = BaseMaterial3D.CULL_DISABLED
    if insect:material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
    var piece := MeshInstance3D.new()
@@ -199,7 +207,8 @@ func _wings(power: float, display: float, delta: float) -> void:
  stretch = move_toward(stretch,maxf(airborne,display),delta*7.)
  var insect: bool = profile.group=="Invertebrate"
  var span_factor := .81 if insect else 1.18
- if source in ["barn-owl","sandhill-crane"]:span_factor = 1.44
+ if source=="barn-owl":span_factor = 1.44
+ if crane:span_factor = .93
  var pitch := 0.
  if spec.motion==Models.BODY or spec.motion==Models.PECK:
   pitch = -.62
@@ -215,7 +224,7 @@ func _wings(power: float, display: float, delta: float) -> void:
  visual.transform = Transform3D(tilt,pivot-tilt*pivot)*bind_pose
  if not insect:
   coat.set_shader_parameter("flight_neck",-pitch*airborne*.83)
-  if not ground_bird:coat.set_shader_parameter("bird_tuck",airborne)
+  if not ground_bird and not crane:coat.set_shader_parameter("bird_tuck",airborne)
  for wing in wings:
   var side := signf(wing.position.x)
   wing.visible = stretch>.01
@@ -403,10 +412,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    bank = TAU*smoothstep(.0,1.18,1.18-left) if action=="Wildlife_Display" else 0.
    pitch -= .22*feed
   Models.WADER:
-   for side: float in [-1.,1.]:
-    var leg := Vector2(.17*side*cos(step),.11*maxf(0.,side*sin(step)))*drive*(1.-airborne)
-    coat.set_shader_parameter("left_foot" if side<0. else "right_foot",leg)
-   Models.pose(visual,nod+.43*display)
+   var cue := 0.
+   if action=="Wildlife_Call":
+    var notes: Array = Catalog.Birds.CALLS[source].syllables
+    cue = Catalog.Songs.note_accent(notes,sound_duration-left)
+   var meal := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+   var depth := clampf(water_depth,0.,.26) if is_finite(water_depth) else (.10 if mode=="WADE" else 0.)
+   crane.sample(delta,speed*delta,flying,meal,display,cue,depth)
+   pitch = 0.
+   yaw = 0.
   Models.NIBBLE:
    if beaver:
     var on_land := mode in ["LAND","WADE"] and not jumping
