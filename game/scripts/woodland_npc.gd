@@ -5,6 +5,7 @@ const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
+const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const Caribou := preload("res://animals/caribou_rig.tscn")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
@@ -50,6 +51,7 @@ var mustelid: Models.MustelidMotion
 var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
+var beaver: BeaverMotion
 var forage_until := 0.
 var raptor_pose := false
 var wing_insect: InsectFlight
@@ -151,7 +153,10 @@ func _ready() -> void:
   forager.bind(visual,species)
  if species=="green-praying-mantis":
   coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
- if behavior==Behavior.FEED:
+ if species==BeaverMotion.SOURCE:
+  beaver = BeaverMotion.new()
+  beaver.bind(visual)
+ elif behavior==Behavior.FEED:
   feeding = Feeding.mount(visual)
  if behavior==Behavior.WEB:
   web_silk = OrbWeb.add(self,web_anchors)
@@ -841,7 +846,15 @@ func _pose(delta: float) -> void:
    Models.pose(visual,nod)
   Models.NIBBLE:
    feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
-   var bite := Feeding.animate(feeding,seconds,feeding_focus)
+   var bite: int
+   if beaver:
+    var age := fposmod(seconds,8.1)
+    var meal := smoothstep(.79,1.57,age)*(1.-smoothstep(5.05,5.29,age))*feeding_focus
+    beaver.sample(delta,0.,false,Vector3.ZERO,meal,-1.,-1.,0.,absf(alert_turn))
+    bite = beaver.bite
+    mammal_voice.global_position = visual.to_global(beaver.mouth())
+   else:
+    bite = Feeding.animate(feeding,seconds,feeding_focus)
    if is_instance_valid(mammal_voice) and mammal_voice.event==&"bite":
     var audible := activity==&"feeding" and body.is_visible_in_tree()
     if audible and last_bite>=0 and bite!=last_bite and bite%2==0:

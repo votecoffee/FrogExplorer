@@ -394,6 +394,16 @@ func _check_feeding(npc: Node3D) -> void:
  _near(npc)
  _advance(npc,1)
  _check(npc.activity==&"alert" and _quiet(npc),label+" stops its feeding cue when approached")
+ if npc.beaver:
+  var at: Vector3 = npc.body.position
+  _advance(npc,12)
+  _check(not npc.beaver.branch.visible and npc.body.position.is_equal_approx(at),"resident beaver releases its branch when disturbed")
+  npc.reaction_time = 0.
+  npc.seconds = 2.20
+  _advance(npc,14)
+  var tip: Vector3 = npc.beaver.branch.transform*(Vector3.UP*.46)
+  _check(npc.beaver.branch.visible and tip.distance_to(npc.beaver.mouth())<.008,
+   "resident beaver regrips a branch at the incisor contact")
 
 
 func _check_red_squirrel(npc: Node3D) -> void:

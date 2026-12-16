@@ -68,6 +68,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
+ if avatar.imported and avatar.imported.beaver:
+  var beaver := avatar.imported.beaver
+  result.append_array([beaver.body,beaver.tail,beaver.branch.transform,beaver.branch.visible])
  if avatar.imported and avatar.imported.woodpecker:
   var pecker := avatar.imported.woodpecker
   result.append_array([pecker.head,pecker.grip,pecker.tail_angle,pecker.ground])
@@ -140,6 +143,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.feline:check_feline_pose(a,name)
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
+ if a.imported and a.imported.beaver:check_beaver_pose(a)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -287,6 +291,48 @@ func check_woodpecker_pose(avatar: Wildlife, name: String) -> void:
   name+" reaches the bark at an audible stroke in the drum")
  avatar.animate(.016,Vector3.ZERO,"CLIMB",false,"Wildlife_Feed",.882)
  expect(driver.voice.playing and driver.voice.stream==driver.score[0].stream,name+" uses a separate foraging tap phrase")
+
+
+func check_beaver_pose(avatar: Wildlife) -> void:
+ var gait := avatar.imported.beaver
+ var surface := gait.model.mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+ var half_width := 0.
+ for point in points:
+  if point.z<-.88:half_width = maxf(half_width,absf(point.x))
+ expect(half_width>.19 and gait.incisors.mesh.get_aabb().size.x>.07,
+  "beaver has a broad paddle and two visible upper incisors")
+ var heard := false
+ for tick in 65:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",1.38-tick*.016)
+  heard = heard or avatar.imported.beaver_chew.playing
+ var point := gait.branch.transform*(Vector3.UP*.46)
+ expect(gait.branch.visible and point.distance_to(gait.mouth())<.008
+  and heard,"beaver keeps its branch at the incisors on each audible bite")
+ var left_push := 0.
+ var right_push := 0.
+ for tick in 48:
+  avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.031,.92,0.))
+  left_push = maxf(left_push,gait.hind[0].z-gait.hind[1].z)
+  right_push = maxf(right_push,gait.hind[1].z-gait.hind[0].z)
+ var wakes := avatar.paddle_tips()
+ expect(gait.water>.99 and gait.body.x>.65 and not gait.branch.visible and wakes==gait.paddle_tips()
+  and minf(left_push,right_push)>.26,"beaver floats horizontally and alternates both modeled hind feet")
+ var slaps := 0
+ var high := 0.
+ for tick in 49:
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Display",1.18-tick*.016)
+  high = maxf(high,gait.tail.x)
+  if gait.splashed and gait.splash.playing:slaps+=1
+ expect(high>.98 and slaps==1,
+  "beaver raises its tail and plays one water impact as it comes down")
+ for tick in 25:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var dry_splash := false
+ for tick in 48:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",1.18-tick*.016)
+  dry_splash = dry_splash or gait.splashed
+ expect(not dry_splash,"beaver keeps a dry tail gesture quiet")
 
 
 func check_forager_pose(avatar: Wildlife, name: String) -> void:

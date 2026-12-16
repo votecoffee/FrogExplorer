@@ -133,7 +133,18 @@ static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
     clipped[index] = int(base or bracket)
     if point.z<-.40 and point.y<-.632:
      point.y = lerpf(-.632,point.y,.34)
-     vertices[index] = point
+    # Flatten and round out the original taper behind the furred tail root.
+    var paddle := (1.-smoothstep(-.76,-.49,point.z))*(1.-smoothstep(-.425,-.337,point.y))
+    if paddle>0.:
+     var along := clampf((-point.z-.57)/.383,0.,1.)
+     var width := 1.+paddle*sin(PI*along)*(.20+2.02*along)
+     var thickness := 1.-.77*paddle
+     point.x *= width
+     point.y = -.599+(point.y+.599)*thickness
+     point.z -= .29*smoothstep(.03,.96,along)*paddle
+     var normal := normals[index]
+     normals[index] = Vector3(normal.x/width,normal.y/thickness,normal.z).normalized()
+    vertices[index] = point
    GroundBirdMotion.BLUEBIRD:
     # A low sliver under the rear toes is disconnected from the bird.
     clipped[index] = int(point.y<-.870 and point.z<.15)

@@ -518,6 +518,7 @@ func surface_swimmer() -> bool:
  return swim_tuning.has("tip")
 
 func alternating_paddles() -> bool:
+ if imported and imported.beaver:return true
  return grazer!=null or rodent!=null or surface_swimmer() or (imported and (imported.mustelid!=null or imported.feline!=null)) or \
   profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
@@ -529,6 +530,8 @@ func paddle_tips() -> PackedVector3Array:
   return rig.stroke.tips()
  if imported and imported.waterfowl:
   return imported.waterfowl.tips()
+ if imported and imported.beaver:
+  return imported.beaver.paddle_tips()
  if imported and imported.mustelid:
   return PackedVector3Array([imported.mustelid.paw_at(0),imported.mustelid.paw_at(1)])
  if imported and imported.feline:

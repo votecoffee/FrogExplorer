@@ -124,6 +124,14 @@ huffs. Resident bears pause to feed and interrupt feeding when disturbed.
 See [Maryland DNR on bear feet](https://dnr.maryland.gov/wildlife/documents/bear_curriculum_guide.pdf#page=18)
 and [National Park Service on bear diet and scent](https://www.nps.gov/articles/000/american-black-bear.htm).
 
+The North American beaver uses the paws, incisors and broad tail of its
+original model. **Y / F** holds and rolls a branch against the incisors.
+Resident beavers stop chewing and let go of the branch when disturbed.
+In water, the beaver lowers its body and pushes with alternating hind
+feet. The wakes follow those feet, and **B / G** raises the tail and
+slaps it down with one splash.
+See [National Park Service on beaver swimming and tail use](https://www.nps.gov/bica/learn/nature/beavers.htm).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

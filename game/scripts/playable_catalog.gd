@@ -165,6 +165,7 @@ static func entries() -> Array:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend
     if dive and not fish:entry.aquatic.speed = 1.25
+    if id=="north-american-beaver":entry.aquatic.waterline = .238*span
    if flight:
     var small := group=="Invertebrate"
     var hover: bool = profile.behavior==Profiles.Behavior.HOVER

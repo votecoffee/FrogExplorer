@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog = preload("res://scripts/playable_catalog.gd")
 const Models = Catalog.Models
 const Feeding = preload("res://scripts/woodland_feeding.gd")
+const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Dabble = Catalog.Dabble
 const RaptorFlight = preload("res://scripts/woodland_raptor_flight.gd")
@@ -26,6 +27,8 @@ var mustelid: Models.MustelidMotion
 var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
+var beaver: BeaverMotion
+var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
 var ground_bird: Models.GroundBirdMotion
@@ -106,7 +109,14 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
- if spec.motion==Models.NIBBLE:
+ if source==BeaverMotion.SOURCE:
+  beaver = BeaverMotion.new()
+  beaver.bind(visual)
+  beaver_chew = Catalog.Mammals.new()
+  beaver_chew.name = "BranchBite"
+  beaver_chew.configure(source,hash(source))
+  visual.add_child(beaver_chew)
+ elif spec.motion==Models.NIBBLE:
   food = Feeding.mount(visual)
   food.food.hide()
  if spec.motion==Models.WATERFOWL:
@@ -398,13 +408,28 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     coat.set_shader_parameter("left_foot" if side<0. else "right_foot",leg)
    Models.pose(visual,nod+.43*display)
   Models.NIBBLE:
-   var focus := maxf(feed,accent if source=="north-american-beaver" else 0.)
-   food.food.visible = focus>.035
-   food.food.scale = Vector3.ONE*maxf(.001,focus)
-   Feeding.animate(food,1.52+1.52-left if focus>0. else time,focus)
-   coat.set_shader_parameter("player_tail",.48*display*sin(time*16.))
-   yaw += .29*wave
-   hop = .063*absf(scull)
+   if beaver:
+    var on_land := mode in ["LAND","WADE"] and not jumping
+    var previous_bite := beaver.bite
+    var slap := 1.18-left if action=="Wildlife_Display" and left>0. else -1.
+    var call := -1.
+    if action=="Wildlife_Call":
+     var notes: Array = Catalog.Mammals.PROFILES[source].syllables
+     call = Catalog.Songs.note_accent(notes,sound_duration-left)
+    beaver.sample(delta,speed*delta*float(on_land),swimming,swim,maxf(feed,signal_power),slap,call,-velocity.y)
+    var audible := feed>.12 and beaver.branch.visible and visual.is_visible_in_tree()
+    if audible and previous_bite!=beaver.bite and beaver.bite%2==0:beaver_chew.play_event()
+    beaver_chew.position = beaver.mouth()
+    beaver_chew.advance(delta,false,false,audible)
+    pitch = 0.
+    yaw = 0.
+   else:
+    food.food.visible = feed>.035
+    food.food.scale = Vector3.ONE*maxf(.001,feed)
+    Feeding.animate(food,1.52+1.52-left if feed>0. else time,feed)
+    coat.set_shader_parameter("player_tail",.48*display*sin(time*16.))
+    yaw += .29*wave
+    hop = .063*absf(scull)
   Models.PECK:
    var landed := mode in ["LAND","WADE"] and not jumping
    woodpecker.player(delta,action,left,climb,pace,climbing,landed,swimming,flying,step,drive)
@@ -498,6 +523,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   pitch *= float(swimming)
   yaw = 0.
  root.position.y = (waterline if swimming else ground_y)+span*root.scale.y*(bounce+hop)
+ if beaver:root.position.y = lerpf(ground_y,waterline,beaver.water)
  root.rotation = Vector3(pitch,PI+yaw,bank)
  if mustelid and mode=="LAND":mustelid.footfall()
  if feline and mode=="LAND":feline.footfall()
