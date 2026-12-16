@@ -1,0 +1,34 @@
+# Playable frog anatomy
+
+FrogExplorer uses separate head, trunk, and limb proportions for the four
+species below. The landmarks are artist-authored in model space, with the
+live photographs and identification references guiding the silhouette.
+
+| Species | Sculpt and rig updates | References |
+| --- | --- | --- |
+| White’s tree frog | Blunter face, fuller flanks and shoulders, different elbow and knee positions, and a medial hind toe with an adhesive disc and partial webbing on each foot | User-supplied perched adult photo, [Australian Museum species profile and specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/), [tree frog grasping study](https://doi.org/10.1111/j.1469-7580.2008.00929.x) |
+| Red-eyed tree frog | More tapered rump, revised cheeks and muzzle, slimmer wrist transitions, and revised limb and finger placement | [Project Anuran photographs and species account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27), [Wildlife Conservation Society photograph](https://blog.wcs.org/photo/2020/11/30/living-color-red-eyed-tree-frog-amphbian/) |
+| American bullfrog | Broader, rounder muzzle, fuller hindlimbs, and webbing between five digits, with the long toe extending past the membrane | [Missouri Department of Conservation profile and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog), [USGS identification profile](https://nas.er.usgs.gov/queries/FactSheet.aspx?speciesID=71), [rear-foot photograph](https://www.gt-ibma.eu/wp-content/uploads/2017/08/eee-vol-2-complet-12-10-16-1.pdf#page=154) |
+| American toad | Lower stance, shorter fingers, broader cranial shape, and paired raised parotoid glands separated from the crests | [USFWS eastern American toad portrait](https://www.fws.gov/media/eastern-american-toad), [Illinois Natural History Survey cranial anatomy photos](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/), [Virginia Herpetological Society identification key](https://www.virginiaherpetologicalsociety.com/identification-keys/id-keys-frogs/anaxyrus-bufo.html) |
+
+The geometry pass adjusts mesh positions and normals, joint rest positions,
+inverse bind matrices, and existing animation translations. The existing
+material and image bytes, clip names, key times, rotations, and original skin
+weights carry through. White’s and the bullfrog have four additional bones each
+for the paired toes. Their added webbing blends between the adjacent digit
+bones, so it follows the foot during movement.
+
+## Rebuild the anatomy candidates
+
+Use Python with NumPy, SciPy, and Pillow. Start with the four GLBs from
+`95fdb96`, which already have the photo-referenced surface pass. The command
+writes candidates to a separate directory. An optional list of asset stems
+limits the build to selected species.
+
+```text
+python scripts/frogs/reshape_frogs.py BASE_GLB_DIR CANDIDATE_GLB_DIR
+```
+
+Review the silhouettes and foot contacts in motion. The runtime loader uses
+the existing asset names, and the published checksums are in
+`config/runtime_assets.lock.json`.

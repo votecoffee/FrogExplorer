@@ -1,7 +1,8 @@
 # Frog appearance references
 
-This pass adjusts the four playable models through their surface colors and
-materials. Each GLB uses its existing mesh, rig, UVs, and 28 motion clips.
+The surface pass established colors and materials for four playable frogs.
+The [anatomy pass](FROG_ANATOMY.md) describes their subsequent mesh and rig
+updates.
 Reference photographs and footage were used to observe living animals.
 
 | Playable frog | Features carried into the model | Visual references |
