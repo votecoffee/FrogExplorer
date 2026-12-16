@@ -74,7 +74,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -165,6 +165,7 @@ const JEWELWEED_CAPSULE_UV := -1.31
 const JEWELWEED_VALVE_UV := -1.35
 const JEWELWEED_SPUR_UV := -1.40
 const JEWELWEED_SEPAL_UV := -14.0
+const ASTER_STEM_UV := -1.74
 const SPATTERDOCK_SUBMERGED_UV := 2.0
 const SPATTERDOCK_OUTER_SEPAL_UV := -1.20
 const SPATTERDOCK_INNER_SEPAL_UV := -1.22
@@ -355,7 +356,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -365,6 +366,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==MAYAPPLE:
    detailed.set_shader_parameter("mayapple_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.16)
+  elif species==ASTER:
+   detailed.set_shader_parameter("new_england_aster",true)
+   detailed.set_shader_parameter("leaf_gloss",.09)
   elif species==SPATTERDOCK:
    detailed.set_shader_parameter("spatterdock_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.69)
@@ -438,7 +442,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   GINGER: _wild_ginger(surface,rng,variant)
   SENSITIVE_FERN: _sensitive_fern(surface,rng,variant)
   JEWELWEED: _jewelweed(surface,rng,variant)
-  ASTER: nectar = _new_england_aster(surface,rng)
+  ASTER: nectar = _new_england_aster(surface,rng,variant)
   DOGWOOD: _dogwood(surface,rng,variant)
   SPICEBUSH: _spicebush(surface,rng,variant)
   CHOKEBERRY: _black_chokeberry(surface,rng,variant)
@@ -2772,38 +2776,77 @@ static func _jewelweed_lip(surface: SurfaceTool, root: Vector3, tip: Vector3, fa
   previous = band
   last = end
 
-static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator) -> PackedVector3Array:
+static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> PackedVector3Array:
  var nectar := PackedVector3Array()
+ var phase := rng.randf_range(0.0,TAU)
+ Forms.plant_roots(surface,Vector3.DOWN*.007,.020,.132,6,29,SOIL_TONE)
  for stem in 3:
-  var direction := _radial(stem*2.399963+.53)
-  var rise := rng.randf_range(.55,.76)
-  var top := Vector3.UP*rise+direction*rng.randf_range(.083,.17)
-  var elbow := top*.47-direction*.024
-  var stalk := Color("#577340").lerp(Color("#695746"),rng.randf_range(.14,.49))
-  Forms.tube(surface,[Vector3.DOWN*.008,elbow,top],[.008,.0054,.0027],stalk,5)
-  for rank in 9:
-   var t := .14+rank*.082
-   var joint := Vector3.ZERO.lerp(elbow,t/.47) if t<.47 else elbow.lerp(top,(t-.47)/.53)
-   var out := direction.rotated(Vector3.UP,rank*2.399963)
-   var length := (.113-.061*t)*rng.randf_range(.86,1.12)
-   var across := out.cross(Vector3.UP)
-   var tint := Color("#567b45").lightened(.07*sin(rank*1.73))
-   var base := joint+out*.006
-   _ribbon(surface,[base,base+out*length*.26+Vector3.UP*.007,
-    base+out*length*.58+Vector3.UP*.014,base+out*length-Vector3.UP*.013],
-    length*.143,across,tint,false,true)
-   for side: float in [-1.0,1.0]:
-    var ear := joint-out*.004+across*side*.004+Vector3.UP*.005
-    Forms.triangle(surface,joint,ear,base+out*length*.16+across*side*length*.079,tint)
-  for flower in 3:
-   var heading := direction.rotated(Vector3.UP,flower*2.399963)
-   var joint := elbow.lerp(top,.68+flower*.105)
-   var at := top+heading*(.060+.027*flower)+Vector3.UP*(.031-flower*.034)
-   Forms.tube(surface,[joint,joint.lerp(at,.61),at],[.0032,.0027,.0016],stalk,5)
-   var older := (flower+stem)%3==0
-   var perch := MeadowHeads.aster_head(surface,at,rng.randf_range(.016,.025),stem*.63+flower*.98,older)
-   if not older:nectar.append(perch)
+  var direction := _radial(stem*2.399963+phase)
+  var height := rng.randf_range(.61,.88)
+  var foot := Vector3.DOWN*.008+direction*.019
+  var top := Vector3.UP*height+direction*rng.randf_range(.094,.171)
+  var elbow := foot.lerp(top,.47)-direction*.022
+  var stalk := Color("#577342").lerp(Color("#745747"),rng.randf_range(.19,.53)+.11*stage)
+  surface.set_uv2(Vector2(.5,ASTER_STEM_UV))
+  Forms.tube(surface,[foot,elbow,top],[.0071,.0050,.0026],stalk,7,.97,.035)
+  surface.set_uv2(Vector2(-1,-1))
+  for rank in range(stage,10):
+   var t := .103+rank*.077
+   var joint := foot.lerp(elbow,t/.47) if t<.47 else elbow.lerp(top,(t-.47)/.53)
+   var bearing := direction.rotated(Vector3.UP,rank*2.399963)
+   var length := (.121-.062*t)*rng.randf_range(.87,1.15)
+   var tint := Color("#496f3d").lerp(Color("#799654"),.24+.17*sin(rank*1.73+phase)+.075*stage)
+   _aster_clasping_leaf(surface,joint,bearing,length,lerpf(.0066,.0033,t),tint)
+  for rank in 3:
+   var head := top+Vector3.UP*.007
+   if rank>0:
+    var bearing := direction.rotated(Vector3.UP,rank*2.399963+.52)
+    var joint := elbow.lerp(top,.55+rank*.138)
+    head = top+bearing*(.061+.017*rank)+Vector3.UP*(.046-rank*.034)
+    var bend := joint.lerp(head,.62)+Vector3.UP*.008
+    surface.set_uv2(Vector2(.5,ASTER_STEM_UV))
+    Forms.tube(surface,[joint,bend,head-Vector3.UP*.006],[.0031,.0024,.0018],stalk,6,.96,.061)
+    surface.set_uv2(Vector2(-1,-1))
+   var size := rng.randf_range(.017,.025)
+   var twist := phase+stem*.87+rank*1.79
+   if stage==2 and ((rank+stem)%4)>=2:
+    MeadowHeads.aster_seed_head(surface,head,size,twist)
+   else:
+    var older := (rank+stem)%4>=(3 if stage==0 else 2)
+    var perch := MeadowHeads.aster_head(surface,head,size,twist,older)
+    if not older:
+     nectar.append(perch)
  return nectar
+
+static func _aster_clasping_leaf(surface: SurfaceTool, joint: Vector3, heading: Vector3,
+                                 length: float, stem_radius: float, tint: Color) -> void:
+ var side := heading.cross(Vector3.UP)
+ var prior := PackedVector3Array()
+ const ROWS := 10
+ const COLS := 6
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var ear := 1.0-smoothstep(0.0,.23,t)
+  var profile := .025+.975*pow(maxf(0.0,sin(PI*pow(t,1.12))),.68)
+  var width := length*.133*profile+stem_radius*(1.12+.22*sin(t*22.0))*ear
+  var center := joint+heading*(stem_radius*.89+length*t)+Vector3.UP*length*(.129*sin(PI*t)-.143*t*t)
+  var band := PackedVector3Array()
+  for i in COLS+1:
+   var u := 2.0*i/COLS-1.0
+   var span := absf(u)
+   var wrap := stem_radius*1.42*ear*span*span
+   var margin := width*(.081*sin(t*28.0+u*.71)+.055*sin(t*14.0))*span*span
+   band.append(center+side*(u*width)-heading*wrap+Vector3.UP*(margin-span*span*width*.29))
+  if row>0:
+   var bottom := float(row-1)/ROWS
+   for i in COLS:
+    var left := float(i)/COLS
+    var right := float(i+1)/COLS
+    Forms.leaf_triangle(surface,prior[i],band[i],prior[i+1],
+     Vector2(left,bottom),Vector2(left,t),Vector2(right,bottom),tint)
+    Forms.leaf_triangle(surface,prior[i+1],band[i],band[i+1],
+     Vector2(right,bottom),Vector2(left,t),Vector2(right,t),tint)
+  prior = band
 
 static func _dogwood(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.041,.203,7,173+variant,SOIL_TONE)

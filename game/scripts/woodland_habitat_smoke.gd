@@ -229,6 +229,7 @@ func _woodland() -> void:
  _arrowhead_reproductive_forms(map)
  _cardinal_flower_stages(map)
  _spatterdock_stages(map)
+ _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
@@ -424,6 +425,44 @@ func _spatterdock_stages(map: WoodlandWorld) -> void:
    waterline = waterline and floating>0 and material!=null and material.get_shader_parameter("water_wave_scale")>0.0
  _check(flourishing,"Spatterdock has buds, open disks, ribbed fruit and occasional underwater blades in both water bodies")
  _check(waterline,"Spatterdock pads hug the water and follow the same waves as the surrounding surface")
+
+func _aster_flower_and_seed_heads(map: WoodlandWorld) -> void:
+ var beds := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var ready := map.field_guide.has_subject("New England aster")
+ var anchored := true
+ for region in ["pond_meadow","ontario_backshore_meadow"]:
+  var bed := beds.get_node(NodePath(region))
+  for stage in 3:
+   var label := String(Plants.ASTER) if stage==0 else "%s_%d"%[Plants.ASTER,stage+1]
+   var plant := bed.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if plant==null or plant.multimesh.instance_count==0:
+    ready = false
+    anchored = false
+    continue
+   var mesh := plant.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var coords: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var fresh := {}
+   var aged := false
+   var fruit := false
+   var pappus := false
+   for i in coords.size():
+    var y := coords[i].y
+    if is_equal_approx(y,Plants.MeadowHeads.ASTER_OPEN_DISK_UV):
+     fresh[points[i]] = true
+    aged = aged or is_equal_approx(y,Plants.MeadowHeads.ASTER_AGED_DISK_UV)
+    fruit = fruit or is_equal_approx(y,Plants.MeadowHeads.ASTER_CYPSELA_UV)
+    pappus = pappus or is_equal_approx(y,Plants.MeadowHeads.ASTER_PAPPUS_UV)
+   ready = ready and material!=null and material.get_shader_parameter("new_england_aster")
+   ready = ready and aged==(stage<2) and fruit==(stage==2) and pappus==fruit
+   var nectar: PackedVector3Array = mesh.get_meta("nectar",PackedVector3Array())
+   anchored = anchored and not nectar.is_empty()
+   for anchor in nectar:
+    anchored = anchored and fresh.has(anchor)
+ _check(ready,"Both meadows grow asters with aging disk florets and bristled fruiting heads")
+ _check(anchored,"Aster nectar stops sit on rendered fresh disk florets")
 
 func _wetland_seed_heads(map: WoodlandWorld) -> void:
  var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D
