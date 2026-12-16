@@ -386,7 +386,7 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   or mode in ["LAND","WADE"] and (animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum"]
    or animal_avatar.grazer and not animal_avatar.grazer.deer)):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
- if action_name=="Wildlife_Feed" and woodland and woodland.forage:
+ if action_name in ["Wildlife_Feed","Wildlife_Biscuit"] and woodland and woodland.forage:
   var site := food_index if is_physics_processing() else replica_food_index
   if site>=0 and site<woodland.forage.sites.size():
    var patch := woodland.forage.sites[site]
@@ -397,6 +397,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
     animal_avatar.turtle_meal = patch.to_global(Wildlife.DUCKWEED_FROND)
    elif animal_avatar.profile.id==&"Opossum":
     animal_avatar.opossum_meal = patch.to_global(Wildlife.OPOSSUM_BERRY)
+   elif action_name=="Wildlife_Biscuit" and animal_avatar.animal is Wildlife.Retriever:
+    animal_avatar.animal.biscuit_target = patch.to_global(Wildlife.Retriever.BISCUIT_CENTER)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
 
@@ -789,9 +791,12 @@ func request_action(action):
     animal_avatar.opossum_meal = Vector3.INF
     animal_avatar.opossum_chewing = false
     if food_index<0:action_timer=.45
-   if food_index>=0 and animal_avatar.animal is Wildlife.Retriever:
-    action_name="Wildlife_Biscuit"
-    action_timer=Wildlife.Retriever.BISCUIT_DURATION
+   if animal_avatar.animal is Wildlife.Retriever:
+    animal_avatar.animal.biscuit_target = Vector3.INF
+    animal_avatar.animal.biscuit_taken = false
+    if food_index>=0:
+     action_name="Wildlife_Biscuit"
+     action_timer=Wildlife.Retriever.BISCUIT_DURATION
   return
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
@@ -1017,9 +1022,13 @@ func _bite_food() -> void:
  elif kind==&"Opossum":
   var berry := woodland.forage.sites[index].to_global(Wildlife.OPOSSUM_BERRY)
   if animal_avatar.opossum_mouth_position().distance_to(berry)>.030*metrics.factor:return
+ elif animal_avatar.animal is Wildlife.Retriever:
+  var biscuit := woodland.forage.sites[index].to_global(Wildlife.Retriever.BISCUIT_CENTER)
+  if animal_avatar.animal.biscuit_mouth_position().distance_to(biscuit)>.035*metrics.factor:return
  if not woodland.forage.eat(diet,index):return
  if kind==&"PaintedTurtle":animal_avatar.turtle_swallow = true
  if kind==&"Opossum":animal_avatar.opossum_chewing = true
+ if animal_avatar.animal is Wildlife.Retriever:animal_avatar.animal.biscuit_taken = true
  if animal_avatar.grazer:animal_avatar.grazer.bite.play()
  meals[kind] = meals.get(kind,0)+1
  event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[diet],"count":meals[kind]})
@@ -1178,7 +1187,8 @@ func _physics_process(delta):
  _resize_input(delta)
  var size=metrics.factor
  grab_cooldown=maxf(0,grab_cooldown-delta)
- if action_timer>0:action_timer=maxf(0,action_timer-delta)
+ var rising_for_biscuit: bool = retriever and action_name=="Wildlife_Biscuit" and animal_avatar.animal.sit_blend>0.
+ if action_timer>0 and not rising_for_biscuit:action_timer=maxf(0,action_timer-delta)
  _catch_update(delta)
  var m=controls.move;var aux=controls.auxiliary
  var remote=controls.velocity_active()
