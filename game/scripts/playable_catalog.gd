@@ -11,6 +11,7 @@ const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const Caribou = preload("res://scripts/woodland_caribou.gd")
 const Dabble = preload("res://scripts/woodland_waterfowl_feeding.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
+const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
 # is in Hz. Small insects have a slower visible stroke than their audible buzz.
@@ -39,8 +40,8 @@ const LAND := {
 const FLIERS := {
  "american-kestrel":[.84,"Klee","Tear food","Mantle",5.6],
  "bald-eagle":[1.1,"Whistle","Tear food","Spread wings",2.6],
- "barn-owl":[.78,"Screech","Tear food","Turn head",3.7],
- "eastern-screech-owl":[.86,"Trill","Tear food","Turn head",5.1],
+ "barn-owl":[.78,"Screech","Take prey","Turn head",3.45],
+ "eastern-screech-owl":[.86,"Trill","Tear food","Turn head",4.65],
  "peregrine-falcon":[.95,"Kak","Tear food","Mantle",4.8],
  "flying-red-tailed-hawk":[1.1,"Scream","Tear food","Bank",3.1],
  "barn-swallow":[.82,"Twitter","Snap at insects","Dip",7.7],
@@ -132,6 +133,7 @@ static func entries() -> Array:
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
+   if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06

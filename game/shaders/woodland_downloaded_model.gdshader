@@ -20,6 +20,18 @@ varying float web_texture;
 uniform float forage_bend;
 uniform vec2 forage_joint;
 uniform vec4 forage_mask;
+uniform int owl_kind;
+uniform vec3 owl_sole;
+uniform vec2 owl_ankle;
+uniform vec2 owl_hip;
+uniform vec4 owl_face;
+uniform vec3 owl_bill;
+uniform vec2 owl_tail;
+uniform vec4 owl_head;
+uniform vec4 owl_torso;
+uniform vec3 owl_left;
+uniform vec3 owl_right;
+uniform float owl_tufts;
 uniform bool crane_fit;
 uniform vec4 crane_spine;
 uniform vec4 crane_head;
@@ -285,7 +297,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, sweep + fold_at_wrist);
   BINORMAL.xz = rotated(BINORMAL.xz, sweep + fold_at_wrist);
  }
- if (raptor_talons != vec2(0.0)) {
+ if (owl_kind==0 && raptor_talons != vec2(0.0)) {
   float low = 1.0 - smoothstep(raptor_ankle.x - 0.14, raptor_ankle.x, source_position.y);
   float toes = low * smoothstep(raptor_ankle.y, raptor_ankle.y + 0.13, source_position.z);
   vec2 hock = raptor_ankle.zy;
@@ -296,7 +308,7 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz, roll);
   BINORMAL.yz = rotated(BINORMAL.yz, roll);
  }
- if (raptor_head != vec2(0.0)) {
+ if (owl_kind==0 && raptor_head != vec2(0.0)) {
   float low = raptor_native_wings ? -0.055 : 0.29;
   float high = raptor_native_wings ? 0.10 : 0.55;
   float neck = smoothstep(low, high, source_position.y)
@@ -324,7 +336,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && !crane_fit && rodent_form!=1 && ground_bird_kind==0) {
+ if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && !crane_fit && owl_kind==0 && rodent_form!=1 && ground_bird_kind==0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -564,6 +576,49 @@ void vertex() {
    TANGENT.yz = rotated(TANGENT.yz,toe_angle);
    BINORMAL.yz = rotated(BINORMAL.yz,toe_angle);
   }
+ } else if (owl_kind>0) {
+  vec3 rests = source_position;
+  vec3 track = mix(owl_left,owl_right,step(0.0,rests.x));
+  float z_step = abs(rests.z-owl_sole.z);
+  float legs = (1.0-smoothstep(owl_ankle.x+0.047,owl_ankle.x+0.206,rests.y))*
+   (1.0-smoothstep(0.123,0.245,z_step))*smoothstep(0.020,0.079,abs(rests.x));
+  float claws = (1.0-smoothstep(owl_ankle.x-0.036,owl_ankle.x+0.033,rests.y))*legs;
+  vec2 talon = rotated(rests.yz-owl_ankle,track.z)+owl_ankle+track.yx;
+  vec2 shin = rests.yz+track.yx*legs;
+  float lower = owl_face.z;
+  float full = owl_face.w;
+  float mask = smoothstep(lower,full,rests.y+0.33*(rests.z-owl_face.y));
+  float cheek = smoothstep(owl_bill.y,owl_bill.z-0.023,rests.z)*
+   (1.0-smoothstep(owl_bill.x,owl_bill.x+0.066,rests.y))*
+   smoothstep(owl_bill.x-0.137,owl_bill.x-0.049,rests.y)*
+   (1.0-smoothstep(0.033,0.092,abs(rests.x)));
+  float tuft = float(owl_kind==2)*smoothstep(0.752,0.912,rests.y)*
+   smoothstep(0.131,0.251,abs(rests.x));
+  VERTEX.y += 0.143*owl_tufts*tuft-0.086*owl_head.w*cheek;
+  VERTEX.x += sign(rests.x)*0.038*owl_tufts*tuft;
+  vec2 hinge = owl_face.xy;
+  VERTEX.yz = rotated(VERTEX.yz-hinge,owl_head.x*mask)+hinge;
+  VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,hinge.y),owl_head.y*mask)+vec2(0.0,hinge.y);
+  VERTEX.xy = rotated(VERTEX.xy-vec2(0.0,hinge.x),owl_head.z*mask)+vec2(0.0,hinge.x);
+  float core = smoothstep(owl_sole.y+0.092,owl_hip.x+0.141,rests.y);
+  VERTEX.yz = rotated(VERTEX.yz-owl_hip,owl_torso.x*core)+owl_hip;
+  VERTEX.y += owl_torso.y*core-owl_torso.z*mask;
+  VERTEX.yz = mix(VERTEX.yz,mix(shin,talon,claws),legs);
+
+  float feathers = (1.0-smoothstep(owl_tail.y-0.198,owl_tail.y+0.040,rests.z))*
+   (1.0-smoothstep(owl_tail.x-0.095,owl_tail.x+0.081,rests.y));
+  float tail_pitch = owl_torso.w*feathers;
+  VERTEX.yz = rotated(VERTEX.yz-owl_tail,tail_pitch)+owl_tail;
+  float bend = mix(owl_head.x*mask+owl_torso.x*core,track.z,claws)+tail_pitch;
+  NORMAL.yz = rotated(NORMAL.yz,bend);
+  TANGENT.yz = rotated(TANGENT.yz,bend);
+  BINORMAL.yz = rotated(BINORMAL.yz,bend);
+  NORMAL.xz = rotated(NORMAL.xz,owl_head.y*mask);
+  TANGENT.xz = rotated(TANGENT.xz,owl_head.y*mask);
+  BINORMAL.xz = rotated(BINORMAL.xz,owl_head.y*mask);
+  NORMAL.xy = rotated(NORMAL.xy,owl_head.z*mask);
+  TANGENT.xy = rotated(TANGENT.xy,owl_head.z*mask);
+  BINORMAL.xy = rotated(BINORMAL.xy,owl_head.z*mask);
  } else if (ground_bird_kind>0) {
   float side = sign(source_position.x);
   vec3 track = mix(ground_bird_left,ground_bird_right,step(0.0,side));

@@ -29,6 +29,7 @@ var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
 var beaver: BeaverMotion
 var crane: Catalog.CraneMotion
+var owl: Catalog.OwlMotion
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
@@ -110,6 +111,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
+ if Catalog.OwlMotion.FITS.has(source):
+  owl = Catalog.OwlMotion.new()
+  owl.bind(visual,source)
  if source==Catalog.CraneMotion.SOURCE:
   crane = Catalog.CraneMotion.new()
   crane.bind(visual)
@@ -465,6 +469,17 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     bounce = 0.
     hop = ground_bird.heave*visual.basis.x.length()/span
     if not flying:pitch = 0.
+    yaw = 0.
+   elif owl:
+    var note := 0.
+    if action=="Wildlife_Call":
+     var notes: Array = Catalog.Birds.CALLS[source].syllables
+     note = Catalog.Songs.note_accent(notes,sound_duration-left)
+    var meal := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+    var look := 1.18-left if action=="Wildlife_Display" and left>0. else -1.
+    owl.sample(delta,speed*delta,flying,flight.w,meal,look,note,flight.x*.23*airborne)
+    ground_y = lerpf(-owl.footing().y*root.scale.y,ground_y,airborne)
+    pitch = 0.
     yaw = 0.
    elif raptor:
     yaw *= 1.-airborne

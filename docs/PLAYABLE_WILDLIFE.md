@@ -141,6 +141,17 @@ A resident crane also probes during stops between wading steps.
 See [U.S. Fish and Wildlife Service on crane probing](https://www.fws.gov/species/sandhill-crane-grus-canadensis)
 and [Smithsonian's National Zoo on crane flight](https://nationalzoo.si.edu/animals/sandhill-crane).
 
+The American barn owl and Eastern screech owl use the faces, bills,
+talons and tails of their original models. **B / G** makes each owl
+turn its head while its feet stay planted. The barn owl tilts its head
+as it listens, and the screech owl lowers its feather tufts when wary.
+**Y / F** makes the barn owl lift a morsel in one peck and the screech
+owl take two quick bites. In flight they tuck their talons and extend
+them on approach. The resident owls open their bills in time with their
+calls and quiet down when approached.
+See [Pennsylvania Game Commission on owl hearing](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/owls)
+and [Audubon on Eastern screech owl ear tufts](https://www.audubon.org/field-guide/bird/eastern-screech-owl).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot

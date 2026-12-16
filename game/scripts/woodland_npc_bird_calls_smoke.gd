@@ -48,16 +48,20 @@ func _near(npc: Node3D) -> void:
 func _test_owl(npc: Node3D) -> void:
  var label: String = npc.species
  var original: Vector3 = npc.body.position
+ var tufts: float = npc.owl.tufts
  npc.bird_voice.next_call = 0.0
  npc.bird_voice.cooldown = 0.0
  _advance(npc,6)
  _check(npc.bird_voice.playing and npc.activity==&"watching" and npc.body.position==original
-  and float(npc.coat.get_shader_parameter(&"call_lift"))>.3,
-  label+" calls and tilts its head without shifting its perch")
+  and npc.owl.head.w>.06 and npc.owl.talons==[Vector3.ZERO,Vector3.ZERO]
+  and npc.bird_voice.global_position.is_equal_approx(npc.visual.to_global(npc.owl.mouth)),
+  label+" calls from its fitted bill and holds its perch")
  _near(npc)
  _advance(npc,4)
  _check(not npc.bird_voice.playing and npc.activity==&"alert" and npc.body.position==original
-  and is_zero_approx(float(npc.coat.get_shader_parameter(&"call_lift"))),label+" falls quiet and watches an approach")
+  and is_zero_approx(float(npc.owl.head.w)) and absf(npc.owl.head.y)>.20
+  and (label!="eastern-screech-owl" or npc.owl.tufts<tufts-.20),
+  label+" falls quiet, turns toward the approach and lowers any feather tufts")
  npc.bird_voice.next_call = 0.0
  npc.bird_voice.cooldown = 0.0
  _advance(npc,96)

@@ -68,6 +68,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
+ if avatar.imported and avatar.imported.owl:
+  var owl := avatar.imported.owl
+  result.append_array([owl.head,owl.torso,owl.talons.duplicate(),owl.tufts])
  if avatar.imported and avatar.imported.crane:
   var crane := avatar.imported.crane
   result.append_array([crane.spine,crane.head,crane.legs.duplicate(),crane.toes])
@@ -148,6 +151,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.forager:check_forager_pose(a,name)
  if a.imported and a.imported.beaver:check_beaver_pose(a)
  if a.imported and a.imported.crane:check_crane_pose(a)
+ if a.imported and a.imported.owl:check_owl_pose(a,name)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -696,6 +700,53 @@ func _check_small_bird_hover(avatar: Wildlife, name: String) -> void:
   var hum := avatar.imported.flight_hum
   expect(hum.playing and hum.flight_gain>.97 and hum.stream.loop_mode!=AudioStreamWAV.LOOP_DISABLED,
    name+" plays the continuous wing hum in flight")
+
+
+func check_owl_pose(avatar: Wildlife, name: String) -> void:
+ var owl := avatar.imported.owl
+ var barn := owl.species==Wildlife.Catalog.OwlMotion.BARN
+ var limits := Vector2.ZERO
+ var gesture: Array = avatar.controls.gestures[0]
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ for tick in 67:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,gesture[0],float(gesture[1])-.016*tick)
+  limits.x = minf(limits.x,owl.head.y)
+  limits.y = maxf(limits.y,owl.head.y)
+  if tick==17:
+   expect(owl.talons==[Vector3.ZERO,Vector3.ZERO] and owl.coat.get_shader_parameter(&"owl_head")==owl.head,
+    name+" turns the fitted head over stationary talons")
+ expect(limits.x<-1.15 and limits.y>1.15,name+" scans to both sides")
+ var contacts := Vector2i.ZERO
+ for tick in 82:
+  avatar.animate(.016,Vector3.FORWARD*.72,"LAND",false,"",0.)
+  if owl.contact==0:contacts.x += 1
+  if owl.contact==1:contacts.y += 1
+ expect(contacts.x>0 and contacts.y>0 and owl.voice.stream.get_length()>.02,
+  name+" alternates talon contacts with a dry step cue")
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var bites := 0
+ var reach := 0.0
+ for tick in 81:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",Wildlife.Catalog.OwlMotion.FEED_TIME-.016*tick)
+  reach = maxf(reach,owl.torso.x)
+  if owl.biting:
+   bites += 1
+   expect(owl.meal_node.visible and owl.bite_voice.playing and owl.mouth.distance_to(owl.meal_node.position)<.19,
+    name+" bill meets the visible morsel on the contact cue")
+ expect(reach>.51 and bites==(1 if barn else 2) and not owl.meal_node.visible,
+  name+" uses its feeding sequence and clears the morsel")
+ for tick in 24:
+  avatar.animate(.016,Vector3.FORWARD*.7,"FLY",true,"",0.,Vector4(.05,.12,.78,0.))
+ var airborne := owl.toe_point(0)
+ for tick in 16:
+  avatar.animate(.016,Vector3.FORWARD*.3,"FLY",true,"",0.,Vector4(0.,.14,.49,1.))
+ expect(airborne.y>owl.toe_point(0).y+.17 and owl.toe_point(0).z>airborne.z+.20,
+  name+" reaches forward with its talons on approach")
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(owl.talons==[Vector3.ZERO,Vector3.ZERO],name+" finishes on its fitted stance")
 
 
 func check_raptor_pose(avatar: Wildlife) -> void:

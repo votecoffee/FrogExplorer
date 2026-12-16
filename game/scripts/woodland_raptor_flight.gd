@@ -27,6 +27,20 @@ const FITS := {
   "outline":[Vector3(0,-.20,.32),Vector3(.24,-.21,.45),Vector3(.53,-.16,.46),
    Vector3(.76,-.11,.37),Vector3(1,.048,.19)],
  },
+ "barn-owl":{
+  "shoulder":Vector3(.237,.170,.236),"wingspan":2.79,"wrist":.55,"lean":-.54,
+  "ankle":Vector3(-.338,.303,-.472),"top":Color("#a78868"),"under":Color("#eddfc4"),
+  "bars":.25,"flap":.73,"glide":.61,"sweep":.09,"flare":.61,"strokes":3.45,
+  "outline":[Vector3(0,-.142,.304),Vector3(.26,-.167,.399),Vector3(.55,-.147,.389),
+   Vector3(.79,-.073,.338),Vector3(1,.089,.244)],
+ },
+ "eastern-screech-owl":{
+  "shoulder":Vector3(.316,.053,.144),"wingspan":2.33,"wrist":.50,"lean":-.55,
+  "ankle":Vector3(-.684,.155,-.818),"top":Color("#79695a"),"under":Color("#baaa93"),
+  "bars":.54,"flap":.67,"glide":.32,"sweep":.14,"flare":.57,"strokes":4.65,
+  "outline":[Vector3(0,-.159,.337),Vector3(.25,-.191,.444),Vector3(.50,-.153,.419),
+   Vector3(.78,-.103,.377),Vector3(1,.093,.237)],
+ },
  "flying-red-tailed-hawk":{
   "lean":0.,"ankle":Vector3(-.14,-.095,-.16),"flap":.66,"glide":.79,
   "sweep":.09,"flare":.55,"strokes":3.1,
