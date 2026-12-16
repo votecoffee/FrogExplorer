@@ -12,10 +12,6 @@ const PROFILES := {
   "head":Vector4(-.10,.15,.20,.57),"joint":Vector2(.13,.51),"muzzle":Vector2(-.048,.84),
   "food":Vector3(0,-.202,.841),"lift":.13,"nod":.28,
  },
- "north-american-beaver": {
-  "head":Vector4(.30,.62,.24,.69),"joint":Vector2(.52,.51),"muzzle":Vector2(.46,.87),
-  "food":Vector3(.018,.235,.739),"lift":.034,"nod":.095,
- },
 }
 
 
@@ -34,13 +30,10 @@ static func mount(visual: MeshInstance3D) -> Dictionary:
   food.name = "HeldSpruceCone"
   coat.set_shader_parameter(&"cone_feeder",true)
   _cone(food)
- elif source=="north-american-beaver":
-  food.name = "HeldTwig"
-  _sprig(food)
  else:
   _acorn(food)
  return {"model":visual,"food":food,"cone":source=="red-squirrel","last_roll":0.,
-  "profile":profile,"lift_paws":source!="north-american-beaver"}
+  "profile":profile}
 
 
 static func animate(actor: Dictionary, time: float, focus := 1.0) -> int:
@@ -63,7 +56,7 @@ static func animate(actor: Dictionary, time: float, focus := 1.0) -> int:
  Models.pose(model,feeding*float(profile.nod)+.029*sin(time*2.8)+.022*chew,chew)
  var coat := model.material_override as ShaderMaterial
  var lift: float = feeding*profile.lift
- coat.set_shader_parameter(&"lift_forepaws",lift if actor.lift_paws else 0.0)
+ coat.set_shader_parameter(&"lift_forepaws",lift)
  var food: Node3D = actor.food
  food.position = profile.food+Vector3(0,lift,.006*sin(time*15.0)*feeding)
  food.rotation.x = .10*feeding+.034*chew
@@ -116,14 +109,6 @@ static func _acorn(food: Node3D) -> void:
  cap.scale = Vector3(.078,.073,.047)
  cap.position.z = -.051
  _twig(food,Vector3(0,0,-.084),Vector3(.014,.019,-.106),.011,Color("#644930"))
-
-
-static func _sprig(food: Node3D) -> void:
- var bark := Color("#624630")
- _twig(food,Vector3(-.26,-.29,-.19),Vector3(.094,.25,.147),.032,bark)
- _twig(food,Vector3(-.12,-.081,-.058),Vector3(-.276,.017,.109),.017,bark)
- _twig(food,Vector3(-.036,.09,.022),Vector3(.126,.141,.00),.014,bark)
- _twig(food,Vector3(.088,.237,.139),Vector3(.106,.268,.157),.022,Color("#ac875a"))
 
 
 static func _twig(parent: Node3D, from: Vector3, to: Vector3, radius: float, color: Color) -> void:

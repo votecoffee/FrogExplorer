@@ -226,6 +226,8 @@ func _woodland() -> void:
  _dune_cottonwoods(map)
  _shore_flowers(map)
  _pickerel_reproductive_forms(map)
+ _arrowhead_reproductive_forms(map)
+ _cardinal_flower_stages(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
@@ -312,6 +314,73 @@ func _pickerel_reproductive_forms(map: WoodlandWorld) -> void:
     ready = ready and nearest<.033*.033
  _check(ready,"Both water bodies grow pickerelweed buds, marked flowers and mature fruit with stalk perches for darners")
 
+
+func _arrowhead_reproductive_forms(map: WoodlandWorld) -> void:
+ var beds := map.get_node(^"WoodlandExpansion/AquaticPlants")
+ var forms_ready := true
+ for shore: Node in beds.get_children():
+  for stage in 3:
+   var label := String(Plants.ARROWHEAD) if stage==0 else "%s_%d"%[Plants.ARROWHEAD,stage+1]
+   var batch := shore.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    forms_ready = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var lowest_stamen := INF
+   var highest_carpel := -INF
+   var highest_fruit := -INF
+   for i in coordinates.size():
+    var uv := coordinates[i].y
+    if is_equal_approx(uv,Plants.ARROWHEAD_STAMEN_UV):
+     lowest_stamen = minf(lowest_stamen,vertices[i].y)
+    elif is_equal_approx(uv,Plants.ARROWHEAD_CARPEL_UV):
+     highest_carpel = maxf(highest_carpel,vertices[i].y)
+    elif is_equal_approx(uv,Plants.ARROWHEAD_ACHENE_UV):
+     highest_fruit = maxf(highest_fruit,vertices[i].y)
+   forms_ready = forms_ready and material!=null and material.get_shader_parameter("arrowhead_leaf")
+   forms_ready = forms_ready and is_finite(highest_carpel)==(stage==0)
+   forms_ready = forms_ready and is_finite(lowest_stamen)==(stage==1)
+   forms_ready = forms_ready and is_finite(highest_fruit)==(stage>0)
+   if stage==1:
+    forms_ready = forms_ready and highest_fruit<lowest_stamen
+ _check(forms_ready,"Broadleaf arrowhead opens lower pistillate whorls first, then upper staminate flowers above developing fruit")
+ var plants: Array = map.field_guide.fixed_by_species.get("Broadleaf arrowhead",[])
+ var emerged := not plants.is_empty()
+ for plant: Dictionary in plants:
+  var foot := map.to_global(plant.base)
+  var water := map.water_level_at(foot.x,foot.z)
+  emerged = emerged and is_finite(water) and foot.y+plant.height>water+.10
+ _check(emerged,"Broadleaf arrowhead stalks emerge above the water in every existing bed")
+
+func _cardinal_flower_stages(map: WoodlandWorld) -> void:
+ var ready := map.field_guide.has_subject("Cardinal flower")
+ for stage in 3:
+  var label := String(Plants.CARDINAL) if stage==0 else "%s_%d"%[Plants.CARDINAL,stage+1]
+  var batch := map.vegetation.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null or batch.multimesh.instance_count==0:
+   ready = false
+   continue
+  var material := batch.material_override as ShaderMaterial
+  var uv2: PackedVector2Array = batch.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var petals := false
+  var anthers := false
+  var capsules := false
+  var valves := false
+  var seeds := false
+  for uv in uv2:
+   petals = petals or (uv.y>=Plants.CARDINAL_PETAL_UV-.001 and uv.y<=Plants.CARDINAL_PETAL_UV+.101)
+   anthers = anthers or is_equal_approx(uv.y,Plants.CARDINAL_ANTHER_UV)
+   capsules = capsules or is_equal_approx(uv.y,Plants.CARDINAL_CAPSULE_UV)
+   valves = valves or is_equal_approx(uv.y,Plants.CARDINAL_VALVE_UV)
+   seeds = seeds or is_equal_approx(uv.y,Plants.CARDINAL_SEED_UV)
+  ready = ready and material!=null and material.get_shader_parameter("cardinal_flower")
+  ready = ready and petals==(stage<2) and petals==anthers and capsules==(stage>0)
+  ready = ready and valves==(stage==2) and seeds==valves
+ _check(ready,"Shoreline cardinal flowers have scarlet blooms, forming capsules and split seed valves")
 
 func _wetland_seed_heads(map: WoodlandWorld) -> void:
  var sedge := map.get_node("ShorelineSedge") as MultiMeshInstance3D

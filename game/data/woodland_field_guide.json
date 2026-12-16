@@ -883,18 +883,32 @@
           "credit": "Fritz Flohr Reynolds",
           "license": "CC BY-SA 3.0",
           "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
-          "text": "Flower and leaves.",
+          "text": "White flower whorls rise on a separate stalk above the upright arrow-shaped leaves.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Muddy shores, marsh pools, and other shallow freshwater."
+          "text": "Muddy shores, marsh pools, and the shallow margins of ponds, lakes, and slow streams. It often grows in colonies."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Emergent leaves have two backward-pointing basal lobes. White three-petaled flowers ring the stalk in whorls, and underground runners can end in tubers."
+          "text": "Two pointed lobes extend backward from each emergent leaf. Follow the main veins from the long leaf stalk to all three tips."
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-leaf-veins.jpg",
+          "credit": "Andrew C",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
+          "text": "The main veins fan out from the leaf stalk to the tip and both basal lobes.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Flowers form rings of three. On a stalk with both sexes, the lower flowers have green centers made of many carpels. The upper flowers carry yellow stamens and usually open after the lower flowers have closed. Round fruit heads develop from the lower flowers."
         },
         {
           "type": "photo",
@@ -902,7 +916,7 @@
           "credit": "Fritz Flohr Reynolds",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
-          "text": "Flowers.",
+          "text": "Upper flowers have three broad white petals and a center of yellow stamens.",
           "detail": "flower"
         },
         {
@@ -911,13 +925,27 @@
           "credit": "Annika Lindqvist",
           "license": "CC BY 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Sagittaria_latifolia_fruit_(01).jpeg",
-          "text": "Fruits, seeds or spore structures of broadleaf arrowhead.",
+          "text": "Each round head holds many tiny, one-seeded fruits called achenes. Look for the short beak that sticks out from each one.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-tubers.jpg",
+          "credit": "Eric Toensmeier",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
+          "text": "Round tubers form at the ends of underground runners in the mud.",
+          "detail": "root"
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/"
+        },
+        {
+          "type": "link",
+          "title": "New York Botanical Garden herbarium",
+          "url": "https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=2278"
         }
       ]
     },
@@ -1149,7 +1177,7 @@
           "credit": "K. Andre",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/",
-          "text": "Seedling Lobelia cardinalis.",
+          "text": "The young rosette has pointed leaves with finely toothed edges.",
           "detail": "foliage"
         },
         {
@@ -1160,7 +1188,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Scarlet tubular flowers rise in a tall one-sided spike. Ruby-throated hummingbirds visit the flowers for nectar."
+          "text": "Scarlet flowers rise above alternate, pointed leaves. Each tubular bloom has two narrow upper lobes and three spreading lower lobes."
         },
         {
           "type": "photo",
@@ -1168,8 +1196,22 @@
           "credit": "Barnes, Dr. Thomas G.",
           "license": "Public domain",
           "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis_-_Cardinal_Flower.jpg",
-          "text": "Flowers or flowering structures of cardinal flower.",
+          "text": "Lower flowers open first, with unopened buds still visible at the top of the stalk.",
           "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "cardinal-flower-anther-column.jpg",
+          "credit": "Helen Lowe Metzman, USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis,_Cardinal_Flower,_Howard_County,_MD,_Helen_Lowe_Metzman_2017-09-13-16.36_(38709427934).jpg",
+          "text": "The curved anther tube extends above the flower opening and ends in a tuft of white hairs.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Hummingbird pollination",
+          "text": "Ruby-throated hummingbirds reach into the scarlet tube for nectar. The curved column brushes the top of a bird's head and transfers pollen between flowers."
         },
         {
           "type": "photo",
@@ -1177,13 +1219,23 @@
           "credit": "sonnia hill",
           "license": "CC BY 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Lobelia_cardinalis_-_fruit.jpg",
-          "text": "Fruits, seeds or spore structures of cardinal flower.",
+          "text": "Young green capsules sit between five narrow sepals and the remains of the flowers.",
           "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Capsules and seeds",
+          "text": "Lower capsules can start forming while the tip is still in flower. When dry, each capsule opens at the tip in two sections and releases tiny, honey-brown seeds."
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/lobelia-cardinalis/"
+        },
+        {
+          "type": "link",
+          "title": "Tallgrass Prairie Center seed close-up",
+          "url": "https://tallgrassprairiecenter.org/native-seed-production-manual/species-production-guides/forbs/cardinalflower"
         }
       ]
     },
@@ -6404,12 +6456,12 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Forests with cover and seasonal food, including berry patches and stands of nut-bearing trees. Black bears also forage along forest openings and wetlands."
+          "text": "Forests with cover and seasonal food, including berry patches and stands of nut-bearing trees. Black bears also forage along forest openings and wetlands, using their strong sense of smell to find food."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Rounded ears sit on a relatively straight facial profile with a long muzzle. Fur can vary in color, so look for shape and proportions as well."
+          "text": "Rounded ears sit on a relatively straight facial profile with a long muzzle. Fur color varies. In soft ground, look for five toes and a broad sole, with a longer heel impression on the hind foot."
         },
         {
           "type": "text",
@@ -7786,12 +7838,12 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A heavy-bodied swimmer with a broad, flat tail. On land, look for the large front teeth and gnawed ends on nearby branches."
+          "text": "A heavy-bodied swimmer with a broad, flat tail and large webbed hind feet. The hind feet supply most of the swimming stroke. A beaver can slap the surface with its tail as a warning."
         },
         {
           "type": "text",
           "title": "Feeding",
-          "text": "Beavers use their large front teeth to gnaw through twigs and strip bark from branches."
+          "text": "Beavers hold and turn branches with their front paws while their orange incisors strip the bark. The hard enamel on the front wears more slowly than the material behind it, keeping the tips sharp."
         },
         {
           "type": "link",

@@ -180,6 +180,7 @@ skeleton with separate lumbar, pelvic, forearm, wrist, stifle, hock, jaw,
 ear and tail joints.
 The limb placement uses the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/)
 and its [illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf).
+The low feeding posture references [Ltshears' photograph of a golden retriever sniffing the ground](https://commons.wikimedia.org/wiki/File:GoldenRetrieverSniffing.jpg).
 
 ["Realistic Golden Retriever – 3D Dog Model"](https://skfb.ly/pMwpz)
 by EllX6 is licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).

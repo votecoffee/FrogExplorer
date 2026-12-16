@@ -28,6 +28,8 @@ uniform bool sensitive_fern = false;
 uniform bool jewelweed = false;
 uniform bool trillium_leaf = false;
 uniform bool pickerelweed = false;
+uniform bool arrowhead_leaf = false;
+uniform bool cardinal_flower = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -93,6 +95,7 @@ void fragment() {
  float cutoff = 0.39;
  float leaf_detail = 0.0;
  float transmission = 0.0;
+ bool cardinal_petal = cardinal_flower && UV2.y >= -3.101 && UV2.y <= -2.999;
  bool trillium_petal = trillium_leaf && UV2.y <= -1.799 && UV2.y >= -1.901;
  bool trillium_fruit = trillium_leaf && abs(UV2.y + 1.53) < 0.004;
  bool pickerel_guide = pickerelweed && UV2.y >= -2.101 && UV2.y <= -1.999;
@@ -276,6 +279,42 @@ void fragment() {
   }
   leaf_detail = 1.0;
   transmission = 0.44;
+ } else if (cardinal_petal) {
+  float along = clamp((UV2.y + 3.10) * 10.0, 0.0, 1.0);
+  float vein = 6.1 * UV2.x + 0.095 * sin(along * 8.0);
+  float narrow = 1.0 - smoothstep(0.022, 0.11 + min(0.20, fwidth(vein)), abs(fract(vein + 0.5) - 0.5));
+  float visible = (1.0 - smoothstep(0.13, 0.60, fwidth(vein))) * smoothstep(0.04, 0.27, along);
+  tone *= 0.81 + 0.16 * smoothstep(0.0, 0.46, along) + 0.065 * narrow * visible;
+  leaf_detail = 0.63;
+  transmission = 0.54;
+ } else if (arrowhead_leaf && UV2.y >= 0.0) {
+  // Three heavy ribs reach the tips, with finer veins fanning out from the petiole.
+  vec2 blade = (UV2 - vec2(0.5, 0.386)) / vec2(0.87, 0.61);
+  float span = length(blade);
+  float arc = atan(abs(blade.x), blade.y + 0.00001);
+  float curved = arc + 0.16 * sin(arc * 3.0) * span;
+  float midrib = (1.0 - smoothstep(0.006, 0.017 + min(0.024, fwidth(blade.x)), abs(blade.x)))
+   * smoothstep(-0.048, 0.03, blade.y) * (1.0 - 0.58 * smoothstep(0.54, 1.0, blade.y));
+  float fork = abs(curved - 2.57) * span;
+  float lobe_ribs = (1.0 - smoothstep(0.005, 0.014 + min(0.023, fwidth(fork)), fork))
+   * (1.0 - 0.45 * smoothstep(0.33, 0.69, span));
+  float lane = curved * 2.12 + 0.06 * sin(4.0 * arc) * span;
+  float neck = abs(fract(lane + 0.5) - 0.5) * span;
+  float rays = (1.0 - smoothstep(0.003, 0.008 + min(0.024, fwidth(neck)), neck))
+   * smoothstep(0.028, 0.15, span);
+  float rib = max(midrib, lobe_ribs);
+  float cross_vein = span * 32.7 + 1.1 * cos(arc * 6.4);
+  float cross_gap = abs(fract(cross_vein + 0.5) - 0.5);
+  float cross_lines = (1.0 - smoothstep(0.025, 0.102, cross_gap))
+   * (1.0 - smoothstep(0.15, 0.64, fwidth(cross_vein))) * smoothstep(0.07, 0.34, span);
+  vec3 vein = FRONT_FACING ? vec3(0.57, 0.72, 0.37) : vec3(0.66, 0.76, 0.47);
+  tone *= 0.97 + 0.041 * sin(arc * 7.0 + span * 29.0) * cos(span * 18.1);
+  tone = mix(tone, vein, max(0.55 * rib, max(0.27 * rays, 0.11 * cross_lines)));
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.48, 0.63, 0.45), 0.32);
+  }
+  leaf_detail = 1.0;
+  transmission = 0.47;
  } else if (pickerel_guide) {
   // The banner tepal carries two yellow nectar guides inside a pale central patch.
   float reach = clamp((UV2.y + 2.10) * 10.0, 0.0, 1.0);
@@ -576,6 +615,17 @@ void fragment() {
    ROUGHNESS = 0.46;
    SPECULAR = 0.35;
   }
+ }
+ if (cardinal_petal) {
+  ROUGHNESS = 0.63;
+  SPECULAR = 0.28;
+ } else if (cardinal_flower && UV2.y <= -1.928 && UV2.y >= -1.962) {
+  ROUGHNESS = mix(0.79, 0.57, smoothstep(-1.957, -1.94, UV2.y));
+  SPECULAR = 0.28;
+ }
+ if (arrowhead_leaf && UV2.y <= -1.649 && UV2.y >= -1.671) {
+  ROUGHNESS = 0.67;
+  SPECULAR = 0.28;
  }
  if (pitcher_water) {
   ROUGHNESS = 0.135;

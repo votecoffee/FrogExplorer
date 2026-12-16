@@ -4,6 +4,8 @@ const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
 const CALL_DURATION := .45
 const BISCUIT_DURATION := .90
+const BISCUIT_CENTER := Vector3(0,.022,0)
+const BISCUIT_MOUTH := Vector3(0,-.041,-.139)
 const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
@@ -72,6 +74,8 @@ var wet := false
 var shake_remaining := 0.0
 var exertion := 0.0
 var tail_lift := 0.0
+var biscuit_target := Vector3.INF
+var biscuit_taken := false
 
 func build_model() -> void:
  name = "GoldenRetriever"
@@ -459,6 +463,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var sniff := 0.0
  var search := 0.0
  var bite := 0.
+ var aiming_biscuit := action=="Wildlife_Biscuit" and remaining>0. and biscuit_target.is_finite() and not swimming
+ if action!="Wildlife_Biscuit" or remaining<=0.:
+  biscuit_target = Vector3.INF
+  biscuit_taken = false
  # Let the hind legs finish standing before dropping the forequarters.
  # The pads reach the ground before the chest and leave after it lifts.
  var playing := action=="Wildlife_Play" and step_speed<.065 and not swimming and not rising
@@ -492,8 +500,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position.y -= extension*(.026-.004*cos(2.*gait))*(1.-afloat)
  body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
  # Shift weight onto the forepaws before lowering the muzzle to the path.
- body.position += Vector3(0,-.055,-.03)*bite
- body.rotation.x -= .37*bite
+ body.position += (Vector3(0,-.136,-.086) if aiming_biscuit else Vector3(0,-.055,-.03))*bite
+ body.rotation.x -= (.51 if aiming_biscuit else .37)*bite
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
  # The withers stay high while the head leads the return to standing.
@@ -550,6 +558,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  neck.rotation.x = lerpf(neck.rotation.x,.12+.075*paddling,head_float)
  head.rotation.x = lerpf(head.rotation.x,-.15,head_float)
  jaw.rotation.x = lerpf(jaw.rotation.x,.064,head_float)
+ if aiming_biscuit:_pose_biscuit(search)
  tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
  var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
  _pose_tail(wag,-.09*bark+.055*sniff+.14*paddling-.46*bow,-.083*turn_rate*stride,sit)
@@ -565,6 +574,40 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   else:
    _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta,weight,wading)
  _sync_control_bones()
+
+func biscuit_mouth_position() -> Vector3:
+ return head.to_global(BISCUIT_MOUTH)
+
+func _pose_biscuit(progress: float) -> void:
+ var target := to_local(biscuit_target)
+ var forward := -Vector2(target.x,target.z).normalized().y
+ var aim := smoothstep(.08,.39,progress)*(1.-smoothstep(.54,.77,progress))*smoothstep(.66,.88,forward)
+ var gape := smoothstep(.22,.35,progress)*(1.-smoothstep(.44,.53,progress))
+ if aim>0.:
+  var raised := biscuit_target+Vector3.UP*(.022*global_basis.y.length()*gape)
+  var local := body.to_local(raised)
+  var reach := local-neck.position
+  var axis := reach.normalized() if reach.length_squared()>.000001 else Vector3.FORWARD
+  var upper := head.position.length()
+  var lower := BISCUIT_MOUTH.length()
+  # The neck can reach a little past the shoulders. Bend the neck down
+  # and keep the mouth ahead of the skull as it closes around the biscuit.
+  var extend := minf(maxf(reach.length()-upper-lower+.006,0.),.046)*aim
+  neck.position += axis*extend
+  var span := clampf(reach.length()-extend,absf(upper-lower)+.001,upper+lower-.001)
+  var along := (upper*upper-lower*lower+span*span)/(2.*span)
+  var pole := Vector3.DOWN if absf(axis.y)<.99 else Vector3.BACK
+  var down := pole.slide(axis).normalized()
+  var skull := axis*along+down*sqrt(maxf(0.,upper*upper-along*along))
+  var neck_pose := Quaternion(head.position.normalized(),skull.normalized())
+  var bite_pose := Quaternion(BISCUIT_MOUTH.normalized(),(axis*span-skull).normalized())
+  neck.quaternion = neck.quaternion.slerp(neck_pose,aim)
+  head.quaternion = head.quaternion.slerp(neck.quaternion.inverse()*bite_pose,aim)
+ var chew := 0.
+ if biscuit_taken:
+  var envelope := smoothstep(.54,.60,progress)*(1.-smoothstep(.87,.99,progress))
+  chew = .145*envelope*pow(sin(TAU*4.7*progress),2.)
+ jaw.rotation.x = -.19*gape-chew
 
 func _pose_shake(elapsed: float) -> void:
  # Lead with the head and pass the twist down the back; all four paws stay planted.
@@ -841,6 +884,8 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
  leg.last_pad = (leg.paw.global_position-origin)/world_scale if delta>0. else Vector3.INF
 
 func release_footholds() -> void:
+ biscuit_target = Vector3.INF
+ biscuit_taken = false
  last_yaw = NAN
  departure = 0.
  idle_seconds = 0.0

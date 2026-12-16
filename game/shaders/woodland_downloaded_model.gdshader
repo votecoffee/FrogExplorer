@@ -22,6 +22,14 @@ varying float web_texture;
 uniform float forage_bend;
 uniform vec2 forage_joint;
 uniform vec4 forage_mask;
+uniform bool beaver_fit;
+uniform vec4 beaver_body;
+uniform vec2 beaver_tail;
+uniform float beaver_water;
+uniform vec3 beaver_fore_l;
+uniform vec3 beaver_fore_r;
+uniform vec3 beaver_hind_l;
+uniform vec3 beaver_hind_r;
 uniform vec4 nibble_head;
 uniform vec2 nibble_joint;
 uniform vec2 nibble_muzzle;
@@ -134,6 +142,8 @@ uniform vec4 cervid_curl;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
 uniform bool forager_fit;
+uniform bool bear_fit;
+uniform vec3 bear_pose;
 uniform vec4 forager_front;
 uniform vec4 forager_rear;
 uniform vec4 forager_neck;
@@ -301,7 +311,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit && rodent_form!=1 && ground_bird_kind==0) {
+ if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && rodent_form!=1 && ground_bird_kind==0) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -726,13 +736,14 @@ void vertex() {
    BINORMAL.xy = rotated(BINORMAL.xy, twist);
   }
  } else if (forager_fit) {
-  float fore = step(0.23,source_position.z);
+  float fore = step(bear_fit ? -0.16 : 0.23,source_position.z);
   int foot = int(step(0.0,source_position.x))+2*int(1.0-fore);
   vec4 joint = mix(forager_rear,forager_front,fore);
   float h = source_position.y-floor_y;
   float paw = 1.0-smoothstep(0.060,0.172,h);
   float center = mix(joint.w,joint.y,paw);
-  float along = 1.0-smoothstep(0.108,0.245,abs(source_position.z-center));
+  float pad_width = bear_fit ? 1.73 : 1.0;
+  float along = 1.0-smoothstep(0.108,0.245,abs(source_position.z-center)/pad_width);
   float weight = smoothstep(0.045,0.090,abs(source_position.x))*along*
    (1.0-smoothstep(joint.z+0.012,joint.z+0.248,source_position.y));
   vec2 hinge = joint.zw;
@@ -751,18 +762,25 @@ void vertex() {
   float trunk = mix(forager_chest.y,forager_chest.x,smoothstep(-0.14,0.46,source_position.z));
   float upper = smoothstep(joint.z-0.015,joint.z+0.22,source_position.y);
   VERTEX.y += upper*trunk;
+  VERTEX.x += upper*bear_pose.x;
 
   vec2 neck = forager_neck.xy;
-  float muzzle = smoothstep(forager_neck.z,forager_neck.w,source_position.z)*
-   smoothstep(0.20,0.40,h);
-  if (rodent_form>0) {
+  float muzzle_plane = source_position.z;
+  if (bear_fit) {
+   // The ear and forehead move with the muzzle. The sloped seam runs down to the throat.
+   muzzle_plane += 0.36*(source_position.y-0.28);
+  }
+  float muzzle = smoothstep(forager_neck.z,forager_neck.w,muzzle_plane)*smoothstep(0.20,0.40,h);
+  if (rodent_form>0 || bear_fit) {
    float lip = (1.0-smoothstep(0.055,0.145,length(source_position.yz-forager_mouth.yz)))*
     (1.0-smoothstep(forager_mouth.y,forager_mouth.y+0.055,source_position.y));
-   VERTEX.y -= forager_chew*0.043*lip;
+   float jaw = bear_fit ? 0.088*bear_pose.z : 0.043*forager_chew;
+   VERTEX.y -= jaw*lip;
   }
   float tilt = (forager_head.x-0.17*call_lift*float(rodent_form==1))*muzzle;
   float glance = (forager_head.y+0.39*alert_turn)*muzzle;
   VERTEX.yz = rotated(VERTEX.yz-neck,tilt)+neck;
+  VERTEX.y -= bear_pose.y*muzzle;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
 
   // Lower the skunk's already-raised source plume at ease. The tail blend
@@ -1151,6 +1169,43 @@ void vertex() {
   NORMAL.yz = rotated(NORMAL.yz, nod);
   TANGENT.yz = rotated(TANGENT.yz, nod);
   BINORMAL.yz = rotated(BINORMAL.yz, nod);
+ } else if (beaver_fit) {
+  vec2 hip = vec2(-0.44,-0.30);
+  vec2 neck = vec2(0.48,0.46);
+  vec2 paddle_root = vec2(-0.52,-0.425);
+  vec3 rest = source_position;
+  float side = step(0.0,rest.x);
+  float rear = smoothstep(0.13,0.32,abs(rest.x))*
+   (1.0-smoothstep(-0.478,-0.375,rest.y))*smoothstep(-0.245,0.008,rest.z);
+  float fore = smoothstep(0.08,0.17,abs(rest.x))*smoothstep(0.397,0.593,rest.z)*
+   smoothstep(-0.16,-0.026,rest.y)*(1.0-smoothstep(0.124,0.286,rest.y));
+  float tail_mask = (1.0-smoothstep(-0.648,-0.356,rest.z))*
+   (1.0-smoothstep(-0.466,-0.309,rest.y));
+  // Keep the ears, forehead, cheeks and snout on the same head transform.
+  float skull_plane = rest.z+0.75*(rest.y-0.44);
+  float head = smoothstep(0.217,0.659,skull_plane);
+  float jaw = smoothstep(0.710,0.854,rest.z)*smoothstep(0.22,0.376,rest.y)*
+   (1.0-smoothstep(0.419,0.488,rest.y));
+  float nod = beaver_body.y*head;
+  float lean = beaver_body.x;
+  VERTEX.y -= 0.088*beaver_body.w*jaw;
+  VERTEX.yz = rotated(VERTEX.yz-neck,nod)+neck;
+  VERTEX.yz = rotated(VERTEX.yz-hip,lean)+hip;
+  VERTEX.y += beaver_body.z*head;
+  VERTEX += fore*mix(beaver_fore_l,beaver_fore_r,side);
+  vec3 hind_foot = mix(rest,VERTEX,beaver_water)+mix(beaver_hind_l,beaver_hind_r,side);
+  VERTEX = mix(VERTEX,hind_foot,rear);
+  vec3 paddle = rest;
+  paddle.yz = rotated(paddle.yz-paddle_root,beaver_tail.x)+paddle_root;
+  paddle.xz = rotated(paddle.xz-vec2(0.0,paddle_root.y),beaver_tail.y)+vec2(0.0,paddle_root.y);
+  VERTEX = mix(VERTEX,paddle,tail_mask);
+  float flex = mix(nod+lean,beaver_tail.x,tail_mask)-lean*rear*(1.0-beaver_water);
+  NORMAL.yz = rotated(NORMAL.yz,flex);
+  TANGENT.yz = rotated(TANGENT.yz,flex);
+  BINORMAL.yz = rotated(BINORMAL.yz,flex);
+  NORMAL.xz = rotated(NORMAL.xz,tail_mask*beaver_tail.y);
+  TANGENT.xz = rotated(TANGENT.xz,tail_mask*beaver_tail.y);
+  BINORMAL.xz = rotated(BINORMAL.xz,tail_mask*beaver_tail.y);
  } else if (motion == 12) {
   float head = smoothstep(nibble_head.x, nibble_head.y, VERTEX.y) *
    smoothstep(nibble_head.z, nibble_head.w, VERTEX.z);
@@ -1281,6 +1336,18 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (beaver_fit) {
+  float scales = (1.0-smoothstep(-0.721,-0.541,source_position.z))*
+   (1.0-smoothstep(-0.431,-0.337,source_position.y));
+  vec2 grain = vec2(source_position.x*26.0, source_position.z*29.0);
+  grain.x += 0.5*mod(floor(grain.y),2.0);
+  vec2 edge = abs(fract(grain)-0.5);
+  float lines = smoothstep(0.394,0.491,max(edge.x,edge.y));
+  vec3 charcoal = vec3(0.111,0.086,0.064)*(1.0-0.27*lines+0.13*length(coat));
+  ALBEDO = mix(ALBEDO,charcoal,scales);
+  ROUGHNESS = mix(ROUGHNESS,mix(0.65,0.47,beaver_water),scales);
+  NORMAL_MAP_DEPTH = mix(1.0,0.32,scales);
+ }
  if (feline_kind > 0) {
   ROUGHNESS = mix(0.87,0.73,smoothstep(-0.07,0.42,source_position.y));
   SPECULAR = 0.43;

@@ -5,8 +5,16 @@ const FootAudio := preload("res://scripts/playable_grazer.gd")
 const Quills := preload("res://scripts/woodland_porcupine_quills.gd")
 const GROUNDHOG := 1
 const PORCUPINE := 2
+const BEAR := "black-bear"
 const WALK := Vector4(0.,.50,.75,.25)
 const FITS := {
+ BEAR: {
+  "fore":Vector4(.266,.355,-.328,.195),"hind":Vector4(.277,-.626,-.341,-.619),
+  "head":Vector4(.210,.368,.430,.670),"tail":Vector4(.050,-.808,.010,-.936),
+  "stride":Vector2(.86,1.22),"clearance":.092,"pace":Vector2(1.23,2.34),
+  "fast":Vector4(0.,.50,.55,.05),"tone":.75,"waterline":.349,"skunk":false,
+  "mouth":Vector3(0.,.214,.908),"nose":Vector3(0.,.255,.943),"chew":Vector2(.72,1.88),
+ },
  "raccoon": {
   "fore":Vector4(.160,.582,-.229,.451),"hind":Vector4(.153,-.080,-.244,-.121),
   "head":Vector4(.193,.553,.478,.794),"tail":Vector4(.049,-.347,-.325,-.561),
@@ -61,6 +69,8 @@ var previous_rhythm := 0.
 var forage := 0.
 var warning := 0.
 var rodent := 0
+var bear := false
+var bear_pose := Vector3.ZERO
 var sit := 0.
 var quill_power := 0.
 var quills: MultiMeshInstance3D
@@ -73,6 +83,7 @@ func bind(model: MeshInstance3D, source: String) -> void:
  coat = model.material_override as ShaderMaterial
  fit = FITS[source]
  rodent = fit.get("rodent",0)
+ bear = source==BEAR
  mesh_scale = model.basis.x.length()
  floor_y = model.mesh.get_aabb().position.y
  coat.set_shader_parameter(&"forager_fit",true)
@@ -80,9 +91,10 @@ func bind(model: MeshInstance3D, source: String) -> void:
  coat.set_shader_parameter(&"forager_rear",fit.hind)
  coat.set_shader_parameter(&"forager_neck",fit.head)
  coat.set_shader_parameter(&"forager_tail",fit.tail)
+ coat.set_shader_parameter(&"bear_fit",bear)
  tail.x = -.63 if fit.skunk else 0.
  coat.set_shader_parameter(&"forager_tail_pose",tail)
- if rodent!=0:
+ if rodent!=0 or bear:
   coat.set_shader_parameter(&"rodent_form",rodent)
   coat.set_shader_parameter(&"forager_mouth",fit.mouth)
   if plant_bite==null:plant_bite = FootAudio.Rodent.Voice.synthesize(FootAudio.Rodent.CHEW,430)
@@ -92,7 +104,7 @@ func bind(model: MeshInstance3D, source: String) -> void:
   chew_sound.position = fit.mouth
   chew_sound.unit_size = .70
   chew_sound.max_distance = 4.1
-  chew_sound.volume_db = -25. if rodent==GROUNDHOG else -27.
+  chew_sound.volume_db = -30. if bear else (-25. if rodent==GROUNDHOG else -27.)
   var chew: Vector2 = fit.chew
   chew_sound.pitch_scale = chew.x
   visual.add_child(chew_sound)
@@ -124,22 +136,22 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
  phase = fposmod(phase+advance,1.)
  var duty := lerpf(.71,.49,quick)
  var stationary := (1.-smoothstep(.06,.60,speed))*float(planted)
- var raised_paw := gesture*stationary if not skunk and rodent==0 else 0.
+ var raised_paw := gesture*stationary if not skunk and rodent==0 and not bear else 0.
  if rodent==GROUNDHOG:
   sit = move_toward(sit,maxf(gesture,alert.x*.92)*stationary,delta*(5.9 if stationary>.7 else 10.))
  if rodent==PORCUPINE:
   quill_power = move_toward(quill_power,maxf(alert.x,gesture),delta*6.7)
  forage = move_toward(forage,feeding*stationary,delta*7.)
  warning = move_toward(warning,alert.x,delta*(8.1 if alert.x>warning else 4.2))
- var new_stamp := alert.y*stationary
+ var new_stamp := alert.y*stationary*float(skunk)
  stamp = new_stamp<.02 and previous_stamp>=.02 and stationary>.75 and alert.x>.01
  previous_stamp = new_stamp
  var rhythm_rate := 3.60 if skunk else 2.65
- if rodent!=0:rhythm_rate = fit.chew.y
+ if rodent!=0 or bear:rhythm_rate = fit.chew.y
  var rhythm := fposmod(clock*rhythm_rate,1.)
  var target_paw := floori(clock*rhythm_rate)%2
  var dig := sin(PI*rhythm)*forage
- var makes_contact := stationary>.70 and forage>.33 and previous_rhythm<.90 and rhythm>=.90
+ var makes_contact := not bear and stationary>.70 and forage>.33 and previous_rhythm<.90 and rhythm>=.90
  var airborne := sin(PI*clampf((leap.x-.20)/.64,0.,1.))*leap.y
  var load := smoothstep(.0,.20,leap.x) if leap.x<.20 and leap.y==0. else 0.
  touch = -1
@@ -160,13 +172,13 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
    path += Vector3(.147,.195,.71)*new_stamp
   if foot==0:
    path += Vector3(.056,.162,.46)*raised_paw
-  if foot==target_paw and forage>0. and rodent==0:
+  if foot==target_paw and forage>0. and rodent==0 and not bear:
    var sweep := lerpf(.23,-.12,rhythm) if skunk else lerpf(-.042,.228,rhythm)
    path += Vector3(sweep*dig,.115*dig,.62*dig)
   reach[foot] = path.x
   lift[foot] = path.y
   curl[foot] = path.z
- chewing = rodent!=0 and stationary>.78 and sit<.25 and forage>.38 and previous_rhythm<.78 and rhythm>=.78
+ chewing = (rodent!=0 or bear) and stationary>.78 and sit<.25 and forage>.38 and previous_rhythm<.78 and rhythm>=.78
  previous_rhythm = rhythm
  if makes_contact and rodent==0:touch = target_paw
  if stamp:touch = 0
@@ -187,16 +199,38 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
   tail = Vector2(.18*quill_power+.052*sway,.27*sin(clock*17.0)*quill_power+.075*sway)
   quills.position.y = lerpf(chest.x,chest.y,.6)
   (quills.material_override as ShaderMaterial).set_shader_parameter(&"raised",quill_power)
- if rodent!=0:
+ if bear:
+  var sniff := gesture*stationary
+  var huff := alert.y
+  chest.x -= .233*forage+.052*huff
+  chest.x += .035*sniff
+  head = Vector2(.78*forage-.34*sniff+.18*huff-.16*warning-.16*float(swim.y>=0.),
+   .064*sway+.33*sniff*sin(clock*4.7))
+  tail = Vector2.ZERO
+  bear_pose = Vector3(.043*sway,.272*forage,.72*huff+.48*forage*pow(sin(PI*rhythm),2.))
+  coat.set_shader_parameter(&"bear_pose",bear_pose)
+ if rodent!=0 or bear:
   var opening := forage*(1.-sit)*pow(sin(PI*rhythm),2.)
   coat.set_shader_parameter(&"forager_chew",opening)
-  if chewing and visual.is_visible_in_tree():chew_sound.play()
+  if chewing and visual.is_visible_in_tree():
+   if bear:chew_sound.position = bear_muzzle()
+   chew_sound.play()
  coat.set_shader_parameter(&"forager_reach",reach)
  coat.set_shader_parameter(&"forager_lift",lift)
  coat.set_shader_parameter(&"forager_curl",curl)
  coat.set_shader_parameter(&"forager_chest",chest)
  coat.set_shader_parameter(&"forager_head",head)
  coat.set_shader_parameter(&"forager_tail_pose",tail)
+
+
+## Model-space snout point follows the same forehead bend as the shader.
+func bear_muzzle() -> Vector3:
+ var landmark: Vector4 = fit.head
+ var nose: Vector3 = fit.nose
+ var hinge := Vector2(landmark.x,landmark.y)
+ var plane := (Vector2(nose.y+chest.x,nose.z)-hinge).rotated(head.x)+hinge
+ var yaw := Vector2(bear_pose.x,plane.y-hinge.y).rotated(head.y)
+ return Vector3(yaw.x,plane.x-bear_pose.y,yaw.y+hinge.y)
 
 
 func paw_at(foot: int) -> Vector3:
@@ -209,5 +243,5 @@ func footfall() -> void:
  if touch<0 or not visual.is_visible_in_tree():return
  voice.global_position = paw_at(touch)
  voice.pitch_scale = float(fit.tone)*lerpf(.96,1.09,quick)*(.82 if stamp else 1.)
- voice.volume_db = -24.5 if stamp else lerpf(-35.,-29.,quick)
+ voice.volume_db = -24.5 if stamp else lerpf(-35.,-29.,quick)+6.*float(bear)
  voice.play()

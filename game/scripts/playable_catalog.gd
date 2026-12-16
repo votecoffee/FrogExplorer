@@ -27,7 +27,7 @@ const LAND := {
  "striped-skunk":[1.0,"Hiss","Root","Stamp forefeet"],
  "bobcat":[1.63,"Growl","Sniff","Stalk"],
  "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
- "black-bear":[1.42,"Huff","Root","Sniff the wind"],
+ "black-bear":[1.42,"Huff","Eat berries","Sniff the wind"],
  "red-fox":[1.72,"Bark","Sniff","Prick ears"],
  "wild-coyote":[1.81,"Yip","Sniff","Listen"],
  "wolf":[1.86,"Howl","Sniff","Scent the air"],
@@ -165,6 +165,7 @@ static func entries() -> Array:
      entry.aquatic.tip = Dabble.PROFILES[id].pitch
      entry.aquatic.reach = Dabble.PROFILES[id].bend
     if dive and not fish:entry.aquatic.speed = 1.25
+    if id=="north-american-beaver":entry.aquatic.waterline = .238*span
    if flight:
     var small := group=="Invertebrate"
     var hover: bool = profile.behavior==Profiles.Behavior.HOVER

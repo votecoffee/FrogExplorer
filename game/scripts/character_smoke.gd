@@ -521,9 +521,11 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   var index: int = forage.by_species[kind][0]
   var site := forage.sites[index]
   var water := kind in [&"Duck",&"PaintedTurtle"]
+  var dog := pilot.animal_avatar.animal as FrogPilot.Wildlife.Retriever
   var start := site.global_position+Vector3.FORWARD*float(forage.REACH[kind])
   if kind==&"PaintedTurtle":start.x+=.053
   if kind==&"Opossum":start.x+=.048
+  if dog:start.x+=.065
   start.y = -.09 if water else pilot.woodland.ground_height(start.x,start.z)+.01
   pilot.reset_position(start)
   pilot.heading = 0.
@@ -534,6 +536,9 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   var wrong := &"Goose" if water else &"Duck"
   check(found and not forage.eat(wrong,index) and pilot.food_score().contains(forage.FOOD[kind]),
    "%s finds only its own food with the feed prompt"%kind)
+  var paws := PackedVector3Array()
+  if dog:
+   for leg in dog.legs:paws.append(leg.paw.global_position)
   key(KEY_F);key(KEY_F,false)
   await wait(.10)
   var waiting := site.visible and pilot.food_index==index
@@ -581,6 +586,26 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
     if chewing and not was_open:beats+=1
     was_open=chewing
    check(beats>=2,"The opossum chews the berry after picking it up")
+  elif dog:
+   var opened := false
+   while site.visible and pilot.action_timer>0.:
+    opened = opened or dog.jaw.rotation.x<-.12
+    await physics_frame
+   var gap := dog.biscuit_mouth_position().distance_to(site.to_global(dog.BISCUIT_CENTER))
+   var slip := 0.
+   for paw in paws.size():slip=maxf(slip,paws[paw].distance_to(dog.legs[paw].paw.global_position))
+   check(opened and not site.visible and gap<.024 and slip<.012,
+    "The retriever holds its footing and reaches a biscuit to one side (%.3f m gap, %.3f m paw travel)"%[gap,slip])
+   var low := dog.head.global_position.y
+   var beats := 0
+   var was_open := false
+   for tick in 27:
+    await physics_frame
+    var chewing := dog.biscuit_taken and dog.jaw.rotation.x<-.052
+    if chewing and not was_open:beats+=1
+    was_open=chewing
+   check(beats>=2 and dog.head.global_position.y-low>.09,
+    "The retriever raises its head and chews after taking the biscuit")
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
   check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
    and pilot.flies_caught==flies and pilot.food_target()==-1,
@@ -596,6 +621,26 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   pilot.heading = PI
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.48)))
   check(site.visible and pilot.meals.get(kind,0)==1,"Turning away before contact cancels the %s bite"%kind)
+  if dog:
+   pilot.reset_position(start)
+   pilot.heading=0.
+   pilot.visual_root.basis=Basis.IDENTITY
+   await wait(.24)
+   dog.idle_seconds=5.65
+   await wait(.90)
+   var seated := dog.sit_blend>.92
+   key(KEY_F);key(KEY_F,false)
+   var feeding_started := false
+   var stood_before_bite := false
+   for tick in 115:
+    await physics_frame
+    if pilot.action_name!="Wildlife_Biscuit":continue
+    feeding_started = feeding_started or pilot.action_timer>0.
+    if not feeding_started:continue
+    if dog.sit_blend<=.01 and site.visible:stood_before_bite=true
+    if pilot.action_timer<=0.:break
+   check(seated and stood_before_bite and not site.visible and pilot.meals.get(kind,0)==2,
+    "The retriever stands up before lowering its head to take a biscuit")
   if kind==&"PaintedTurtle":
    pilot.reset_position(Vector3(start.x,-.31,start.z))
    pilot.heading=0.

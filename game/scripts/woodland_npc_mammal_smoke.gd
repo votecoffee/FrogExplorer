@@ -327,6 +327,29 @@ func _check_cropping(stage: Node3D, source: String) -> void:
  _check(actor.forager.forage<.03,source+" stops cropping after detecting a disturbance")
 
 
+func _check_bear(stage: Node3D) -> void:
+ var actor := _create(stage,"black-bear")
+ var gait: RefCounted = actor.forager
+ actor._pause(false)
+ actor.rest = 3.
+ actor.forage_until = actor.seconds+3.
+ var at: Vector3 = actor.body.position
+ var bites := 0
+ for tick in 55:
+  _advance(actor,1)
+  if gait.chewing:bites+=1
+ _check(bites>=2 and actor.body.position.is_equal_approx(at) and gait.lift.is_zero_approx()
+  and gait.bear_muzzle().y<float(gait.floor_y)+.165,"black bear lowers its muzzle and chews during a ground-feeding pause")
+ _near(actor)
+ var huff := false
+ for tick in 13:
+  _advance(actor,1)
+  huff = huff or (actor.mammal_voice.playing and gait.bear_pose.z>.50)
+ _check(huff and gait.forage<.03 and not gait.stamp
+  and actor.mammal_voice.global_position.distance_to(actor.visual.to_global(gait.bear_muzzle()))<.001,
+  "black bear interrupts feeding and huffs from its moving muzzle as it retreats")
+
+
 func _check_forager_pause(stage: Node3D, source: String) -> void:
  var actor := _create(stage,source)
  _advance(actor,1)
@@ -371,6 +394,16 @@ func _check_feeding(npc: Node3D) -> void:
  _near(npc)
  _advance(npc,1)
  _check(npc.activity==&"alert" and _quiet(npc),label+" stops its feeding cue when approached")
+ if npc.beaver:
+  var at: Vector3 = npc.body.position
+  _advance(npc,12)
+  _check(not npc.beaver.branch.visible and npc.body.position.is_equal_approx(at),"resident beaver releases its branch when disturbed")
+  npc.reaction_time = 0.
+  npc.seconds = 2.20
+  _advance(npc,14)
+  var tip: Vector3 = npc.beaver.branch.transform*(Vector3.UP*.46)
+  _check(npc.beaver.branch.visible and tip.distance_to(npc.beaver.mouth())<.008,
+   "resident beaver regrips a branch at the incisor contact")
 
 
 func _check_red_squirrel(npc: Node3D) -> void:
@@ -595,6 +628,7 @@ func _run() -> void:
      _check_otter(npc)
     _:
      _check_alarm(npc)
+  if source=="black-bear":_check_bear(stage)
   if source in ["raccoon","striped-skunk"]:_check_forager_pause(stage,source)
   if source in ["groundhog","north-american-porcupine"]:_check_cropping(stage,source)
   if source=="field-mouse":
