@@ -506,7 +506,7 @@ func check_food_sites(pilot: FrogPilot) -> void:
     var height: float = world.ground_height(origin.x,origin.z)
     if (floating and height>-.16) or (not floating and height<0.):continue
     origin.y = -.09 if floating else height
-    if forage.nearest(kind,origin,heading,1.,world.tongue_path_clear,exclude,0.,kind)==index:
+    if forage.nearest(kind,origin,heading,1.,world.tongue_path_clear,exclude)==index:
      reachable += 1
      break
  check(reachable>0 and reachable==forage.sites.size(),

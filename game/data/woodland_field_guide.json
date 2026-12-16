@@ -4130,12 +4130,12 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Check shallow pond edges and marshes. The stems stay rooted in the mud and waterfowl eat the seeds."
+          "text": "Grows in mud on shallow pond and lake edges, in marshes, and along slow streams. Rhizomes spread beneath the mud to form colonies."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Many tiny blue-violet flowers cluster on an upright spike. Look for glossy leaves held above the surface on separate stalks."
+          "text": "Glossy leaves rise above the water on long stalks. Look for a heart-shaped base and veins that curve toward the tip. A flowering stem carries a leaf below its spike of blue-violet flowers."
         },
         {
           "type": "photo",
@@ -4152,8 +4152,22 @@
           "credit": "Susan Strine",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/pontederia-cordata/",
-          "text": "Flower in summer in Moore County.",
+          "text": "Six petal-like lobes frame the flower. The upper middle lobe carries two yellow nectar guides.",
           "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Flowers open from the bottom of the spike upward. Each bloom lasts about a day. Spent flowers leave small ridged fruits that turn from green to tan as they ripen. Each fruit holds one seed."
+        },
+        {
+          "type": "photo",
+          "file": "pickerelweed-fruiting-spike.jpg",
+          "credit": "Nonbinary-Naturalist",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pontederia_cordata_flowers_and_forming_seed_pods%2C_July_2025%2C_Sterling_Creek_Park%2C_Richmond_Hill%2C_Georgia.jpg",
+          "text": "Green fruits are visible on the left while other spikes are still flowering.",
+          "detail": "fruit"
         },
         {
           "type": "photo",
@@ -4161,7 +4175,7 @@
           "credit": "Ayotte, Gilles, 1948-",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Pontederia_cordata_15-p.bot-pont.cord-07.jpg",
-          "text": "Magnified reproductive structures.",
+          "text": "A lengthwise section reveals the single pale seed inside each young fruit.",
           "detail": "fruit"
         },
         {
@@ -4173,6 +4187,11 @@
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/pontederia-cordata/"
+        },
+        {
+          "type": "link",
+          "title": "Wildflowers of the Adirondacks",
+          "url": "https://wildadirondacks.org/adirondack-wildflowers-pickerelweed-pontederia-cordata.html"
         }
       ]
     },
@@ -7021,7 +7040,7 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Open woods, meadows and pastures with scattered perches and cavities for nesting. A bluebird often watches the ground from a low perch before dropping onto an insect."
+          "text": "Open woods, meadows and pastures with scattered perches and cavities for nesting. A bluebird often watches the ground from a low perch before dropping onto a beetle, caterpillar or other insect."
         },
         {
           "type": "text",
@@ -7448,7 +7467,7 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Settlements, farms and open areas with buildings, shrubs and other sheltered places to nest."
+          "text": "Settlements, farms and open areas with buildings, shrubs and other sheltered places to nest. House sparrows make short hops as they pick up grain and seeds from the ground."
         },
         {
           "type": "text",
@@ -7897,7 +7916,7 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Thickets, hedgerows and woodland edges with dense low cover. Cardinals often feed on or near the ground."
+          "text": "Thickets, hedgerows and woodland edges with dense low cover. Cardinals often feed on or near the ground, using their heavy bills to crack seeds."
         },
         {
           "type": "text",
@@ -8119,7 +8138,7 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Northern bobwhites use grassy openings, brushy field edges and open woods with enough low cover."
+          "text": "Northern bobwhites use grassy openings, brushy field edges and open woods with enough low cover. They scratch lightly through loose litter and peck for seeds and insects."
         },
         {
           "type": "text",

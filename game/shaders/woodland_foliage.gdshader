@@ -27,6 +27,7 @@ uniform bool ginger_leaf = false;
 uniform bool sensitive_fern = false;
 uniform bool jewelweed = false;
 uniform bool trillium_leaf = false;
+uniform bool pickerelweed = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -94,6 +95,9 @@ void fragment() {
  float transmission = 0.0;
  bool trillium_petal = trillium_leaf && UV2.y <= -1.799 && UV2.y >= -1.901;
  bool trillium_fruit = trillium_leaf && abs(UV2.y + 1.53) < 0.004;
+ bool pickerel_guide = pickerelweed && UV2.y >= -2.101 && UV2.y <= -1.999;
+ bool pickerel_lobe = pickerelweed && abs(UV2.y + 1.58) < 0.004;
+ bool pickerel_fruit = pickerelweed && abs(UV2.y + 1.55) < 0.004;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -272,6 +276,45 @@ void fragment() {
   }
   leaf_detail = 1.0;
   transmission = 0.44;
+ } else if (pickerel_guide) {
+  // The banner tepal carries two yellow nectar guides inside a pale central patch.
+  float reach = clamp((UV2.y + 2.10) * 10.0, 0.0, 1.0);
+  float spread = abs(UV2.x - 0.5);
+  vec2 dot_uv = vec2((spread - 0.185) * 9.5, (reach - 0.45) * 7.4);
+  float edge = length(dot_uv);
+  float dot_mask = 1.0 - smoothstep(0.72, 1.0 + min(0.38, fwidth(edge)), edge);
+  float halo = (1.0 - smoothstep(0.25, 0.6, length(vec2(spread, reach - 0.47)))) * 0.49;
+  tone = mix(tone, vec3(0.89, 0.84, 0.94), halo);
+  tone = mix(tone, vec3(0.94, 0.73, 0.19), dot_mask);
+  leaf_detail = 0.50;
+  transmission = 0.53;
+ } else if (pickerelweed && UV2.y >= 0.0) {
+  // Several longitudinal ribs leave the petiole and converge toward the blade tip.
+  float spread = abs(UV2.x - 0.5);
+  float t = clamp(UV2.y, 0.0, 1.0);
+  float width = min(0.08, fwidth(UV2.x));
+  float midrib = 1.0 - smoothstep(0.009, 0.023 + width, spread);
+  float ribs = 0.0;
+  for (int pair = 0; pair < 4; pair++) {
+   float lane = float(pair);
+   float run = clamp((t + 0.09 - 0.05 * lane) / (1.04 - 0.05 * lane), 0.0, 1.0);
+   float curve = (0.44 - 0.091 * lane) * pow(max(sin(PI * run), 0.0), 0.63);
+   float gap = abs(spread - curve);
+   float band = (1.0 - smoothstep(0.0025, 0.009 + min(0.025, fwidth(gap)), gap))
+    * smoothstep(0.024, 0.19, run) * (1.0 - smoothstep(0.85, 1.0, run));
+   ribs = max(ribs, band);
+  }
+  float cross_vein = 12.1 * t + 2.5 * spread + 0.11 * sin(spread * 42.0);
+  float thin = (1.0 - smoothstep(0.012, 0.055, abs(fract(cross_vein + 0.5) - 0.5)))
+   * (1.0 - smoothstep(0.11, 0.40, fwidth(cross_vein)));
+  vec3 vein = FRONT_FACING ? vec3(0.48, 0.61, 0.32) : vec3(0.60, 0.70, 0.47);
+  tone *= 0.97 + 0.049 * cos(t * 18.0 + spread * 16.0) * sin(spread * 33.0);
+  tone = mix(tone, vein, max(0.43 * midrib, max(0.23 * ribs, 0.11 * thin)));
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.49, 0.63, 0.43), 0.36);
+  }
+  leaf_detail = 1.0;
+  transmission = 0.33;
  } else if (trillium_petal) {
   // Fine longitudinal veins follow the cupped petal from its base into the flared rim.
   float tip = clamp((-1.8 - UV2.y) * 10.0, 0.0, 1.0);
@@ -446,6 +489,9 @@ void fragment() {
   tone *= 1.0 - (jewel_capsule ? 0.21 : 0.09) * edge + 0.14 * ridge;
   transmission = 0.27;
  }
+ if (pickerel_fruit) {
+  tone *= 1.01 - 0.15 * smoothstep(0.44, 1.0, UV2.x);
+ }
  float underside = smoothstep(0.10, 0.85, -(mat3(INV_VIEW_MATRIX) * NORMAL).y) * leaf_detail;
  ALBEDO = tone * mix(vec3(1.0), vec3(1.08, 1.04, 0.87), underside);
  // Fruit skin uses reserved UV2 rows below the default wood and roots.
@@ -461,6 +507,13 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (pickerel_guide || pickerel_lobe) {
+  ROUGHNESS = 0.65;
+  SPECULAR = 0.26;
+ } else if (pickerel_fruit) {
+  ROUGHNESS = 0.62;
+  SPECULAR = 0.31;
+ }
  if (trillium_petal) {
   ROUGHNESS = 0.66;
   SPECULAR = 0.28;

@@ -7,7 +7,7 @@ const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
 const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const WoodpeckerMotion := preload("res://scripts/woodland_woodpecker_motion.gd")
 const SmallBirdFlight := preload("res://scripts/woodland_small_bird_flight.gd")
-const CorvidMotion := preload("res://scripts/woodland_corvid_motion.gd")
+const GroundBirdMotion := preload("res://scripts/woodland_ground_bird_motion.gd")
 const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
 const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
 const GroundhogSkin := preload("res://scripts/woodland_groundhog_skin.gd")
@@ -102,7 +102,7 @@ static func _source_mesh(path: String) -> Mesh:
  return null
 
 static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
- if source not in ["american-kestrel","barn-owl","peregrine-falcon","north-american-beaver","house-cricket"] or mesh.get_surface_count()!=1:
+ if source not in ["american-kestrel","barn-owl","peregrine-falcon","north-american-beaver","house-cricket",GroundBirdMotion.BLUEBIRD] or mesh.get_surface_count()!=1:
   return mesh
  var arrays := mesh.surface_get_arrays(0)
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -134,6 +134,9 @@ static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
     if point.z<-.40 and point.y<-.632:
      point.y = lerpf(-.632,point.y,.34)
      vertices[index] = point
+   GroundBirdMotion.BLUEBIRD:
+    # A low sliver under the rear toes is disconnected from the bird.
+    clipped[index] = int(point.y<-.870 and point.z<.15)
    "house-cricket":
     # A second pair of antenna copies floats above this source. Keep the
     # shorter originals, align their cut ends to the head roots and join them.
