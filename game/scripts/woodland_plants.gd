@@ -165,6 +165,12 @@ const JEWELWEED_CAPSULE_UV := -1.31
 const JEWELWEED_VALVE_UV := -1.35
 const JEWELWEED_SPUR_UV := -1.40
 const JEWELWEED_SEPAL_UV := -14.0
+const SPATTERDOCK_SUBMERGED_UV := 2.0
+const SPATTERDOCK_OUTER_SEPAL_UV := -1.20
+const SPATTERDOCK_INNER_SEPAL_UV := -1.22
+const SPATTERDOCK_DISK_UV := -1.98
+const SPATTERDOCK_FRUIT_UV := -1.97
+const SPATTERDOCK_BUD_UV := -1.99
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -349,7 +355,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -359,6 +365,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==MAYAPPLE:
    detailed.set_shader_parameter("mayapple_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.16)
+  elif species==SPATTERDOCK:
+   detailed.set_shader_parameter("spatterdock_leaf",true)
+   detailed.set_shader_parameter("leaf_gloss",.69)
   elif species==CARDINAL:
    detailed.set_shader_parameter("cardinal_flower",true)
    detailed.set_shader_parameter("leaf_gloss",.25)
@@ -3399,83 +3408,240 @@ static func _partridgeberry_fruit(surface: SurfaceTool, base: Vector3, heading: 
    Forms.triangle(surface,foot-side,foot+side,tip,shade)
  surface.set_uv2(Vector2(-1,-1))
 
-static func _spatterdock(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+static func _spatterdock(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  var root := Vector3.DOWN*SPATTERDOCK_STEM_DEPTH
  var phase := rng.randf_range(0,TAU)
- var stem := Color("#627242")
+ var stem := Color("#5d7641")
  for leaf in 4:
   var heading := _radial(phase+leaf*2.399963)
-  var joint := heading*rng.randf_range(.13,.26)+Vector3.UP*rng.randf_range(.039,.051)
-  var bend := root.lerp(joint,.67)+heading*.041
-  Forms.tube(surface,[root,bend,bend.lerp(joint,.65),joint],[.009,.007,.006,.004],stem,7,.67,.017)
-  var size := rng.randf_range(.144,.190)
-  var tint := Color("#57793c").lerp(Color("#748242"),rng.randf_range(.02,.64))
-  _spatterdock_leaf(surface,joint,heading,size,tint)
- var flower := _radial(phase+.67)*.078+Vector3.UP*.104
- Forms.tube(surface,[root,root.lerp(flower,.57),flower],[.011,.008,.005],stem,7)
- _spatterdock_bloom(surface,flower,phase,rng.randf_range(.018,.024))
+  var joint := heading*rng.randf_range(.122,.236)+Vector3.UP*rng.randf_range(.022,.033)
+  var bend := root.lerp(joint,.66)+heading*.041
+  _spatterdock_petiole(surface,[root,bend,bend.lerp(joint,.64),joint],heading.cross(Vector3.UP),stem)
+  var length := rng.randf_range(.137,.179)
+  var tint := Color("#3e663a").lerp(Color("#72934b"),rng.randf_range(.12,.59))
+  _spatterdock_leaf(surface,joint,heading,length,tint,phase+leaf*.8,false)
+
+ if stage!=2:
+  var bearing := _radial(phase+1.64)
+  var joint := bearing*.089+Vector3.DOWN*.39
+  Forms.tube(surface,[root,root.lerp(joint,.54)+bearing*.027,joint],[.0049,.0037,.0023],
+   Color("#647c4e"),6,.72,.03)
+  _spatterdock_leaf(surface,joint,(bearing+Vector3.UP*.53).normalized(),.117,
+   Color("#627d49"),phase+1.7,true)
+
+ var stalk := _radial(phase+.67)*.079+Vector3.UP*(.083 if stage==2 else .106)
+ Forms.tube(surface,[root,root.lerp(stalk,.55),stalk],[.0098,.0073,.0046],stem,8,.98,.026)
+ if stage==2:
+  _spatterdock_fruit(surface,stalk,phase,rng.randf_range(.015,.018),14)
+ else:
+  _spatterdock_bloom(surface,stalk,phase,rng.randf_range(.019,.023),false)
+  if stage==1:
+   var joint := _radial(phase+3.60)*.121+Vector3.UP*.069
+   Forms.tube(surface,[root,root.lerp(joint,.63),joint],[.0078,.0061,.0039],stem,7,.98,.035)
+   _spatterdock_bloom(surface,joint,phase+2.74,.0164,true)
+
+static func _spatterdock_petiole(surface: SurfaceTool, path: PackedVector3Array, side: Vector3,
+                                 color: Color) -> void:
+ # The petiole has a flat face, a raised midline, and narrow wings at its edges.
+ const SECTION := [Vector2(-1.36,.21),Vector2(-.68,.38),Vector2(0,.54),Vector2(.68,.38),
+  Vector2(1.36,.21),Vector2(.74,-.45),Vector2(0,-.69),Vector2(-.74,-.45)]
+ var prior := PackedVector3Array()
+ for row in path.size():
+  var axis := (path[mini(row+1,path.size()-1)]-path[maxi(row-1,0)]).normalized()
+  var flat := side.cross(axis)
+  var width := lerpf(.0085,.0042,float(row)/(path.size()-1))
+  var ring := PackedVector3Array()
+  for point: Vector2 in SECTION:
+   ring.append(path[row]+width*(side*point.x+flat*point.y))
+  if row>0:
+   for i in SECTION.size():
+    var next := (i+1)%SECTION.size()
+    var ink := color.lightened(.058 if i<4 else -.044)
+    Forms.triangle(surface,prior[i],ring[i],prior[next],ink)
+    Forms.triangle(surface,prior[next],ring[i],ring[next],ink)
+  prior = ring
 
 static func _spatterdock_leaf(surface: SurfaceTool, joint: Vector3, heading: Vector3,
-                              length: float, tint: Color) -> void:
- var across := heading.cross(Vector3.UP)
- var rim := PackedVector3Array()
- var inner := PackedVector3Array()
- var uv := PackedVector2Array()
- var inner_uv := PackedVector2Array()
- var center_uv := Vector2(.5,.355)
- for index in SPATTERDOCK_LEAF.size():
-  var p: Vector2 = SPATTERDOCK_LEAF[index]
-  var bow := length*(.011*cos(index*.61)+.016*sin(index*.44)*absf(p.x))
-  var point := joint+length*(heading*p.y+across*p.x)+Vector3.UP*bow
-  rim.append(point)
-  inner.append(joint.lerp(point,.57)+Vector3.UP*length*.013)
-  var coordinate := Vector2(.5+p.x*.93,(p.y+.55)/1.55)
-  uv.append(coordinate)
-  inner_uv.append(center_uv.lerp(coordinate,.57))
- for index in range(rim.size()-1):
-  Forms.leaf_triangle(surface,joint,inner[index],inner[index+1],center_uv,inner_uv[index],inner_uv[index+1],tint)
-  var edge_tone := tint.darkened(.041+.014*sin(index*1.9))
-  Forms.leaf_triangle(surface,inner[index],rim[index],rim[index+1],inner_uv[index],uv[index],uv[index+1],edge_tone)
-  Forms.leaf_triangle(surface,inner[index],rim[index+1],inner[index+1],inner_uv[index],uv[index+1],inner_uv[index+1],edge_tone)
+                              length: float, tint: Color, phase: float, submerged: bool) -> void:
+ var across := heading.cross(Vector3.UP).normalized()
+ var normal := across.cross(heading)
+ var tag := SPATTERDOCK_SUBMERGED_UV if submerged else 0.0
+ var hub := Vector2(.5,.355+tag)
+ var prior := PackedVector3Array()
+ var prior_uv := PackedVector2Array()
+ const RINGS := 5
+ for row in range(1,RINGS+1):
+  var t := float(row)/RINGS
+  var ring := PackedVector3Array()
+  var coords := PackedVector2Array()
+  for i in SPATTERDOCK_LEAF.size():
+   var p: Vector2 = SPATTERDOCK_LEAF[i]
+   var edge_wave := .014*sin(i*.81+phase)+.007*sin(i*1.51-phase)
+   var curl := (.075 if submerged else .009)*sin(i*1.33+phase)*t*t+.016*sin(t*PI)
+   var stretch := 1.09 if not submerged else .89
+   var point := joint+(heading*p.y+across*p.x*stretch)*length*t*(1.0+edge_wave*t)
+   ring.append(point+normal*length*curl)
+   var uv := Vector2(.5+p.x*.96,(p.y+.55)/1.55+tag)
+   coords.append(hub.lerp(uv,t))
+  for i in range(ring.size()-1):
+   if row==1:
+    Forms.leaf_triangle(surface,joint,ring[i],ring[i+1],hub,coords[i],coords[i+1],tint)
+   else:
+    Forms.leaf_triangle(surface,prior[i],ring[i],ring[i+1],prior_uv[i],coords[i],coords[i+1],tint)
+    Forms.leaf_triangle(surface,prior[i],ring[i+1],prior[i+1],prior_uv[i],coords[i+1],prior_uv[i+1],tint)
+  prior = ring
+  prior_uv = coords
 
-static func _spatterdock_bloom(surface: SurfaceTool, base: Vector3, phase: float, radius: float) -> void:
- # Most beds compress the stalk to roughly half its modeled depth.
+static func _spatterdock_bloom(surface: SurfaceTool, base: Vector3, phase: float,
+                               radius: float, bud: bool) -> void:
+ # The depth fit compresses vertical dimensions at the surface.
  var rise := Vector3.UP*1.94
  for index in 6:
   var direction := _radial(phase+index*TAU/6.0)
-  var across := direction.cross(Vector3.UP)
-  var previous := PackedVector3Array()
-  for row in 9:
-   var t := row/8.0
-   var swell := sin(t*2.48)
-   var center := base+radius*(direction*(.22+.78*swell)+rise*(1.28*t))
-   var width := radius*(.06+.49*pow(sin(PI*t),.47))
-   var current := PackedVector3Array()
-   for col in 5:
-    var side := .5*col-1.0
-    current.append(center+across*width*side+radius*side*side*(rise*.15-direction*.15))
-   if row>0:
-    var tone := Color("#87903b").lerp(Color("#dcb233"),smoothstep(.02,.56,t))
-    for col in 4:
-     Forms.triangle(surface,previous[col],current[col],previous[col+1],tone)
-     Forms.triangle(surface,previous[col+1],current[col],current[col+1],tone.lightened(.031))
-   previous = current
- var disk := base+rise*radius*.96
- Forms.tube(surface,[base,base.lerp(disk,.51),disk],
-  [radius*.27,radius*.25,radius*.40],Color("#a4a64a"),14,1.0,0.0)
- for ray in 14:
-  var axis := _radial(phase+ray*TAU/14.0)
-  var other := _radial(phase+(ray+1.0)*TAU/14.0)
-  Forms.triangle(surface,disk,disk+axis*radius*.40,disk+other*radius*.40,Color("#e0bc42"))
-  var tip := disk+axis*radius*.365+Vector3.UP*.00027
-  var middle := disk+axis*radius*.14+Vector3.UP*.00033
-  var edge := axis.cross(Vector3.UP)*radius*.039
-  Forms.triangle(surface,middle-edge,middle+edge,tip,Color("#9e9135"))
- for index in 25:
-  var axis := _radial(phase+index*2.399963)
-  var attachment := base+axis*radius*.42+rise*radius*.27
-  var tip := base+axis*radius*(.48+.10*cos(index*1.9))+rise*radius*(.63+.13*sin(index*3.4))
-  Forms.tube(surface,[attachment,tip],[radius*.042,radius*.061],Color("#c79721"),4)
+  var size := radius*(1.0+.055*sin(phase+index*2.61))
+  _spatterdock_sepal(surface,base,direction,rise,size,phase+index,bud,index%2==0)
+ if bud:
+  # The tips of the six overlapping sepals cover the center of a closed bud.
+  surface.set_uv2(Vector2(.5,SPATTERDOCK_BUD_UV))
+  Forms.cluster(surface,base+rise*radius*.99,Vector3(.27,.29,.27)*radius,
+   phase,Color("#b5a74c"),9,5,.16)
+  surface.set_uv2(Vector2(-1,-1))
+  return
+
+ var disk := base+rise*radius*.83
+ Forms.tube(surface,[base,base.lerp(disk,.52),disk],
+  [radius*.23,radius*.24,radius*.392],Color("#8d994f"),14,1.0,.017)
+ _spatterdock_disk(surface,disk,phase,radius*.394,rise*.00085,14)
+ # Small fleshy true petals sit below the conspicuous ring of yellow-orange anthers.
+ for petal in 17:
+  var ray := _radial(phase+petal*TAU/17.0)
+  var foot := base+radius*(ray*.47+rise*.19)
+  var tip := base+radius*(ray*(.69+.04*sin(petal))+rise*.44)
+  _rounded_lobe(surface,foot,tip,ray.cross(Vector3.UP)*radius*.052,rise*radius*.016,Color("#e9bd42"))
+ for stamen in 36:
+  var angle := phase+float(stamen)*2.399963
+  var ray := _radial(angle)
+  var band := .57 if stamen%2==0 else .70
+  var foot := base+radius*(ray*band*.76+rise*.25)
+  var seam := base+radius*(ray*band+rise*(.56+.055*sin(angle*3.1)))
+  var shoulder := seam+radius*(ray*.060+rise*.121)
+  var tip := shoulder+radius*(ray*.129-rise*.014)
+  Forms.tube(surface,[foot,foot.lerp(seam,.59),seam],[radius*.021,radius*.032,radius*.021],
+   Color("#b98c24"),4,.82,.033)
+  Forms.tube(surface,[seam,shoulder,tip],[radius*.040,radius*.056,radius*.034],
+   Color("#eac34d").lerp(Color("#c2912e"),.20+.22*sin(stamen*4.6)),5,.61,.03)
+
+static func _spatterdock_sepal(surface: SurfaceTool, base: Vector3, heading: Vector3, rise: Vector3,
+                               radius: float, phase: float, bud: bool, outer: bool) -> void:
+ var side := heading.cross(Vector3.UP)
+ var outward := (heading-Vector3.UP*.22).normalized()
+ var outside := PackedVector3Array()
+ var inside := PackedVector3Array()
+ const ROWS := 13
+ const COLS := 8
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var wrap := sin(PI*pow(t,.83))*.70
+  var reach := .20+wrap+.57*t
+  if bud:
+   reach = .16+wrap-.036*t
+  # Keep the lower, outer sepals outside the inner whorl where their rims overlap.
+  reach *= 1.12 if outer else .94
+  var height := (1.055 if outer else 1.25)*t
+  var center := base+radius*(heading*reach+rise*height)
+  var shoulder := pow(maxf(0.0,sin(PI*t*.86)),.78)
+  var width := radius*(.014+.688*shoulder)*(1.0 if outer else .89)
+  if bud:
+   width *= 1.0-.43*smoothstep(.79,1.0,t)
+  var face := PackedVector3Array()
+  var lining := PackedVector3Array()
+  for col in COLS+1:
+   var u := 2.0*col/COLS-1.0
+   var shape := absf(u)*(.86+.12*u*u)
+   var bend := radius*(.14*shape+.039*sin(phase+u*3.1+t*14.9))*shape
+   var rounded := .192*shape*shape*smoothstep(.62,1.0,t)
+   var point := center+side*width*u-outward*bend-rise*radius*rounded
+   face.append(point)
+   lining.append(point-outward*(.00061+.0011*sin(PI*t)))
+  if row>0:
+   var before := float(row-1)/ROWS
+   var green := Color("#75854a") if outer else Color("#98a251")
+   var edge := Vector2(before,SPATTERDOCK_OUTER_SEPAL_UV)
+   var tip := Vector2(t,SPATTERDOCK_OUTER_SEPAL_UV)
+   var inner_edge := Vector2(before,SPATTERDOCK_INNER_SEPAL_UV)
+   var inner_tip := Vector2(t,SPATTERDOCK_INNER_SEPAL_UV)
+   for col in COLS:
+    Forms.leaf_triangle(surface,outside[col],face[col],outside[col+1],edge,tip,edge,green)
+    Forms.leaf_triangle(surface,outside[col+1],face[col],face[col+1],edge,tip,tip,green)
+    Forms.leaf_triangle(surface,inside[col],inside[col+1],lining[col],inner_edge,inner_edge,inner_tip,Color("#eac448"))
+    Forms.leaf_triangle(surface,inside[col+1],lining[col+1],lining[col],inner_edge,inner_tip,inner_tip,Color("#eac448"))
+   Forms.leaf_triangle(surface,outside[0],inside[0],face[0],edge,edge,tip,green)
+   Forms.leaf_triangle(surface,inside[0],lining[0],face[0],edge,tip,tip,green)
+   Forms.leaf_triangle(surface,outside[-1],face[-1],inside[-1],edge,tip,edge,green)
+   Forms.leaf_triangle(surface,inside[-1],face[-1],lining[-1],edge,tip,tip,green)
+  outside = face
+  inside = lining
+ # Close the rounded lip between the two surfaces.
+ for col in COLS:
+  surface.set_uv2(Vector2(1.0,SPATTERDOCK_OUTER_SEPAL_UV))
+  Forms.triangle(surface,outside[col],inside[col],outside[col+1],Color("#a0a35a"))
+  Forms.triangle(surface,outside[col+1],inside[col],inside[col+1],Color("#a0a35a"))
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _spatterdock_disk(surface: SurfaceTool, center: Vector3, phase: float, radius: float,
+                              cup: Vector3, rays: int) -> void:
+ var disk := Color("#abb86a")
+ surface.set_uv2(Vector2(.5,SPATTERDOCK_DISK_UV))
+ for part in rays:
+  var angle := phase+part*TAU/rays
+  var direction := _radial(angle)
+  var before := _radial(angle-PI/rays)
+  var after := _radial(angle+PI/rays)
+  var shoulder := center+direction*radius+cup
+  var left := center+before*radius*.94+cup*.77
+  var right := center+after*radius*.94+cup*.77
+  Forms.triangle(surface,center,left,shoulder,disk)
+  Forms.triangle(surface,center,shoulder,right,disk)
+  var side := direction.cross(Vector3.UP)*radius*.055
+  var ray_base := center+direction*radius*.26+cup*.26+Vector3.UP*.00020
+  var tip := shoulder-direction*radius*.056+Vector3.UP*.00028
+  Forms.triangle(surface,ray_base-side,ray_base+side,tip,Color("#899b51"))
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _spatterdock_fruit(surface: SurfaceTool, base: Vector3, phase: float, width: float, ribs: int) -> void:
+ var heading := _radial(phase+1.16)
+ var length := width*3.22
+ var prior := PackedVector3Array()
+ const ROWS := 12
+ var columns := ribs*3
+ var purple := Color("#75505c").lerp(Color("#887152"),.20+.18*sin(phase))
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var bulge := pow(maxf(0.0,sin(PI*pow(t,.78))),.63)
+  var neck := smoothstep(.65,.92,t)
+  var radius := width*(.26+.74*bulge)*(1.0-.30*neck)+width*.251*neck
+  var center := base+Vector3.UP*length*t+heading*length*.117*t*t
+  var band := PackedVector3Array()
+  for col in columns:
+   var angle := TAU*float(col)/columns
+   var groove := (.845+.195*pow(.5+.5*cos(angle*ribs),.89))*(1.0+.023*sin(phase+angle*3.0+t))
+   band.append(center+_radial(phase+angle)*radius*groove)
+  if row>0:
+   for col in columns:
+    var next := col+1
+    for point: Vector2i in [Vector2i(col,0),Vector2i(col,1),Vector2i(next,0),
+     Vector2i(next,0),Vector2i(col,1),Vector2i(next,1)]:
+     var along := float(row-1+point.y)/ROWS
+     var stripe := float(point.x)/columns
+     surface.set_uv(Vector2(stripe,along))
+     surface.set_uv2(Vector2(along,SPATTERDOCK_FRUIT_UV))
+     surface.set_color(purple)
+     surface.add_vertex((prior if point.y==0 else band)[point.x%columns])
+  prior = band
+ surface.set_uv(Vector2.ZERO)
+ surface.set_uv2(Vector2(-1,-1))
+ _spatterdock_disk(surface,base+Vector3.UP*length+heading*length*.117,phase,width*.49,
+  Vector3.UP*.002,ribs)
 
 static func _wild_celery(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  Forms.plant_roots(surface,Vector3.ZERO,.018,.166,7,113,SOIL_TONE)
