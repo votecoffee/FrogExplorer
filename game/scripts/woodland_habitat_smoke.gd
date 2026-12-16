@@ -229,6 +229,7 @@ func _woodland() -> void:
  _arrowhead_reproductive_forms(map)
  _cardinal_flower_stages(map)
  _spatterdock_stages(map)
+ _stargrass_stages(map)
  _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
@@ -425,6 +426,49 @@ func _spatterdock_stages(map: WoodlandWorld) -> void:
    waterline = waterline and floating>0 and material!=null and material.get_shader_parameter("water_wave_scale")>0.0
  _check(flourishing,"Spatterdock has buds, open disks, ribbed fruit and occasional underwater blades in both water bodies")
  _check(waterline,"Spatterdock pads hug the water and follow the same waves as the surrounding surface")
+
+func _stargrass_stages(map: WoodlandWorld) -> void:
+ var beds := map.get_node(^"WoodlandExpansion/AquaticPlants")
+ var parts := map.field_guide.has_subject("Water stargrass")
+ var waterline := true
+ for pool in ["SmallPond","WoodlandLake"]:
+  for stage in 3:
+   var label := String(Plants.STARGRASS) if stage==0 else "%s_%d"%[Plants.STARGRASS,stage+1]
+   var batch := beds.get_node_or_null(NodePath(pool+"/"+label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    parts = false
+    waterline = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var ribbons := false
+   var tepals := false
+   var closed := false
+   var capsules := false
+   for i in coordinates.size():
+    var tag := coordinates[i].y
+    var height := points[i].y
+    if tag>=0.0:
+     ribbons = true
+     waterline = waterline and height<-.014
+    elif is_equal_approx(tag,Plants.STARGRASS_TEPAL_UV):
+     tepals = true
+     waterline = waterline and height>.063
+    elif is_equal_approx(tag,Plants.STARGRASS_CLOSED_UV):
+     closed = true
+     waterline = waterline and height<-.042
+    elif is_equal_approx(tag,Plants.STARGRASS_CAPSULE_UV):
+     capsules = true
+     waterline = waterline and height<-.042
+   parts = parts and ribbons and tepals==(stage<2) and closed==(stage<2) and capsules==(stage==2)
+   waterline = waterline and material!=null and material.get_shader_parameter("water_stargrass")
+   waterline = waterline and material.get_shader_parameter("underwater_current")
+   waterline = waterline and material.get_shader_parameter("water_wave_scale")>0.0
+ _check(parts,"Water stargrass has open stars, closed sheaths and capsules across both water bodies")
+ _check(waterline,"Water stargrass follows the current with submerged leaves and capsules below open flowers")
 
 func _aster_flower_and_seed_heads(map: WoodlandWorld) -> void:
  var beds := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")

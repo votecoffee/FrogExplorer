@@ -2640,7 +2640,11 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     elif species in Plants.SURFACE_STEM_DEPTHS:
      var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
-     rooted = rooted and crown>level+.013
+     if species==Plants.STARGRASS and index%variants==2:
+      # The fruiting shoots lack open flowers and stay under the surface.
+      rooted = rooted and crown<level-.008
+     else:
+      rooted = rooted and crown>level+.013
      if species==Plants.WATER_MARIGOLD and large:
       marigold_forms = marigold_forms and expansion.trail_distance(position)>=2.15
       marigold_forms = marigold_forms and WoodlandWorld.WoodlandCreek.bank_distance(position)>=1.45

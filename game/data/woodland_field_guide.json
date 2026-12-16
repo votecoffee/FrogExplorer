@@ -5856,18 +5856,27 @@
           "credit": "Stari Plativky",
           "license": "CC0 1.0",
           "url": "https://www.inaturalist.org/observations/130570335",
-          "text": "Foliage of water stargrass.",
+          "text": "The thin, flat leaves attach directly to the stem, one at each node.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Submerged beds in lakes, ponds, and quiet rivers."
+          "text": "Rooted beds in shallow lakes, ponds, and slow rivers, often in water that is neutral to mildly alkaline. The leaves tend to be shorter and broader in current."
+        },
+        {
+          "type": "photo",
+          "file": "water-stargrass-river-bed.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2024-07-26_12_57_10_Water_star_grass_growing_in_the_Delaware_River_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "A rooted bed in the Delaware River. The submerged leaves trail in the current, with scattered yellow stars at the surface.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Narrow submerged leaves have no strong central vein. A small yellow flower with six pointed segments can open at the surface."
+          "text": "Look for smooth, translucent ribbons with no strong central vein. A single pale yellow flower opens as a six-pointed star atop a slender tube rising from a green sheath."
         },
         {
           "type": "photo",
@@ -5875,13 +5884,28 @@
           "credit": "Fritzflohrreynolds",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Heteranthera_dubia_-_Grassleaf_Mudplantain.jpg",
-          "text": "Flowers or flowering structures of water stargrass.",
+          "text": "At the surface the six narrow flower segments spread away from the center.",
           "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Closed flowers and fruit",
+          "text": "Flowers below the surface can stay closed inside the sheath and self-pollinate. The fruit is a many-seeded capsule about a centimeter long that darkens as it ripens."
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/heteranthera/dubia/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/water-star-grass"
+        },
+        {
+          "type": "link",
+          "title": "Maine Natural Areas Program",
+          "url": "https://www.maine.gov/dacf/mnap/features/hetdub.html"
         }
       ]
     },

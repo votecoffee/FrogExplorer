@@ -31,6 +31,7 @@ uniform bool pickerelweed = false;
 uniform bool arrowhead_leaf = false;
 uniform bool cardinal_flower = false;
 uniform bool spatterdock_leaf = false;
+uniform bool water_stargrass = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -324,6 +325,15 @@ void fragment() {
    leaf_detail = 0.91;
    transmission = 0.43;
   }
+ } else if (water_stargrass && UV2.y >= 0.0) {
+  // The flat ribbon has faint longitudinal veins without a raised midrib.
+  float fibers = 2.4 * UV2.x + 0.10 * sin(UV2.y * PI) + 0.47;
+  float edge = abs(fract(fibers) - 0.5);
+  float vein = (1.0 - smoothstep(0.030, 0.108 + 0.30 * fwidth(fibers), edge))
+   * (1.0 - smoothstep(0.17, 0.58, fwidth(fibers)));
+  tone *= 0.90 + 0.16 * smoothstep(0.0, 0.94, UV2.y) + 0.11 * vein;
+  leaf_detail = 0.75;
+  transmission = 0.81;
  } else if (spatterdock_leaf && UV2.y >= 0.0) {
   bool submerged = UV2.y >= 2.0;
   float t = UV2.y - (submerged ? 2.0 : 0.0);
@@ -706,6 +716,14 @@ void fragment() {
  if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
   ROUGHNESS = 0.63;
   SPECULAR = 0.29;
+ }
+ if (water_stargrass && abs(UV2.y + 2.23) < 0.004) {
+  ROUGHNESS = 0.68;
+  SPECULAR = 0.27;
+  transmission = 0.40;
+ } else if (water_stargrass && abs(UV2.y + 2.24) < 0.004) {
+  ROUGHNESS = 0.63;
+  SPECULAR = 0.28;
  }
  if (new_england_aster && UV2.y <= -1.759 && UV2.y >= -1.791) {
   ROUGHNESS = 0.77;
