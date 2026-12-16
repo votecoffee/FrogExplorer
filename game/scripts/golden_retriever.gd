@@ -167,8 +167,10 @@ func _build_coat() -> void:
   arrays[Mesh.ARRAY_BONES] = bones
   arrays[Mesh.ARRAY_WEIGHTS] = weights
   _feather_coat(arrays)
+  arrays[Mesh.ARRAY_CUSTOM0] = _remove_collar_ridge(arrays)
   skinned_coat = ArrayMesh.new()
-  skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+  var flags := Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+  skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
   var source_material := original.mesh.surface_get_material(0) as StandardMaterial3D
   var material := ShaderMaterial.new()
   material.shader = COAT_SURFACE
@@ -184,6 +186,51 @@ func _build_coat() -> void:
  add_child(coat)
  coat.skeleton = coat.get_path_to(limb_skeleton)
  coat.skin = limb_skeleton.create_skin_from_rest_transforms()
+
+# The scan includes the collar in both the neck surface and the texture.
+# Fit a narrow oblique band in bind space so the rest of the coat is untouched.
+static func _collar_band(point: Vector3) -> float:
+ var station := point.y-(.588+.536*point.x+1.403*(point.z+.35))
+ return (1.-smoothstep(.046,.094,absf(station)))*smoothstep(-.434,-.405,point.z)*(
+  1.-smoothstep(-.245,-.221,point.z))*smoothstep(-.180,-.154,point.x)*(
+  1.-smoothstep(.681,.709,point.y))*smoothstep(.446,.473,point.y)
+
+static func _remove_collar_ridge(arrays: Array) -> PackedFloat32Array:
+ var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+ var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+ var patch := PackedFloat32Array()
+ # Use one continuous transform across the scan's overlapping UV islands.
+ var axis := Vector3(-.536,1.,-1.403).normalized()
+ var across := Vector3.RIGHT.slide(axis).normalized()
+ var down := axis.cross(across)
+ var center := Vector3(-.028,.6067,-.326)
+ # Radius of the adjoining coat at 30-degree intervals around the neck.
+ var coat_radius := [.118,.110,.106,.091,.092,.104,.114,.116,.114,.123,.130,.136]
+ for index in vertices.size():
+  var point := vertices[index]
+  var weight := _collar_band(point)
+  # A clean part of the source ruff supplies fur detail where the metal was.
+  var uv := Vector2(.592+.34*point.x+.29*(point.z+.33),.466+.43*(point.y-.57)+.29*(point.z+.33))
+  patch.append_array([weight,uv.x,uv.y])
+  if weight<=0.:continue
+  var radial := (point-center).slide(axis)
+  var around := atan2(radial.dot(down),radial.dot(across))
+  var station := fposmod((around+PI)*coat_radius.size()/TAU,coat_radius.size())
+  var sample := floori(station)
+  var radius := lerpf(coat_radius[sample],coat_radius[(sample+1)%coat_radius.size()],station-sample)
+  var direction := radial.normalized()
+  var offset := clampf(radius-radial.length(),-.021,.021)
+  vertices[index] = point+direction*offset*.84*weight
+  var normal := normals[index].lerp(direction,.68*weight).normalized()
+  normals[index] = normal
+  var t := index*4
+  var tangent := Vector3(tangents[t],tangents[t+1],tangents[t+2]).slide(normal).normalized()
+  for component in 3:tangents[t+component] = tangent[component]
+ arrays[Mesh.ARRAY_VERTEX] = vertices
+ arrays[Mesh.ARRAY_NORMAL] = normals
+ arrays[Mesh.ARRAY_TANGENT] = tangents
+ return patch
 
 # Grow tapered locks from the imported coat. Each root shares the source
 # vertex's texture sample and four bone weights, including on the moving legs.
