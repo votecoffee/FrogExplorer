@@ -35,6 +35,7 @@ const EA_MARKS := {"I":"Independent", "H":"Word needed help", "O":"Different dif
  "R":"Already seen or supplied", "S":"Skip"}
 
 var catalog := Catalog.new()
+var play := Catalog.Play.new(catalog.play_cards)
 var word_families := WordFamilies.new()
 var draft: Dictionary = {}
 var observations: Dictionary = {}
@@ -638,6 +639,7 @@ func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
+  "play":play.snapshot(),
   "family_recent":word_families.recent.duplicate(),
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
   "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
@@ -645,6 +647,7 @@ func snapshot() -> Variant:
 
 func restore(value: Variant) -> void:
  draft = {}
+ play.restore(null)
  word_families.restore(null)
  observations.clear()
  focused_visits = {}
@@ -699,6 +702,7 @@ func restore(value: Variant) -> void:
    if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and "C" not in marks and "M" not in marks and (at is int or at is float):
     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
+ play.restore(value.get("play"))
  _restore_secondary(value.get("secondary"))
  _restore_ea(value.get("ea"))
  if value.get("practice_order") is Array:

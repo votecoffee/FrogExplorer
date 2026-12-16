@@ -2,6 +2,7 @@ extends RefCounted
 
 const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
+const PlayView = preload("res://scripts/activities/echo_valley_play_view.gd")
 const EaFamilyView = preload("res://scripts/activities/echo_valley_ea_family_view.gd")
 const PracticeFinder = preload("res://scripts/activities/echo_valley_practice_finder.gd")
 const WordFamilyView = preload("res://scripts/activities/echo_valley_word_family_view.gd")
@@ -39,6 +40,7 @@ var results_from_history := false
 var return_to_review_visit: Callable
 var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
+var play := PlayView.new()
 var ea_family := EaFamilyView.new()
 var finder := PracticeFinder.new()
 var family_view := WordFamilyView.new()
@@ -59,6 +61,9 @@ func show_home() -> void:
  _button("Find practice", _open_practice_finder)
  family_view.panel = panel
  _button("Word families · read and build", family_view.show_menu)
+ if not state.catalog.play_cards.is_empty():
+  play.panel = panel
+  _button("Story and sound play · with a helper", play.show_menu)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
   if state.catalog.review_cards.values().any(func(card: Dictionary) -> bool: return card.has("line")):
@@ -89,6 +94,9 @@ func show_home() -> void:
   _button("Saved course check results", _show_history)
 
 func back() -> void:
+ if panel.mode.begins_with("course_play_"):
+  play.back()
+  return
  if panel.mode.begins_with("course_family_"):
   family_view.back()
   return
@@ -231,7 +239,13 @@ func _show_plan(selected_unit := "") -> void:
  _begin("course_plan", "My Course Plan", "Word Study Course")
  var state: State = panel.journal.course
  var units := state.practice_units()
+ var chosen_play: Button
+ if not state.play.choices.is_empty():
+  chosen_play = _button("Chosen play activities", play.show_choices)
  if units.is_empty():
+  if chosen_play != null:
+   chosen_play.grab_focus()
+   return
   panel._label(panel.body, "Choose practice from a lesson or your check results.")
   _button("Browse word lessons", _show_chapters).grab_focus()
   return

@@ -6,7 +6,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 
 | Source under `checks.focus` | What to implement in the game | First acceptance case |
 | --- | --- | --- |
-| [play_cards](focused-checks.md#shared-play-handoff) | Helper-led invitations for 12 oral and print lessons. Permit gestures, home language and stopping freely. | Resume the second print line in O02. Leave all scoring unchanged. |
+| [play_cards](focused-checks.md#shared-play-handoff) | [Available in the game](#story-and-sound-play) for all 12 oral and print lessons. | Resume the second O02.return invitation through the cover. Leave all scoring unchanged. |
 | [first_steps](focused-checks.md#first-steps-handoff) | Separate letter observations and directional history for the first eight word lessons. | A known reading mapping does not establish dictation. |
 | [consonants](focused-checks.md#consonant-handoff) | Match one spelling or sound position across two attempts. | Record a dropped component separately from the target consonant. |
 | [vowels](focused-checks.md#vowel-handoff) | Honor prior reading evidence, the permitted direction and protected family. | Recheck F044 before opening its dependent spelling comparison. |
@@ -17,7 +17,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 
 **Build order.** First export a read-only list from `coverage.lesson_sources` in the [audit](../../scripts/echo_course_audit.py) and compare it with the catalog. Resolve a visit by player, content version, section, full card key, form, direction and turn. Validate the selected card before saving or revealing anything. Keep one lesson entry for O08, LC, LK and LQ, each with both available routes. Match the 163 IDs and reject unknown IDs. Preserve the original 219 focused routes for the 52 Hold lessons.
 
-Next build one private visit in each of three age contexts. Try O02 print tracking, a two-word F097 spelling check and F116.apply reading. Verify the learner screen with text scaling and assistive navigation. Restore a partial visit after restarting with an isolated profile. Confirm a second profile sees no notes. Record the first response, assistance and actual displays separately. Compare those observations with the fieldbook before extending the same controls to the rest of the table.
+Use the O02 print tracking visit to check the private handoff. Next build a two-word F097 spelling check and F116.apply reading. Verify the learner screen with text scaling and assistive navigation. Restore a partial visit after restarting with an isolated profile. Confirm a second profile sees no notes. Record the first response, assistance and actual displays separately. Compare those observations with the fieldbook before extending the same controls to the rest of the table.
 
 Finally exercise every supported direction, prior exposures, mixed turns, skips and missing optional save fields. Verify that the same word cannot produce independent evidence twice. Retain the existing practice choice when no conclusion is available. Require classroom review of comparable forms before adding automatic placement rules. The [release checklist](roadmap.md#release-checks) covers the remaining tests.
 
@@ -47,6 +47,42 @@ For the eight directional pairs, use the same result for the record and the next
 | Read F116.ion with one unfamiliar spoken word. Later discuss F123.fieldSteady. | Leave the pair open. The new passage keeps separate observations for reading, meaning and related forms. |
 
 Run the cases with two profiles, a restart, a legacy save and both forms. Compare the actual observation records with the offline helper. Log differences by card key and turn before changing the rule. The fieldbook stays tab-local and has no save importer. Game parity and two-observer agreement require separate trials.
+
+### Story and sound play
+
+Open **Learning Center → Word Study Course → Story and sound play**. Choose one of the [32 activities](focused-checks.md#shared-play) and Form A or B. Read the preparation and older-reader suggestion privately. Use familiar objects or another language when needed. Leave the second invitation open if the learner wants to stop.
+
+| Lesson | Learner materials | What stays with the helper |
+| --- | --- | --- |
+| O01 | Spoken story or acting it out, with no learner board | Story prompts and what to observe |
+| O02 | One picture and two lines of English print | The tracking action, starting point or return to the next line |
+| O05.choose and O07.match | Two pictures in the original order with accessible names | The anchor word, answer position and reason |
+| Other O03–O12 invitations | Blank counters with add, remove and clear controls | The target sound, beat or word count |
+| O09–O12 after listening | Optional letter tiles. O11 shows the starting word and result. O12 starts with the original word and lets the learner change one selected tile. | The requested change, teaching example and response notes |
+
+**Back to helper** puts up a neutral cover. Turn the device away before selecting **Resume with helper**. **All done → Finish with helper** closes the visit. To pause instead, use **Save and pause** on the helper screen. The same player can resume at the same invitation through the cover. For another day or another form, finish the current visit first.
+
+**Private records.** Use **Play notes → Open private play notes** to review finished visits. The game saves the date, activity, form, turn, response mode, support and materials opened. A blank row remains open. **Skipped** records a declined turn. Typed first and later responses are limited to 160 characters each. They stay in memory unless the helper selects **Save private text for both invitations**. That action copies the current text into the local player journal. Later edits require another explicit save. To remove stored text while the visit is open, clear it and save again. Keep names and identifying details out of responses.
+
+**Practice and print.** Choosing a play activity adds it to **My Course Plan → Chosen play activities**. A choice is independent of spelling and reading goals. A displayed page or letters can make a later check familiar. Spoken words, picture names and private prompts alone do not flag print. Opening a board records the material, never an answer. Ask what the learner actually saw.
+
+**Developer checks.** The catalog matches play cards to the separate oral lesson list. `echo_valley_play.gd` maintains `course_v1.play` with `draft`, `visits` and `choices`. A visit has an ID, day, full key, form, current turn and two independent rows. `echo_valley_play_view.gd` builds fresh controls when switching between helper and learner. Keep these records separate from focused marks, rewards and placement.
+
+Run the [play test](../../tests/echo_shared_play.gd) from the repository root with Godot on PATH and an existing disposable `$RunFolder`. Use the same save path for the first two commands. Reserve its `.paused` copy for the restart check.
+
+```powershell
+$PlayTest = (Resolve-Path tests/echo_shared_play.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("play-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $PlayTest -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $PlayTest -- --test-session --verify-play-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Restart test failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("boards-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $PlayTest -- --test-session --all-play-cards | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Board test failed" }
+```
+
+Require `PLAY_VISITS`, `PLAY_RESTART` and `PLAY_CARDS` with no failures or engine errors. The first two runs exercise file persistence and interruption. The last uses an in-memory journal for all 128 invitations and a JSON round trip for all 64 visits. Follow with actual device and learner trials, especially for large type, symbol recognition, assistive input and the return cover.
 
 ### Subject reading and observer review
 
