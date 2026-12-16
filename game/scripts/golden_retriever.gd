@@ -5,7 +5,8 @@ const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
 const CALL_DURATION := .45
 const BISCUIT_DURATION := .90
 const BISCUIT_CENTER := Vector3(0,.022,0)
-const BISCUIT_MOUTH := Vector3(0,-.041,-.139)
+# Front lip of the scanned muzzle in the skull's bind frame.
+const BISCUIT_MOUTH := Vector3(-.012,.009,-.247)
 const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
@@ -169,7 +170,7 @@ func _build_coat() -> void:
   _feather_coat(arrays)
   arrays[Mesh.ARRAY_CUSTOM0] = _remove_collar_ridge(arrays)
   skinned_coat = ArrayMesh.new()
-  var flags := Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+  var flags := (Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
   skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
   var source_material := original.mesh.surface_get_material(0) as StandardMaterial3D
   var material := ShaderMaterial.new()
@@ -282,8 +283,8 @@ static func _feather_coat(arrays: Array) -> void:
   var start := points.size()
   points.append_array([root+across*.64,root-across*.64,crest+across,crest-across,tip])
   var tangent := tangents.slice(i*4,i*4+4)
-  var joints := bones.slice(i*4,i*4+4)
-  var influence := weights.slice(i*4,i*4+4)
+  var joints := bones.slice(i*8,i*8+8)
+  var influence := weights.slice(i*8,i*8+8)
   for j in 5:
    normals.append(n)
    tangents.append_array(tangent)
@@ -335,8 +336,8 @@ func _bind_plume(index: int, arrays: Array, bones: PackedInt32Array, weights: Pa
  var station := along*TAIL_LINKS
  var joint := mini(floori(station),TAIL_LINKS-2)
  var blend := smoothstep(0.,1.,station-joint)
- bones.append_array([PELVIS,TAIL_BASE+joint,TAIL_BASE+joint+1,0])
- weights.append_array([1.-mass,mass*(1.-blend),mass*blend,0.])
+ bones.append_array([PELVIS,TAIL_BASE+joint,TAIL_BASE+joint+1,0,0,0,0,0])
+ weights.append_array([1.-mass,mass*(1.-blend),mass*blend,0.,0.,0.,0.,0.])
  return true
 
 func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
@@ -362,49 +363,38 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
  var limb_mass := ((1.0-smoothstep(.25,.494 if fore else .529,height))*
   maxf(side_reach,1.0-smoothstep(.170,.270,height))*end_reach)
  var rest: Array = LANDMARKS[limb]
- var blade_mass := 0.0
- if fore:
-  var shoulder_z := lerpf(rest[0].z,BLADE_AT[limb].z,smoothstep(.43,.59,height))
-  blade_mass = (smoothstep(.34,.46,height)*(1.0-smoothstep(.548,.625,height))*
-   smoothstep(.045,.126,absf(point.x))*(1.0-smoothstep(.046,.138,absf(depth-shoulder_z))))*.79
- if limb_mass>0.0 or blade_mass>0.0:
-  if fore and height>.49:
-   # Blend the transition from shoulder blade to collar across the ruff.
-   var collar := smoothstep(.43,.595,height)*smoothstep(.125,.275,-depth)
-   var skin := 1.0-blade_mass
-   bones.append_array([TORSO,LEFT_SCAPULA+limb,NECK,SKULL])
-   weights.append_array([skin*(1.0-collar)*(1.0-skull),blade_mass,skin*collar*(1.0-skull),skin*skull])
-   return
-  var elbow_station: float = (point-rest[1]).dot(legs[limb].bend_axes[0])
-  var wrist_station: float = (point-rest[2]).dot(legs[limb].bend_axes[1])
-  var station := smoothstep(-.055,.055,elbow_station)+smoothstep(-.032,.034,wrist_station)
-  station += 1.0-smoothstep(.018,.057,height)
-  var joint := mini(floori(station),2)
-  var blend := station-joint
-  var first: int = legs[limb].bone+joint
-  var upper_share := 1.0-limb_mass
-  if fore:
-   bones.append_array([TORSO,LEFT_SCAPULA+limb,first,first+1])
-   weights.append_array([upper_share*(1.0-blade_mass),upper_share*blade_mass,limb_mass*(1.0-blend),limb_mass*blend])
-  else:
-   bones.append_array([torso_joint,torso_joint+1,first,first+1])
-   weights.append_array([upper_share*(1.0-torso_blend),upper_share*torso_blend,limb_mass*(1.0-blend),limb_mass*blend])
+ var elbow_station: float = (point-rest[1]).dot(legs[limb].bend_axes[0])
+ var wrist_station: float = (point-rest[2]).dot(legs[limb].bend_axes[1])
+ var station := smoothstep(-.055,.055,elbow_station)+smoothstep(-.032,.034,wrist_station)
+ station += 1.0-smoothstep(.018,.057,height)
+ var joint := mini(floori(station),2)
+ var blend := station-joint
+ var first: int = legs[limb].bone+joint
+ var upper := 1.0-limb_mass
+ if not fore or depth>0.:
+  bones.append_array([torso_joint,torso_joint+1,first,first+1,0,0,0,0])
+  weights.append_array([upper*(1.0-torso_blend),upper*torso_blend,limb_mass*(1.0-blend),limb_mass*blend,0.,0.,0.,0.])
   return
 
- if depth>0.0:
-  bones.append_array([torso_joint,torso_joint+1,0,0])
-  weights.append_array([1.0-torso_blend,torso_blend,0.0,0.0])
-  return
-
+ # The throat and the shoulder overlap in the scan. Keep their influences
+ # continuous across that junction as the neck extends away from the chest.
+ var shoulder_z := lerpf(rest[0].z,BLADE_AT[limb].z,smoothstep(.43,.59,height))
+ var blade := .79*smoothstep(.34,.46,height)*(1.0-smoothstep(.548,.625,height))*(
+  smoothstep(.045,.126,absf(point.x))*(1.0-smoothstep(.046,.138,absf(depth-shoulder_z))))
+ var face := upper*skull
+ var shoulder := (upper-face)*blade
+ var ruff := upper-face-shoulder
+ var cervical := smoothstep(.405,.615,height)*smoothstep(.125,.285,-depth)
  var lateral := from_head.dot(Vector3(-HEAD_FORWARD.z,0,HEAD_FORWARD.x))
- var neck := smoothstep(.43,.595,height)*smoothstep(.125,.275,-depth)*(1.0-skull)
  var jaw_mass := smoothstep(.064,.161,muzzle)*(1.0-smoothstep(.619,.655,height))*smoothstep(.559,.605,height)
  var ear_mass := (smoothstep(.063,.115,absf(lateral))*(1.0-smoothstep(.018,.107,muzzle))*
   smoothstep(.557,.615,height)*(1.0-smoothstep(.678,.750,height)))
  var accent := JAW if jaw_mass>=ear_mass else LEFT_EAR if lateral<0.0 else RIGHT_EAR
- var detail := skull*maxf(jaw_mass,ear_mass)
- bones.append_array([TORSO,NECK,SKULL,accent])
- weights.append_array([1.0-skull-neck,neck,skull-detail,detail])
+ var detail := face*maxf(jaw_mass,ear_mass)
+ bones.append_array([TORSO,LEFT_SCAPULA+limb,NECK,SKULL,accent,first,first+1,0])
+ weights.append_array([ruff*(1.-cervical),shoulder,ruff*cervical,face-detail,detail,
+  limb_mass*(1.-blend),limb_mass*blend,0.])
+
 
 func update_water_support(delta: float, swimming: bool) -> void:
  # The chest leaves the bottom before the hips. On the way out the
@@ -547,8 +537,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position.y -= extension*(.026-.004*cos(2.*gait))*(1.-afloat)
  body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
  # Shift weight onto the forepaws before lowering the muzzle to the path.
- body.position += (Vector3(0,-.136,-.086) if aiming_biscuit else Vector3(0,-.055,-.03))*bite
- body.rotation.x -= (.51 if aiming_biscuit else .37)*bite
+ body.position += (Vector3(0,-.054,-.055) if aiming_biscuit else Vector3(0,-.055,-.03))*bite
+ body.rotation.x -= (.215 if aiming_biscuit else .37)*bite
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
  # The withers stay high while the head leads the return to standing.
@@ -632,22 +622,22 @@ func _pose_biscuit(progress: float) -> void:
  var gape := smoothstep(.22,.35,progress)*(1.-smoothstep(.44,.53,progress))
  if aim>0.:
   var raised := biscuit_target+Vector3.UP*(.022*global_basis.y.length()*gape)
-  var local := body.to_local(raised)
-  var reach := local-neck.position
+  # Flex lower in the neck so the skull can nod without pulling the ruff down.
+  var joint_shift := Vector3(0,-.056,-.052)
+  var chest_joint := neck.position+joint_shift
+  var to_skull := head.position-joint_shift
+  var reach := body.to_local(raised)-chest_joint
   var axis := reach.normalized() if reach.length_squared()>.000001 else Vector3.FORWARD
-  var upper := head.position.length()
+  var upper := to_skull.length()
   var lower := BISCUIT_MOUTH.length()
-  # The neck can reach a little past the shoulders. Bend the neck down
-  # and keep the mouth ahead of the skull as it closes around the biscuit.
-  var extend := minf(maxf(reach.length()-upper-lower+.006,0.),.046)*aim
-  neck.position += axis*extend
+  var extend := minf(maxf(reach.length()-upper-lower+.006,0.),.067)
   var span := clampf(reach.length()-extend,absf(upper-lower)+.001,upper+lower-.001)
   var along := (upper*upper-lower*lower+span*span)/(2.*span)
-  var pole := Vector3.DOWN if absf(axis.y)<.99 else Vector3.BACK
-  var down := pole.slide(axis).normalized()
-  var skull := axis*along+down*sqrt(maxf(0.,upper*upper-along*along))
-  var neck_pose := Quaternion(head.position.normalized(),skull.normalized())
+  var bend := Vector3.RIGHT.cross(axis).normalized()
+  var skull := axis*along+bend*sqrt(maxf(0.,upper*upper-along*along))
+  var neck_pose := Quaternion(to_skull.normalized(),skull.normalized())
   var bite_pose := Quaternion(BISCUIT_MOUTH.normalized(),(axis*span-skull).normalized())
+  neck.position = neck.position.lerp(chest_joint+axis*extend-neck_pose*joint_shift,aim)
   neck.quaternion = neck.quaternion.slerp(neck_pose,aim)
   head.quaternion = head.quaternion.slerp(neck.quaternion.inverse()*bite_pose,aim)
  var chew := 0.
