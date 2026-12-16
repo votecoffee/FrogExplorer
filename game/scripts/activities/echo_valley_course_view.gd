@@ -66,6 +66,7 @@ func show_home() -> void:
  if not state.catalog.secondary_cards.is_empty():
   secondary.panel = panel
   secondary.return_to_course = show_home
+  secondary.return_to_visit = Callable()
   _button("Subject vocabulary · with a helper", secondary.show_menu)
  if not state.catalog.ea_families.is_empty() or not state.ea_observations.is_empty():
   ea_family.panel = panel
@@ -761,7 +762,8 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
    panel._label(panel.body, "Read this word aloud.", 21)
    panel._label(panel.body, item.word, 42, panel.GOLD)
   else:
-   panel._label(panel.body, "Read the sentences aloud.", 21)
+   var pair: bool = item.lesson.get_slice(".", 0) in ["F122", "F123"]
+   panel._label(panel.body, "Read both words aloud." if pair else "Read the sentences aloud.", 21)
    for line: String in lines:
     panel._label(panel.body, line, 29)
  if not spelling or show_key:
@@ -958,6 +960,7 @@ func _show_results(message := "") -> void:
      not state.review_turn(visit, 0).is_empty() or not state.review_turn(visit, 1).is_empty())):
      caption = "View focused visits and review responses"
     _button(caption, _show_focused_visits.bind(id, direction))
+    _add_subject_link(id, direction, visits.size() - 1, visits.back(), false)
    if state.catalog.prompt_count(id) == 1:
     if not visits.is_empty():
      _show_word_outcome(state, id, direction, visits.back())
@@ -1036,6 +1039,36 @@ func _latest_visit_has_mark(visits: Array, code: String) -> bool:
  return items is Array and items.any(func(item: Variant) -> bool:
   return item is Dictionary and item.get("mark") == code and item.get("rehearsal") != true)
 
+func _add_subject_link(id: String, direction: String, index: int, visit: Variant, history: bool) -> void:
+ var state: State = panel.journal.course
+ var card := state.subject_transfer(id, direction, visit)
+ if card.is_empty():
+  return
+ var form: String = visit.form
+ var draft := state.secondary_draft
+ var caption := "Try a subject passage"
+ if not draft.is_empty():
+  if draft.id != card or draft.form != form:
+   panel._label(panel.body, "Another subject visit is paused. Finish it in Subject vocabulary to open this passage.", 17, panel.MINT)
+   return
+  caption = "Resume subject passage"
+ elif not state.secondary_result(card, form).is_empty():
+  caption = "Review subject observations"
+ var key := "Transfer_%s_%s_%d" % [id.replace(".", "_"), direction, index]
+ var back_to := _return_from_transfer.bind(id, direction, history, key)
+ var button := _button(caption + " · Form " + form, secondary.open_transfer.bind(card, form, back_to))
+ button.name = key
+ button.accessibility_name = "%s · %s · %s" % [button.text, state.catalog.title(id), LABELS[direction]]
+
+func _return_from_transfer(id: String, direction: String, history: bool, key: String) -> void:
+ if history:
+  _show_focused_visits(id, direction)
+ else:
+  _show_results()
+ var link := panel.body.get_node_or_null(key) as Button
+ if link != null:
+  _restore_focused_button(link)
+
 func _show_focused_visits(id: String, direction: String, selected := Vector2i(-1, -1)) -> void:
  var state: State = panel.journal.course
  _begin("course_focus_visits", "%s · %s visits" % [state.catalog.title(id), LABELS[direction].to_lower()], "Check results")
@@ -1063,6 +1096,7 @@ func _show_focused_visits(id: String, direction: String, selected := Vector2i(-1
      _show_turn_review.bind(id, direction, turn, visit.get("form", ""), cursor))
     if cursor == selected:
      previous = button
+  _add_subject_link(id, direction, index, visit, true)
  if previous != null:
   _restore_focused_button(previous)
  else:
@@ -1088,16 +1122,28 @@ func _show_turn_review(id: String, direction: String, turn: Dictionary, form: St
   response.text = notes.response
  panel.body.add_child(response)
  var source: String = turn.get("source_word", "")
- if not source.is_empty():
+ var pair := state.catalog.focused_pair(id, form, turn) if direction == "read" else []
+ var fields := state.review_fields(id, direction, source, not pair.is_empty())
+ # Keep earlier observations under their original name, even on paired readings.
+ if id.get_slice(".", 0) in ["F122", "F123"] and notes.has("base_word"):
+  fields.insert(1, "base_word")
+ if not pair.is_empty():
+  panel._label(panel.body, "Record each word’s main beat in printed order. Accept local pronunciation.", 19, panel.MINT)
+ elif fields.has("base_spelling"):
+  panel._label(panel.body, "Ask for the spelling of the base before showing the comparison.", 19, panel.MINT)
+ elif not source.is_empty() and id.get_slice(".", 0) not in ["F122", "F123"]:
   var word_type: String = State.REVIEW_FIELDS[state.source_review_field(id)].label.to_lower()
   panel._label(panel.body, "Ask for the %s from memory before showing the comparison." % word_type, 19, panel.MINT)
  var pickers := {}
- for field: String in state.review_fields(id, direction, source):
+ for field: String in fields:
   var spec: Dictionary = State.REVIEW_FIELDS[field]
   var label: String = "Reading the target part" if field == "pronunciation" and not source.is_empty() else spec.label
+  if field == "pronunciation" and fields.has("other_part"):
+   label = "Reading the word part"
   panel._label(panel.body, label, 19)
   var picker := OptionButton.new()
   picker.name = "Review_" + field
+  picker.accessibility_name = label
   picker.custom_minimum_size.y = 42
   picker.add_item("Open")
   for option: String in spec.options:
@@ -1109,7 +1155,7 @@ func _show_turn_review(id: String, direction: String, turn: Dictionary, form: St
  _button("Save review notes", _save_turn_review.bind(turn, response, pickers))
  var comparison := VBoxContainer.new()
  panel.body.add_child(comparison)
- _button("Show word and comparison", _reveal_review_comparison.bind(turn, comparison))
+ _button("Show word and comparison", _reveal_review_comparison.bind(turn, comparison, pair))
  panel.back_button.grab_focus()
 
 func _save_turn_review(turn: Dictionary, response: LineEdit, pickers: Dictionary) -> void:
@@ -1133,7 +1179,7 @@ func _save_turn_review(turn: Dictionary, response: LineEdit, pickers: Dictionary
  else:
   turn.erase("review_notes")
 
-func _reveal_review_comparison(turn: Dictionary, comparison: VBoxContainer) -> void:
+func _reveal_review_comparison(turn: Dictionary, comparison: VBoxContainer, pair: Array) -> void:
  if comparison.get_child_count() > 0:
   return
  var detail := State.Catalog.review_details(turn)
@@ -1151,6 +1197,12 @@ func _reveal_review_comparison(turn: Dictionary, comparison: VBoxContainer) -> v
  word.add_text(parts[1])
  word.pop_all()
  word.add_text(parts[2])
+ if not pair.is_empty():
+  panel._label(comparison, "Printed order", 18, panel.MINT)
+ for index: int in pair.size():
+  panel._label(comparison, "%d · %s · main beat %d" % [index + 1, pair[index].word, pair[index].beat], 20, panel.MINT)
+ if not pair.is_empty():
+  panel._label(comparison, "The comparison below names the base first.", 17)
  var after: String = detail.get("after", "")
  if not after.is_empty():
   panel._label(comparison, after, 20)

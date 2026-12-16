@@ -4,6 +4,14 @@ extends SceneTree
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const SubjectPanel = preload("res://scripts/activities/echo_valley_panel.gd")
 const FIRST_VISITS := ["F121.hydro", "F123.fieldSteady", "F120.fieldPort", "F122.fieldShift", "F123.fieldShift"]
+const TRANSFER_CARDS := {
+ "F120.carry":"F120.fieldPort", "F120.look":"F120.fieldSpect", "F120.say":"F120.fieldDict",
+ "F120.pull":"F120.fieldTract", "F120.build":"F120.fieldStruct",
+ "F121.distance":"F121.fieldTele", "F121.small":"F121.fieldMicro", "F121.water":"F121.fieldHydro",
+ "F121.life":"F121.fieldBio", "F121.earth":"F121.fieldGeo",
+ "F122.shift":"F122.fieldShift", "F122.steady":"F122.fieldSteady",
+ "F123.shift":"F123.fieldShift", "F123.steady":"F123.fieldSteady",
+}
 const DOMAINS := ["Spelling", "Whole-word reading", "Meaningful parts", "Stress", "Passage reading", "Meaning"]
 const MARKS := ["Open", "Independent", "Needed support", "Uncertain", "Rehearsal", "Skipped"]
 const ENTRIES := {"spelling":"Independent","word_reading":"Rehearsal","parts":"Uncertain",
@@ -274,6 +282,219 @@ func _exercise(panel: SubjectPanel, path: String, id: String, form: String) -> v
   and saved.course.goals == ["F050.read"] and saved.course.next_prompt().lesson == "F050",
   "No score or goal changes and the earlier spelling draft is intact")
 
+func _check_transfer_routes(state: RefCounted) -> void:
+ state.restore(null)
+ var catalog = state.catalog
+ var total := 0
+ for id: String in catalog.focused_checks:
+  if not TRANSFER_CARDS.has(id):
+   if not catalog.transfer_card(id, "A").is_empty() or not catalog.transfer_card(id, "B").is_empty():
+    check(false, "Unexpected link on " + id)
+   continue
+  for form: String in ["A", "B"]:
+   for direction: String in ["spell", "read"]:
+    var route := id + "." + direction
+    check(state.start(form, [id], [direction]) and state.present() and state.mark("I"), "Record " + route + form)
+    state.finish(1700000000)
+    var visit: Dictionary = state.focused_visits[route].back()
+    var turn: Dictionary = state.review_turn(visit, 0)
+    check(state.subject_transfer(id, direction, visit) == TRANSFER_CARDS[id], "Linked card for " + route + form)
+    var pair: Array = catalog.focused_pair(id, form, turn)
+    var fields: Array = state.review_fields(id, direction, turn.get("source_word", ""), not pair.is_empty())
+    if id.get_slice(".", 0) in ["F120", "F121"]:
+     check(fields.has("other_part") and fields.has("part_meaning") and pair.is_empty(), "Root review " + route)
+    elif direction == "spell":
+     check(fields == ["spelling","base_spelling","meaning"] and pair.is_empty(), "Dictation leaves stress open " + route)
+    else:
+     var item: Dictionary = catalog.focused_checks[id].forms[form].read[0]
+     var first := 0 if form == "A" else 1
+     check(fields == ["pronunciation","first_stress","second_stress","meaning"] and pair.size() == 2
+      and pair[0].word + " · " + pair[1].word == item.lines[0]
+      and pair[0].beat == item.stress[first] and pair[1].beat == item.stress[1 - first], "Ordered stress " + route + form)
+    total += 1
+ check(total == 56, "All 14 families, both forms and both directions")
+ var visit: Dictionary = state.focused_visits["F120.carry.read"][0].duplicate(true)
+ var route: Dictionary = catalog.focused_checks["F120.carry"]
+ var original: String = route.transfer_card
+ for wrong: Variant in ["F120.port","F120.fieldDict","F121.fieldHydro","F120.missing",false]:
+  route.transfer_card = wrong
+  check(state.subject_transfer("F120.carry","read",visit).is_empty(), "Reject missing, pilot and sibling cards")
+ route.erase("transfer_card")
+ check(state.subject_transfer("F120.carry","read",visit).is_empty(), "Do not guess a missing link")
+ route.transfer_card = original
+ visit.form = "B"
+ check(state.subject_transfer("F120.carry","read",visit).is_empty(), "A changed form cannot borrow a turn")
+ visit.form = "A"
+ check(state.subject_transfer("F120.carry","spell",visit).is_empty(), "Do not borrow a link from another direction")
+ visit.items[0].mark = "S"
+ check(state.subject_transfer("F120.carry","read",visit).is_empty(), "A skipped sample does not start a passage")
+ var saved: Dictionary = state.focused_visits["F122.shift.read"][1].items[0].duplicate(true)
+ saved.lines = ["solid · solidity"]
+ check(catalog.focused_pair("F122.shift","B",saved).is_empty(), "A stale word order cannot supply a stress key")
+ var steady: Dictionary = state.focused_visits["F123.steady.read"][0].items[0]
+ var prompt: Dictionary = catalog.focused_checks["F123.steady"].forms.A.read[0]
+ var original_beats: Array = prompt.stress
+ for invalid: Variant in [[true,1], [1,1.5], [2,1], [0,0], [1], "missing"]:
+  prompt.stress = invalid
+  check(catalog.focused_pair("F123.steady","A",steady).is_empty(), "Invalid stress data cannot supply a key")
+ prompt.stress = original_beats
+
+func _focus_sample(panel: SubjectPanel, id: String, form: String, direction: String) -> void:
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ var state := panel.journal.course
+ click(panel, "Word applications" if state.catalog.is_application(id) else "Focused checks")
+ click(panel, state.catalog.title(id))
+ (panel.body.get_node("CheckDirections") as OptionButton).select(1 if direction == "read" else 2)
+ click(panel, "Start course Form " + form)
+ if direction == "spell":
+  click(panel, "Show helper word")
+ elif id == "F122.shift" and form == "B":
+  check("solidity · solid" in _visible_labels(panel) and "Read both words aloud." in _visible_labels(panel)
+   and find_button(panel, "Try a subject passage") == null, "The learner sees the original unmarked pair")
+ click(panel, "Independent")
+ check(panel.mode == "course_results" and find_button(panel, "Try a subject passage · Form " + form) != null,
+  "An eligible result offers its own form from " + id)
+
+func _exercise_all_links(panel: SubjectPanel) -> void:
+ var state := panel.journal.course
+ var count := 0
+ for id: String in TRANSFER_CARDS:
+  for form: String in ["A", "B"]:
+   for direction: String in ["read", "spell"]:
+    # Start each synthetic visit with a fresh history so every link opens a new card.
+    state.restore(null)
+    var route := "%s %s %s" % [id, form, direction]
+    var card: String = TRANSFER_CARDS[id]
+    var item: Dictionary = state.catalog.secondary_cards[card].forms[form]
+    _focus_sample(panel, id, form, direction)
+    var exposures := state.exposures.duplicate()
+    var initial := state.focused_visits.duplicate(true)
+    var button := find_button(panel, "Try a subject passage")
+    check(button != null and button.accessibility_name.contains(state.catalog.title(id)), "Accessible link " + route)
+    click(panel, "Try a subject passage")
+    check(state.secondary_draft == {"id":card,"form":form,"step":"dictation"} and state.exposures == exposures,
+     "Correct destination without exposure " + route)
+    var key: String = item.word + "\n" + item.cue
+    check(key not in _visible_labels(panel), "Hidden key " + route)
+    click(panel, "Show dictation privately")
+    check(key in _visible_labels(panel), "Correct private dictation " + route)
+    click(panel, "Show reading words")
+    check(_visible_labels(panel) == item.read, "Correct words " + route)
+    click(panel, "Show passage")
+    check(_visible_labels(panel) == [item.passage], "Unmarked passage " + route)
+    click(panel, "Return to helper")
+    check(panel.mode == "course_secondary_cover" and item.question not in _visible_labels(panel), "Return cover " + route)
+    click(panel, "Open private observations")
+    check(item.build in _visible_labels(panel) and item.example not in _visible_labels(panel), "Optional production " + route)
+    (panel.body.get_node("SubjectVocabulary_related_word") as OptionButton).select(2)
+    click(panel, "Save observations")
+    check(panel.mode == "course_results" and state.focused_visits == initial and state.goals.is_empty()
+     and state.secondary_result(card,form).get("notes") == {"related_word":"Needed support"}
+     and state.secondary_goals.is_empty(), "Independent results " + route)
+    check(find_button(panel, "Review subject observations") != null, "Review action " + route)
+    await process_frame
+    count += 1
+    print("UI_LINK ", route, " ", card)
+ check(count == 56, "All combinations visited")
+ print("SUBJECT_LINKS ", JSON.stringify({"combinations":count,"checks":checks,"failures":failures}))
+
+func _exercise_transfers(panel: SubjectPanel, path: String) -> void:
+ panel.journal = Journal.new()
+ panel.journal.load_from(path)
+ var state := panel.journal.course
+ state.restore({"version":1,"goals":["F050.read"]})
+ _focus_sample(panel, "F120.carry", "A", "read")
+ click(panel, "View focused visits")
+ click(panel, "Review turn 1 privately")
+ check("Reading the word part" in _visible_labels(panel), "Reading a root is separate from explaining it")
+ (panel.body.get_node("Review_other_part") as OptionButton).select(1)
+ (panel.body.get_node("Review_part_meaning") as OptionButton).select(2)
+ click(panel, "Save review notes")
+ _focus_sample(panel, "F122.shift", "A", "spell")
+ var old: Dictionary = state.focused_visits["F122.shift.spell"][0].items[0]
+ old.review_notes = {"base_word":"Supplied"}
+ click(panel, "View focused visits")
+ click(panel, "Review turn 1 privately")
+ check(not panel.body.has_node("Review_first_stress") and panel.body.has_node("Review_base_word"),
+  "An older base observation stays separate from spelling")
+ (panel.body.get_node("Review_base_spelling") as OptionButton).select(1)
+ click(panel, "Save review notes")
+ _focus_sample(panel, "F122.shift", "A", "read")
+ _focus_sample(panel, "F122.shift", "B", "read")
+ click(panel, "View focused visits")
+ click(panel, "Review turn 1 privately")
+ check("1 · solidity · main beat 2" not in _visible_labels(panel), "The private comparison starts covered")
+ (panel.body.get_node("Review_first_stress") as OptionButton).select(2)
+ (panel.body.get_node("Review_second_stress") as OptionButton).select(3)
+ click(panel, "Save review notes")
+ click(panel, "Show word and comparison")
+ check("1 · solidity · main beat 2" in _visible_labels(panel) and "2 · solid · main beat 1" in _visible_labels(panel),
+  "The focused comparison follows the derivative-first order")
+ await _press_pad(JOY_BUTTON_B)
+ check(find_button(panel, "Try a subject passage · Form A") != null, "The earlier visit keeps Form A")
+ # Match the journal's JSON representation, including its numeric types.
+ var baseline: Dictionary = JSON.parse_string(JSON.stringify(state.focused_visits))
+ var exposures := state.exposures.duplicate()
+ var link := find_button(panel, "Try a subject passage · Form B")
+ check(link != null, "A Form B link belongs to this visit")
+ if link == null:
+  return
+ link.grab_focus()
+ await _press_pad(JOY_BUTTON_A)
+ check(state.secondary_draft == {"id":"F122.fieldShift","form":"B","step":"dictation"}
+  and state.exposures == exposures and "originality" not in " ".join(_visible_labels(panel)),
+  "A new linked passage opens at covered dictation without revealing words")
+ await _press_pad(JOY_BUTTON_B)
+ await process_frame
+ var resume := find_button(panel, "Resume subject passage · Form B")
+ check(panel.mode == "course_focus_visits" and resume != null and root.gui_get_focus_owner() == resume
+  and find_button(panel, "Try a subject passage · Form A") == null, "Pause returns to the same link and guards other forms")
+ click(panel, "Resume subject passage")
+ click(panel, "Show reading words")
+ check(_visible_labels(panel) == ["practicality","practical"], "The new pair belongs to the transfer card")
+ click(panel, "Show passage")
+ click(panel, "Return to helper")
+ click(panel, "Open private observations")
+ (panel.body.get_node("SubjectVocabulary_first_stress") as OptionButton).select(1)
+ await _press_pad(JOY_BUTTON_B)
+ var reopened := Journal.new()
+ reopened.load_from(path)
+ panel.journal = reopened
+ state = reopened.course
+ panel.open_station("lesson")
+ click(panel, "Word Study Course")
+ click(panel, "Saved course check results")
+ click(panel, state.catalog.title("F122.shift"))
+ click(panel, "Resume subject passage · Form B")
+ check(panel.mode == "course_secondary_cover", "A linked private draft reopens behind the cover after reload")
+ click(panel, "Open private observations")
+ click(panel, "Save observations")
+ check(panel.mode == "course_results" and state.secondary_goals.is_empty(), "Saving returns to results without assigning practice")
+ check(state.focused_visits == baseline, "All original focused responses survive the linked visit unchanged")
+ click(panel, "Review subject observations · Form B")
+ check(panel.mode == "course_secondary_cover", "A completed form opens for review without repeating dictation")
+ click(panel, "Open private observations")
+ click(panel, "Save observations")
+ _verify_transfers(path)
+
+func _verify_transfers(path: String) -> void:
+ var saved := Journal.new()
+ saved.load_from(path)
+ var state := saved.course
+ check(not saved.load_failed and state.secondary_draft.is_empty() and state.secondary_records.size() == 1
+  and state.secondary_result("F122.fieldShift","B").get("notes") == {"first_stress":"Independent"},
+  "One completed subject record keeps its independent observation")
+ check(state.goals == ["F050.read"] and state.secondary_goals.is_empty()
+  and state.observations.get("F120.carry.read",{}).get("marks") == ["I"], "Practice and initial marks remain independent")
+ var expected := {"F120.carry.read":{"other_part":"Independent","part_meaning":"Check again"},
+  "F122.shift.spell":{"base_word":"Supplied","base_spelling":"Recovered"},
+  "F122.shift.read":{"first_stress":"Local variant","second_stress":"Check again"}}
+ for route: String in expected:
+  var visits: Array = state.focused_visits.get(route, [])
+  check(not visits.is_empty() and visits.back().items[0].get("review_notes") == expected[route],
+   "The focused notes persist separately on " + route)
+
 func _verify_restart(path: String) -> void:
  # A separate process reads both snapshots without presenting any more prompts.
  var paused := Journal.new()
@@ -294,6 +515,7 @@ func _verify_restart(path: String) -> void:
     and course.exposures.has_all([item.word, item.term] + item.read), "Restored notes and exposure for " + id + " " + form)
  check(course.goals == ["F050.read"] and course.next_prompt().get("lesson") == "F050"
   and course.observations.is_empty() and course.secondary_goals.is_empty(), "No new score or practice goal after restart")
+ _verify_transfers(path + ".linked")
  print("SUBJECT_RESTART ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)
 
@@ -303,12 +525,12 @@ func run() -> void:
   quit(2)
   return
  if "--verify-subject-reload" in OS.get_cmdline_user_args():
-  if not FileAccess.file_exists(path) or not FileAccess.file_exists(path + ".paused"):
+  if not FileAccess.file_exists(path) or not FileAccess.file_exists(path + ".paused") or not FileAccess.file_exists(path + ".linked"):
    quit(2)
    return
   _verify_restart(path)
   return
- for suffix in ["", ".tmp", ".other", ".other.tmp", ".paused"]:
+ for suffix in ["", ".tmp", ".other", ".other.tmp", ".paused", ".linked", ".linked.tmp"]:
   if FileAccess.file_exists(path + suffix):
    quit(2)
    return
@@ -326,8 +548,13 @@ func run() -> void:
   print("SUBJECT_PREFLIGHT ", JSON.stringify(failures))
   quit(1)
   return
+ if "--all-subject-links" in OS.get_cmdline_user_args():
+  await _exercise_all_links(panel)
+  quit(0 if failures.is_empty() else 1)
+  return
  _check_forms(state, authored)
  _check_compatibility()
+ _check_transfer_routes(state)
  state.restore({"version":1,"goals":["F050.read"]})
  check(state.secondary_records.is_empty() and state.start("A", ["F050"], ["spell"]), "Older course record without subject fields")
  for id: String in FIRST_VISITS:
@@ -341,5 +568,6 @@ func run() -> void:
  other.load_from(path + ".other")
  check(other.course.secondary_records.is_empty() and other.course.exposures.is_empty()
   and other.course.secondary_draft.is_empty() and other.course.goals.is_empty(), "A second profile starts empty")
+ await _exercise_transfers(panel, path + ".linked")
  print("SUBJECT_VISITS ", JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

@@ -54,6 +54,19 @@ Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse 
 
 Open **Word Study Course → Subject vocabulary**. Choose a family and one form. Dictate privately, show the unmarked reading words, then show the passage. Select **Return to helper** and take back the screen before opening private observations. Ask the meaning question. On a transfer card a separate prompt invites the reader to build a related word. Wait for that attempt before showing a possible response. Open **Show reading key privately** to check the first reading. Closing the key keeps any marks already entered.
 
+**From a focused check.** After a root or combining-form check in **Focused checks**, or a stress pair in **Word applications**, choose **Try a subject passage** on the result. Use **View focused visits** for an earlier form. Each eligible visit links to one passage, including a two-turn check. Reading and spelling lead to the same subject record for that card and form. Save any focused review notes before leaving the review screen.
+
+| What the helper sees | What happens |
+| --- | --- |
+| Try a subject passage | The form on that visit opens at covered dictation. Choosing the link alone presents no target words. |
+| Resume subject passage | The same card and form resume the saved step. Private notes reopen behind the cover. |
+| Review subject observations | A completed form opens behind the cover for editing. The learner does not repeat the prompts. |
+| Another subject visit is paused | Return to **Subject vocabulary** to finish it or deliberately discard the draft. The link never replaces another draft. |
+
+Saving or pausing returns focus to the link that opened the passage. After a restart, use **Saved course check results** or **Subject vocabulary** to resume. A skipped first turn, missing link or mismatch between the saved turn and the selected family leaves the passage unavailable from that visit. Helpers can still choose the family separately.
+
+**Check the two word orders.** On F122.shift B reading, the learner sees *solidity · solid*. Open **Review turn 1 privately** after the response. Record each word’s stress separately. **Show word and comparison** shows beats 2 and 1 in printed order, then explains the comparison starting with the base. The linked F122.fieldShift B passage has a different pair, *practicality · practical*, with beats 3 and 1. These are two separate observations. The focused spelling turn asks about the spelling of the base and has no stress pickers.
+
 The [headless subject test](../../tests/echo_subject_visits.gd) checks the fields and journal round trip for every form. It also drives both forms of F121.hydro, F120.fieldPort, F122.fieldShift, F123.fieldShift and F123.fieldSteady through the interface. It loads the panel and journal directly so you can run it before importing the 3D world. Set `$RunFolder` to an existing disposable directory. Launch from the repository root with the Godot executable on PATH. The second invocation reads the paused and completed test journals in a fresh process.
 
 ```powershell
@@ -63,9 +76,14 @@ godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --tes
 if ($LASTEXITCODE -ne 0) { throw "Subject visit test failed" }
 godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session --verify-subject-reload | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "Subject restart test failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("links-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session --all-subject-links | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Subject link test failed" }
 ```
 
-Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the engine logs for script errors. The test compares all 26 catalog cards with the bundled source. It reopens the journal during a passage and again during a private note, verifies the return cover, checks a second profile, and preserves a preexisting F050 draft and reading goal. Two synthetic version 1 cases cover a journal without subject data and an older six-field record with an original response. Reserve the original test path and its `.paused` copy for the restart run.
+The third command runs the longer interface test in a separate disposable journal. Require `SUBJECT_LINKS` with 56 combinations and no failures. For each case it starts from a fresh history, opens the matching passage, checks the private dictation and learner screens, saves only a word-building observation and returns to results.
+
+Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the engine logs for script errors. The test compares all 26 catalog cards with the bundled source. It reopens the journal during a passage and again during a private note, verifies the return cover, checks a second profile, and preserves a preexisting F050 draft and reading goal. Two synthetic version 1 cases cover a journal without subject data and an older six-field record with an original response. Reserve the original test path and both `.paused` and `.linked` files for the restart run. The linked test checks 14 families across two forms and two directions. It follows F122.shift B through pause, reopen, save and review.
 
 On F120.fieldPort B and F122.fieldShift B, the test sends controller events from **Show answer privately** to **Save observations**. It opens and closes the reading key, checks that each picker scrolls into view and changes every mark to **Independent** and back to **Open**. Repeat with a physical controller and a screen reader before signing off on accessibility.
 
@@ -165,6 +183,8 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 **Word recall** uses the exact word in all forms and offers one direction per visit. Form B requires a dated, unaided Form A attempt on an earlier local day in that direction and separate helper confirmation. The game remembers words shown that day and the helper can also flag a word that was seen or cued. Visit history keeps the earlier sample date, direction and each attempt. Guided practice and My Course Plan remain choices for the family.
 
 **Private response review** is available from focused visit history for completed turns with `focus_part`. A helper can save the original response, separate spelling or pronunciation notes, and word meaning. Applicable reading checks also offer a stress observation. **Show word and comparison** reveals the marked letters and optional `after` prompt once the helper chooses to compare. The saved turn keeps its review content and notes, and the original marks and plan remain independent.
+
+For F120 and F121, `other_part` and `part_meaning` describe the rest of the word and the meaning of the target part. For F122 and F123, `first_stress` and `second_stress` follow reading order. Spelling uses `base_spelling`. Keep legacy `base_word` entries under their original label. Store these fields under the focused turn’s `review_notes`. The [linked passage](#subject-reading-and-observer-review) uses separate subject notes, even where the field names match.
 
 **Word-building review** also stores the authored `source_word` when the comparison names it. The helper can record the base or related word from memory, and record spelling change, affix meaning and stress where the activity calls for them. The comparison first appears on **Show word and comparison**. Check setup uses the active player's recorded exposures to distinguish an exact repeat from an earlier related word. A related word prompts a helper check for support. Exact repeats use the existing rehearsal flag.
 

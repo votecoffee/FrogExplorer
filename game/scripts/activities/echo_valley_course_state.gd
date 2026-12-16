@@ -9,10 +9,16 @@ const MAX_TARGETS := 2
 const NEXT_PRACTICE_LIMIT := 2
 const BREAK_THRESHOLD := 2
 const SOURCE_REVIEW_OPTIONS := ["Recovered", "Check again", "Supplied", "Unclear"]
+const PAIR_STRESS_OPTIONS := ["Natural", "Local variant", "Check again", "Supported", "Unclear"]
 const REVIEW_FIELDS := {
  "spelling":{"label":"Target spelling", "options":["As expected", "Plausible alternative", "Needs practice", "Supported", "Unclear"]},
  "pronunciation":{"label":"Vowel or ending", "options":["As expected", "Local variant", "Needs practice", "Supported", "Unclear"]},
  "base_word":{"label":"Base word", "options":SOURCE_REVIEW_OPTIONS},
+ "base_spelling":{"label":"Base spelling", "options":SOURCE_REVIEW_OPTIONS},
+ "other_part":{"label":"Other word part", "options":["Independent", "Check again", "Supplied", "Unclear"]},
+ "part_meaning":{"label":"Part meaning", "options":["Explained", "Check again", "Supplied", "Unclear"]},
+ "first_stress":{"label":"First word stress", "options":PAIR_STRESS_OPTIONS},
+ "second_stress":{"label":"Second word stress", "options":PAIR_STRESS_OPTIONS},
  "related_word":{"label":"Related word", "options":SOURCE_REVIEW_OPTIONS},
  "spelling_change":{"label":"Spelling change", "options":["As expected", "Accepted variant", "Needs practice", "Supported", "Unclear"]},
  "affix_meaning":{"label":"Affix meaning", "options":["Explained", "Check again", "Supplied", "Unclear"]},
@@ -428,19 +434,40 @@ func review_turn(visit: Dictionary, index: int) -> Dictionary:
   return {}
  return turn if not Catalog.review_details(turn).is_empty() else {}
 
+func subject_transfer(id: String, direction: String, visit: Variant) -> String:
+ if not visit is Dictionary or visit.get("version") != 1 or visit.get("focus") != id or (
+  direction not in Catalog.DIRECTIONS or visit.get("direction") != direction or visit.get("form") not in Catalog.FORMS):
+  return ""
+ var card := catalog.transfer_card(id, visit.form)
+ if card.is_empty():
+  return ""
+ var turn := review_turn(visit, 0)
+ var first := catalog.prompt(id, visit.form, direction, 0)
+ if turn.get("id") != first.id or turn.get("word") != first.word:
+  return ""
+ return card
+
 func source_review_field(lesson: String) -> String:
  if lesson.get_slice(".", 0) == "F118" or lesson in ["F111.bound", "F117.voiced"]:
   return "related_word"
  return "base_word"
 
-func review_fields(lesson: String, direction: String, source_word := "") -> Array[String]:
+func review_fields(lesson: String, direction: String, source_word := "", has_pair := false) -> Array[String]:
  if direction not in Catalog.DIRECTIONS:
   return []
  var fields: Array[String] = []
  fields.append("spelling" if direction == "spell" else "pronunciation")
  var parent := lesson.get_slice(".", 0)
+ if parent in ["F120", "F121"]:
+  fields.append_array(["other_part", "part_meaning"])
  if not source_word.is_empty():
-  fields.append(source_review_field(lesson))
+  if parent in ["F122", "F123"]:
+   if direction == "spell":
+    fields.append("base_spelling")
+   elif has_pair:
+    fields.append_array(["first_stress", "second_stress"])
+  else:
+   fields.append(source_review_field(lesson))
   if direction == "spell" and parent in ["F105", "F106", "F107", "F117"]:
    fields.append("spelling_change")
   if parent in ["F103", "F111", "F114"]:
