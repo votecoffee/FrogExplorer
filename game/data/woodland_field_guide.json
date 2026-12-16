@@ -883,18 +883,32 @@
           "credit": "Fritz Flohr Reynolds",
           "license": "CC BY-SA 3.0",
           "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
-          "text": "Flower and leaves.",
+          "text": "White flower whorls rise on a separate stalk above the upright arrow-shaped leaves.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Muddy shores, marsh pools, and other shallow freshwater."
+          "text": "Muddy shores, marsh pools, and the shallow margins of ponds, lakes, and slow streams. It often grows in colonies."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Emergent leaves have two backward-pointing basal lobes. White three-petaled flowers ring the stalk in whorls, and underground runners can end in tubers."
+          "text": "Two pointed lobes extend backward from each emergent leaf. Follow the main veins from the long leaf stalk to all three tips."
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-leaf-veins.jpg",
+          "credit": "Andrew C",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
+          "text": "The main veins fan out from the leaf stalk to the tip and both basal lobes.",
+          "detail": "foliage"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Flowers form rings of three. On a stalk with both sexes, the lower flowers have green centers made of many carpels. The upper flowers carry yellow stamens and usually open after the lower flowers have closed. Round fruit heads develop from the lower flowers."
         },
         {
           "type": "photo",
@@ -902,7 +916,7 @@
           "credit": "Fritz Flohr Reynolds",
           "license": "CC BY-SA 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
-          "text": "Flowers.",
+          "text": "Upper flowers have three broad white petals and a center of yellow stamens.",
           "detail": "flower"
         },
         {
@@ -911,13 +925,27 @@
           "credit": "Annika Lindqvist",
           "license": "CC BY 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Sagittaria_latifolia_fruit_(01).jpeg",
-          "text": "Fruits, seeds or spore structures of broadleaf arrowhead.",
+          "text": "Each round head holds many tiny, one-seeded fruits called achenes. Look for the short beak that sticks out from each one.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "broadleaf-arrowhead-tubers.jpg",
+          "credit": "Eric Toensmeier",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/",
+          "text": "Round tubers form at the ends of underground runners in the mud.",
+          "detail": "root"
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/sagittaria-latifolia/"
+        },
+        {
+          "type": "link",
+          "title": "New York Botanical Garden herbarium",
+          "url": "https://sweetgum.nybg.org/science/world-flora/monographs-details/?irn=2278"
         }
       ]
     },
