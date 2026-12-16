@@ -117,6 +117,40 @@ func _reveal_text(label: Label) -> void:
  label.show()
  panel._record_course_print(label.text)
 
+func _add_reading_key(reference: Dictionary, words: Array) -> void:
+ if not reference.has("reading_parts") and not reference.has("reading_beats"):
+  return
+ var key := VBoxContainer.new()
+ key.name = "SubjectReadingKey"
+ key.hide()
+ var toggle := Button.new()
+ toggle.text = "Show reading key privately"
+ toggle.custom_minimum_size.y = 43
+ toggle.pressed.connect(func() -> void:
+  key.visible = not key.visible
+  toggle.text = "Hide reading key" if key.visible else "Show reading key privately")
+ panel.body.add_child(toggle)
+ panel.body.add_child(key)
+ if reference.has("reading_parts"):
+  var parts: Array = reference.reading_parts
+  var word := RichTextLabel.new()
+  word.fit_content = true
+  word.scroll_active = false
+  word.add_theme_font_size_override("normal_font_size", 24)
+  word.add_text(parts[0])
+  word.push_color(panel.GOLD)
+  word.push_underline()
+  word.add_text(parts[1])
+  word.pop()
+  word.pop()
+  word.add_text(parts[2])
+  key.add_child(word)
+  panel._label(key, "Listen for %s and the rest of the word separately. The underline marks letters. Sounds can cross its edges." % parts[1], 18)
+ else:
+  for index: int in words.size():
+   panel._label(key, "%d · %s · main beat %d" % [index + 1, words[index], reference.reading_beats[index]], 21, panel.GOLD)
+  panel._label(key, "Count from one in each word. Accept local pronunciation. Record reading and stress separately.", 18)
+
 func _show_observations() -> void:
  var state: State = panel.journal.course
  var draft := state.secondary_draft
@@ -127,6 +161,14 @@ func _show_observations() -> void:
  var key: Label = panel._label(panel.body, "%s\n%s" % [item.answer, item.note], 19, panel.GOLD)
  key.hide()
  _button("Show answer privately", _reveal_text.bind(key)).grab_focus()
+ var reference := state.catalog.secondary_reference(draft.id, draft.form)
+ if reference.has("build"):
+  panel._label(panel.body, "Build a related word · optional", 19, panel.MINT)
+  panel._label(panel.body, reference.build, 21)
+  var example: Label = panel._label(panel.body, reference.example, 19, panel.GOLD)
+  example.hide()
+  _button("Show a possible response privately", _reveal_text.bind(example))
+ _add_reading_key(reference, item.read)
  var record := state.secondary_result(draft.id, draft.form)
  var notes: Dictionary = draft.get("notes", record.get("notes", {}))
  panel._label(panel.body, "Original response · optional, without names or personal details", 17)
@@ -137,10 +179,12 @@ func _show_observations() -> void:
  response.text = notes.get("response", "")
  panel.body.add_child(response)
  panel._label(panel.body, "Leave unasked areas open. Record any support given.", 17, panel.MINT)
- for domain: String in State.SECONDARY_DOMAINS:
-  panel._label(panel.body, State.SECONDARY_DOMAINS[domain], 19)
+ var domains := state.secondary_domains(draft.id, draft.form)
+ for domain: String in domains:
+  panel._label(panel.body, domains[domain], 19)
   var picker := OptionButton.new()
   picker.name = "SubjectVocabulary_" + domain
+  picker.accessibility_name = domains[domain]
   picker.custom_minimum_size.y = 42
   for mark: String in State.SECONDARY_MARKS:
    picker.add_item(mark)
@@ -149,12 +193,14 @@ func _show_observations() -> void:
  _button("Save observations", _save_observations)
 
 func _entered_notes() -> Dictionary:
+ var state: State = panel.journal.course
+ var draft := state.secondary_draft
  var response: LineEdit = panel.body.get_node("SubjectVocabularyResponse")
  var notes := {"response":response.text}
- for domain: String in State.SECONDARY_DOMAINS:
+ for domain: String in state.secondary_domains(draft.id, draft.form):
   var picker: OptionButton = panel.body.get_node("SubjectVocabulary_" + domain)
   notes[domain] = picker.get_item_text(picker.selected)
- return notes
+ return state.secondary_notes(notes, draft.id, draft.form)
 
 func _pause_observations() -> void:
  var state: State = panel.journal.course

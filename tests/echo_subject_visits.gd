@@ -1,15 +1,130 @@
-extends "res://scripts/activities/echo_valley_smoke.gd"
-## Compare the shared subject observations against the offline first-visit cases.
+extends SceneTree
+## Check every private subject reference and take representative visits through restart.
+# Load only the panel and journal so a curriculum check can run before world imports.
+const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const SubjectPanel = preload("res://scripts/activities/echo_valley_panel.gd")
-const FIRST_VISITS := ["F121.hydro", "F123.fieldSteady"]
+const FIRST_VISITS := ["F121.hydro", "F123.fieldSteady", "F120.fieldPort", "F122.fieldShift", "F123.fieldShift"]
 const DOMAINS := ["Spelling", "Whole-word reading", "Meaningful parts", "Stress", "Passage reading", "Meaning"]
 const MARKS := ["Open", "Independent", "Needed support", "Uncertain", "Rehearsal", "Skipped"]
 const ENTRIES := {"spelling":"Independent","word_reading":"Rehearsal","parts":"Uncertain",
  "stress":"Skipped","passage_reading":"Needed support"}
 
+var checks := 0
+var failures: Array[String] = []
+
+func _initialize() -> void:
+ run.call_deferred()
+
+func check(value: bool, message: String) -> void:
+ checks += 1
+ if not value:
+  failures.append(message)
+  print("FAIL ", message)
+
+func find_button(panel: Control, prefix: String) -> Button:
+ for button: Button in panel.body.find_children("*", "Button", true, false):
+  if button.is_visible_in_tree() and button.text.begins_with(prefix):
+   return button
+ return null
+
+func click(panel: Control, prefix: String) -> void:
+ var button := find_button(panel, prefix)
+ check(button != null and not button.disabled, "Can select " + prefix)
+ if button != null and not button.disabled:
+  button.pressed.emit()
+
 func _visible_labels(panel: Control) -> Array:
  return panel.body.find_children("*", "Label", true, false).filter(
-  func(label: Label) -> bool: return label.visible).map(func(label: Label) -> String: return label.text)
+  func(label: Label) -> bool: return label.is_visible_in_tree()).map(func(label: Label) -> String: return label.text)
+
+func _expected(id: String, form: String) -> Dictionary:
+ var notes := ENTRIES.duplicate()
+ if id.get_slice(".", 0) in ["F120", "F121"]:
+  notes.target_letters = "Independent"
+  notes.other_part = "Needed support" if form == "A" else "Uncertain"
+ else:
+  notes.first_reading = "Independent"
+  notes.first_stress = "Uncertain"
+  if form == "A":
+   notes.second_reading = "Needed support"
+   notes.second_stress = "Rehearsal"
+ if ".field" in id:
+  if form == "A":
+   notes.related_word = "Needed support"
+  else:
+   notes.meaning = "Independent"
+ return notes
+
+func _check_forms(state: RefCounted, authored: Dictionary) -> void:
+ var singles := 0
+ var pairs := 0
+ var builds := 0
+ for id: String in authored:
+  for form: String in ["A", "B"]:
+   var item: Dictionary = authored[id].forms[form]
+   var key: Dictionary = state.catalog.secondary_reference(id, form)
+   var labels := DOMAINS.duplicate()
+   if ".field" in id:
+    builds += 1
+    labels.append("Build a related word")
+    check(key.get("build") == item.build and key.get("example") == item.example, "Private production " + id + form)
+   if item.read.size() == 1:
+    singles += 1
+    labels.append_array(["Other word part", "Target letters in reading"])
+    check(key.get("reading_parts") == item.reading_parts and "".join(item.reading_parts) == item.read[0],
+     "Target letters match the complete word on " + id + form)
+   else:
+    pairs += 1
+    labels.append_array(["First word stress", "Second word stress", "First word reading", "Second word reading"])
+    check(key.get("reading_beats") == item.reading_beats, "Beat order on " + id + form)
+   var domains: Dictionary = state.secondary_domains(id, form)
+   check(domains.values() == labels, "Only applicable fields on " + id + form)
+   var notes := {}
+   for domain: String in domains:
+    notes[domain] = "Independent"
+   check(state.start_secondary(id, form) and state.advance_secondary() and state.advance_secondary()
+    and state.advance_secondary() and state.finish_secondary(notes)
+    and state.secondary_result(id, form).notes == notes, "All fields save for " + id + form)
+ check(singles == 40 and pairs == 12 and builds == 28, "Coverage of the 52 forms")
+ var snapshot: Dictionary = state.snapshot().duplicate(true)
+ state.restore(snapshot)
+ check(state.secondary_records == snapshot.secondary.records and state.secondary_records.size() == 52,
+  "A journal round trip keeps every form and all its observations")
+
+func _check_compatibility() -> void:
+ var state := Journal.new().course
+ var legacy := ENTRIES.duplicate()
+ legacy.meaning = "Independent"
+ legacy.response = "original answer"
+ var row := {"day":"2026-10-01","notes":legacy}
+ var active := {"id":"F122.fieldShift","form":"B","step":"observations",
+  "notes":{"first_reading":"Independent","other_part":"Skipped","second_stress":true,
+   "first_stress":"Open","related_word":"wrong","spelling":"Uncertain"}}
+ state.restore({"version":1,"secondary":{"records":{"F120.port.A":row},"draft":active}})
+ check(state.secondary_result("F120.port", "A") == row, "Six-field records retain the original response and no inferred detail")
+ check(state.secondary_draft.notes == {"first_reading":"Independent","spelling":"Uncertain"},
+  "Pause drops unknown marks, open fields and details for the wrong kind of card")
+ var cards: Dictionary = state.catalog.secondary_cards
+ cards["F120.fieldPort"].forms.A.reading_parts = ["p", "ort", "age"]
+ cards["F120.fieldPort"].forms.B.example = " "
+ cards["F121.hydro"].forms.B.erase("reading_parts")
+ cards["F122.fieldShift"].forms.B.reading_beats = [1, 3]
+ cards["F123.fieldShift"].forms.B.reading_beats = [2, true]
+ cards["F123.family"].forms.A.read.reverse()
+ check(state.secondary_domains("F120.fieldPort", "A").has("related_word")
+  and not state.secondary_domains("F120.fieldPort", "A").has("target_letters")
+  and state.secondary_domains("F120.fieldPort", "B").has("target_letters")
+  and not state.secondary_domains("F120.fieldPort", "B").has("related_word"),
+  "An incorrect split or missing example affects only that task on that form")
+ check(state.secondary_domains("F121.hydro", "B").values() == DOMAINS
+  and state.secondary_domains("F121.hydro", "A").has("target_letters")
+  and state.secondary_domains("F123.family", "A").values() == DOMAINS
+  and not state.secondary_domains("F123.fieldShift", "B").has("first_stress")
+  and not state.secondary_domains("F122.fieldShift", "B").has("first_reading"),
+  "Missing keys, reordered pairs, booleans and swapped beats withhold the affected detail")
+ check(state.finish_secondary({"first_stress":"Skipped","spelling":"Independent","related_word":"Needed support"})
+  and state.secondary_result("F122.fieldShift", "B").notes == {"spelling":"Independent","related_word":"Needed support"},
+  "A broken reference leaves general observations and the separate production task usable")
 
 func _open_subjects(panel: Control) -> void:
  panel.open_station("lesson")
@@ -24,7 +139,49 @@ func _reopen(panel: Control, path: String) -> void:
  _open_subjects(panel)
  click(panel, "Resume subject vocabulary")
 
+func _press_pad(index: JoyButton) -> void:
+ for pressed: bool in [true, false]:
+  var event := InputEventJoypadButton.new()
+  event.button_index = index
+  event.pressed = pressed
+  Input.parse_input_event(event)
+ Input.flush_buffered_events()
+ await physics_frame
+ await process_frame
+
+func _check_navigation(panel: SubjectPanel, id: String, form: String) -> void:
+ await process_frame
+ await process_frame
+ var scroll := panel.body.get_parent() as ScrollContainer
+ var fields: Array = panel.journal.course.secondary_domains(id, form).keys()
+ var visited := []
+ var opened := false
+ for step: int in fields.size() + 6:
+  var focus := root.gui_get_focus_owner()
+  if focus == null:
+   break
+  if focus is OptionButton:
+   check(scroll.get_global_rect().intersects(focus.get_global_rect()), "Focused field scrolls into view")
+   visited.append(focus.name.trim_prefix("SubjectVocabulary_"))
+   await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+   check(focus.selected == 1, "D-pad selects Independent")
+   await _press_pad(JOY_BUTTON_DPAD_LEFT)
+   check(focus.selected == 0, "D-pad restores Open")
+  elif focus is Button and focus.text == "Show reading key privately":
+   await _press_pad(JOY_BUTTON_A)
+   await process_frame
+   var key: Control = panel.body.get_node("SubjectReadingKey")
+   opened = key.visible and key.size.y > 0 and key.get_child(0).size.y > 0
+   await _press_pad(JOY_BUTTON_A)
+   check(not key.visible, "Controller closes the reading key")
+  elif focus is Button and focus.text == "Save observations":
+   check(opened and visited == fields, "Controller reaches the key and every named field in order")
+   return
+  await _press_pad(JOY_BUTTON_DPAD_DOWN)
+ check(false, "Controller could not reach Save observations on " + id)
+
 func _exercise(panel: SubjectPanel, path: String, id: String, form: String) -> void:
+ print("SUBJECT_VISIT ", id, " ", form)
  var card: Dictionary = panel.journal.course.catalog.secondary_cards[id]
  var item: Dictionary = card.forms[form]
  _open_subjects(panel)
@@ -35,7 +192,8 @@ func _exercise(panel: SubjectPanel, path: String, id: String, form: String) -> v
  click(panel, "Show dictation privately")
  check(prompt in _visible_labels(panel), "Helper can see the dictation key")
  click(panel, "Show reading words")
- check(_visible_labels(panel) == item.read, "Words are isolated from the cues")
+ check(_visible_labels(panel) == item.read and not panel.body.has_node("SubjectReadingKey")
+  and find_button(panel, "Show a possible response") == null, "Words are isolated from the cues")
  click(panel, "Show passage")
  check(_visible_labels(panel) == [item.passage], "The passage has no answer or helper notes")
  _reopen(panel, path)
@@ -45,13 +203,40 @@ func _exercise(panel: SubjectPanel, path: String, id: String, form: String) -> v
   "The learner hands back the screen before observations")
  click(panel, "Open private observations")
  var answer: String = item.answer + "\n" + item.note
+ if form == "B" and id in ["F120.fieldPort", "F122.fieldShift"]:
+  await _check_navigation(panel, id, form)
  check(item.question in _visible_labels(panel) and answer not in _visible_labels(panel), "Answer remains covered")
- for domain: String in ENTRIES:
+ var key := panel.body.get_node_or_null("SubjectReadingKey") as VBoxContainer
+ check(key != null and not key.visible, "Private reading reference starts covered")
+ if key == null:
+  return
+ click(panel, "Show reading key privately")
+ if item.has("reading_parts"):
+  var word := key.get_child(0) as RichTextLabel
+  check(word != null and word.get_parsed_text() == item.read[0]
+   and _visible_labels(panel).any(func(text: String) -> bool: return text.begins_with("Listen for " + item.reading_parts[1] + " ")),
+   "The helper sees the intact word and its target letters")
+ else:
+  for i: int in 2:
+   var line := "%d · %s · main beat %d" % [i + 1, item.read[i], item.reading_beats[i]]
+   check(line in _visible_labels(panel), "Display order retained for " + line)
+ click(panel, "Hide reading key")
+ check(not key.visible and answer not in _visible_labels(panel), "Hiding the key leaves the answer covered")
+ if item.has("build"):
+  check(item.build in _visible_labels(panel) and item.example not in _visible_labels(panel), "Ask before giving a possible response")
+  click(panel, "Show a possible response privately")
+  check(item.example in _visible_labels(panel) and answer not in _visible_labels(panel), "Only the requested response opens")
+ else:
+  check(not panel.body.has_node("SubjectVocabulary_related_word"), "No production mark on an initial visit")
+ click(panel, "Show reading key privately")
+ var expected := _expected(id, form)
+ for domain: String in expected:
   var picker := panel.body.get_node_or_null("SubjectVocabulary_" + domain) as OptionButton
   if picker == null:
    check(false, "Missing subject field " + domain)
    return
-  picker.select(MARKS.find(ENTRIES[domain]))
+  check(picker.selected == 0 and not picker.accessibility_name.is_empty(), "Named control starts open for " + domain)
+  picker.select(MARKS.find(expected[domain]))
  panel.course_view.secondary.back()
  if id == FIRST_VISITS[0] and form == "A":
   var source := ProjectSettings.globalize_path(path)
@@ -60,12 +245,30 @@ func _exercise(panel: SubjectPanel, path: String, id: String, form: String) -> v
  check(panel.mode == "course_secondary_cover" and panel.journal.course.secondary_result(id, form).is_empty(),
   "An interrupted record stays a private draft")
  click(panel, "Open private observations")
+ check(not panel.body.get_node("SubjectReadingKey").visible and item.get("example") not in _visible_labels(panel)
+  and panel.journal.course.secondary_draft.notes == expected, "The paused marks return with both references covered")
  check((panel.body.get_node("SubjectVocabulary_passage_reading") as OptionButton).selected == 2,
   "Support survives the pause")
  click(panel, "Save observations")
  var saved := Journal.new()
  saved.load_from(path)
- check(saved.course.secondary_result(id, form).get("notes") == ENTRIES, "Five distinct observations and an open meaning")
+ check(saved.course.secondary_result(id, form).get("notes") == expected, "Only observations actually made are saved")
+ if id == "F122.fieldShift" and form == "B":
+  click(panel, "Review Form B observations")
+  check(panel.mode == "course_secondary_cover", "Editing starts behind the helper cover")
+  click(panel, "Open private observations")
+  var extra := panel.body.get_node("SubjectVocabulary_second_stress") as OptionButton
+  check(extra.selected == 0 and (panel.body.get_node("SubjectVocabulary_second_reading") as OptionButton).selected == 0,
+   "The second word remains unasked independently of its partner")
+  extra.select(1)
+  click(panel, "Save observations")
+  click(panel, "Review Form B observations")
+  click(panel, "Open private observations")
+  extra = panel.body.get_node("SubjectVocabulary_second_stress") as OptionButton
+  check(extra.selected == 1, "A helper can add a second stress observation later")
+  extra.select(0)
+  click(panel, "Save observations")
+  check(panel.journal.course.secondary_result(id, form).notes == expected, "Clearing one mark keeps all others")
  check(saved.course.exposures.has_all([item.word, item.term] + item.read), "Presented words survive reopening")
  check(saved.course.observations.is_empty() and saved.course.secondary_goals.is_empty()
   and saved.course.goals == ["F050.read"] and saved.course.next_prompt().lesson == "F050",
@@ -77,17 +280,17 @@ func _verify_restart(path: String) -> void:
  paused.load_from(path + ".paused")
  var draft := paused.course.secondary_draft
  check(not paused.load_failed and draft.get("id") == FIRST_VISITS[0] and draft.get("form") == "A"
-  and draft.get("step") == "observations" and draft.get("notes") == ENTRIES, "Paused observations survive a restart")
+  and draft.get("step") == "observations" and draft.get("notes") == _expected(FIRST_VISITS[0], "A"), "Paused observations survive a restart")
  check(paused.course.secondary_records.is_empty(), "The paused draft was never counted as a result")
  var saved := Journal.new()
  saved.load_from(path)
  var course := saved.course
- check(not saved.load_failed and course.secondary_draft.is_empty() and course.secondary_records.size() == 4,
-  "The completed journal has four visits and no open subject draft")
+ check(not saved.load_failed and course.secondary_draft.is_empty() and course.secondary_records.size() == FIRST_VISITS.size() * 2,
+  "The completed journal has both forms of every test card and no open subject draft")
  for id: String in FIRST_VISITS:
   for form: String in ["A", "B"]:
    var item: Dictionary = course.catalog.secondary_cards[id].forms[form]
-   check(course.secondary_result(id, form).get("notes") == ENTRIES
+   check(course.secondary_result(id, form).get("notes") == _expected(id, form)
     and course.exposures.has_all([item.word, item.term] + item.read), "Restored notes and exposure for " + id + " " + form)
  check(course.goals == ["F050.read"] and course.next_prompt().get("lesson") == "F050"
   and course.observations.is_empty() and course.secondary_goals.is_empty(), "No new score or practice goal after restart")
@@ -120,17 +323,20 @@ func run() -> void:
  check(state.SECONDARY_DOMAINS.values().slice(0, 6) == DOMAINS and state.SECONDARY_MARKS == MARKS,
   "The six shared fields and labels match the fieldbook")
  if not failures.is_empty():
+  print("SUBJECT_PREFLIGHT ", JSON.stringify(failures))
   quit(1)
   return
+ _check_forms(state, authored)
+ _check_compatibility()
  state.restore({"version":1,"goals":["F050.read"]})
  check(state.secondary_records.is_empty() and state.start("A", ["F050"], ["spell"]), "Older course record without subject fields")
  for id: String in FIRST_VISITS:
   for form: String in ["A", "B"]:
-   _exercise(panel, path, id, form)
+   await _exercise(panel, path, id, form)
    await process_frame
  var first := Journal.new()
  first.load_from(path)
- check(first.course.secondary_records.size() == 4, "Both cards and both forms remain separate")
+ check(first.course.secondary_records.size() == FIRST_VISITS.size() * 2, "Each card and form remains separate")
  var other := Journal.new()
  other.load_from(path + ".other")
  check(other.course.secondary_records.is_empty() and other.course.exposures.is_empty()

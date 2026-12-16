@@ -691,8 +691,11 @@ break before showing the next word. **Finish with completed checks**
 saves finished directions so you can stop early.
 Choose **Subject vocabulary** for a short helper-led visit with words from
 reports and field notes. Dictate on paper, then show the learner the
-unmarked words and passage. Each player can save observations by form and
-choose a word family for **My Course Plan**.
+unmarked words and passage. After reading, the helper can check the target
+letters or each word’s main beat privately. On transfer cards, ask for a
+related word before revealing a possible response. Save only the observations
+you made for that player and form. Choose a family for **My Course Plan**
+when you want to practice it together.
 Open **Guided practice** for helper-led cards you can use without a
 check. Each card offers something to listen for, an example to model,
 and a task to try together. You can also open the cards from the matching

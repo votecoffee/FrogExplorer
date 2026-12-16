@@ -52,7 +52,9 @@ Run the cases with two profiles, a restart, a legacy save and both forms. Compar
 
 Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse the observation rules. This review is separate from student progress. Never import the pair of labels as two attempts. In particular a shared skip, cue, prior exposure or access barrier cannot count toward a placement rule.
 
-The [headless subject test](../../tests/echo_subject_visits.gd) exercises F121.hydro and F123.fieldSteady, Forms A and B. Start with an imported game project. Set `$RunFolder` to an existing disposable directory. Launch from the repository root with the Godot executable on PATH. The second invocation reads the paused and completed test journals in a fresh process.
+Open **Word Study Course → Subject vocabulary**. Choose a family and one form. Dictate privately, show the unmarked reading words, then show the passage. Select **Return to helper** and take back the screen before opening private observations. Ask the meaning question. On a transfer card a separate prompt invites the reader to build a related word. Wait for that attempt before showing a possible response. Open **Show reading key privately** to check the first reading. Closing the key keeps any marks already entered.
+
+The [headless subject test](../../tests/echo_subject_visits.gd) checks the fields and journal round trip for every form. It also drives both forms of F121.hydro, F120.fieldPort, F122.fieldShift, F123.fieldShift and F123.fieldSteady through the interface. It loads the panel and journal directly so you can run it before importing the 3D world. Set `$RunFolder` to an existing disposable directory. Launch from the repository root with the Godot executable on PATH. The second invocation reads the paused and completed test journals in a fresh process.
 
 ```powershell
 $env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("subject-" + [guid]::NewGuid().ToString("N") + ".json")
@@ -63,7 +65,9 @@ godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --tes
 if ($LASTEXITCODE -ne 0) { throw "Subject restart test failed" }
 ```
 
-Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the engine logs for script errors. The test compares all 26 catalog cards with the bundled source. It reopens the journal during a passage and again during a private note, verifies the return cover, checks a second profile, and preserves a preexisting F050 draft and reading goal. The older save case uses a synthetic version 1 course record without subject fields. Reserve the original test path and its `.paused` copy for the restart run.
+Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the engine logs for script errors. The test compares all 26 catalog cards with the bundled source. It reopens the journal during a passage and again during a private note, verifies the return cover, checks a second profile, and preserves a preexisting F050 draft and reading goal. Two synthetic version 1 cases cover a journal without subject data and an older six-field record with an original response. Reserve the original test path and its `.paused` copy for the restart run.
+
+On F120.fieldPort B and F122.fieldShift B, the test sends controller events from **Show answer privately** to **Save observations**. It opens and closes the reading key, checks that each picker scrolls into view and changes every mark to **Independent** and back to **Open**. Repeat with a physical controller and a screen reader before signing off on accessibility.
 
 | Fieldbook label | Game key | Synthetic result |
 | --- | --- | --- |
@@ -72,17 +76,17 @@ Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the en
 | Meaningful parts | `parts` | Uncertain |
 | Stress | `stress` | Skipped |
 | Passage reading | `passage_reading` | Needed support |
-| Meaning | `meaning` | Open, omitted from saved notes |
+| Meaning | `meaning` | Independent on transfer B, otherwise Open |
 
-**Next game changes.** The game indexes all 26 cards and stores the six observations above. The fieldbook also supports the following detail. Resolve by full card key and form. Use named save fields so adding a control cannot change the meaning of an existing result. The names below are proposed for the game.
+**Additional observations.** `secondary_reference(id, form)` in the course catalog checks the private material for the selected form. `secondary_domains` in the course state supplies the names for the controls and saved notes. A record belongs to one player, full card key and form. **Review Form A observations** edits that record. Select **Open** and save to clear one mark.
 
-| Private source on the form | Proposed note keys | Acceptance case |
+| Private source on the form | Saved note keys | Acceptance case |
 | --- | --- | --- |
 | `reading_parts` on F120 and F121 | `target_letters`, `other_part` | The three literal strings before, within and after the target must join to `read[0]`. Only the middle string is highlighted in private. Keep the other letters together for the note, even when they surround the target. |
 | `reading_beats` on F122 and F123 | `first_reading`, `second_reading`, `first_stress`, `second_stress` | The two one-based beat numbers align with the two displayed words. F122.fieldShift B uses [3, 1]. One word can be read independently while its stress is uncertain and the second word remains unasked. |
 | `build` and `example` on the 14 transfer cards | `related_word` | Ask after the passage. Reveal the possible response only on helper request. Leave word building open when only meaning was observed. |
 
-Keep these notes optional. Treat older saves with no detail as open, preserve the six original fields and keep the cue covered on return. Use the original words in learner views, including accessibility labels. If the reference is missing or inconsistent, withhold the affected reference. Keep the original observation path. Do not derive reading, stress, mastery or a goal from another field. Test both forms and the reversed display order before enabling the extra controls.
+All marks are optional. Only selected marks are stored, including in a paused draft. Older records open with their original fields intact. A missing or inconsistent reference suppresses the affected controls and leaves the other tasks available. When revising a pair, update the reviewed word order and beats in both `scripts/echo_course.py` and `SECONDARY_BEATS` in the game catalog. Test A and B separately. Check learner text and accessibility labels for accidental hints. Return through the cover with all answers hidden. Never infer stress, reading, mastery or a goal from another mark.
 
 ## Reproduce the reference behavior
 
@@ -166,7 +170,7 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Short check sessions** offer a break after two consecutive unaided difficulties when another item is pending. The saved draft retains the break and keeps the upcoming word covered. **Continue check** resumes from that word. **Finish with completed checks** keeps completed lesson and direction pairs in mixed or regular checks. A direction awaiting a follow-up stays unfinished, and any earlier complete observation for it stays in the journal.
 
-**Subject vocabulary** uses the 12 cards in `focus.secondary`. A helper opens dictation privately before the learner screens show the plain words and passage. After the passage, a cover screen lets the helper take over before opening the question or saving observations. The active step, one editable six-domain record per card and form, and any family chosen for **My Course Plan** belong to the active player. These records stand on their own without a score, reward or automatic practice assignment.
+**Subject vocabulary** uses the 12 initial and 14 transfer cards in `focus.secondary`. A helper opens dictation privately before the learner screens show the plain words and passage. After the passage, a cover screen lets the helper take over before opening the question or saving [observations and optional details](#subject-reading-and-observer-review). The active step, one editable record per card and form, and any family chosen for **My Course Plan** belong to the active player. These records stand on their own without a score, reward or automatic practice assignment.
 
 **Guided practice** shows the `look`, `teach` and `apply` entries in the 42 review cards, organized by chapter and available without a check. A saved card reopens from **My Course Plan** in the active slot. The original word pairs for these lessons report helper observations. The helper can open the corresponding card and choose whether to save it. A check with a full focused route ID still offers practice for that exact skill and direction when the evidence supports it.
 
