@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 75 types.
+## Run after importing the local model pack. --require-models asserts all 77 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -104,6 +104,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+ if avatar.animal is Wildlife.Bumblebee:
+  var bee: Wildlife.Bumblebee = avatar.animal
+  result.append_array([bee.head.rotation,bee.wings[0].rotation,bee.proboscis.visible,bee.brush])
  if avatar.rig.has("darner"):
   var darner: Wildlife.DarnerMotion = avatar.rig.darner
   result.append_array([darner.strokes,darner.head.rotation,darner.bowl,darner.prey.visible])
@@ -131,6 +134,10 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ elif a.animal is Wildlife.Bumblebee:
+  var bee: Wildlife.Bumblebee = a.animal
+  expect(bee.wings.size()==2 and bee.feet.size()==6 and bee.antennae.size()==2 and bee.pollen.size()==2,
+   name+" mounts modeled wings, feet, antennae, and pollen baskets")
  elif a.rig.has("darner"):
   var darner: Wildlife.DarnerMotion = a.rig.darner
   expect(darner.wings.size()==4 and darner.legs.size()==6 and darner.head.is_visible_in_tree(),
@@ -228,6 +235,10 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    for tick in 24:a.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.25,.12,1.,0.))
    action(pilot,KEY_SPACE,JOY_BUTTON_X)
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
+   if a.animal is Wildlife.Bumblebee:
+    var bee: Wildlife.Bumblebee = a.animal
+    expect(bee.voice.playing and bee.lift>.98 and bee.wings[0].rotation.z*bee.wings[1].rotation.z<0.,
+     name+" beats both wing pairs in flight with a close buzz")
    if a.rig.has("darner"):
     var motion: Wildlife.DarnerMotion = a.rig.darner
     var split := 0.
@@ -1426,7 +1437,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly"] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1445,7 +1456,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==75),"complete roster")
+ expect(checked>=6 and (not all_models or checked==77),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

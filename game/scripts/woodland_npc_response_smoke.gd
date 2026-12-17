@@ -8,7 +8,7 @@ const Guide := preload("res://scripts/woodland_field_guide.gd")
 const SmallFauna := preload("res://scripts/woodland_small_fauna.gd")
 const Pond := preload("res://scripts/pond_wildlife.gd")
 
-class MonarchFixture extends SmallFauna:
+class FlowerFixture extends SmallFauna:
  func _ready() -> void:
   set_process(false)
 const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
@@ -232,7 +232,7 @@ func _cecropia(stage: Node3D, require_models: bool) -> void:
 
 
 func _monarch_rest_and_feed(stage: Node3D, require_models: bool) -> void:
- var fixture := MonarchFixture.new()
+ var fixture := FlowerFixture.new()
  stage.add_child(fixture)
  fixture._add_flier(fixture.butterflies,"MonarchButterfly",Vector2.ZERO,SmallFauna.Wings.woodland_wing(false),Color("#302523"),.86)
  var actor: Dictionary = fixture.butterflies[0]
@@ -289,6 +289,39 @@ func _darner_perch(stage: Node3D) -> void:
   "Resident darner returns to its original reed contact")
  insect.free()
  pond.free()
+
+
+func _bumblebee_landings(stage: Node3D) -> void:
+ var flowers := FlowerFixture.new()
+ stage.add_child(flowers)
+ var stops := PackedVector3Array([Vector3(.4,.22,.2),Vector3(.8,.26,.5)])
+ flowers._add_bumblebee(stops)
+ flowers._add_bumblebee(stops,true)
+ var species := [SmallFauna.Bumblebee.EASTERN,SmallFauna.Bumblebee.TRICOLORED]
+ for i in flowers.bumblebees.size():
+  var worker: Dictionary = flowers.bumblebees[i]
+  var bee: SmallFauna.Bumblebee = worker.node
+  var label := String(species[i])
+  flowers.seconds = 1.49-worker.phase
+  flowers._forage_bumblebees(.016)
+  var tucked: float = bee.feet[0].shin.rotation.x
+  _check(bee.lift>.88 and not bee.proboscis.visible and bee.position.y>stops[0].y+.07,
+   label+" tucks its legs between blossoms")
+  flowers.seconds = SmallFauna.BEE_LEG-.13-worker.phase
+  flowers._forage_bumblebees(.016)
+  _check(bee.feet[0].shin.rotation.x>tucked+.52 and bee.lift<.56,
+   label+" extends its legs while braking for the bloom")
+  flowers.seconds = .35-worker.phase
+  flowers._forage_bumblebees(.016)
+  var tip := bee.proboscis.to_global(Vector3.FORWARD*SmallFauna.Bumblebee.PROBE_LENGTH)
+  var blossom := flowers.to_global(stops[0])
+  var foreleg: Node3D = bee.feet[0].tip
+  _check(bee.proboscis.visible and bee.grip>.96 and tip.distance_to(blossom)<.0065
+   and foreleg.global_position.distance_to(blossom)<.004,
+   label+" grasps the existing blossom and reaches it with the proboscis")
+  _check(absf(bee.rotation.z-float(i)*PI)<.03 and worker.stops==stops,
+   label+" keeps the original flower route and landing orientation")
+ flowers.free()
 
 
 func _run() -> void:
@@ -355,5 +388,6 @@ func _run() -> void:
  _cecropia(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  _monarch_rest_and_feed(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  _darner_perch(moth_stage)
+ _bumblebee_landings(moth_stage)
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

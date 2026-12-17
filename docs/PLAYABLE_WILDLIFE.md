@@ -345,6 +345,15 @@ The startup smoke test verifies the existing frog motion libraries.
 
 ## Woodland Pond feeding
 
+The common eastern and tricolored bumble bees keep their own coat markings.
+They tuck their legs in flight, extend them on approach and fold their wings
+after landing. Land near a nectar patch and use **Y / F** to sip, **B / G**
+to clean the antennae, and **A / V** for a brief buzz. Tricolored residents feed
+upside down under their existing bilberry blossoms.
+See [bumble bee landing kinematics](https://pubmed.ncbi.nlm.nih.gov/40019036/),
+[common eastern worker markings](https://mdc.mo.gov/discover-nature/field-guide/common-eastern-bumblebee)
+and [tricolored worker markings](https://mtent.org/projects/Bumble_Bees/bombus_ternarius.html).
+
 The common green darner hovers when flight input is released. Press **Y / F**
 near a flying insect to scoop it with the legs. **A / V** gives a short wing
 whir, and **B / G** turns the head to scan.

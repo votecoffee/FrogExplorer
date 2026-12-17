@@ -18,6 +18,15 @@ const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
 const DarnerMotion = Pond.DarnerMotion
+const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
+const BUMBLEBEE_ACTIONS := {
+ "x":"flight","swim":"none","climb":false,"voice":Bumblebee.SOURCE,"call":"Buzz",
+ "feed":"Sip nectar","feed_time":Bumblebee.FEED_TIME,"diet":&"Nectar","reach":.078,
+ "gestures":[["Wildlife_Groom",Bumblebee.GROOM_TIME,"Clean antennae"]],
+}
+const BUMBLEBEE_FLIGHT := {
+ "cruise":2.17,"accel":7.1,"climb":1.22,"sink":0.,"launch":.22,"beat":Bumblebee.CADENCE,"coast_drag":5.2,
+}
 const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
 const OPOSSUM_FLANK_SOUND := preload("res://assets/audio/opossum_flank.tres")
@@ -89,6 +98,8 @@ const CONTROLS := {
   "call":"Rattle","feed":"Handle a fish","feed_time":KingfisherMotion.FISH_TIME,
   "gestures":[["Wildlife_Scan",KingfisherMotion.SCAN_TIME,"Scan the water"]],"diet":&"",
  },
+ Bumblebee.EASTERN:BUMBLEBEE_ACTIONS,
+ Bumblebee.TRICOLORED:BUMBLEBEE_ACTIONS,
  &"Dragonfly":{
   "x":"flight","swim":"none","climb":false,"voice":DarnerMotion.SOURCE,
   "call":"Wing whir","feed":"Scoop a fly","feed_time":DarnerMotion.FEED_TIME,
@@ -162,6 +173,8 @@ const BUILTIN_ROSTER := [
 
 static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
  {"id":DarnerMotion.ID,"group":"Invertebrate","scale":.41,"speed":.70},
+ {"id":Bumblebee.EASTERN,"group":"Invertebrate","scale":6.4,"speed":.48,"flight":BUMBLEBEE_FLIGHT},
+ {"id":Bumblebee.TRICOLORED,"group":"Invertebrate","scale":6.1,"speed":.45,"flight":BUMBLEBEE_FLIGHT},
 ]
 var imported: PlayerModel
 var profile: Dictionary
@@ -265,7 +278,7 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
- if source==DarnerMotion.SOURCE:
+ if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE]:
   voices[source] = Catalog.voice(source)
   return voices[source]
  if source==KingfisherMotion.SOURCE:
@@ -309,6 +322,10 @@ func configure(index: int) -> void:
   &"BankSquirrel", &"Chipmunk":
    rodent = PlayerRodent.new()
    rig = rodent.mount(id==&"Chipmunk")
+  Bumblebee.EASTERN, Bumblebee.TRICOLORED:
+   var bee := Bumblebee.new()
+   bee.build(id==Bumblebee.TRICOLORED,0)
+   rig = {"node":bee,"head":bee.head,"wings":bee.wings}
   &"Chickadee", &"PaintedTurtle", &"Dragonfly":
    builder = Pond.new()
    rig = builder.playable_model(id)
@@ -693,6 +710,19 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
+  return
+ if animal is Bumblebee:
+  var bee: Bumblebee = animal
+  var air := move_toward(bee.lift,float(flying),delta*7.0)
+  var nectar := _wildlife_action(remaining,Bumblebee.FEED_TIME) if action=="Wildlife_Feed" and not flying else 0.
+  var groom := _wildlife_action(remaining,Bumblebee.GROOM_TIME) if action=="Wildlife_Groom" and not flying else 0.
+  var buzz := _wildlife_action(remaining,1.0) if action=="Wildlife_Call" else 0.
+  if action!="Wildlife_Feed":bee.nectar_target = Vector3.INF
+  bee.sample(delta,Vector4(air,flight_pose.z,flight_pose.x,flight_pose.w),nectar,groom,
+   minf(1.,moving)*(1.-air),buzz,true)
+  animal.position.y = resting_y+.0035*sin(bee.elapsed*18.)*air
+  animal.rotation.x = flight_pose.y+.075*nectar
+  animal.rotation.z = flight_pose.x*air
   return
  if rig.has("darner"):
   _pose_darner_player(delta,moving,flying,action,remaining,flight_pose)
