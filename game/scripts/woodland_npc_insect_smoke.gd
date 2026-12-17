@@ -65,6 +65,15 @@ func _rest_call(npc: Node3D) -> void:
   npc.species+" makes a positional call while resting")
  if spring or spider:
   _check(scrape_seen,npc.species+" moves its legs or forewings in time with the rasp")
+ if npc.cicada:
+  var driver = npc.cicada
+  var audible: Vector2 = Sounds.cicada_pulse(npc.insect_voice.elapsed)
+  _check(audible.x>.09 and driver.call.is_equal_approx(audible) and is_zero_approx(driver.opening)
+   and npc.arthropod.lift.count(0.)==8,
+   "the cicada's abdomen follows the perched call with its wings folded and its claws planted")
+  var origin: Vector3 = driver.visual.to_global(driver.TYMBAL)
+  _check(npc.insect_voice.global_position.distance_to(origin)<.002,
+   "the cicada's sound comes from the abdominal plates")
  npc.notice(npc.body.global_position+Vector3(-.10,0,0))
  _advance(npc,7)
  var scrape_stopped := true
@@ -73,8 +82,22 @@ func _rest_call(npc: Node3D) -> void:
   scrape_stopped = wings.is_zero_approx()
  elif spider:
   scrape_stopped = npc.arthropod.lift[0]<.14
+ if npc.cicada:scrape_stopped = npc.cicada.call.is_zero_approx()
  _check(npc.activity!=&"resting" and not npc.insect_voice.playing and scrape_stopped,
   npc.species+" falls quiet and ends the audible display when approached")
+ if npc.cicada:
+  npc.reaction_time = 0.
+  npc.seconds = .33
+  for tick in 11:_advance(npc,1)
+  var probe: MeshInstance3D = npc.cicada.rostrum
+  var tip := probe.transform*Vector3(0.,-.5,0.)
+  var bark: Vector3 = npc.visual.transform*tip
+  _check(npc.activity==&"feeding" and npc.cicada.probe>.97 and probe.visible and absf(bark.z)<.001,
+   "the resident briefly lowers its sap probe to the bark without shifting its attachment")
+  npc.notice(npc.body.global_position+Vector3(-.09,0,0))
+  _advance(npc,9)
+  _check(not probe.visible and is_zero_approx(npc.cicada.probe),
+   "the resident withdraws the sap probe when approached")
 
 
 func _fitted_wings(npc: Node3D) -> void:

@@ -93,6 +93,7 @@ uniform float mantis_mouth;
 uniform int orb_foot = -1;
 uniform vec3 orb_action;
 uniform vec3 orb_displacement;
+uniform vec4 cicada_pose;
 uniform float arthropod_forward = 1.0;
 uniform vec4 orthoptera_joint;
 uniform vec4 orthoptera_spring;
@@ -732,7 +733,30 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz,flex);
   BINORMAL.yz = rotated(BINORMAL.yz,flex);
   float head = smoothstep(0.47,0.76,source_position.z) * (1.0-smoothstep(0.12,0.28,abs(source_position.x)));
-  if (arthropod_kind == 11) {
+  if (arthropod_kind == 12) {
+   float side = sign(source_position.x);
+   float abdomen = (1.0-smoothstep(-0.31,0.18,source_position.z))*(1.0-weight);
+   float flank = smoothstep(0.068,0.247,abs(source_position.x))*abdomen;
+   VERTEX.x += side*0.044*flank*cicada_pose.x;
+   VERTEX.y += abdomen*(0.083*cicada_pose.x+0.034*cicada_pose.z);
+   VERTEX.z -= 0.028*abdomen*cicada_pose.x;
+   float mouth = smoothstep(0.64,0.98,source_position.z)*(1.0-weight)*
+    (1.0-smoothstep(0.026,0.20,abs(source_position.x)));
+   VERTEX.y -= 0.029*mouth*cicada_pose.y;
+   VERTEX.z += 0.018*mouth*cicada_pose.y;
+   VERTEX.x -= 0.131*side*weight*cicada_pose.z;
+   VERTEX.y += 0.244*weight*cicada_pose.z;
+   // The wing casing is fused to the source abdomen. Pull the casing
+   // into a tapered dorsal surface as the separate flying panels unfold.
+   float roof = (1.0-smoothstep(-0.38,0.19,source_position.z))*
+    smoothstep(-0.16,0.11,source_position.y+0.54*abs(source_position.x));
+   float tail = max(0.0,-0.22-source_position.z);
+   float taper = smoothstep(0.29,1.06,tail);
+   float flatten = max(roof,smoothstep(0.47,0.79,tail))*cicada_pose.w;
+   VERTEX.x *= 1.0-(0.13+0.78*taper)*flatten;
+   VERTEX.y = mix(VERTEX.y,0.17-0.21*taper,flatten*0.87);
+   VERTEX.z += (0.42*tail+0.11*tail*tail)*flatten;
+  } else if (arthropod_kind == 11) {
    // The two short pedipalps work independently of the long, weight-bearing legs.
    float palp = smoothstep(0.136,0.228,source_position.z)*
     smoothstep(0.029,0.052,abs(source_position.x))*(1.0-smoothstep(0.105,0.146,abs(source_position.x)))*
@@ -1679,6 +1703,17 @@ void fragment() {
   SPECULAR = 0.31;
   float soft_body = max(0.23,dot(coat,vec3(0.213,0.715,0.072)));
   ALBEDO = mix(ALBEDO*vec3(0.71,0.67,0.74),soft_body*vec3(0.64,0.68,0.46),0.42);
+ }
+ if (arthropod_kind == 12) {
+  float roof = (1.0-smoothstep(-0.38,0.19,source_position.z))*
+    smoothstep(-0.16,0.11,source_position.y+0.54*abs(source_position.x));
+  float membrane = roof*smoothstep(0.27,0.68,dot(coat,vec3(0.213,0.715,0.072)));
+  vec3 rest = ALBEDO*vec3(0.60,0.68,0.63);
+  float ring = 0.88+0.12*cos(source_position.z*39.0);
+  vec3 abdomen = ring*mix(vec3(0.074,0.086,0.046),vec3(0.133,0.148,0.078),clamp(coat.g,0.0,1.0));
+  ALBEDO = mix(ALBEDO,mix(rest,abdomen,cicada_pose.w),membrane);
+  ROUGHNESS = 0.79;
+  SPECULAR = 0.22;
  }
  if (arthropod_kind == 11) {
   float abdomen = smoothstep(0.12,0.31,source_position.y)*(1.0-smoothstep(-0.13,-0.03,source_position.z));

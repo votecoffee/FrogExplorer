@@ -185,6 +185,15 @@ forefoot onto a thread and plucks, **B / G** tugs with the other foot, and
 **Y / F** works the pedipalps while the walking feet brace.
 [Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/black-yellow-garden-spider)
 
+The cicada uses the Downloads model's head, abdomen and veined wing
+surfaces. It walks and climbs on six fitted feet. **A / V** pulses the
+abdomen with the synthesized tymbal call while the wings stay folded.
+**Y / F** lowers the sap probe and **B / G** opens the wings partway.
+During flight the forewings and shorter hindwings beat as pairs, and
+the claws lift. Residents call while gripping bark, make brief sap
+probes, and quiet down when approached.
+[University of Florida Extension on cicada tymbals](https://ask.ifas.ufl.edu/publication/IN602)
+
 The eastern diamondback uses the optional `diamondback-rattlesnake`
 Downloads model. The head, skin and segmented rattle come from that
 mesh. **A / V** sounds a warning rattle, **B / G** raises the head,
