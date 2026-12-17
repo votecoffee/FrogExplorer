@@ -14,6 +14,7 @@ const SIT_DURATION := 1.75
 const SHAKE_DURATION := .72
 const SHAKE_THROWS := [.105,.221,.335,.450]
 const SHAKE_SOUND := preload("res://assets/audio/retriever_shake.tres")
+const PANT_SOUND := preload("res://assets/audio/retriever_pant.tres")
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
 const TAIL_AT := Vector3(0,.536,.350)
@@ -81,6 +82,8 @@ var shake_brace := 0.0
 var shake_voice: AudioStreamPlayer3D
 var shake_spray: Array[CPUParticles3D] = []
 var exertion := 0.0
+var pant_phase := 1.0
+var pant_voice: AudioStreamPlayer3D
 var tail_lift := 0.0
 var biscuit_target := Vector3.INF
 var biscuit_taken := false
@@ -115,6 +118,13 @@ func build_model() -> void:
  limb_skeleton.reset_bone_poses()
  _build_coat()
  _build_shake_effects()
+ pant_voice = AudioStreamPlayer3D.new()
+ pant_voice.name = "PantingBreath"
+ pant_voice.stream = PANT_SOUND
+ pant_voice.max_distance = 6.
+ pant_voice.unit_size = 1.05
+ pant_voice.position = Vector3(0.,-.022,-.141)
+ head.add_child(pant_voice)
  _pose_head(0.0,0.0,0.0,0.0)
  _pose_tail(0.0,0.0,0.0)
  _sync_control_bones()
@@ -492,6 +502,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   rising = false
   first_step = 0.0
   _stop_shake()
+  _stop_pant()
   shake_brace = 0.0
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,dry_ground,floor_probe)
@@ -591,9 +602,12 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
     search = 1.0-clampf(remaining/CALL_DURATION,0.0,1.0)
     sniff = smoothstep(0.0,.20,search)*(1.0-smoothstep(.76,1.0,search))
  sniff *= 1.0-.56*stride if not swimming else 0.0
- # Let the breathing settle over several seconds after a sustained trot.
- var pant := exertion*(1.0-maxf(bark,sniff)) if not swimming else 0.0
- var breath := sin(clock*16.4)*pant
+ # The chest rises during the intake and the jaw eases open on the release.
+ var breath_allowed := not swimming and head_float<.03 and shake_remaining<=0. and bow<.08 and (
+  remaining<=0. or action=="Wildlife_Sit")
+ var pant := _update_pant(delta,breath_allowed)
+ var intake := smoothstep(0.,.41,pant_phase)*(1.-smoothstep(.43,.97,pant_phase))
+ var breath := (intake-.33)*pant
  var listen := fposmod(idle_seconds,11.0)
  var attend := smoothstep(1.6,2.1,listen)*(1.0-smoothstep(3.1,3.9,listen))
  attend -= .8*smoothstep(6.8,7.5,listen)*(1.0-smoothstep(8.8,9.6,listen))
@@ -612,7 +626,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
  # The withers stay high while the head leads the return to standing.
- body.position += Vector3(0,-.178*sit+.0025*breath,-.055*sit-.026*brace)
+ body.position += Vector3(0,-.178*sit+.007*breath,-.055*sit-.026*brace)
  body.position += Vector3(0,-.019,-.047)*lean
  body.rotation.x += .646*sit-.084*lean
  var call := bark*sit
@@ -659,7 +673,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   head.rotation.x -= .40*incline
   head.rotation.z -= .68*asin(clampf(facing.x.y,-1.,1.))*balance
   neck.rotation.y += .10*attend
-  jaw.rotation.x -= .085*pant+.038*breath
+  jaw.rotation.x -= (.156+.035*sin(TAU*(pant_phase-.36)))*pant
   ears[0].rotation.z += .13*maxf(attend,0.0)
   ears[1].rotation.z += .13*minf(attend,0.0)
  neck.rotation.x = lerpf(neck.rotation.x,.12+.075*paddling,head_float)
@@ -726,6 +740,25 @@ func _pose_biscuit(progress: float) -> void:
   var envelope := smoothstep(.54,.60,progress)*(1.-smoothstep(.87,.99,progress))
   chew = .145*envelope*pow(sin(TAU*4.7*progress),2.)
  jaw.rotation.x = -.19*gape-chew
+
+func _stop_pant() -> void:
+ pant_phase = 1.
+ if pant_voice.playing:pant_voice.stop()
+
+func _update_pant(delta: float, allowed: bool) -> float:
+ var strength := smoothstep(.11,.82,exertion) if allowed else 0.
+ if strength<=.004:
+  _stop_pant()
+  return 0.
+ if delta<=0.:return strength
+ var rate := lerpf(2.9,4.4,strength)
+ pant_phase += delta*rate
+ if pant_phase>=1.:
+  pant_phase = fposmod(pant_phase,1.)
+  pant_voice.pitch_scale = PANT_SOUND.get_length()*rate
+  pant_voice.volume_db = lerpf(-36.,-14.,strength)
+  pant_voice.play()
+ return strength
 
 func _stop_shake() -> void:
  shake_remaining = 0.
@@ -1044,6 +1077,7 @@ func release_footholds() -> void:
  rising = false
  first_step = 0.
  exertion = 0.0
+ _stop_pant()
  tail_lift = 0.0
  paddling = 0.0
  fore_float = 0.0

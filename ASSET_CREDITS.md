@@ -231,6 +231,9 @@ The tail carriage and direction of the long feathering follow the
 [standing profile of Seven Up at Lorinford](https://www.dbdog.it/Portals/0/dog/seven_up_at_lorinford.jpg)
 and [JB Photography's side view of a retriever in stride](https://www.pinterest.com/pin/pedigree-gch-shorline-sovereign-of-the-seas-golden-retriever--9710955441807212/).
 The original bark is reproducible with `python scripts/make_audio.py --retriever-bark`.
+The recovery pant draws on [Barnabas Davoti's photograph of a panting golden retriever](https://unsplash.com/photos/a-golden-retriever-rests-panting-on-the-grass-RyUQxhzXx2s)
+and [measured canine airflow during exertion](https://pubmed.ncbi.nlm.nih.gov/7280382/).
+Run `python scripts/make_audio.py --retriever-pant` to rebuild the synthesized breath.
 
 The new woodland visitors use authored models or procedural sprites. References
 for those designs and behaviors include the [Cornell Lab of Ornithology's great

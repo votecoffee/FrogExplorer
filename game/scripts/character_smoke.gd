@@ -2201,13 +2201,33 @@ func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
  for tick in 160:
   dog.pose(1.0/60.0,forward*.90,false,false,"",0.0,Vector3.ZERO)
  var carried := dog.tail.rotation.x
+ var breaths := 0
+ var previous_breath := dog.pant_phase
  for tick in 32:
   dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
+  if dog.pant_phase<previous_breath and dog.pant_voice.playing:breaths+=1
+  previous_breath = dog.pant_phase
  check(dog.jaw.rotation.x<-.036 and dog.tail.rotation.x>carried+.38,
   "After a trot the retriever pants while lowering its tail")
- for tick in 564:
+ check(breaths>=2,"The retriever sounds each breath with the panting cycle")
+ var early_breath := Vector2(dog.pant_voice.pitch_scale,dog.pant_voice.volume_db)
+ var actions_interrupt := true
+ for action in ["Wildlife_Call","Wildlife_Feed","Wildlife_Biscuit"]:
+  dog.pose(1.0/60.0,Vector3.ZERO,false,false,action,.35,Vector3.ZERO)
+  actions_interrupt = actions_interrupt and not dog.pant_voice.playing
+  dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.,Vector3.ZERO)
+  actions_interrupt = actions_interrupt and dog.pant_voice.playing
+ check(actions_interrupt,"Panting makes room for barking, sniffing and feeding, then resumes during recovery")
+ for tick in 254:
   dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
- check(is_zero_approx(dog.exertion) and absf(dog.jaw.rotation.x)<.005 and dog.legs[2].paw.position.z<.14,
+ var late_breath := Vector2(dog.pant_voice.pitch_scale,dog.pant_voice.volume_db)
+ check(late_breath.x<early_breath.x-.15 and late_breath.y<early_breath.y-6.,
+  "Recovery breaths grow slower and softer (pitch %.2f to %.2f, level %.1f to %.1f dB)"%
+  [early_breath.x,late_breath.x,early_breath.y,late_breath.y])
+ for tick in 310:
+  dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.0,Vector3.ZERO)
+ check(is_zero_approx(dog.exertion) and absf(dog.jaw.rotation.x)<.005 and not dog.pant_voice.playing
+  and dog.legs[2].paw.position.z<.14,
   "The retriever settles its breathing and folds its hind legs forward into a sit")
  var interrupted := true
  for ticks in [10,23,36]:

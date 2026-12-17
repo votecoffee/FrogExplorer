@@ -178,6 +178,27 @@ def save_opossum_bark_step():
     write_native_stream("opossum_bark_step.tres", pcm16(duration, sample))
 
 
+def save_retriever_pant():
+    """Synthesize one soft breath, with a nasal intake and an open-mouth release."""
+    noise = random.Random(719)
+    upper = lower = 0.0
+    duration = .24
+
+    def sample(t):
+        nonlocal upper, lower
+        white = noise.uniform(-1.0, 1.0)
+        upper += .47 * (white - upper)
+        lower += .065 * (white - lower)
+        inhale = math.exp(-((t - .056) / .026) ** 2)
+        exhale = math.exp(-((t - .157) / .038) ** 2)
+        edge = min(1., t / .012, (duration - t) / .022)
+        air = inhale * (.36 * (upper - lower) + .075 * (white - upper))
+        air += exhale * (.49 * (upper - lower) + .29 * (white - upper) + .19 * lower)
+        return edge * air
+
+    write_native_stream("retriever_pant.tres", pcm16(duration, sample))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -185,6 +206,7 @@ def main():
     mode.add_argument("--pond-recordings", type=Path, help="Convert the three credited pond field recordings.")
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
     mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
+    mode.add_argument("--retriever-pant", action="store_true", help="Generate only the golden retriever's panting breath.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
     mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
@@ -194,6 +216,9 @@ def main():
         return
     if args.retriever_shake:
         save_retriever_shake()
+        return
+    if args.retriever_pant:
+        save_retriever_pant()
         return
     if args.opossum_hiss:
         save_opossum_hiss()
@@ -209,6 +234,7 @@ def main():
         save("woodland.wav", 20, woodland)
         save_retriever_bark()
         save_retriever_shake()
+        save_retriever_pant()
         save_opossum_hiss()
         save_opossum_bark_step()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [

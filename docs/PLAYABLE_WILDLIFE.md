@@ -301,6 +301,10 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
   the picker labels the actions, and that selection restores correctly.
   Keep the raw roster entries and save IDs stable.
 
+After a run, the retriever holds its mouth slightly open and pants. Each
+breath follows the chest and jaw, then slows and softens as the dog recovers.
+Barking, sniffing and feeding briefly interrupt the pant.
+
 The retriever shortens its steps in the shallows and starts paddling as its
 forequarters float. The front paws take weight on the bank while the hind
 legs finish their strokes. Once the dog stops on dry ground, it plants its feet
