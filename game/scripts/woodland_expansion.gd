@@ -364,6 +364,10 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    elif Creek.REACH.has_point(point):
     var depth := Creek.grade(point.x)-elevation
     colors.append(Color(clampf(.5+depth,0.0,1.0),wetland_mask.x,wetland_mask.y,bog_cover))
+   elif Gorge.AREA.has_point(point):
+    var depth := Gorge.grade(point.y)-elevation
+    colors.append(Color(clampf(.5+.15*depth,0.0,1.0),Landforms.sand_cover(point),
+     trail_cover,float(Gorge.contains(point))))
    else:
     colors.append(Color(Landforms.mountain_weight(point),Landforms.sand_cover(point),
      trail_cover,Landforms.backshore_cover(point)))
@@ -1012,12 +1016,14 @@ func _river_gorge() -> void:
  river.mesh = Gorge.water_mesh(terrain_pose)
  var material := ShaderMaterial.new()
  material.shader = preload("res://shaders/woodland_creek.gdshader")
- material.set_shader_parameter("whitewater_gain",2.75)
- material.set_shader_parameter("plunge",Vector4(0,Gorge.FALLS_TOE-Gorge.HEAD,2.38,3.65))
+ material.set_shader_parameter("whitewater_gain",2.50)
+ material.set_shader_parameter("plunge",Vector4(0,Gorge.FALLS_TOE-Gorge.HEAD,2.70,4.60))
  river.material_override = material
  river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  gorge.add_child(river)
  _gorge_rapid_rocks(gorge,material)
+ _gorge_rock_shelves(gorge)
+ _gorge_talus(gorge)
  var falls := MeshInstance3D.new()
  falls.name = "WaterfallCurtain"
  falls.mesh = Gorge.falls_mesh()
@@ -1030,6 +1036,86 @@ func _river_gorge() -> void:
  _gorge_falls_mist(gorge)
  _add_sign(Gorge.OVERLOOK+Vector2(.2,.88),"Genesee River Gorge\nFollow rim trail to Gorge Falls")
  _add_sign(Gorge.FALLS_OVERLOOK+Vector2(.1,.88),"Gorge Falls Overlook\nPlunge pool and rapids below")
+
+func _gorge_rock_shelves(gorge: Node3D) -> void:
+ var crest := Gorge.grade(Gorge.FALLS_LIP)
+ var cap := Vector3(Gorge.center(Gorge.FALLS_LIP),crest-.37,Gorge.FALLS_LIP-.70)
+ _gorge_shelf(gorge,"SandstoneCap",cap,Basis.IDENTITY,Vector3(6.6,.66,1.03),2,1.76,crest)
+ var shelves := [Vector4(-89.1,-1.90,4.6,.73),Vector4(-86.7,1.67,4.5,.68),
+  Vector4(-78.3,-1.92,3.6,.63),Vector4(-74.7,1.82,3.4,.55),
+  Vector4(-65.1,1.78,3.7,.61),Vector4(-59.1,-1.69,3.3,.51)]
+ for index in shelves.size():
+  var site: Vector4 = shelves[index]
+  var point := Gorge.bank_point(site.x,site.y)
+  var bed := terrain_pose(point)
+  # Keep the strata level and face the slabs toward the channel.
+  var downhill := Vector3(-signf(site.y),0.0,.19*sin(index*1.9)).normalized()
+  var axes := Basis(Vector3.UP.cross(downhill),Vector3.UP,downhill)
+  var base := bed.origin-Vector3.UP*site.w*.13
+  _gorge_shelf(gorge,"ShaleShelf_%02d"%index,base,axes,Vector3(site.z,site.w,1.10),
+   1,4.27+index*1.31,Gorge.grade(site.x))
+
+func _gorge_shelf(gorge: Node3D, label: String, base: Vector3, axes: Basis, size: Vector3,
+ kind: int, phase: float, water: float) -> void:
+ var support := func(local: Vector2) -> float:
+  var at := base+axes*Vector3(local.x,0.0,local.y)
+  # Seat each block in the cliff without letting a steep drop stretch its underside.
+  return maxf(terrain_pose(Vector2(at.x,at.z)).origin.y-base.y,-size.y*.67)
+ var shelf := MeshInstance3D.new()
+ shelf.name = label
+ shelf.mesh = Stone.ledge_mesh(size,phase,15,support)
+ var skin := Stone.material(kind,.33,-100.0,global_position.y+water)
+ skin.set_shader_parameter("bedded_outcrop",true)
+ skin.set_shader_parameter("bedding_plane",Vector4(-.012,1.0,.017,global_position.y))
+ shelf.material_override = skin
+ shelf.transform = Transform3D(axes,base)
+ gorge.add_child(shelf)
+ shelf.create_trimesh_collision()
+
+func _gorge_talus(gorge: Node3D) -> void:
+ var talus := Node3D.new()
+ talus.name = "TalusFans"
+ gorge.add_child(talus)
+ var scatter := RandomNumberGenerator.new()
+ scatter.seed = 933128
+ var gravel := [[],[]]
+ var wetness := [PackedColorArray(),PackedColorArray()]
+ for fan: Vector4 in Gorge.TALUS_FANS:
+  for sample in 66:
+   var along := (scatter.randf()+scatter.randf()-1.0)*fan.z*.61
+   var band := 1.07+.71*pow(scatter.randf(),1.30)
+   var point := Gorge.bank_point(fan.x+along,fan.y*band)
+   var bed := terrain_pose(point)
+   var level := Gorge.grade(point.y)
+   if bed.basis.y.y<.57 or bed.origin.y<level-.19 or Gorge.path_pose(point).x<1.72:
+    continue
+   var size := lerpf(.08,.43,pow(scatter.randf(),1.85))
+   var kind := 1 if scatter.randf()<.76 else 0
+   var yaw := Basis(Vector3.UP,scatter.randf_range(0.0,TAU))
+   var scale := Vector3(1.23,.57,.88)*size
+   var basis := bed.basis*yaw.scaled_local(scale)
+   var footing := bed.origin-Vector3.UP*(.027+.22*size*(1.0-bed.basis.y.y))
+   gravel[kind].append(Transform3D(basis,footing))
+   wetness[kind].append(Color(level-footing.y,0.0,scatter.randf_range(.80,1.16)))
+  var point := Gorge.bank_point(fan.x,fan.y*1.26)
+  var bed := terrain_pose(point)
+  if bed.basis.y.y>.57 and Gorge.path_pose(point).x>1.72:
+   var block := MeshInstance3D.new()
+   block.name = "FallenSlab_%02d"%talus.get_child_count()
+   block.mesh = Stone.rock_mesh(1,64.9+fan.x)
+   block.material_override = Stone.material(1,.42,global_position.y+bed.origin.y-.13,
+    global_position.y+Gorge.grade(point.y))
+   var scale := Vector3(1.31,1.06,.94)*fan.w
+   var basis := Basis.from_euler(Vector3(.23,fan.x,.14*fan.y)).scaled_local(scale)
+   block.transform = Transform3D(basis,bed.origin-Vector3.UP*.072*fan.w)
+   talus.add_child(block)
+   block.create_convex_collision()
+ for kind in [0,1]:
+  var mesh := Stone.rock_mesh(kind,54.53+kind,2)
+  var skin := Stone.material(kind,.17,-100.0,0.0,true)
+  skin.set_shader_parameter("creek_pebbles",true)
+  mesh.surface_set_material(0,skin)
+  _batch(talus,StringName(Stone.NAMES[kind]),mesh,gravel[kind],&"",wetness[kind])
 
 func _gorge_rapid_rocks(gorge: Node3D, water: ShaderMaterial) -> void:
  var sites := [Vector4(-103.4,.78,.52,.47),Vector4(-82.4,-.68,.74,.59),Vector4(-81.1,.73,.65,.50),

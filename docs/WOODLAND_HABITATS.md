@@ -17,9 +17,10 @@ eggs occupy its shallows. Green frog clutches occupy Woodland Lake's shore.
 Woodland Creek uses the generated channel and banks for its boundary, with
 the inlet assigned to the lake. The Genesee River Gorge enters Woodland Lake
 from the north. Follow the west-rim trail past the first gorge overlook to see
-Gorge Falls. The game-scale waterfall drops into a deep rock amphitheater and
-plunge pool inspired by Taughannock Falls, with bedrock rapids downstream.
-[Taughannock Falls State Park](https://parks.ny.gov/visit/state-parks/taughannock-falls-state-park)
+Gorge Falls. A sandstone lip caps the waterfall, and broken shale collects at
+the foot of the amphitheater around the plunge pool. Gravel bars mark the
+inside of river bends, with bedrock rapids downstream.
+[Geology of Taughannock Falls](https://earthathome.org/finger-lakes-geology/geology-taughannock-falls)
 The northwest ridge, the sand barrier,
 the sheltered bay, and the open Lake Ontario edge use the landform generator
 for their boundaries. The rest of the map uses the hardwood forest assignment.

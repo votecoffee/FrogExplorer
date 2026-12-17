@@ -17,6 +17,10 @@ const PATH_GRADES := [.12,5.2,5.8,6.5,7.1,8.6,10.1,11.45]
 # Downstream coordinate, half-length and drop of each submerged rock step.
 const RAPIDS := [Vector3(-103.0,.84,.24),Vector3(-81.8,1.30,.52),Vector3(-70.0,1.72,.54),
  Vector3(-64.4,1.14,.37),Vector3(-55.8,1.22,.38)]
+# Downstream coordinate, bank sign, length along the cliff and height at the toe.
+const TALUS_FANS := [Vector4(-89.5,1.0,4.9,1.35),Vector4(-86.5,-1.0,4.6,1.08),
+ Vector4(-77.8,1.0,5.7,1.23),Vector4(-73.5,-1.0,3.4,.78),Vector4(-64.2,1.0,5.2,1.09),
+ Vector4(-57.6,-1.0,4.8,.70)]
 
 static func center(z: float) -> float:
  var t := clampf((z-HEAD)/(MOUTH-HEAD),0.0,1.0)
@@ -93,18 +97,34 @@ static func terrain_height(point: Vector2, base: float) -> float:
  var edge := smoothstep(HEAD-4.0,HEAD+2.8,z)*(1.0-smoothstep(-49.0,MOUTH,z))
  var shelves := .10*sin(z*.63+point.x*.93)
  var bed := grade_below-.96-1.21*basin+.51*riffle(z)+.11*sin(z*.82+point.x*.83)
+ # Gravel settles on the inside of bends. The open thalweg stays continuous.
+ var bar_side := sin((z+76.0)*.227)
+ var bar := smoothstep(.29,.90,bar_side*offset/span)*(1.0-smoothstep(.88,1.24,across))
+ bed += .56*bar*(1.0-.70*basin)
  var bank := grade_below+.28+shelves
  var floor := lerpf(bed,bank,smoothstep(.62,1.15,across))+FALLS_HEIGHT*headwall
- var shoulder := span*1.28+.39*sin(z*.32)+(0.36 if offset<0.0 else -.21)
+ var side := signf(offset)
+ var gulley := sin(z*.44+side*1.6)*sin(z*.16+side*2.1)
+ var shoulder := span*1.28+.39*sin(z*.32)+.66*gulley+(0.36 if offset<0.0 else -.21)
  var wall_depth := distance-shoulder
  var wall := smoothstep(.4,lerpf(4.15,2.32,basin),wall_depth)
- var shelves_in_rock := .51*smoothstep(.27,.63,wall_depth)+.75*smoothstep(1.71,2.08,wall_depth)
+ var bench_shift := .56*sin(z*.39+side*1.2)
+ var shelves_in_rock := .76*smoothstep(.31,.72,wall_depth+bench_shift)
+ shelves_in_rock += 1.04*smoothstep(1.81,2.29,wall_depth-bench_shift)
  var rim := 5.44+1.10*sin(z*.184)+.78*cos(z*.38)
  var bowl_rim := 8.8*exp(-pow((z+88.4)/12.5,2.0))*(1.0-headwall)
- var fractures := .26*sin(z*1.86+offset*2.27)+.19*cos(z*.94-offset*1.43)
- var profile := floor+wall*(rim+bowl_rim+fractures)+shelves_in_rock
+ var fractures := .41*sin(z*1.36+offset*1.93)+.27*cos(z*.94-offset*1.43)
+ var apron := _talus_fan(z,side)*smoothstep(.87,1.31,across)*(1.0-smoothstep(1.45,2.11,across))
+ var profile := floor+wall*(rim+bowl_rim+fractures)+shelves_in_rock+apron
  var height := lerpf(base,profile,edge*(1.0-smoothstep(11.5+2.35*basin,17.8+2.70*basin,distance)))
  return lerpf(height,walk.y,trail)
+
+static func _talus_fan(z: float, side: float) -> float:
+ var debris := 0.0
+ for fan: Vector4 in TALUS_FANS:
+  if side==fan.y:
+   debris = maxf(debris,fan.w*(1.0-smoothstep(.13,1.0,absf(z-fan.x)/(fan.z*.5))))
+ return debris
 
 static func sediment(point: Vector2, elevation: float) -> Vector2:
  if not contains(point):
@@ -114,12 +134,10 @@ static func sediment(point: Vector2, elevation: float) -> Vector2:
  var face := (1.0-smoothstep(.55,1.62,absf(point.y-lip)))*smoothstep(.4,1.8,elevation-lower_grade(point.y))
  var across := absf(offset)/width(point.y)
  var wall := smoothstep(1.09,1.51,across)*(1.0-smoothstep(2.32+pool(point.y)*.19,3.41,across))
- var exposed := maxf(face,wall*smoothstep(.36,1.92,elevation-grade(point.y)))
- if exposed>.035:
-  return Vector2(-exposed,-exposed*.45)
- if across<1.46:
-  return Vector2(1.0-smoothstep(1.15,1.46,across),.44+.34*riffle(point.y)+.19*sin(point.y*.86+point.x))
- return Vector2.ZERO
+ var exposed := maxf(face,wall*smoothstep(.30,2.13,elevation-grade(point.y)))
+ var gravel := (1.0-smoothstep(1.06,1.43,across))*(1.0-exposed)
+ var deposit := .44+.34*riffle(point.y)+.19*sin(point.y*.86+point.x)
+ return Vector2(gravel-exposed,lerpf(deposit*gravel,-.45,exposed))
 
 static func water_mesh(terrain_at: Callable) -> ArrayMesh:
  var surface := Forms.start()

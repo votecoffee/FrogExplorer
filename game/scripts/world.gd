@@ -342,6 +342,8 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
   expansion.floor_material.set_shader_parameter("fen_region",Vector4(fen_area.position.x,fen_area.position.y,fen_area.end.x,fen_area.end.y))
   var reach := WoodlandCreek.REACH
   expansion.floor_material.set_shader_parameter("creek_region",Vector4(reach.position.x,reach.position.y,reach.end.x,reach.end.y))
+  var gorge := WoodlandGorge.AREA
+  expansion.floor_material.set_shader_parameter("gorge_region",Vector4(gorge.position.x,gorge.position.y,gorge.end.x,gorge.end.y))
  if foreground_bark is ShaderMaterial:
   expansion.bark_color = foreground_bark.get_shader_parameter("bark_color")
   expansion.bark_normal = foreground_bark.get_shader_parameter("bark_normal")

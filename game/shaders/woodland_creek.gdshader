@@ -87,6 +87,13 @@ void fragment() {
  float phase = flow_phase(current.x, UV.y, channel.x);
  float drift = (0.020 + 0.023 * current.y) * sin(1.57 * phase + UV.x * 3.9);
  vec2 flow = vec2(UV.x + drift - wake.z, phase + 0.26 * wake.w);
+ bool gorge = plunge.w > 0.0;
+ if (gorge) {
+  // The strongest jets change lanes at each sill and curl around the wakes.
+  float crossflow = noise(vec2(0.93 * UV.x, 0.56 * UV.y));
+  float wavering = noise(vec2(3.8 * flow.x, 2.7 * phase));
+  flow += vec2(0.16 * riffles * (wavering - 0.5), (crossflow - 0.5) * 0.45);
+ }
  float short_wave = crest(flow);
  float stretch = sin(flow.x * 12.6 + flow.y * 2.7);
  float visible = 1.0 - smoothstep(0.06, 0.34, length(fwidth(UV)));
@@ -119,18 +126,26 @@ void fragment() {
  float whitewater = riffles * crest_line * (0.27 + 0.38 * shallows) * whitewater_gain;
  float eddy_flecks = wake.y * smoothstep(0.22, 0.78, wake.w) * 0.39;
  float foam = clamp((whitewater + 0.94 * wake.x + eddy_flecks) * lattice, 0.0, 1.0) * open_water;
- if (plunge.w > 0.0) {
+ float basin = 0.0;
+ if (gorge) {
   vec2 delta = UV - plunge.xy;
   float downstream = mix(delta.y * 1.90, delta.y, smoothstep(-0.3, 0.8, delta.y));
   float impact = length(vec2(delta.x, downstream) / plunge.zw);
+  basin = (1.0 - smoothstep(2.1, 5.65, length(delta * vec2(1.12, 0.73)))) * open_water;
   float turbulence = noise(vec2(flow.x * 6.9, phase * 3.3));
-  float boil = 1.0 - smoothstep(0.20, 1.0, impact + (turbulence - 0.5) * 0.37);
-  foam = max(foam, boil * mix(0.30, 1.0, smoothstep(0.21, 0.76, turbulence)) * open_water);
+  float churn = noise(vec2(flow.x * 17.4 + turbulence * 0.53, phase * 12.8));
+  float boil = 1.0 - smoothstep(0.25, 1.0, impact + (turbulence - 0.5) * 0.38);
+  float streak = smoothstep(0.56, 0.82, noise(vec2(flow.x * 4.8, phase * 1.9)));
+  foam = max(foam, boil * (0.22 + 0.73 * smoothstep(0.26, 0.72, turbulence * 0.60 + churn * 0.40))
+   * open_water);
+  foam = max(foam, basin * open_water * streak * (0.07 + 0.18 * lattice));
+  foam = max(foam, 0.54 * riffles * open_water * streak * smoothstep(0.32, 0.64, 0.71 * lacing + 0.29 * pores));
  }
 
  float absorption = 1.0 - exp(-1.79 * channel.x);
  vec3 water = mix(vec3(0.22, 0.30, 0.21), vec3(0.082, 0.171, 0.139), absorption);
  vec3 glint = vec3(0.34, 0.45, 0.47);
+ water = mix(water, vec3(0.059, 0.159, 0.154), basin * 0.82 * absorption);
  water = mix(water, glint, fresnel * 0.77);
  ALBEDO = mix(water, vec3(0.75, 0.80, 0.72), foam);
  ROUGHNESS = mix(0.20 + 0.16 * (1.0 - visible) + 0.14 * riffles + 0.07 * wake.x, 0.57, foam);

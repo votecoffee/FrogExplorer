@@ -2482,6 +2482,14 @@ func _river_gorge(map: WoodlandWorld) -> void:
  _check(rapid_steps and river_material.get_shader_parameter("wake_count")==7
   and expansion.has_node(^"GeneseeRiverGorge/ImpactMist"),
   "Bedrock steps drop through boulder wakes and the plunge pool has impact spray")
+ var cap := expansion.get_node(^"GeneseeRiverGorge/SandstoneCap") as MeshInstance3D
+ var talus := expansion.get_node(^"GeneseeRiverGorge/TalusFans")
+ var chips := 0
+ for batch in talus.get_children():
+  if batch is MultiMeshInstance3D:
+   chips += batch.multimesh.instance_count
+ _check(cap.get_child_count()>0 and cap.position.y+cap.get_aabb().end.y<Gorge.grade(Gorge.FALLS_LIP)+.06
+  and chips>=100,"Solid caprock sits below the falling water and loose chips collect around the cliff base")
  var walk := true
  for index in range(1,Gorge.PATH.size()):
   var from: Vector2 = Gorge.PATH[index-1]

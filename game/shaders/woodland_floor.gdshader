@@ -14,6 +14,7 @@ uniform vec2 trail[5];
 uniform vec2 wetland_trail[4];
 uniform vec4 wetland_region = vec4(0.0);
 uniform vec4 fen_region = vec4(0.0);
+uniform vec4 gorge_region = vec4(0.0);
 uniform vec2 oak_position;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform vec2 lake_center;
@@ -28,6 +29,7 @@ varying float creek_depth;
 varying vec2 wetland_masks;
 varying vec2 fen_masks;
 varying float bog_cover;
+varying float gorge_cover;
 
 void vertex() {
  floor_position = exterior_tile ? UV : VERTEX.xz;
@@ -37,6 +39,13 @@ void vertex() {
  creek_depth = COLOR.r - 0.5;
  wetland_masks = vec2(0.0);
  fen_masks = vec2(0.0);
+ gorge_cover = 0.0;
+ if (exterior_tile && all(greaterThanEqual(floor_position, gorge_region.xy))
+     && all(lessThan(floor_position, gorge_region.zw))) {
+  gorge_cover = COLOR.a;
+  creek_depth = (COLOR.r - 0.5) / 0.15;
+  landform_cover = vec4(0.0, COLOR.g, COLOR.b, 0.0);
+ }
  if (exterior_tile && all(greaterThanEqual(floor_position, fen_region.xy))
      && all(lessThan(floor_position, fen_region.zw))) {
   fen_masks = COLOR.rg;
@@ -167,7 +176,12 @@ void fragment() {
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
  vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
  float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
- float gorge_wall = smoothstep(0.04, 0.72, -sediment_masks.x) * (1.0 - path);
+ vec3 sx = dFdx(VERTEX);
+ vec3 sy = dFdy(VERTEX);
+ vec3 face_normal = mat3(INV_VIEW_MATRIX) * normalize(cross(sx, sy));
+ float cliff_slope = max(slope, 1.0 - abs(face_normal.y));
+ float steep_face = gorge_cover * smoothstep(0.26, 0.61, cliff_slope) * smoothstep(-0.08, 0.66, -creek_depth);
+ float gorge_wall = max(steep_face, smoothstep(0.02, 0.58, -sediment_masks.x)) * (1.0 - path);
  float debris = ground_noise(position * 1.94 + vec2(5.3, 14.1));
  float talus = max(0.0, -sediment_masks.y) * smoothstep(0.08, 0.36, elevation);
  talus *= smoothstep(0.12, 0.61, 0.68 * debris + 0.32 * detail);
@@ -336,10 +350,19 @@ void fragment() {
    float joint = abs(fract(strike * 0.89 + 0.32 * band_tone + 0.21 * exposed_face) - 0.5);
    joint = (1.0 - smoothstep(0.005, 0.06, joint))
     * smoothstep(0.49, 0.73, exposed_face) * smoothstep(0.04, 0.20, texture_height);
-   vec3 rock_tint = mix(vec3(0.82, 0.86, 0.87), vec3(1.17, 1.11, 1.01), band_tone);
+   // Fine dark shale below the falls and more resistant buff beds toward the rim.
+   float caprock = smoothstep(12.5, 15.4, floor_height + .22 * exposed_face);
+   float cleavage = smoothstep(0.43, 0.82, ground_noise(vec2(strike * 2.1, bent * 19.7)));
+   cleavage *= 1.0 - smoothstep(0.21, 0.65, fwidth(bent * 19.7));
+   vec3 shale_tint = mix(vec3(0.66, 0.73, 0.79), vec3(0.93, 0.94, 0.92), band_tone);
+   vec3 cap_tint = mix(vec3(0.90, 0.89, 0.79), vec3(1.23, 1.12, 0.94), band_tone);
+   vec3 rock_tint = mix(shale_tint, cap_tint, caprock);
    float seepage = ground_noise(vec2(strike * 1.62 + 0.12 * bent, bent * 0.081));
-   rock_tint *= mix(vec3(1.0), vec3(0.72, 0.80, 0.78), smoothstep(0.60, 0.85, seepage));
-   vec3 cliff = ref * rock_tint * (0.73 + 0.32 * exposed_face - 0.29 * seam * shale - 0.19 * joint);
+   float damp = max(smoothstep(0.61, 0.88, seepage) * (1.0 - caprock * 0.6),
+    (1.0 - smoothstep(-0.13, 0.92, -creek_depth)) * gorge_cover);
+   rock_tint *= mix(vec3(1.0), vec3(0.65, 0.75, 0.77), damp);
+   vec3 cliff = ref * rock_tint * (0.80 + 0.30 * exposed_face - 0.26 * seam * shale - 0.19 * joint
+    - 0.17 * cleavage * (1.0 - caprock));
    weathered = mix(weathered, cliff, gorge_wall);
   }
   float stone_cover = smoothstep(0.26, 0.69, 0.67 * fracture + 0.33 * detail);
@@ -352,8 +375,6 @@ void fragment() {
  float relief = (grain + debris * 0.13) * mix(0.037, 0.014, trampled) * (1.0 - 0.25 * creek)
   + creek_relief + trail_relief;
  float near_detail = 1.0 - smoothstep(0.018, 0.13, length(fwidth(position)));
- vec3 sx = dFdx(VERTEX);
- vec3 sy = dFdy(VERTEX);
  vec3 rx = cross(sy, NORMAL);
  vec3 ry = cross(NORMAL, sx);
  float determinant = dot(sx, rx);
