@@ -32,6 +32,7 @@ uniform bool arrowhead_leaf = false;
 uniform bool cardinal_flower = false;
 uniform bool spatterdock_leaf = false;
 uniform bool water_stargrass = false;
+uniform bool waterweed_leaf = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -325,6 +326,19 @@ void fragment() {
    leaf_detail = 0.91;
    transmission = 0.43;
   }
+ } else if (waterweed_leaf && UV2.y >= 0.0) {
+  // Up close, backlighting shows the blade's faint midline and tiny marginal teeth.
+  float along = fract(UV2.y);
+  float spread = abs(UV2.x - 0.5) * 2.0;
+  float center = 1.0 - smoothstep(0.017, 0.077 + fwidth(spread), spread);
+  float tooth_pitch = along * 17.0;
+  float teeth = 1.0 - abs(2.0 * fract(tooth_pitch) - 1.0);
+  float tooth_scale = 1.0 - smoothstep(0.24, 0.75, fwidth(tooth_pitch));
+  float serration = teeth * tooth_scale * smoothstep(0.22, 0.83, along) * 0.057;
+  coverage = 1.0 - smoothstep(1.0 - serration, 1.008, spread);
+  tone *= 0.90 + 0.15 * along + 0.13 * center + 0.04 * spread;
+  leaf_detail = 0.83;
+  transmission = (UV2.y >= 2.0 && UV2.y < 3.0) ? 0.40 : 0.76;
  } else if (water_stargrass && UV2.y >= 0.0) {
   // The flat ribbon has faint longitudinal veins without a raised midrib.
   float fibers = 2.4 * UV2.x + 0.10 * sin(UV2.y * PI) + 0.47;

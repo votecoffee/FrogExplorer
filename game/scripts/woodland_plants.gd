@@ -70,7 +70,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
-const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS]
+const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
@@ -175,6 +175,10 @@ const SPATTERDOCK_BUD_UV := -1.99
 const STARGRASS_TEPAL_UV := -2.23
 const STARGRASS_CLOSED_UV := -2.24
 const STARGRASS_CAPSULE_UV := -2.25
+const WATERWEED_ROOT_UV := -2.26
+const WATERWEED_BUD_UV := 2.0
+const WATERWEED_PAIR_UV := 4.0
+const WATERWEED_BLADE_PROFILE := [.19,.58,.86,.99,.92,.67,.18]
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -359,7 +363,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -381,6 +385,11 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("underwater_current",true)
    detailed.set_shader_parameter("submerged_stem_depth",STARGRASS_STEM_DEPTH)
    detailed.set_shader_parameter("wind_strength",.024)
+  elif species==WATERWEED:
+   detailed.set_shader_parameter("waterweed_leaf",true)
+   detailed.set_shader_parameter("underwater_current",true)
+   detailed.set_shader_parameter("wind_strength",.041)
+   detailed.set_shader_parameter("leaf_gloss",.40)
   elif species==CARDINAL:
    detailed.set_shader_parameter("cardinal_flower",true)
    detailed.set_shader_parameter("leaf_gloss",.25)
@@ -466,7 +475,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   PONDWEED: _pondweed(surface,rng,variant)
   WATER_MARIGOLD: _water_marigold(surface,rng,variant)
   JACK_IN_PULPIT: _jack_in_the_pulpit(surface,rng,variant)
-  WATERWEED: _waterweed(surface,rng)
+  WATERWEED: _waterweed(surface,rng,variant)
   COONTAIL: _coontail(surface,rng)
   BULRUSH: _bulrush(surface,rng,variant)
   WATER_PLANTAIN: _water_plantain(surface,rng,variant)
@@ -4482,42 +4491,121 @@ static func _pondweed_blade(surface: SurfaceTool, foot: Vector3, tip: Vector3, h
      Vector2(u,t),Vector2(next,t),Vector2(next,a),local_tone)
   before = edges
 
-static func _waterweed(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.plant_roots(surface,Vector3.DOWN*.004,.013,.069,4,113,Color("#717449"))
- var phase := rng.randf_range(0,TAU)
+static func _waterweed(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ Forms.plant_roots(surface,Vector3.DOWN*.003,.014,.053,4,113,Color("#796c51"))
+ var phase := rng.randf_range(0.0,TAU)
+ var flow := _radial(phase)
  for stem in 3:
   var heading := _radial(phase+stem*2.399963)
-  var root := heading*.018-Vector3.UP*.008
-  var end := heading*rng.randf_range(.092,.191)+Vector3.UP*rng.randf_range(.35,.48)
-  var green := Color("#355c31").lerp(Color("#64843c"),rng.randf_range(.05,.79))
-  var axis := _waterweed_stem(surface,root,end,heading,green,rng)
-  var joint := axis[floori(axis.size()/3.0)]
-  var side := heading.rotated(Vector3.UP,rng.randf_range(1.05,1.76))
-  var tip := joint+side*rng.randf_range(.066,.123)+Vector3.UP*rng.randf_range(.141,.216)
-  _waterweed_stem(surface,joint,tip,side,green.lightened(.10),rng)
+  var root := heading*.024-Vector3.UP*.004
+  var trailing := stage==1
+  var height := rng.randf_range(.22,.35) if trailing else rng.randf_range(.35,.47)
+  var offset := rng.randf_range(.117,.188) if trailing else rng.randf_range(.060,.137)
+  var tip := heading*offset+flow*.031+Vector3.UP*height
+  var green := Color("#386137").lerp(Color("#618349"),rng.randf_range(.14,.76))
+  var axis := _waterweed_stem(surface,root,tip,flow,green,rng,stage==2 and stem!=2)
+  var join := axis[floori(axis.size()*.30)+stem]
+  var side := heading.rotated(Vector3.UP,rng.randf_range(1.01,1.73))
+  var end := join+side*rng.randf_range(.054,.105)+Vector3.UP*rng.randf_range(.116,.169)
+  _waterweed_stem(surface,join,end,side,green.lightened(.046),rng,false)
+  _waterweed_node_roots(surface,axis[3+stem],heading,rng)
 
 static func _waterweed_stem(surface: SurfaceTool, root: Vector3, tip: Vector3, heading: Vector3,
-                            tone: Color, rng: RandomNumberGenerator) -> PackedVector3Array:
- var nodes := clampi(roundi(root.distance_to(tip)/.016),10,29)
+ tone: Color, rng: RandomNumberGenerator, winter_bud: bool) -> PackedVector3Array:
+ var nodes := clampi(roundi(root.distance_to(tip)/.022),7,23)
  var axis := PackedVector3Array()
  var radii := PackedFloat32Array()
  for row in nodes+1:
   var unit := float(row)/nodes
-  var t := 1.0-pow(1.0-unit,1.86)
-  axis.append(root.lerp(tip,t)-heading*.042*sin(t*PI))
-  radii.append(lerpf(.00135,.00044,t))
- Forms.tube(surface,axis,radii,tone.darkened(.16),5,1.0,.03)
+  var t := 1.0-pow(1.0-unit,1.64)
+  var lean := heading*sin(t*PI)*.23*root.distance_to(tip)
+  axis.append(root.lerp(tip,t)-lean)
+  radii.append(lerpf(.00123,.00047,t))
+ Forms.tube(surface,axis,radii,tone.darkened(.135),5,1.0,.03)
+ var bearing := rng.randf_range(0.0,TAU)
  for row in range(1,axis.size()):
   var growth := float(row)/nodes
   var joint := axis[row]
-  for leaf in 3:
-   var facing := heading.rotated(Vector3.UP,leaf*TAU/3.0+row*.79+rng.randf_range(-.14,.14))
-   var length := rng.randf_range(.010,.017)*lerpf(1.0,.64,smoothstep(.71,1.0,growth))
-   var lift := lerpf(.07,.79,smoothstep(.17,1.0,growth))+rng.randf_range(-.11,.12)
-   var end := joint+length*(facing*(1.0-.31*lift)+Vector3.UP*lift)
-   _rounded_lobe(surface,joint,end,facing.cross(Vector3.UP)*length*.144,Vector3.UP*length*.13,
-    tone.lightened(.083*growth+.031*cos(leaf*2.1+row)))
+  var tangent := (axis[mini(row+1,nodes)]-axis[row-1]).normalized()
+  var radial := tangent.cross(Vector3.RIGHT).normalized()
+  var paired := row<=2
+  var leaves := 2 if paired else 3
+  if paired:
+   bearing += PI*.5
+  else:
+   bearing += rng.randf_range(.52,1.01)
+  # Near the terminal bud, the youngest blades are shorter and hug the stem.
+  var bud := smoothstep(.61,1.0,growth)
+  var base_size := (.58 if paired else 1.0)*lerpf(1.0,.58,bud)
+  for leaf in leaves:
+   var ray := radial.rotated(tangent,bearing+leaf*TAU/leaves)
+   var length := rng.randf_range(.010,.0165)*base_size
+   var width := length*rng.randf_range(.12,.16)
+   var rise := lerpf(-.28,.44,bud)+rng.randf_range(-.10,.10)
+   var tint := tone.lightened(.10*growth+.032*cos(leaf*2.4+row))
+   _waterweed_blade(surface,joint,ray,tangent,Vector2(length,width),rise,tint,
+    WATERWEED_PAIR_UV if paired else 0.0)
+ if winter_bud:
+  var tangent := (tip-axis[nodes-2]).normalized()
+  _waterweed_winter_bud(surface,tip,tangent,bearing,tone)
  return axis
+
+static func _waterweed_blade(surface: SurfaceTool, joint: Vector3, ray: Vector3,
+ axis: Vector3, size: Vector2, rise: float, tone: Color, tag: float) -> void:
+ var cross := ray.cross(axis)
+ var spine := PackedVector3Array()
+ var left := PackedVector3Array()
+ var right := PackedVector3Array()
+ var rows := WATERWEED_BLADE_PROFILE.size()-1
+ for row in rows+1:
+  var t := float(row)/rows
+  var span := size.y*float(WATERWEED_BLADE_PROFILE[row])
+  var center := joint+size.x*(ray*t*(1.0-.27*maxf(rise,0.0))
+   +axis*(rise*t*t+.117*sin(t*PI)))+cross*size.y*.30*t*t
+  var curl := axis*span*(.23*sin(PI*t))
+  var twist := axis*span*t*.29
+  spine.append(center)
+  left.append(center-cross*span-curl-twist)
+  right.append(center+cross*span-curl+twist)
+ for row in rows:
+  var prev := tag+float(row)/rows*.99
+  var next := tag+float(row+1)/rows*.99
+  Forms.leaf_triangle(surface,left[row],left[row+1],spine[row],Vector2(0,prev),
+   Vector2(0,next),Vector2(.5,prev),tone)
+  Forms.leaf_triangle(surface,spine[row],left[row+1],spine[row+1],Vector2(.5,prev),
+   Vector2(0,next),Vector2(.5,next),tone)
+  Forms.leaf_triangle(surface,spine[row],spine[row+1],right[row],Vector2(.5,prev),
+   Vector2(.5,next),Vector2(1,prev),tone)
+  Forms.leaf_triangle(surface,right[row],spine[row+1],right[row+1],Vector2(1,prev),
+   Vector2(.5,next),Vector2(1,next),tone)
+
+static func _waterweed_winter_bud(surface: SurfaceTool, node: Vector3, axis: Vector3,
+ phase: float, tone: Color) -> void:
+ var radial := axis.cross(Vector3.RIGHT).normalized()
+ var crown := node+axis*.014
+ Forms.tube(surface,[node,node.lerp(crown,.56),crown],
+  [.0011,.00093,.00018],tone.darkened(.08),6)
+ # A winter bud is a compact stack of fleshy leaves along a short shoot.
+ for tier in 5:
+  var t := tier/4.0
+  var joint := node+axis*.011*t
+  for blade in 3:
+   var ray := radial.rotated(axis,phase+blade*TAU/3.0+tier*1.09)
+   var size := Vector2(lerpf(.0064,.0037,t),lerpf(.00175,.00069,t))
+   var tint := tone.lerp(Color("#7e8c48"),.25+.38*t)
+   _waterweed_blade(surface,joint,ray,axis,size,.91,tint,WATERWEED_BUD_UV)
+
+static func _waterweed_node_roots(surface: SurfaceTool, node: Vector3, heading: Vector3,
+ rng: RandomNumberGenerator) -> void:
+ surface.set_uv2(Vector2(.5,WATERWEED_ROOT_UV))
+ for root in 2:
+  var ray := heading.rotated(Vector3.UP,root*2.19+rng.randf_range(-.42,.42))
+  var length := rng.randf_range(.039,.085)
+  var tip := node+ray*length*.43-Vector3.UP*length
+  var elbow := node+ray*length*.19-Vector3.UP*length*.16
+  Forms.tube(surface,[node,elbow,elbow.lerp(tip,.57)-ray*length*.11,tip],
+   [.00065,.00042,.00029,.00010],Color("#a09173"),5)
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _coontail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
  # Loose stems have no soil roots. Successive whorls crowd toward each growing tip.

@@ -1609,18 +1609,36 @@
           "credit": "Christian Fischer",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:ElodeaCanadensis.jpg",
-          "text": "Foliage of common waterweed.",
+          "text": "The leaves sit directly on the stem, usually three at each joint.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Submerged shallows of lakes, ponds, and slow streams."
+          "text": "Rooted beds in lakes, ponds, and quiet stretches of streams. The stems can tangle into dense cover for small fish and aquatic invertebrates."
+        },
+        {
+          "type": "photo",
+          "file": "common-waterweed-river-bed.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2024-07-26_12_48_25_Water_weed_growing_in_the_Delaware_River_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "Branched shoots growing over the bed of the Delaware River.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Short leaves commonly form whorls of three along a wiry stem. Detached stem pieces can grow into new shoots."
+          "text": "Look for blunt-ended, translucent leaves. Most circle the stem in groups of three, with some paired leaves lower down. The groups bunch close together near the tip. The teeth along the leaf edge are easiest to see with magnification."
+        },
+        {
+          "type": "photo",
+          "file": "common-waterweed-shoot-tip.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_Waterweed_(Elodea_canadensis)_-_Thunder_Bay,_Ontario.jpg",
+          "text": "Closely spaced leaf whorls at the tip of a shoot from Thunder Bay, Ontario.",
+          "detail": "shoot tip"
         },
         {
           "type": "photo",
@@ -1632,9 +1650,24 @@
           "detail": "flower"
         },
         {
+          "type": "text",
+          "title": "Roots and winter buds",
+          "text": "Fine roots can grow from the stem joints. Detached shoots can take root, and compact winter buds can survive on the bed and start new growth."
+        },
+        {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/elodea/canadensis/"
+        },
+        {
+          "type": "link",
+          "title": "Washington Department of Ecology aquatic plant identification",
+          "url": "https://fortress.wa.gov/ecy/gispublic/AppResources/lakes/AquaticPlantGuide/descriptions/elocan.html"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR aquatic plant guide",
+          "url": "https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/canada_waterweed.html"
         }
       ]
     },
