@@ -170,3 +170,26 @@ Start with the two revision 4 GLBs from commit `ec95c57`.
 ```text
 python scripts/frogs/refine_frog_calls.py FOOT_GLB_DIR CALL_GLB_DIR
 ```
+
+## American toad and red-eyed tree frog faces
+
+The American toad has a rounder nose and two small recessed nostrils on
+the upper snout. The visible eyelid fold follows each existing lid bone
+and sweeps across the bronze eye during a blink. The eyes and their
+sockets share the neighbouring brow and cheek contours.
+
+The red-eyed tree frog has a wider, rounded foreface and a shorter
+central tip. The eye and eyelid pivots sit deeper, with the socket and
+cheek wrapping up around them. The palate and lower jaw follow the
+muzzle profile through feeding.
+
+[Illinois Natural History Survey American toad photographs](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/) ·
+[USFWS eastern American toad portrait](https://www.fws.gov/media/eastern-american-toad) ·
+[Duellman’s red-eyed tree frog species description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=118) ·
+[Área de Conservación Guanacaste red-eyed tree frog photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
+
+Start with the two revision 5 GLBs from commit `c546edc`.
+
+```text
+python scripts/frogs/refine_frog_faces.py CALL_GLB_DIR FACE_GLB_DIR
+```
