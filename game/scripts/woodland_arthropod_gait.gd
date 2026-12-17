@@ -5,6 +5,22 @@ const Sounds := preload("res://scripts/woodland_insect_sounds.gd")
 # Joints run from the first leg pair to the rear, in the positive-X half of
 # the model. Each row is the hip, knee, toe, and radius of the fitted limb.
 const FITS := {
+ "acorn-weevil": {
+  "kind":8, "gait":Vector4(.150,.087,.68,.024),
+  "legs":[
+   [Vector3(.231,-.064,.122),Vector3(.470,-.032,.154),Vector3(.544,-.479,.610),.100],
+   [Vector3(.277,-.064,-.087),Vector3(.524,-.033,-.054),Vector3(.937,-.480,.099),.095],
+   [Vector3(.277,-.062,-.303),Vector3(.510,-.037,-.344),Vector3(.755,-.478,-.862),.111],
+  ],
+ },
+ "aphid": {
+  "kind":9, "gait":Vector4(.133,.091,.73,.042), "level":-.67, "sole":-.468,
+  "legs":[
+   [Vector3(.207,-.170,.199),Vector3(.403,-.315,.336),Vector3(.498,-.477,.508),.085],
+   [Vector3(.244,-.103,.090),Vector3(.470,-.161,.118),Vector3(.683,-.132,.177),.080],
+   [Vector3(.262,-.118,-.317),Vector3(.430,-.133,-.352),Vector3(.671,-.031,-.608),.092],
+  ],
+ },
  "black-garden-ant": {
   "kind":1, "gait":Vector4(.18,.105,.62,.018),
   "legs":[
@@ -82,12 +98,27 @@ static func fitted_mesh(mesh: Mesh, source: String) -> Mesh:
  var legs: Array = fit.legs
  var forward: float = fit.get("forward",1.)
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+ var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+ var level := Basis(Vector3.RIGHT,float(fit.get("level",0.)))
+ var planted_legs: Array[Quaternion] = []
+ var level_pose := fit.has("sole")
+ if level_pose:
+  for joint: Array in legs:
+   var axis: Vector3 = joint[2]-joint[0]
+   var y := clampf(float(fit.sole)-joint[0].y,-axis.length()*.92,axis.length()*.92)
+   var support := Vector2(axis.x,axis.z).normalized()*sqrt(axis.length_squared()-y*y)
+   planted_legs.append(Quaternion(axis.normalized(),Vector3(support.x,y,support.y).normalized()))
+ var trim := PackedByteArray()
+ trim.resize(vertices.size())
  var skin := PackedFloat32Array()
  skin.resize(vertices.size()*4)
  for i in vertices.size():
-  var original := vertices[i]
+  var original := level*vertices[i]
+  var side := -1. if original.x<0. else 1.
   var point := Vector3(absf(original.x),original.y,original.z*forward)
   var best := 0.
+  var leg_id := 0
   for leg in legs.size():
    var joint: Array = legs[leg]
    var thigh := _segment(point,joint[0],joint[1])
@@ -98,14 +129,46 @@ static func fitted_mesh(mesh: Mesh, source: String) -> Mesh:
    var weight := leverage*(1.-smoothstep(radius*.58,radius,distance))
    if weight>best:
     best = weight
+    leg_id = leg
     skin[4*i] = float(leg+4*int(original.x>0.))
     skin[4*i+1] = weight
     skin[4*i+2] = smoothstep(0.,.29,shin.x) if shin.y<thigh.y else 0.
+  if level_pose:
+   # The source aphid has raised toes and an extra spur beside each foreleg.
+   trim[i] = int(point.x>.328 and point.y>-.285 and point.y<-.012 and point.z>.388 and point.z<.720)
+   var rotation := Quaternion.IDENTITY.slerp(planted_legs[leg_id],smoothstep(.0,.78,best))
+   var hip: Vector3 = legs[leg_id][0]
+   var fixed := hip+rotation*(point-hip)
+   vertices[i] = Vector3(fixed.x*side,fixed.y,fixed.z)
+   normals[i] = _reflect_rotation(level*normals[i],side,rotation)
+   if not tangents.is_empty():
+    var offset := i*4
+    var tangent := Vector3(tangents[offset],tangents[offset+1],tangents[offset+2])
+    tangent = _reflect_rotation(level*tangent,side,rotation)
+    tangents[offset] = tangent.x
+    tangents[offset+1] = tangent.y
+    tangents[offset+2] = tangent.z
+ if level_pose:
+  var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+  var cleaned := PackedInt32Array()
+  for i in range(0,indices.size(),3):
+   if trim[indices[i]]>0 or trim[indices[i+1]]>0 or trim[indices[i+2]]>0:continue
+   cleaned.append_array(PackedInt32Array([indices[i],indices[i+1],indices[i+2]]))
+  arrays[Mesh.ARRAY_INDEX] = cleaned
+  arrays[Mesh.ARRAY_VERTEX] = vertices
+  arrays[Mesh.ARRAY_NORMAL] = normals
+  arrays[Mesh.ARRAY_TANGENT] = tangents
  arrays[Mesh.ARRAY_CUSTOM0] = skin
  var result := ArrayMesh.new()
  var format := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
  result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},format)
  result.surface_set_material(0,mesh.surface_get_material(0))
+ return result
+
+
+static func _reflect_rotation(direction: Vector3, side: float, rotation: Quaternion) -> Vector3:
+ var result := rotation*Vector3(direction.x*side,direction.y,direction.z)
+ result.x *= side
  return result
 
 

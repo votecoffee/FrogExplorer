@@ -231,6 +231,11 @@ func _probe_or_graze(npc: Node3D, parameter: StringName) -> void:
    contact = npc.activity==&"resting" and absf(float(npc.coat.get_shader_parameter(parameter)))>.80
  _check(contact and npc.body.global_position.distance_to(initial)<.001,
   npc.species+" makes a quiet contact while lowering its front and holding position")
+ if npc.species=="acorn-weevil":
+  var driver: RefCounted = npc.plant_feeder
+  _check(driver.acorn.visible and driver.gait.lift.count(0.)==8 and
+   driver.voice.global_position.is_equal_approx(driver.visual.to_global(driver.contact_at)),
+   "the weevil braces against the acorn and localizes the rasp at the rostrum")
  npc.notice(npc.body.global_position+Vector3(.09,0,0))
  _advance(npc,10)
  _check(not npc.insect_voice.playing and is_zero_approx(float(npc.coat.get_shader_parameter(parameter))),
@@ -246,12 +251,17 @@ func _probe_or_graze(npc: Node3D, parameter: StringName) -> void:
 
 func _aphid_contact(npc: Node3D) -> void:
  var initial: Vector3 = npc.body.global_position
+ npc.seconds = .05
+ _advance(npc,16)
+ _check(npc.plant_feeder.stylet.visible and npc.plant_feeder.stylet_depth>.75,
+  "the attached aphid extends its stylet on a quiet host")
  npc.notice(initial+Vector3(.166,0,0))
  _advance(npc,4)
  _check(npc.activity==&"alert" and not npc.insect_voice.playing,"the aphid stays attached and silent at the outer notice range")
  npc.notice(initial+Vector3(.065,0,0))
  _advance(npc,3)
- _check(npc.insect_voice.playing and absf(float(npc.coat.get_shader_parameter(&"aphid_kick")))>.6
+ _check(npc.insect_voice.playing and npc.plant_feeder.gait.lift.count(0.)==7
+  and not npc.plant_feeder.stylet.visible and absf(float(npc.coat.get_shader_parameter(&"aphid_kick")))>.6
   and npc.body.global_position.distance_to(initial)<.001,"the close approach produces one hind-leg flick and leaf contact")
  _advance(npc,16)
  npc.notice(initial+Vector3(.065,0,0))

@@ -46,6 +46,9 @@ func snapshot(avatar: Wildlife) -> Array:
   var wing_coat := avatar.imported.insect.coat
   for parameter in ["insect_left","insect_right","insect_limbs","insect_step"]:
    result.append(wing_coat.get_shader_parameter(parameter))
+ if avatar.imported and avatar.imported.plant_feeder:
+  var feeder := avatar.imported.plant_feeder
+  result.append_array([feeder.posture,feeder.stylet_depth,feeder.probe])
  if avatar.imported and avatar.imported.arthropod:
   var gait := avatar.imported.arthropod
   for parameter in [&"arthropod_action",&"arthropod_reach",&"arthropod_lift"]:
@@ -152,6 +155,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.fish:check_fish_pose(a)
  if a.imported and a.imported.mustelid:check_mustelid_motion(a,name)
  if a.imported and a.imported.arthropod:check_arthropod_pose(a)
+ if a.imported and a.imported.plant_feeder:check_plant_feeding(a)
  if a.imported and a.imported.feline:check_feline_pose(a,name)
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
@@ -639,6 +643,34 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
   limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
   expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_plant_feeding(avatar: Wildlife) -> void:
+ var feeder := avatar.imported.plant_feeder
+ var duration: float = avatar.controls.feed_time
+ var hits := 0
+ var strongest := 0.
+ for tick in 80:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-.016*tick)
+  strongest = maxf(strongest,feeder.probe if feeder.weevil else feeder.stylet_depth)
+  if feeder.contact:
+   hits += 1
+   expect(feeder.voice.playing and feeder.voice.global_position.is_equal_approx(feeder.visual.to_global(feeder.contact_at)),
+    avatar.profile.title+" has an audible aligned surface contact")
+   if feeder.weevil:
+    expect(feeder.acorn.visible and feeder.mouth.distance_to(feeder.acorn.position)<.44 and feeder.gait.lift.count(0.)==8,
+     "Acorn weevil braces all six legs and rasps over the visible acorn")
+   else:
+    expect(feeder.stylet.visible and feeder.gait.lift.count(0.)==8,"Aphid feeds with planted legs and an extended stylet")
+ expect(hits==(2 if feeder.weevil else 1) and strongest>.79,avatar.profile.title+" completes the fitted feeding cycle")
+ if feeder.weevil:
+  expect(not feeder.acorn.visible,"Acorn weevil clears the acorn after feeding")
+ else:
+  expect(not feeder.stylet.visible,"Aphid withdraws the stylet after feeding")
+  var cue: float = avatar.imported.sound_duration
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",cue-.061)
+  expect(feeder.kick<-.95 and feeder.gait.lift[2]>.30 and feeder.gait.lift.count(0.)==7,
+   "Aphid kicks with one rear leg while holding the other feet still")
 
 
 func check_insect_jump(avatar: Wildlife) -> void:

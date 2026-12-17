@@ -7,6 +7,7 @@ const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
 const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
+const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
@@ -86,8 +87,7 @@ var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
 var last_leaf_step := -1
-var small_contact_time := 0.0
-var aphid_startled := false
+var plant_feeder: PlantFeeder
 var soil: Models.SoilMotion
 var diamondback: Models.Diamondback
 var web_silk: ShaderMaterial
@@ -218,6 +218,9 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+  if species in [PlantFeeder.WEEVIL,PlantFeeder.APHID]:
+   plant_feeder = PlantFeeder.new()
+   plant_feeder.bind(visual,arthropod,insect_voice)
   if species in [Models.SoilMotion.WORM,Models.SoilMotion.SNAIL]:
    soil = Models.SoilMotion.new()
    soil.bind(visual,species,insect_voice)
@@ -718,6 +721,14 @@ func _face(direction: Vector3, delta: float, normal: Vector3) -> void:
 
 
 func _pose(delta: float) -> void:
+ if plant_feeder:
+  var wary := reaction_time>0.
+  var feeding_now := activity==(&"resting" if species==PlantFeeder.WEEVIL else &"feeding")
+  var near_side := 0.
+  if species==PlantFeeder.APHID and wary and body.global_position.distance_squared_to(observer_position)<.11*.11:
+   near_side = 1. if visual.to_local(threat).x>=0. else -1.
+  plant_feeder.sample(delta,travel_step,supported or behavior==Behavior.HOST,-1.,0.,INF,feeding_now,wary,near_side)
+  return
  var stride := distance_walked*TAU/maxf(.015,float(profile.span)*.56)
  var hop_phase := leap_elapsed/leap_duration if leap_duration>0.0 else 0.0
  var ripple := sin(seconds*3.3)
@@ -782,8 +793,6 @@ func _pose(delta: float) -> void:
      forager.footfall()
     if species=="green-praying-mantis":
      coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
-    elif species=="acorn-weevil":
-     coat.set_shader_parameter(&"weevil_probe",_ground_contact(delta,.86,.21))
   Models.HOPPER:
    Models.pose(visual,hop_phase,seconds)
   Models.WINGS,Models.AERIAL:
@@ -895,8 +904,6 @@ func _pose(delta: float) -> void:
     owl.sample(delta,0.,false,0.,-1.,-1.,bird_call_lift,alert_turn,true)
     bird_voice.global_position = visual.to_global(owl.mouth)
    elif raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
-   if species=="aphid":
-    _pose_aphid(delta)
 
 
 func _pose_small_bird(delta: float) -> void:
@@ -919,26 +926,6 @@ func _pose_coyote(delta: float, phase: float) -> void:
  coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
-
-
-func _ground_contact(delta: float, period: float, strike_at: float) -> float:
- var allowed := supported and body.is_visible_in_tree() and activity==&"resting" and reaction_time<=0.0
- var previous := small_contact_time
- small_contact_time = fposmod(small_contact_time+delta,period) if allowed else 0.0
- var contact := previous<strike_at and small_contact_time>=strike_at
- insect_voice.advance_event(delta,allowed,contact)
- return smoothstep(.02,strike_at,small_contact_time)*(1.0-smoothstep(strike_at+.12,period*.90,small_contact_time))
-
-
-func _pose_aphid(delta: float) -> void:
- var alerted := reaction_time>0.0
- var close := alerted and body.global_position.distance_squared_to(observer_position)<.11*.11
- var first_kick := close and not aphid_startled
- aphid_startled = alerted and (close or aphid_startled)
- insect_voice.advance_event(delta,body.is_visible_in_tree() and alerted,first_kick)
- var pulse := sin(PI*clampf(insect_voice.elapsed/.115,0.0,1.0)) if is_finite(insect_voice.elapsed) else 0.0
- var side := 1.0 if visual.to_local(threat).x>=0.0 else -1.0
- coat.set_shader_parameter(&"aphid_kick",side*pulse)
 
 
 func _pose_web(delta: float) -> void:

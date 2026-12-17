@@ -31,6 +31,7 @@ var beaver: BeaverMotion
 var crane: Catalog.CraneMotion
 var owl: Catalog.OwlMotion
 var soil: Models.SoilMotion
+var plant_feeder: Catalog.PlantFeeder
 var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
@@ -113,6 +114,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
+  if source in [Catalog.PlantFeeder.WEEVIL,Catalog.PlantFeeder.APHID]:
+   plant_feeder = Catalog.PlantFeeder.new()
+   plant_feeder.bind(visual,arthropod)
  if source==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,false)
@@ -320,7 +324,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
      pitch = 0.
      yaw = 0.
   Models.CRAWL,Models.WORM,Models.HOPPER,Models.SNAIL:
-   if arthropod:
+   if plant_feeder:
+    var planted := not jumping and mode in ["LAND","WADE","CLIMB"]
+    var travel := pace*arthropod.stride_meters*2.2*delta if climbing else speed*delta
+    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+    var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
+    plant_feeder.sample(delta,travel,planted,meal_age,display,cue_age)
+    pitch = 0.
+    yaw = 0.
+   elif arthropod:
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
     var spring := arthropod.spring!=Vector3.ZERO
     var bark_stride := spring and climbing
@@ -338,7 +350,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var rub := maxf(signal_power,display)*sin(time*41.)
    coat.set_shader_parameter("search_sweep",sin(time*9.)*(.12+.49*display+.25*feed))
    coat.set_shader_parameter("stridulation",rub)
-   coat.set_shader_parameter("weevil_probe",maxf(feed,accent))
    if motion==Models.HOPPER:Models.pose(visual,jump if jumping else 0.,time)
    if soil:
     var crawl := mode in ["LAND","WADE","CLIMB"] and not jumping
@@ -471,7 +482,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    yaw = 0.
   Models.BODY:
    Models.pose(visual,.08*sin(time*3.1)+.60*wave)
-   if source=="aphid":coat.set_shader_parameter("aphid_kick",maxf(display,accent)*sin(time*29.))
    if ground_bird:
     var playing_call := action=="Wildlife_Call" and left>0.
     if playing_call:
