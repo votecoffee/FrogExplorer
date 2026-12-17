@@ -1193,6 +1193,9 @@ func _maple_forms(map: WoodlandWorld) -> void:
 func _sugar_maple_leaves(map: WoodlandWorld) -> void:
  var attachment := false
  var forms := false
+ # The five tips, the base of the two upper sinuses and the inset petiole.
+ var landmarks := [Vector2(.5,1),Vector2(.07566,.619),Vector2(.98755,.735),
+  Vector2(.06341,.023),Vector2(.92777,.158),Vector2(.3824,.591),Vector2(.64553,.591),Vector2(.5,.112)]
  for tree: Dictionary in map.trees:
   if tree.species!=Trees.SUGAR_MAPLE:
    continue
@@ -1211,15 +1214,15 @@ func _sugar_maple_leaves(map: WoodlandWorld) -> void:
   attachment = attachment and upper_faces>normals.size()*.60
   attachment = attachment and Array(ages).any(func(point: Vector2) -> bool: return point.y<vein_uv+.13)
   attachment = attachment and Array(ages).any(func(point: Vector2) -> bool: return point.y>vein_uv+.27)
-  forms = Array(coords).any(func(point: Vector2) -> bool: return point.is_equal_approx(Vector2(.99,.533)))
-  forms = forms and Array(coords).any(func(point: Vector2) -> bool:
-   return point.is_equal_approx(Vector2(.99,.523)))
+  forms = landmarks.all(func(mark: Vector2) -> bool:
+   return Array(coords).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark)))
   break
  var litter := map.get_node(^"WoodlandExpansion/GroundCover/SugarMapleLeafLitter") as MultiMeshInstance3D
  var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
  _check(attachment,"Sugar maple shoots have upward-facing green and turning blades with their own vein texture")
- _check(forms and litter.multimesh.instance_count>0 and Array(fallen).any(func(point: Vector2) -> bool:
-  return point.is_equal_approx(Vector2(.99,.533))),"Two sugar maple outlines appear on shoots and carry into the leaf litter")
+ _check(forms and litter.multimesh.instance_count>0 and landmarks.all(func(mark: Vector2) -> bool:
+  return Array(fallen).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark))),
+  "Attached and fallen sugar maple blades have five unequal lobes, open sinuses and an inset petiole")
 
 func _beech_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/AmericanBeech") as MultiMeshInstance3D

@@ -30,36 +30,68 @@ BIRCH = ((0, 0), (.08, .31), (.17, .52), (.25, .65), (.33, .68),
          (.46, .54), (.61, .42), (.78, .25), (1, 0))
 WILLOW = ((0, 0), (.11, .56), (.23, .84), (.36, 1), (.48, .89),
           (.65, .66), (.81, .36), (1, 0))
-# Each form has smaller basal lobes, broad shoulders and a rounded floor in each sinus.
-SUGAR_MAPLE = ((0, 0), (.005, .19), (.017, .36), (.063, .54), (.143, .71),
-               (.252, .815), (.254, .726), (.279, .639), (.318, .596), (.354, .608),
-               (.395, .668), (.443, .783), (.491, .934), (.533, 1), (.535, .877),
-               (.557, .789), (.581, .753), (.581, .649), (.599, .512), (.626, .414),
-               (.663, .373), (.702, .388), (.743, .453), (.779, .483), (.790, .401),
-               (.823, .331), (.861, .276), (.910, .204), (.961, .120), (1, 0))
-SUGAR_MAPLE_SHADE = ((0, 0), (.001, .23), (.020, .42), (.072, .60), (.150, .753),
-                     (.261, .86), (.271, .758), (.299, .689), (.333, .663),
-                     (.368, .685), (.415, .765), (.481, .915), (.523, 1), (.547, .860),
-                     (.581, .783), (.592, .683), (.609, .558), (.639, .459),
-                     (.671, .427), (.708, .445), (.752, .506), (.775, .533), (.792, .449),
-                     (.828, .373), (.871, .303), (.926, .199), (.97, .091), (1, 0))
-# Lateral veins, their branches and finer forks, in (along, half-width) coordinates.
+# The petiole meets the blade between the drooping basal lobes.
+SUGAR_MAPLE_BASE = .112
+SUGAR_MAPLE_WIDTH = .56
+SUGAR_MAPLE_SHADE_WIDTH = .62
+SUGAR_MAPLE = (
+    (.112, 0), (.093, .100), (.060, .226), (.019, .379), (.005, .487),
+    (.009, .578), (.037, .699), (.037, .799), (.023, .891), (.074, .820),
+    (.107, .735), (.144, .674), (.177, .589), (.214, .586), (.242, .633),
+    (.274, .729), (.316, .792), (.330, .816), (.363, .763), (.391, .769),
+    (.460, .830), (.470, .845), (.470, .788), (.553, .822), (.619, .866),
+    (.605, .768), (.600, .620), (.572, .531), (.530, .460), (.521, .378),
+    (.530, .303), (.558, .251), (.591, .240), (.628, .262), (.684, .266),
+    (.744, .277), (.795, .290), (.860, .342), (.833, .262), (.847, .186),
+    (.888, .125), (.898, .066), (.944, .021), (1, 0),
+)
+SUGAR_MAPLE_RIGHT = (
+    (.112, 0), (.084, .114), (.051, .219), (.028, .349), (.042, .466),
+    (.065, .559), (.112, .695), (.144, .797), (.158, .873), (.181, .792),
+    (.209, .703), (.223, .630), (.223, .514), (.209, .414), (.214, .307),
+    (.237, .292), (.265, .328), (.307, .422), (.326, .531), (.312, .646),
+    (.330, .746), (.372, .832), (.428, .928), (.456, .988), (.460, .873),
+    (.474, .800), (.502, .810), (.549, .864), (.609, .902), (.637, .937),
+    (.619, .853), (.674, .899), (.712, .951), (.735, .995), (.730, .854),
+    (.712, .753), (.674, .651), (.674, .626), (.702, .645), (.735, .681),
+    (.702, .587), (.656, .500), (.609, .422), (.591, .346), (.591, .297),
+    (.614, .266), (.656, .269), (.707, .273), (.772, .270), (.819, .283),
+    (.874, .345), (.837, .251), (.828, .192), (.847, .144), (.884, .114),
+    (.921, .093), (.912, .042), (.958, .021), (1, 0),
+)
+
+# Each side has a basal rib and a lateral rib that fork toward the larger points.
+# The coordinates are along the blade and across its half-width.
 SUGAR_VEINS = (
-    (.87, .0068, ((.0, .0), (.10, .23), (.20, .425), (.30, .633), (.422, .82), (.526, .985))),
-    (.72, .0055, ((.0, .0), (.065, .28), (.142, .530), (.253, .813))),
-    (.53, .0036, ((.18, .382), (.14, .49), (.124, .632))),
-    (.57, .0036, ((.318, .660), (.290, .751), (.265, .810))),
-    (.56, .0039, ((.265, .581), (.308, .637), (.373, .674), (.445, .746), (.555, .771))),
-    (.59, .0040, ((.136, .0), (.191, .089), (.288, .158), (.380, .270), (.513, .423))),
-    (.59, .0041, ((.318, .0), (.397, .103), (.501, .168), (.614, .284), (.765, .463))),
-    (.56, .0037, ((.527, .0), (.608, .08), (.699, .151), (.790, .262), (.830, .327))),
-    (.51, .0035, ((.716, .0), (.792, .067), (.860, .123), (.914, .19))),
-    (.38, .0025, ((.243, .131), (.270, .228), (.324, .331))),
-    (.38, .0025, ((.447, .136), (.472, .241), (.547, .311))),
-    (.37, .0024, ((.640, .110), (.668, .209), (.709, .276))),
-    (.37, .0022, ((.289, .615), (.345, .698), (.408, .722))),
-    (.31, .0021, ((.381, .769), (.398, .848), (.439, .889))),
-    (.32, .0020, ((.140, .521), (.116, .580), (.105, .665))),
+    (
+        (.91, .0078, ((.112, 0), (.196, .21), (.287, .40), (.427, .60), (.552, .745), (.61, .842))),
+        (.76, .0056, ((.112, 0), (.129, .21), (.113, .45), (.096, .658), (.031, .858))),
+        (.58, .0044, ((.286, .40), (.252, .51), (.219, .58))),
+        (.57, .0043, ((.399, .56), (.371, .637), (.354, .75), (.339, .804))),
+        (.56, .0039, ((.466, .647), (.484, .716), (.477, .81))),
+        (.54, .0041, ((.147, 0), (.196, .101), (.206, .231), (.267, .367))),
+        (.58, .0041, ((.279, 0), (.332, .090), (.405, .153), (.492, .266))),
+        (.64, .0043, ((.484, 0), (.536, .087), (.672, .161), (.785, .233), (.846, .31))),
+        (.57, .0041, ((.738, 0), (.793, .082), (.867, .108), (.890, .090))),
+        (.37, .0022, ((.113, .45), (.065, .414), (.035, .367))),
+        (.41, .0028, ((.126, .285), (.092, .231), (.069, .193))),
+        (.33, .0021, ((.548, .741), (.565, .713), (.589, .665))),
+        (.35, .0023, ((.202, .16), (.236, .126), (.256, .087))),
+    ),
+    (
+        (.91, .0078, ((.112, 0), (.232, .204), (.322, .34), (.476, .48), (.622, .726), (.728, .978))),
+        (.76, .0056, ((.112, 0), (.143, .22), (.130, .45), (.138, .66), (.155, .848))),
+        (.61, .0045, ((.230, .20), (.285, .29), (.323, .51))),
+        (.65, .0046, ((.340, .357), (.381, .508), (.395, .70), (.451, .962))),
+        (.60, .0042, ((.444, .449), (.483, .548), (.510, .695), (.546, .847))),
+        (.62, .0043, ((.536, .58), (.620, .620), (.700, .662))),
+        (.59, .0042, ((.325, 0), (.391, .090), (.485, .147), (.534, .187), (.593, .277))),
+        (.65, .0045, ((.648, 0), (.735, .078), (.810, .163), (.861, .307))),
+        (.40, .0023, ((.142, .239), (.098, .204), (.058, .231))),
+        (.38, .0024, ((.134, .432), (.083, .403), (.048, .365))),
+        (.38, .0023, ((.389, .605), (.365, .649), (.342, .685))),
+        (.36, .0022, ((.615, .711), (.647, .754), (.698, .768))),
+    ),
 )
 # Broadly wedge-shaped base, long acuminate tip. Every lateral vein ends at a tooth.
 BEECH = ((0, 0), (.054, .23), (.15, .53), (.27, .79), (.43, .96), (.54, .95),
@@ -110,10 +142,10 @@ LEAF_OUTLINES = {
 }
 LEAF_DIMENSIONS = {
     "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
-    "sugar_maple": (29, 15.9), "beech": (25, 9.8), "hickory": (36, 5.1),
+    "sugar_maple": (29, 29 * SUGAR_MAPLE_WIDTH), "beech": (25, 9.8), "hickory": (36, 5.1),
     "tulip": (29, 17.5), "sycamore": (30, 18.8), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
-PETIOLES = {"maple": .38, "sugar_maple": .53, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51}
+PETIOLES = {"maple": .38, "sugar_maple": .49, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
@@ -203,26 +235,30 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
     origin_x, origin_y = joint
     dx, dy = cos(angle), sin(angle)
     stem = length * PETIOLES.get(species, .15)
+    sugar = species == "sugar_maple"
+    blade_base = SUGAR_MAPLE_BASE if sugar else 0.0
+    if sugar and variant:
+        width *= SUGAR_MAPLE_SHADE_WIDTH / SUGAR_MAPLE_WIDTH
 
     def at(t, side=0):
-        along = stem + length * t
-        across = width * (side + .11 * sin(pi * t))
+        along = stem + length * (t - blade_base)
+        across = width * (side + .11 * sin(pi * (t - blade_base)))
         return origin_x + dx * along - dy * across, origin_y + dy * along + dx * across
 
     tone = rng.randint(146, 225)
-    line(draw, [joint, at(0)], tone - 36, .63)
+    line(draw, [joint, at(blade_base)], tone - 36, .63)
     shading = rng.uniform(.83, 1.11)
     outline = OUTLINES[species]
-    if variant and species == "sugar_maple":
-        outline = SUGAR_MAPLE_SHADE
     if variant and species == "sycamore":
         outline = SYCAMORE_FIVE
     for side in (-1, 1):
-        half = [at(t, w * side) for t, w in outline]
+        margin = SUGAR_MAPLE_RIGHT if sugar and side == 1 else outline
+        half = [at(t, w * side) for t, w in margin]
         base_tone = tone * (shading if side == 1 else .93)
-        draw.polygon(pixels(half + [at(.52), at(0)]), fill=gray(base_tone * .92))
-        if species == "sugar_maple":
-            for strength, _, path in SUGAR_VEINS:
+        draw.polygon(pixels(half + [at(.52), at(blade_base)]), fill=gray(base_tone * .92))
+        if sugar:
+            line(draw, [at(blade_base), at(.52), at(.96)], base_tone + 24, .46)
+            for strength, _, path in SUGAR_VEINS[int(side == 1)]:
                 if strength >= .5:
                     line(draw, [at(t, w * side) for t, w in path], base_tone + 26 * strength, .38)
             continue
@@ -431,11 +467,10 @@ def sugar_maple_tissue():
                       width=max(1, round(raster_size * width * (1 - .52 * progress))))
 
     # Draw the fine veins first so the main ribs remain continuous at the forks.
-    for strength, width, path in reversed(SUGAR_VEINS):
-        for side in (-1, 1):
-            stroke([(.5 + side * .49 * across, along + .013 * side * across)
-                    for along, across in path], strength, width)
-    stroke([(.5 + .005 * sin(t * pi), t) for t in (0, .15, .35, .59, .8, .94, .998)], .96, .008)
+    for side, veins_on_side in zip((-1, 1), SUGAR_VEINS):
+        for strength, width, path in reversed(veins_on_side):
+            stroke([(.5 + side * .49 * across, along) for along, across in path], strength, width)
+    stroke([(.5, t) for t in (SUGAR_MAPLE_BASE, .23, .38, .56, .75, .90, .998)], .96, .008)
     rng = Random(50912)
 
     def noise(grid):
@@ -476,8 +511,9 @@ def main():
         }
         for name, (species, length) in TREE_BLADES.items()
     }
-    profiles["SugarMaple"]["shade_outline"] = SUGAR_MAPLE_SHADE
-    profiles["SugarMaple"]["shade_half_width"] = .612
+    profiles["SugarMaple"]["opposite_outline"] = SUGAR_MAPLE_RIGHT
+    profiles["SugarMaple"]["blade_base"] = SUGAR_MAPLE_BASE
+    profiles["SugarMaple"]["shade_half_width"] = SUGAR_MAPLE_SHADE_WIDTH
     profiles["AmericanSycamore"]["alternate_outline"] = SYCAMORE_FIVE
     profiles["AmericanSycamore"]["alternate_half_width"] = .676
     # Keep each complete outline on a line so changes to the profiles are easy to compare.
