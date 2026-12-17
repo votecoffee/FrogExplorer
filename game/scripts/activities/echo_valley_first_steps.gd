@@ -1,25 +1,14 @@
-extends RefCounted
-## One saved visit per letter action or word pair. No scores or placement.
+extends "res://scripts/activities/echo_valley_pair_visits.gd"
+## One saved visit per letter action or first-word pair.
 const ACTIONS := {"sound":"Give the sound", "listen":"Choose by sound", "find":"Find by name",
  "pair":"Match cases", "name":"Name the letter", "form":"Form from memory", "segment":"Separate final sounds"}
 const SOUND_FOILS := {"c":"to","k":"th","g":"bd","j":"ti","z":"mt","s":"mt"}
-const DIRECTIONS := {"read":"Reading","spell":"Spelling"}
 const SEVEN := ["m","a","s","t","i","p","n"]
 const VOWELS := {"F002":"a","F003":"i","F004":"o","F005":"u","F006":"e"}
-const MODES := ["Open","Speech","Point or gaze","Communication aid","Paper","Tiles or keyboard","Mixed"]
-const MARKS := {"ok":"Observed independently","target":"Target difficulty","other":"Other feature",
- "help":"With support","access":"Access or motor barrier","unfamiliar":"Unfamiliar spoken word",
- "unclear":"Unclear or language difference","skip":"Skipped"}
-const TEXT_LIMIT := 160
 
 var letters: Dictionary
 var words: Dictionary
 var histories := {"read":[],"spell":[]}
-var choices: Array[String] = []
-var visits: Array[Dictionary] = []
-var unavailable: Array[Dictionary] = []
-var _session := {}
-var _next_id := 1
 
 func _init(letter_cards: Dictionary, word_cards: Dictionary) -> void:
  letters = letter_cards
@@ -134,28 +123,9 @@ func missing(key: String, items: Array, history: Array) -> Array:
    gaps.append(ch)
  return gaps
 
-func too_soon(key: String, form: String, today: String) -> bool:
- if form == "B":
-  for visit: Dictionary in visits:
-   if visit.key == key and visit.form == "A":
-    for row: Dictionary in visit.rows:
-     if _opened(row) and row.get("day",visit.day) >= today:
-      return true
- return false
-
-static func _opened(row: Dictionary) -> bool:
- return row.get("opened", false)
-
 func _revision(key: String) -> String:
  var source: Variant = letters.get(key,words.get(key))
  return JSON.stringify(source).sha256_text() if source != null else ""
-
-func _new_visit(key: String, form: String) -> Dictionary:
- var visit := {"id":_next_id,"day":Time.get_date_string_from_system(),"key":key,"revision":_revision(key),
-  "form":form,"turn":0,"rows":[{}]}
- visits.append(visit)
- _next_id += 1
- return visit
 
 func start_letter(key: String, form: String, action: String, casing: String) -> Dictionary:
  if letter_task(key, form, action, casing).is_empty():
@@ -194,64 +164,10 @@ func task(visit: Dictionary) -> Dictionary:
  return {"title":"%s · %d of 2" % [DIRECTIONS[visit.direction], visit.turn + 1],"ask":ask,
   "board":word if reading else "","note":card.watch}
 
-func present(visit: Dictionary, course: RefCounted) -> void:
- var row: Dictionary = visit.rows[visit.turn]
- if _opened(row):
-  return
- if visit.has("direction"):
-  var word: String = visit.pair[visit.turn]
-  row.replay = course.exposures.has(word)
-  course.record_exposure(word)
- row.opened = true
- row.day = Time.get_date_string_from_system()
-
-func outcome(visit: Dictionary, exposures: Dictionary) -> String:
- if not visit.has("direction"):
-  return "Letter observation"
- if not visit.fresh:
-  return "Rehearsal only"
- for i in 2:
-  var row: Dictionary = visit.rows[i]
-  if row.get("replay",false) or (not _opened(row) and exposures.has(visit.pair[i])):
-   return "Rehearsal only"
- if not complete(visit):
-  return "Partial visit"
- if visit.rows[0].mark == visit.rows[1].mark:
-  if visit.rows[0].mark == "target":
-   return "Try focused practice"
-  if visit.rows[0].mark == "ok":
-   return "Observed twice"
- return "Leave open"
-
-static func complete(visit: Dictionary) -> bool:
- return visit.rows.all(func(row: Dictionary) -> bool: return row.has("mark"))
-
-func note(visit: Dictionary, turn: int) -> String:
- return _session.get(visit.id, {}).get(turn, visit.rows[turn].get("note",""))
-
-func edit(visit: Dictionary, text: String, mode: String) -> void:
- if not _session.has(visit.id):
-  _session[visit.id] = {}
- _session[visit.id][visit.turn] = text.left(TEXT_LIMIT)
- var row: Dictionary = visit.rows[visit.turn]
- if mode in MODES and mode != "Open":
-  row.mode = mode
- else:
-  row.erase("mode")
-
-func copy_text(visit: Dictionary) -> void:
- var text := note(visit, visit.turn)
- if text.strip_edges().is_empty():
-  visit.rows[visit.turn].erase("note")
- else:
-  visit.rows[visit.turn].note = text
-
 func snapshot() -> Dictionary:
- var records := visits
- if not unavailable.is_empty():
-  records = visits + unavailable
-  records.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
- return {"histories":histories,"visits":records,"choices":choices}
+ var value := super()
+ value.histories = histories
+ return value
 
 func _history(value: Variant) -> Array:
  var valid := []
@@ -263,62 +179,23 @@ func _history(value: Variant) -> Array:
 
 func restore(value: Variant, exposures: Dictionary) -> void:
  histories = {"read":[],"spell":[]}
- visits = []
- unavailable = []
- choices = []
- _session.clear()
- _next_id = 1
- if not value is Dictionary:
-  return
- if value.get("histories") is Dictionary:
+ super(value,exposures)
+ if value is Dictionary and value.get("histories") is Dictionary:
   for direction: String in DIRECTIONS:
    histories[direction] = _history(value.histories.get(direction))
- if value.get("choices") is Array:
-  for key: Variant in value.choices:
-   if key is String and (letters.has(key) or words.has(key)) and key not in choices:
-    choices.append(key)
- if value.get("visits") is Array:
-  for saved: Variant in value.visits:
-   var visit := _restore_visit(saved)
-   if not visit.is_empty():
-    visits.append(visit)
-    _next_id = visit.id + 1
-    if visit.has("direction"):
-     for i in 2:
-      if _opened(visit.rows[i]):
-       exposures[visit.pair[i]] = true
 
-static func _valid_day(day: Variant) -> bool:
- return day is String and day.length() == 10 and day[4] == "-" and day[7] == "-" and day.replace("-","").is_valid_int()
-
-func _restore_visit(saved: Variant) -> Dictionary:
- if not saved is Dictionary or not saved.get("key") is String or saved.get("form") not in ["A","B"]:
-  return {}
- var id: Variant = saved.get("id")
- var turn: Variant = saved.get("turn")
- var day: Variant = saved.get("day")
- var rows: Variant = saved.get("rows")
- if not (id is int or id is float) or id < _next_id or id > 2147483647 or id != int(id) or (
-  not (turn is int or turn is float) or (turn != 0 and turn != 1) or not rows is Array):
-  return {}
- if not _valid_day(day) or not saved.get("revision") is String or saved.revision.length() != 64:
-  return {}
- var key: String = saved.key
- if saved.revision != _revision(key):
-  # Keep older evidence intact, but never interpret it using a changed prompt.
-  unavailable.append(saved.duplicate(true))
-  _next_id = int(id) + 1
-  return {}
- var visit := {"key":key,"revision":saved.revision,"form":saved.form,"id":int(id),"day":day,"turn":int(turn),"rows":[]}
+func _restore_details(visit: Dictionary, saved: Dictionary) -> bool:
+ var key: String = visit.key
+ var rows: Array = saved.rows
  if letters.has(key):
-  if rows.size() != 1 or turn != 0 or not saved.get("action") is String or not saved.get("casing") is String or (
+  if rows.size() != 1 or visit.turn != 0 or not saved.get("action") is String or not saved.get("casing") is String or (
    letter_task(key,saved.form,saved.action,saved.casing).is_empty()):
-   return {}
+   return false
   visit.merge({"action":saved.action,"casing":saved.casing})
  elif words.has(key) and saved.get("direction") in DIRECTIONS:
   var items := pair(key,saved.form,saved.direction)
   if rows.size() != 2 or not saved.get("pair") is Array or saved.pair != items:
-   return {}
+   return false
   var known := _history(saved.get("history"))
   var gaps := missing(key,items,known)
   var seen := items.filter(func(word: String) -> bool: return saved.get("seen") is Array and word in saved.seen)
@@ -326,23 +203,5 @@ func _restore_visit(saved: Variant) -> Dictionary:
    saved.get("history") is Array and known == saved.history and saved.get("seen") is Array and seen == saved.seen)
   visit.merge({"direction":saved.direction,"pair":items,"history":known,"missing":gaps,"seen":seen,"fresh":fresh})
  else:
-  return {}
- for row: Variant in rows:
-  if not row is Dictionary:
-   return {}
-  var clean := {}
-  if row.get("opened") is bool and row.opened:
-   clean.opened = true
-   clean.day = row.day if _valid_day(row.get("day")) else day
-   if visit.has("direction"):
-    clean.replay = not row.get("replay") is bool or row.replay
-   if row.get("mark") in MARKS and (visit.has("direction") or row.mark != "unfamiliar"):
-    clean.mark = row.mark
-  if row.get("mode") in MODES and row.mode != "Open":
-   clean.mode = row.mode
-  if row.get("note") is String and not row.note.strip_edges().is_empty():
-   clean.note = row.note.left(TEXT_LIMIT)
-  visit.rows.append(clean)
- if rows.size() == 2 and not visit.rows[0].has("mark") and (turn == 1 or not visit.rows[1].is_empty()):
-  return {}
- return visit
+  return false
+ return true

@@ -8,7 +8,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | --- | --- | --- |
 | [play_cards](focused-checks.md#shared-play-handoff) | [Available in the game](#story-and-sound-play) for all 12 oral and print lessons. | Resume the second O02.return invitation through the cover. Leave all scoring unchanged. |
 | [first_steps](focused-checks.md#first-steps-handoff) | [Available in the game](#letters-and-first-words) for 26 letters and eight first-word lessons. | A known reading mapping does not establish dictation. |
-| [consonants](focused-checks.md#consonant-handoff) | Match one spelling or sound position across two attempts. | Record a dropped component separately from the target consonant. |
+| [consonants](focused-checks.md#consonant-handoff) | [Available in the game](#consonants-and-spelling-choices) for 20 lessons and 76 features. | Record a dropped component separately from the target consonant. |
 | [vowels](focused-checks.md#vowel-handoff) | Honor prior reading evidence, the permitted direction and protected family. | Recheck F044 before opening its dependent spelling comparison. |
 | [alternatives](focused-checks.md#alternating-vowel-handoff) | Preserve context, local sound, stress and an optional related word. | Resume a repeated spelling by turn index, even when the sentence changes. |
 | [syllables](focused-checks.md#longer-word-handoff) | Separate first grouping, repair, report reading and report meaning. | Keep a second showing of the same report as practice. |
@@ -124,6 +124,48 @@ if ($LASTEXITCODE -ne 0) { throw "First steps inventory failed" }
 ```
 
 Require `FIRST_VISITS`, `FIRST_RESTART` and `FIRST_INVENTORY` without failures or engine errors. The full run covers 626 letter tasks across cases and forms, including the two oral x prompts, and 32 pairs containing 64 words. Check touch, screen reader announcements, physical controller navigation and actual learner responses separately.
+
+### Consonants and spelling choices
+
+Open **Learning Center → Word Study Course → Consonants and spelling choices → Open with helper**. Use the [lesson list](focused-checks.md#what-each-lesson-covers) to pick one feature. Start with reading or switch to spelling. Have a pencil, tiles or an accessible communication method ready. Only the helper records observations.
+
+1. **Reserve a pair.** The private preview shows both items. Ask about spoken familiarity and earlier practice. Check paper, other devices and other activities. A form uses the same words for reading and spelling. If either word has been shown, tested or taught, choose **Practice or prior exposure**. Use B on a later day. The game checks recorded A attempts for this feature and asks the helper to confirm timing.
+2. **Present one item.** For reading, **Show learner card** displays an unmarked word or sentence. For spelling, say the word, the private cue and the word again. Ask for the whole spelling and check only the indicated part. Use **Cover screen** before passing the device. **Back to helper** shows a neutral cover. Turn the device away before resuming.
+3. **Describe the first attempt.** Select a response method. Where parts are listed, mark each preserved part **Observed**, each different part **Changed** and any uncertain part open or unclear. Use **With support** after a clue. Then record the whole attempt. For *three*, observe th and r separately. For *squid*, listen for s, k and w. Accept local pronunciations.
+4. **Pause or continue.** A first mark unlocks **Continue turn 2**. Pausing leaves the next word unused. The same player can return through **Resume visit** or **Visit notes and corrections**. **Correct turn** amends the same record without showing a new card. Print encountered during a pause can make an untouched item familiar.
+5. **Teach after both turns.** Open **Model, repair and transfer** privately. Use the model and guided example, then show the short transfer line. Under F028 compare either end of either word separately. Under F020 and F021, **Mix four vowels after teaching** offers practice across the four endings. Opening examples can make future items familiar. **Choose this practice** adds the specific feature to **My Course Plan → Chosen consonant practice**. A helper may remove it independently of any marks.
+
+| Example | How to interpret the visit |
+| --- | --- |
+| F021.onk with *bonk* and *honk* | If the vowel and nasal sound are observed twice and only the final k changes twice, two unaided **Target difficulty** marks suggest practicing last k. Different changes, missing evidence or a supplied answer leave the question open. |
+| F028.open with *plant* and *plump* | Keep the two edges separate and describe each word individually. After both turns, try the opening of *plump* in *plum* or the ending of *plant* in *hunt*. |
+| F029.c with *cot* and *cup* | Reading gives individual word observations. On a fresh spelling pair the same initial spelling can be compared across both attempts. |
+| F040.old with *gold* and *fold* | Two ending changes with the vowel preserved call for checking the ending separately. Keep the vowel decision open. |
+| F040.wind | Reading only. Record each sentence’s pronunciation and meaning in order. B reverses the senses. Neither visit suggests placement. |
+
+**Saved observations.** The game keeps marks, parts, mode, date and exposure for each turn. It keeps the practice displays and response separate. Typed text stays in memory unless the helper chooses **Save private text for this turn** or **Save private practice text**. Each action saves just that field, up to 160 characters. Clear and save again to remove it. Omit personal details. No response changes rewards, placement or the scored course queue.
+
+**Implementation.** [Shared visits](../../game/scripts/activities/echo_valley_pair_visits.gd) and the [shared view](../../game/scripts/activities/echo_valley_pair_view.gd) also serve first steps. The [consonant rules](../../game/scripts/activities/echo_valley_consonants.gd) validate optional cards and interpret their positions. The [consonant view](../../game/scripts/activities/echo_valley_consonant_view.gd) handles private previews, comparisons and transfer. Use the [handoff contract](focused-checks.md#consonant-handoff) when extending these screens. Store the feature key, direction, mode, revision, form, visit ID and turn in `course_v1.consonants`. Use turn order to distinguish repeated spellings. Keep older records with unavailable revisions out of current advice.
+
+**Headless checks.** Use the repository root, a disposable `$RunFolder`, Godot on PATH and Node.js for the optional comparison. The [panel test](../../tests/echo_consonants.gd) exercises the controls. The [comparison script](../../tests/echo_consonant_reference.cjs) runs the fieldbook’s own functions with fictional observations.
+
+```powershell
+$Test = (Resolve-Path tests/echo_consonants.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("consonants-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Consonant visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-consonant-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Consonant reload failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("compare-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-consonants | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Consonant inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference"
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook comparison generation failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-consonants | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook comparison failed" }
+```
+
+Require `CONSONANT_VISITS`, `CONSONANT_RESTART`, `CONSONANT_INVENTORY` and `CONSONANT_REFERENCE` without engine errors or failures. Each form has 76 reading and 75 spelling visits. Across both forms, 220 visits compare a feature, 80 record individual words and two compare meaning in context. Check classroom interpretation, screen reader order, touch, physical controls and legibility separately.
 
 ### Subject reading and observer review
 

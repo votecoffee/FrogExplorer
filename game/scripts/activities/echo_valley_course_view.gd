@@ -4,6 +4,7 @@ const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
 const PlayView = preload("res://scripts/activities/echo_valley_play_view.gd")
 const FirstStepsView = preload("res://scripts/activities/echo_valley_first_steps_view.gd")
+const ConsonantView = preload("res://scripts/activities/echo_valley_consonant_view.gd")
 const EaFamilyView = preload("res://scripts/activities/echo_valley_ea_family_view.gd")
 const PracticeFinder = preload("res://scripts/activities/echo_valley_practice_finder.gd")
 const WordFamilyView = preload("res://scripts/activities/echo_valley_word_family_view.gd")
@@ -43,6 +44,7 @@ var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
 var play := PlayView.new()
 var first_steps := FirstStepsView.new()
+var consonants := ConsonantView.new()
 var ea_family := EaFamilyView.new()
 var finder := PracticeFinder.new()
 var family_view := WordFamilyView.new()
@@ -69,6 +71,9 @@ func show_home() -> void:
  if not state.catalog.first_letters.is_empty() or not state.catalog.first_words.is_empty():
   first_steps.panel = panel
   _button("Letters and first words · with a helper", first_steps.enter)
+ if not state.catalog.consonant_cards.is_empty():
+  consonants.panel = panel
+  _button("Consonants and spelling choices · with a helper", consonants.enter)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
   if state.catalog.review_cards.values().any(func(card: Dictionary) -> bool: return card.has("line")):
@@ -99,6 +104,9 @@ func show_home() -> void:
   _button("Saved course check results", _show_history)
 
 func back() -> void:
+ if panel.mode.begins_with("course_consonant_"):
+  consonants.back()
+  return
  if panel.mode.begins_with("course_first_"):
   first_steps.back()
   return
@@ -247,16 +255,17 @@ func _show_plan(selected_unit := "") -> void:
  _begin("course_plan", "My Course Plan", "Word Study Course")
  var state: State = panel.journal.course
  var units := state.practice_units()
- var chosen_play: Button
+ var chosen: Button
  if not state.play.choices.is_empty():
-  chosen_play = _button("Chosen play activities", play.show_choices)
- if not state.first_steps.choices.is_empty():
-  var first_choice := _button("Chosen letter and word practice", first_steps.show_choices)
-  if chosen_play == null:
-   chosen_play = first_choice
+  chosen = _button("Chosen play activities", play.show_choices)
+ for section in [first_steps,consonants]:
+  if not state[section.section].choices.is_empty():
+   var button := _button(section.plan_heading, section.show_choices)
+   if chosen == null:
+    chosen = button
  if units.is_empty():
-  if chosen_play != null:
-   chosen_play.grab_focus()
+  if chosen != null:
+   chosen.grab_focus()
    return
   panel._label(panel.body, "Choose practice from a lesson or your check results.")
   _button("Browse word lessons", _show_chapters).grab_focus()

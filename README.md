@@ -676,6 +676,13 @@ save with the visit. Typed responses stay in the session unless the helper
 chooses **Save private text for both invitations**. See the
 [shared play guide](docs/echo-valley/game-guide.md#story-and-sound-play).
 
+In **Word Study Course**, choose [Letters and first words](docs/echo-valley/game-guide.md#letters-and-first-words)
+to check a letter or a short reading or spelling pair. Choose
+[Consonants and spelling choices](docs/echo-valley/game-guide.md#consonants-and-spelling-choices)
+to check a particular sound, blend or spelling. A helper can pause, correct
+a record or choose practice. These visits leave scores and placement
+unchanged. Typed notes stay in the session unless explicitly saved.
+
 Words already shown in the course or in outpost reading and spelling
 panels are marked as rehearsal when they come up in a course check.
 Choose **Focused checks** for specific spelling patterns or **Join two
