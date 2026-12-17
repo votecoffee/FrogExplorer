@@ -1,5 +1,6 @@
 extends RefCounted
 ## Story and sound invitations use separate helper, learner and return screens.
+const Guide = preload("res://scripts/activities/echo_valley_visit_guide.gd")
 const Play = preload("res://scripts/activities/echo_valley_play.gd")
 const BOARDS := {"page":"Show the page", "pictures":"Show the pictures", "counters":"Open blank counters"}
 
@@ -196,6 +197,12 @@ func _finish() -> void:
  else:
   play.draft = play.visits.pop_back()
 
+func _idea(visit: Dictionary) -> void:
+ var idea := Guide.play_idea(play,visit)
+ if not idea.is_empty():
+  _label("Optional play · no score",22)
+  _label(idea)
+
 func _model() -> void:
  _collect()
  var card: Dictionary = play.cards[play.draft.key]
@@ -204,6 +211,7 @@ func _model() -> void:
   ["Try another setting",card.transfer],["Older reader",card.older]]:
   _label(part[0], 22)
   _label(part[1])
+ _idea(play.draft)
  _button("Return to notes", _helper).grab_focus()
 
 func _choice_button(key: String, refresh: Callable) -> void:
@@ -272,6 +280,7 @@ func _record(visit: Dictionary) -> void:
   var shown := _materials(row)
   if not shown.is_empty():
    _label("Opened · " + shown)
+ _idea(visit)
  _button("Return to play notes", _history).grab_focus()
 
 func _cover(done := false) -> void:

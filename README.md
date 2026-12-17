@@ -667,6 +667,14 @@ reading and spelling tasks you choose. Open **Choose a course check**
 to pick up to two patterns and sample reading, spelling on paper, or
 both with a helper. The active player can resume an unfinished check
 or revisit their **Saved course check results** by pattern.
+
+For a short first session, choose [Plan a first visit](docs/echo-valley/course.md#plan-a-first-visit)
+with a helper. Choose one of 14 activities, from listening to a story
+to reading a science report. Any reader can start in any of the six
+settings. Return through **My Course Plan → Review first visits** to
+resume or see the next step for that activity. The helper chooses what
+to practice. The game assigns no grade or score for this visit.
+
 For an unscored activity, choose **Word Study Course → Story and sound
 play**. A helper can offer a story, two-line page, picture choice, blank
 counters or an optional letter activity. Pick one form, allow a gesture

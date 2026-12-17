@@ -33,9 +33,11 @@ Finally exercise every supported direction, prior exposures, mixed turns, skips 
 
 ## First visit reference for the game
 
-Follow [Plan a first visit](course.md#plan-a-first-visit) and the fieldbook’s `visitStarts` list for a short path into the existing activities. The menu carries a form. Age labels are helper navigation only. A tap opens the existing invitation, letter task menu, directional preview or secondary observation. Never reveal a reserved word on the menu. Keep all routes available when the reader changes goals.
+Open **Learning Center → Word Study Course → Plan a first visit → Open with helper**. Use the [six starting points](course.md#plan-a-first-visit) to agree on one question. Start with Form A. Use **Later day · Form B** only after checking the date and previous use, including paper and other devices. For F001 use **Check letter history** to review the requested direction. To resume, choose the same player and open **My Course Plan → Review first visits → Open with helper**.
 
-For the eight directional pairs, use the same result for the record and the next step. The fieldbook’s `visitOutcome` and `visitAdvice` show the distinction. Persist the raw turns, form, direction, exposure, card revision and helper choices per player. Recompute advice after an edit. Keep the old observation if its card revision is unavailable and withhold new advice. Store a missing turn as open. A helper preview does not count as presentation. Dictation starts privately and is counted as possible exposure immediately.
+The [planner](../../game/scripts/activities/echo_valley_visit_guide_view.gd) opens the existing play, letter, word and subject screens. It passes the selected form and direction. It keeps age labels private and writes no grade, suggestion or extra copy of the visit. The review list uses the existing records for the 14 activities, including visits opened from a lesson. It also offers paused play and subject work. Finish a paused subject visit before opening an unrelated subject record.
+
+For the eight directional pairs, the [guidance rules](../../game/scripts/activities/echo_valley_visit_guide.gd) use the current record’s outcome. Compare the fieldbook’s `visitOutcome` and `visitAdvice`. The same advice appears when reopening a record elsewhere in the course. A letter observation applies to that action alone. Play ideas require a response note. A subject visit keeps its own observations. Persist the raw turns, form, direction, exposure, card revision and helper choices per player. Recompute advice after an edit. Keep the old observation if its card revision is unavailable and withhold new advice. Store a missing turn as open. A helper preview does not count as presentation. Dictation starts privately and is counted as possible exposure immediately.
 
 | Rehearsal for the developer | Expected result |
 | --- | --- |
@@ -46,7 +48,25 @@ For the eight directional pairs, use the same result for the record and the next
 | Repeat a pair in the opposite direction, or supply a word. | Repeated material stays practice. A supported attempt cannot generate independent evidence. |
 | Read F116.ion with one unfamiliar spoken word. Later discuss F123.fieldSteady. | Leave the pair open. The new passage keeps separate observations for reading, meaning and related forms. |
 
-Run the cases with two profiles, a restart, a legacy save and both forms. Compare the actual observation records with the offline helper. Log differences by card key and turn before changing the rule. The fieldbook stays tab-local and has no save importer. Game parity and two-observer agreement require separate trials.
+**Headless checks.** Run the [planner test](../../tests/echo_visit_guide.gd) from the repository root with Godot and Node.js on PATH. Set `$RunFolder` to a disposable directory. Use the same path for the restart and a fresh path for the inventory and [fieldbook comparison](../../tests/echo_visit_guide_reference.cjs).
+
+```powershell
+$Test = (Resolve-Path tests/echo_visit_guide.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("guide-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit session failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-guide-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-guides | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit inventory failed" }
+node tests/echo_visit_guide_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference"
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-guides | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit comparison failed" }
+```
+
+Require `GUIDE_VISITS`, `GUIDE_RESTART`, `GUIDE_INVENTORY` and `GUIDE_REFERENCE` without failures or engine errors. The inventory opens 44 routes across both forms. It checks 32 word pairs by direction, six play invitations, two letter menus and four subject visits. The comparison runs 2,984 pair cases, 216 letter cases and nine play cases against the fieldbook code. It uses simulated observations. Check [subject passages separately](#subject-reading-and-observer-review). Confirm actual screen reader output, physical controller use and agreement between educators in the pilot. The two-sheet tool remains in the offline fieldbook.
 
 ### Story and sound play
 

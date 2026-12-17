@@ -1,6 +1,7 @@
 @abstract
 extends RefCounted
 ## Shared private screens for turn-by-turn, unscored helper visits.
+const Guide = preload("res://scripts/activities/echo_valley_visit_guide.gd")
 const Visits = preload("res://scripts/activities/echo_valley_pair_visits.gd")
 
 var panel: Control
@@ -317,6 +318,10 @@ func _record(previous: Dictionary) -> void:
    _button("Correct turn %d" % [i + 1], _turn.bind(i))
   elif records.can_turn(visit,i):
    next = _button("Continue turn %d" % [i + 1], _turn.bind(i))
+ var advice := Guide.advice(records,visit,panel.journal.course.exposures)
+ if not advice.is_empty():
+  _label(advice[0],22)
+  _label(advice[1])
  var finish := _button("Pause or finish", _menu)
  if Visits.complete(visit):
   _after_visit()
