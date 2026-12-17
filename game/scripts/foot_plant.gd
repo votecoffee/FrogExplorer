@@ -35,6 +35,8 @@ class Limb:
  var joint:int
  var end:int
  var tip:int
+ var joint_skin:=-1
+ var end_skin:=-1
  var phase_offset:float
  var planted=false
  var was_swinging=false
@@ -118,11 +120,20 @@ func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
  limb.end=rig.find_bone(names[2]+side)
  limb.tip=rig.find_bone(names[3])
  if mini(mini(limb.upper,limb.joint),mini(limb.end,limb.tip))<0:return
+ if bark_root>=0:
+  var hind=names[1]=="DEF-shin"
+  limb.joint_skin=_bind_bend_skin(rig,limb.joint,("DEF-knee_skin" if hind else "DEF-elbow_skin")+side)
+  limb.end_skin=_bind_bend_skin(rig,limb.end,("DEF-ankle_skin" if hind else "DEF-wrist_skin")+side)
  limb.phase_offset=phase
  limb.swing_lift=lift
  limb.rearward_offset=offset
  limb.floor_drop=drop
  limbs.append(limb)
+
+func _bind_bend_skin(rig:Skeleton3D,driver:int,name:String)->int:
+ var skin=rig.find_bone(name)
+ if skin<0 or rig.get_bone_parent(skin)!=rig.get_bone_parent(driver):return -1
+ return skin
 
 func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
  stride_frame=frame
@@ -383,6 +394,28 @@ func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=
  end.origin=joint.origin+new_second
  # Ground contacts keep the authored wrist and ankle orientation.
  end.basis=Basis(pad_rotation)*end.basis
+ var old_joint=rig.get_bone_pose_rotation(limb.joint) if limb.joint_skin>=0 else Quaternion.IDENTITY
+ var old_end=rig.get_bone_pose_rotation(limb.end) if limb.end_skin>=0 else Quaternion.IDENTITY
  rig.set_bone_global_pose(limb.upper,upper)
  rig.set_bone_global_pose(limb.joint,joint)
  rig.set_bone_global_pose(limb.end,end)
+ _update_bend_skin(rig,limb.joint_skin,limb.joint,old_joint)
+ _update_bend_skin(rig,limb.end_skin,limb.end,old_end)
+
+func _update_bend_skin(rig:Skeleton3D,skin:int,driver:int,previous_pose:Quaternion):
+ if skin<0:return
+ var driver_rest=rig.get_bone_rest(driver).basis.orthonormalized().get_rotation_quaternion()
+ var skin_rest=rig.get_bone_rest(skin).basis.orthonormalized().get_rotation_quaternion()
+ var previous=(driver_rest.inverse()*previous_pose).normalized()
+ var solved=(driver_rest.inverse()*rig.get_bone_pose_rotation(driver)).normalized()
+ if previous.w<0.:previous=-previous
+ # Follow the same half-turn branch as the authored joint through the solve.
+ # Slerping both from identity independently can flip the skin at 180 degrees.
+ if previous.dot(solved)<0. or solved.w<-.999999:solved=-solved
+ var authored_half=_half_rotation(previous)
+ var solved_half=_half_rotation(solved)
+ var authored=skin_rest.inverse()*rig.get_bone_pose_rotation(skin)
+ rig.set_bone_pose_rotation(skin,(skin_rest*solved_half*authored_half.inverse()*authored).normalized())
+
+func _half_rotation(turn:Quaternion)->Quaternion:
+ return Quaternion(turn.x,turn.y,turn.z,1.+turn.w).normalized()

@@ -264,3 +264,25 @@ Start with the tree frog body-profile GLBs from commit `f0fa433`.
 ```text
 python scripts/frogs/refine_frog_attachments.py PROFILE_GLB_DIR ATTACHMENT_GLB_DIR
 ```
+
+## Tree frog ankles and heels
+
+White’s tree frog has a fuller upper calf that tapers toward the ankle
+and a shallow rounded contour over the proximal foot. The red-eyed
+tree frog has a narrower heel with less bunching where the calf
+transitions into the elongated tarsus.
+
+When the game places the red-eyed tree frog’s pads against bark, the
+skin-support bones follow half of the solved local limb bend. The
+modifier carries the authored correction into the solved pose and
+chooses the nearest rotation branch through the bend.
+
+[Western Australian Museum White’s tree frog profile](https://museum.wa.gov.au/explore/frogwatch/frogs/green-tree-frog/) ·
+[EcoRegistros red-eyed tree frog climbing photograph](https://www.ecoregistros.org/site_en/imagen.php?id=590133) ·
+[Comparative anuran pelvic and hindlimb anatomy](https://doi.org/10.1093/icb/icaa043)
+
+Start with the tree frog limb-attachment GLBs from commit `1ce9039`.
+
+```text
+python scripts/frogs/refine_frog_heels.py ATTACHMENT_GLB_DIR HEEL_GLB_DIR
+```
