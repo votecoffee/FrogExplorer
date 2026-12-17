@@ -563,7 +563,9 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   var site := forage.sites[index]
   var water := forage.floating(diet)
   var dog := pilot.animal_avatar.animal as FrogPilot.Wildlife.Retriever
-  var start := site.global_position+Vector3.FORWARD*float(forage.REACH[diet])
+  var reach: float = pilot.animal_avatar.controls.get("reach",0.)
+  if reach<=0.:reach = forage.REACH[diet]
+  var start: Vector3 = site.global_position+Vector3.FORWARD*(reach*pilot.metrics.factor)
   if kind==&"PaintedTurtle":start.x+=.053
   if kind==&"Opossum":start.x+=.048
   if dog:start.x+=.065
