@@ -155,6 +155,8 @@ uniform vec2 cervid_muzzle;
 uniform vec4 cervid_reach;
 uniform vec4 cervid_lift;
 uniform vec4 cervid_curl;
+uniform vec4 cervid_load;
+uniform bool caribou_fit;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
 uniform bool forager_fit;
@@ -906,6 +908,12 @@ void vertex() {
   float roll = cervid_curl[foot];
   vec2 planted = rotated(source_position.yz-sole,roll)+sole+offset;
   VERTEX.yz = mix(VERTEX.yz,planted,toe*leg);
+  // Spread the broad hoof tip under load while leaving the ankle and dewclaws in place.
+  if (caribou_fit) {
+   float hoof_axis = sign(source_position.x)*joint.x;
+   float hoof_tip = toe*leg*smoothstep(joint.y-0.072,joint.y+0.046,source_position.z);
+   VERTEX.x += (source_position.x-hoof_axis)*0.24*cervid_load[foot]*hoof_tip;
+  }
   float twist = mix(angle,roll,toe)*leg;
   float torso = smoothstep(joint.z-0.055,joint.z+0.33,y);
   VERTEX.y += mix(cervid_trunk.y,cervid_trunk.x,smoothstep(-0.50,0.30,source_position.z))*torso;
@@ -1451,6 +1459,15 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (caribou_fit) {
+  // The source hoof texture contains bright highlights. Darken the keratin and keep the fur above it.
+  float hoof = 1.0-smoothstep(floor_y+0.032,floor_y+0.088,source_position.y);
+  float light_fur = smoothstep(0.32,0.8,dot(coat,vec3(0.213,0.715,0.072)));
+  ALBEDO *= mix(mix(vec3(0.94,0.81,0.69),vec3(0.88,0.83,0.75),light_fur),
+   vec3(0.46,0.40,0.34),hoof);
+  SPECULAR = mix(0.26,0.33,hoof);
+  ROUGHNESS = mix(0.94,0.79,hoof);
+ }
  if (beaver_fit) {
   float scales = (1.0-smoothstep(-0.721,-0.541,source_position.z))*
    (1.0-smoothstep(-0.431,-0.337,source_position.y));

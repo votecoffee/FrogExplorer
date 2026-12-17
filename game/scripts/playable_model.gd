@@ -289,8 +289,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    else:
     Models.pose(visual,step,.23)
     coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),air,.34*feed if source=="wild-coyote" else 0.,0.))
-   if source=="caribou":
-    coat.set_shader_parameter("forepaw_stamp",display*absf(sin(left*9.)))
    var crouch := source=="pine-marten"
    if not cervid and not forager:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
@@ -525,7 +523,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  if cervid:
   var planted := not jumping and is_zero_approx(jump) and mode in ["LAND","WADE"]
   var paddle := Vector2(swim.x,pace if swimming else -1.)
-  cervid.sample(delta,speed*delta,planted,feed,wave,paddle,Vector2(jump,float(jumping)))
+  var paw_age := 1.18-left if cervid.caribou and action=="Wildlife_Display" and left>0. else -1.
+  cervid.sample(delta,speed*delta,planted,feed,wave,paddle,Vector2(jump,float(jumping)),paw_age)
   bounce = 0.
   pitch = 0.
   yaw = 0.

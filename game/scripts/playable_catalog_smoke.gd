@@ -479,12 +479,38 @@ func check_cervid_pose(avatar: Wildlife, name: String) -> void:
   name+" pairs diagonal hooves in the trot")
  for tick in 26:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.9)
- var elk := name=="Elk"
- expect(gait.lift.is_zero_approx() and gait.head.x>(.9 if elk else .20) and
-  (gait.head.w>.1 if elk else is_zero_approx(gait.head.w)),name+" feeds over planted hooves")
+ var ground_feed := name=="Elk" or gait.caribou
+ expect(gait.lift.is_zero_approx() and gait.head.x>(.9 if ground_feed else .20) and
+  (gait.head.w>.1 if ground_feed else is_zero_approx(gait.head.w)),name+" feeds over planted hooves")
+ if gait.caribou:check_caribou_scrape(avatar)
  for tick in 15:
   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.8,0.))
  expect(absf(gait.reach.x-gait.reach.y)>.15 and gait.contact<0,name+" alternates paddling without dry contacts")
+
+
+func check_caribou_scrape(avatar: Wildlife) -> void:
+ var gait := avatar.imported.cervid
+ var scrapes := 0
+ var highest := 0.
+ var placed := true
+ var widest := 0.
+ var foot_plane := gait.hoof_at(1).y
+ for tick in 72:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",1.18-.016*tick)
+  highest = maxf(highest,gait.lift.x)
+  widest = maxf(widest,gait.hoof_load.x)
+  placed = placed and Vector3(gait.lift.y,gait.lift.z,gait.lift.w).is_zero_approx()
+  if gait.scraping:
+   scrapes += 1
+   expect(gait.contact==0 and absf(gait.hoof_at(0).y-foot_plane)<.012 and gait.voice.playing
+    and gait.voice.stream.get_length()>.17,"Caribou sounds a scrape when its forehoof meets the ground")
+ expect(scrapes==2 and highest>.16 and placed and widest>.95 and gait.lift.is_zero_approx(),
+  "Caribou scoops twice over three planted hooves and returns to its stance")
+ var scraped_while_moving := false
+ for tick in 34:
+  avatar.animate(.016,Vector3.FORWARD*.72,"LAND",false,"Wildlife_Display",1.18-.016*tick)
+  scraped_while_moving = scraped_while_moving or gait.scraping
+ expect(not scraped_while_moving,"Caribou interrupts ground scraping to move")
 
 
 func check_cervid_jump(avatar: Wildlife, name: String) -> void:

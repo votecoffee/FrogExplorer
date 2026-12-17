@@ -8,7 +8,6 @@ const Mammals = preload("res://scripts/woodland_mammal_calls.gd")
 const Insects = preload("res://scripts/woodland_insect_sounds.gd")
 const Fish = preload("res://scripts/woodland_fish_activity.gd")
 const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
-const Caribou = preload("res://scripts/woodland_caribou.gd")
 const Dabble = preload("res://scripts/woodland_waterfowl_feeding.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
@@ -209,8 +208,8 @@ static func voice(source: String) -> AudioStream:
    cue.mix_rate = roundi(cue.mix_rate*float(fish.rate))
   else:
    cue = Birds.synthesize(fish,hash(source))
- elif source=="caribou":
-  cue = Caribou._make_hoof_stream()
+ elif source==Models.CervidMotion.CARIBOU:
+  cue = Models.CervidMotion.make_caribou_contact()
  elif Models.WoodpeckerMotion.FITS.has(source):
   cue = Models.WoodpeckerMotion.program(source,Models.WoodpeckerMotion.DRUM).stream
  else:

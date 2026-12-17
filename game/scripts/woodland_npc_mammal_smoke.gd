@@ -4,6 +4,7 @@ const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
 const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const NPC := preload("res://animals/woodland_npc.tscn")
+const CaribouRig := preload("res://animals/caribou_rig.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const CARDS := ["American black bear","American mink","American red squirrel","Bobcat","Canada lynx","Caribou","Coyote","Eastern fox squirrel",
@@ -251,7 +252,7 @@ func _check_cervid_stride(stage: Node3D, source: String) -> void:
  actor.rest = 0.
  actor.has_target = true
  actor.target = Vector2(3.5,0.)
- actor.mammal_voice.next_call = 99.
+ if is_instance_valid(actor.mammal_voice):actor.mammal_voice.next_call = 99.
  var gait: RefCounted = actor.cervid
  var contacts := {}
  for tick in 90:
@@ -275,6 +276,24 @@ func _check_cervid_stride(stage: Node3D, source: String) -> void:
  _advance(actor,12)
  _check(gait.feeding<.01 and actor.activity==&"retreating" and actor.body.position.distance_to(at)>.05,
   source+" stops feeding and leaves when approached")
+
+
+func _check_caribou(stage: Node3D, models_required: bool) -> void:
+ var actor := _create(stage,"caribou")
+ if not is_instance_valid(actor.visual):
+  _check(not models_required,"caribou movement requires the optional original model")
+  return
+ _check(actor.cervid.caribou and actor.cervid.voice.stream.get_length()>.1,
+  "the caribou uses the fitted stride and a positional click")
+ _check_cervid_stride(stage,"caribou")
+ var rig := CaribouRig.instantiate()
+ stage.add_child(rig)
+ rig.set_process(false)
+ _check(rig.gait.caribou and rig.gait.voice.stream==actor.cervid.voice.stream,
+  "the standalone visual rig shares the caribou gait and click")
+ rig.position.x = 2.
+ rig._process(STEP)
+ _check(rig.gait.contact<0,"a standalone rig placement produces no false hoof contact")
 
 
 func _check_skunk(npc: Node3D) -> void:
@@ -596,6 +615,7 @@ func _run() -> void:
  root.add_child(stage)
  var signatures := {}
  _check_stance_curve()
+ _check_caribou(stage,models_required)
  for source: String in Calls.PROFILES:
   _check_wav(source,signatures)
   var npc := _create(stage,source)

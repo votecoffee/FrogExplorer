@@ -8,7 +8,6 @@ const Feeding := preload("res://scripts/woodland_feeding.gd")
 const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
-const Caribou := preload("res://animals/caribou_rig.tscn")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
@@ -123,12 +122,7 @@ func _ready() -> void:
   set_physics_process(false)
   return
  behavior = profile.behavior
- if species=="caribou":
-  var rig := Caribou.instantiate()
-  body.add_child(rig)
-  visual = rig.get_node_or_null("DownloadedModel") as MeshInstance3D
- else:
-  visual = Models.add(body,species,profile.span,profile.rotation,profile.anchor,profile.motion)
+ visual = Models.add(body,species,profile.span,profile.rotation,profile.anchor,profile.motion)
  if visual==null:
   set_physics_process(false)
   return
@@ -721,7 +715,7 @@ func _pose(delta: float) -> void:
  match int(profile.motion):
   Models.SNAIL:
    _pose_snail(delta)
-  Models.WALK,Models.CRAWL:
+  Models.WALK,Models.CRAWL,Models.CARIBOU:
    if behavior==Behavior.WEB:
     _pose_web(delta)
    elif arthropod:
@@ -752,7 +746,8 @@ func _pose(delta: float) -> void:
      feline.footfall()
     if cervid:
      var left := forage_until-seconds
-     var can_feed := activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
+     var quiet := not is_instance_valid(mammal_voice) or not mammal_voice.playing
+     var can_feed := activity==&"resting" and reaction_time<=0. and quiet
      var browse := smoothstep(.29,1.03,left) if can_feed else 0.
      cervid.sample(delta,travel_step,supported,browse,.22*alert_turn)
      cervid.footfall()

@@ -152,6 +152,15 @@ calls and quiet down when approached.
 See [Pennsylvania Game Commission on owl hearing](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/owls)
 and [Audubon on Eastern screech owl ear tufts](https://www.audubon.org/field-guide/bird/eastern-screech-owl).
 
+The caribou uses the hooves, muzzle and antlers of its original model.
+The walk lands each hoof in turn and the trot pairs diagonal hooves.
+The broad hoof tips spread under load, and hoof clicks come from the
+contact point. **Y / F** lowers the muzzle to graze. **B / G** scoops
+twice with one forehoof while the other three stay planted. Resident
+caribou graze during stops and raise their heads before retreating.
+See [Canada's caribou assessment on hoof shape and feeding](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/caribou-2014/chapter-2.html)
+and the [Canadian Wildlife Service account of hoof clicks](https://publications.gc.ca/collections/collection_2018/eccc/cw69-13/CW69-13-1-10-1-eng.pdf#page=13).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
