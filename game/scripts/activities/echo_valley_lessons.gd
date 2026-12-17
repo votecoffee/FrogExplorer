@@ -225,6 +225,25 @@ func _word_choice_questions(index: int) -> Array[Dictionary]:
    "sentence":item.frame, "speech":spoken, "hint":item.hint, "explain":item.explain})
  return result
 
+static func story_line_label(index: int) -> String:
+ return "Line %d" % (index + 1)
+
+static func story_speech(story: Dictionary) -> String:
+ if not story.has("meaning_term"):
+  return " ".join(story.sentences)
+ var lines: PackedStringArray = []
+ for index in story.sentences.size():
+  lines.append("%s. %s" % [story_line_label(index), story.sentences[index]])
+ return " ".join(lines)
+
+func _story_clue_question(clue: Dictionary, evidence: PackedInt32Array) -> Dictionary:
+ var choices: Array = []
+ for index: float in clue.options:
+  choices.append(story_line_label(int(index)))
+ choices.shuffle()
+ return {"kind":"story", "word":story_line_label(evidence[0]), "choices":choices,
+  "prompt":clue.prompt, "hint":clue.hint, "evidence":evidence, "evidence_text":clue.explain, "report_step":"clue"}
+
 func _sort_questions(index: int) -> Array[Dictionary]:
  var course: Dictionary = sort_sets[index]
  if course.has("sentences"):
@@ -318,8 +337,13 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
      excerpts.append("“%s”" % story.sentences[line])
    if excerpts.size() != evidence.size() or excerpts.is_empty():
     continue
-   result.append({"kind":"story", "word":question.answer, "choices":choices,
-    "prompt":question.prompt, "hint":question.hint, "evidence":evidence, "evidence_text":"  ".join(excerpts)})
+   var task := {"kind":"story", "word":question.answer, "choices":choices,
+    "prompt":question.prompt, "hint":question.hint, "evidence":evidence, "evidence_text":"  ".join(excerpts)}
+   if question.has("clue"):
+    task.report_step = "meaning"
+   result.append(task)
+   if question.has("clue"):
+    result.append(_story_clue_question(question.clue, evidence))
   return result
  var rows: Array = lessons[index].practice
  for position in rows.size():

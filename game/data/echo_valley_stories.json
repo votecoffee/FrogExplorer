@@ -310,5 +310,121 @@
         "evidence": 3
       }
     ]
+  },
+  {
+    "id": "story-bridge-substructure",
+    "title": "Below the Bridge",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Build a meaning from struct and the surrounding text",
+    "course_lesson": "F120",
+    "meaning_term": "substructure",
+    "sentences": [
+      "The wooden deck looked sound from the trail.",
+      "Down by the creek, I checked the bridge's substructure.",
+      "The stone piers held up the deck and showed no cracks.",
+      "I noted their condition in the inspection log."
+    ],
+    "questions": [
+      {
+        "prompt": "What is the bridge's substructure in this report?",
+        "choices": ["Lower supports", "Deck surface", "Side rails"],
+        "answer": "Lower supports",
+        "hint": "Compare what the inspector saw from the trail with what they found down by the creek.",
+        "evidence": 2,
+        "clue": {
+          "prompt": "Which line shows what the stone piers did?",
+          "options": [0, 2, 3],
+          "hint": "Look for a sentence that says how one part of the bridge helps another.",
+          "explain": "The piers held up the deck. Sub- points to a position below, and struct is a clue about something built."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-thin-rock-samples",
+    "title": "Two Thin Rock Samples",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Use micro and the text to interpret a tool name",
+    "course_lesson": "F121",
+    "meaning_term": "micrometer",
+    "sentences": [
+      "At the lab, I compared thin sheets from two rocks.",
+      "The ruler marks were too far apart to show the difference.",
+      "I closed a micrometer around each sheet and read its scale.",
+      "The two thickness readings differed by less than a tenth of a millimeter."
+    ],
+    "questions": [
+      {
+        "prompt": "What did the micrometer do in this report?",
+        "choices": ["Check thickness", "Cut sheets", "Weigh samples"],
+        "answer": "Check thickness",
+        "hint": "Look at what the ruler could not do. The new tool solved that problem.",
+        "evidence": 3,
+        "clue": {
+          "prompt": "Which line shows how small the difference was?",
+          "options": [0, 2, 3],
+          "hint": "Find a sentence that gives the size of the difference.",
+          "explain": "The last line gives a fraction of a millimeter. Micro- points to something small, and the instrument measures small distances."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-porosity-samples",
+    "title": "Empty Space in a Sample",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Connect the adjective porous to the noun porosity",
+    "course_lesson": "F122",
+    "meaning_term": "porosity",
+    "sentences": [
+      "We compared porosity in two samples from an exposed bank.",
+      "We sliced both samples and examined their cross sections.",
+      "The first sample had many small holes, and the second was almost solid.",
+      "The first sample had more empty space in the same volume."
+    ],
+    "questions": [
+      {
+        "prompt": "What did the team compare when it compared porosity?",
+        "choices": ["Empty space", "Bank depth", "Rock strength"],
+        "answer": "Empty space",
+        "hint": "Think about what the team saw inside the cut samples.",
+        "evidence": 3,
+        "clue": {
+          "prompt": "Which line directly compares the amount of empty space?",
+          "options": [0, 1, 3],
+          "hint": "Find the line that says which sample had more of something.",
+          "explain": "The last line compares empty space in the same volume. Porous describes a material with pores. Porosity names the fraction of that material's volume taken up by pores."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-astronomy-log",
+    "title": "Observing from the Hill",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Use astronomy to interpret astronomical in a report",
+    "course_lesson": "F123",
+    "meaning_term": "astronomical",
+    "sentences": [
+      "City lights hid most stars at our first site.",
+      "The astronomy team set up its telescope on a darker hill.",
+      "Our astronomical notes listed the Moon and two planets.",
+      "We logged the time for each sighting before packing up."
+    ],
+    "questions": [
+      {
+        "prompt": "What does astronomical mean in these notes?",
+        "choices": ["About space", "Very large", "About city lights"],
+        "answer": "About space",
+        "hint": "Ask what the notes were about. The writer describes their subject.",
+        "evidence": 2,
+        "clue": {
+          "prompt": "Which line names the objects recorded in the notes?",
+          "options": [0, 2, 3],
+          "hint": "Find the line that lists what the team recorded.",
+          "explain": "The Moon and planets are subjects in astronomy. Astronomical describes the notes as being about that subject."
+        }
+      }
+    ]
   }
 ]

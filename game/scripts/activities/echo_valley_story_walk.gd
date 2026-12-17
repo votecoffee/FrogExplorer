@@ -136,21 +136,26 @@ func reading_complete() -> bool:
 func replay() -> void:
  if not running or finished:
   return
- if voice.speak(" ".join(story.sentences), story.id):
+ if voice.speak(Voice.Curriculum.story_speech(story), story.id):
   heard_story = true
 
 func hint() -> void:
  if not running or finished or answered or not reading_complete():
   return
  assisted = true
- feedback = tasks[cursor].hint
+ var task := tasks[cursor]
+ feedback = task.hint
  print_shown.emit(feedback)
  clue_signs.clear()
- for line: int in tasks[cursor].evidence:
+ if not task.has("report_step"):
+  _mark_clue_posts(task.evidence)
+ _color_signs()
+
+func _mark_clue_posts(evidence: PackedInt32Array) -> void:
+ for line: int in evidence:
   var sign := floori(float(line) / lines_per_post)
   if sign not in clue_signs:
    clue_signs.append(sign)
- _color_signs()
 
 func text_for_hud() -> String:
  if sign_index >= 0:
@@ -215,6 +220,7 @@ func _show_question() -> void:
  print_shown.emit(" ".join(task.choices))
  for index in choices.size():
   choices[index].text = task.choices[index]
+  choices[index].pixel_size = .0032 if story.has("meaning_term") else .0042
   choices[index].show()
   markers[index].material_override = open_marker
 
@@ -222,16 +228,24 @@ func _answer(index: int) -> void:
  var task := tasks[cursor]
  if task.choices[index] != task.word:
   assisted = true
-  feedback = "Reread the signs, then try again."
+  feedback = task.hint if task.has("report_step") else "Reread the signs, then try again."
+  if task.has("report_step"):
+   print_shown.emit(feedback)
   markers[index].material_override = wrong_marker
   return
  if not assisted and not heard_story:
   independent += 1
  answered = true
  clue_signs.clear()
- _color_signs()
  markers[index].material_override = right_marker
- feedback = task.evidence_text
+ if task.get("report_step") == "meaning":
+  feedback = "That meaning fits. Now find the line that supports it."
+ else:
+  feedback = task.evidence_text
+  if task.get("report_step") == "clue":
+   _mark_clue_posts(task.evidence)
+   print_shown.emit(feedback)
+ _color_signs()
  next_sign.text = "Finish" if cursor == tasks.size() - 1 else "Continue"
  next_sign.show()
 
@@ -246,6 +260,7 @@ func _advance() -> void:
  feedback = ""
  assisted = false
  answered = false
+ clue_signs.clear()
  next_sign.hide()
  reset_player()
  _show_question()

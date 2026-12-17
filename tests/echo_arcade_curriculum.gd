@@ -72,6 +72,7 @@ func _run() -> void:
  _check_dictation_routes()
  _check_workshop()
  _check_word_choices()
+ _check_subject_reports()
  print("ECHO_ARCADE_CURRICULUM ",JSON.stringify({"checks":checks,"failures":failures}))
  panel.free()
  quit(0 if failures.is_empty() else 1)
@@ -221,6 +222,49 @@ func _check_word_choices() -> void:
   _press("Continue Word Choices")
   _check(panel.selected == (index+1)%sets.size(), "Continue advances after all four sentences are solved")
 
+func _check_subject_reports() -> void:
+ var reports := panel.curriculum.stories.filter(func(story: Dictionary) -> bool: return story.has("meaning_term"))
+ _check(reports.size() == 4, "Four field reports apply subject word study")
+ var completions: Array[bool] = []
+ panel.practice_completed.connect(func() -> void: completions.append(true))
+ panel._play_arcade("word_choices",0)
+ for task in panel.round_questions:
+  _press(task.word,true)
+  _press("Continue")
+ _press("Try a subject field report")
+ _check(panel.mode == "story" and panel.curriculum.stories[panel.selected].id == reports[0].id,
+  "Word Choices results open the first available subject report")
+ _check(completions.size() == 1,"Only the completed Word Choices round signals completion")
+
+ for report: Dictionary in reports:
+  panel._arcade_levels("story",true)
+  _press(report.title,true)
+  _check("Line 1 · " + str(report.sentences[0]) in _labels(), "Subject reports display numbered lines")
+  _check(CoursePanel.Curriculum.story_speech(report).begins_with("Line 1. ")
+   and "Line 4. " in CoursePanel.Curriculum.story_speech(report),"Read-aloud preserves the line references")
+  _press("Answer questions")
+  _check(panel.round_questions.size() == 2 and panel.round_questions[0].report_step == "meaning"
+   and panel.round_questions[1].report_step == "clue","The report asks about meaning before evidence")
+  var meaning: Dictionary = panel.round_questions[0]
+  var clue: Dictionary = panel.round_questions[1]
+  var evidence: int = clue.evidence[0]
+  _press(meaning.word,true)
+  _check(panel.story_lines[evidence].get_theme_color("font_color") != CoursePanel.GOLD
+   and panel.feedback.text != meaning.evidence_text,"Meaning feedback keeps the evidence line unmarked")
+  _press("Continue")
+  _press("Hint")
+  _check(panel.story_lines[evidence].get_theme_color("font_color") != CoursePanel.GOLD,
+   "The evidence hint provides guidance without highlighting the answer")
+  _press(clue.word,true)
+  _check(panel.story_lines[evidence].get_theme_color("font_color") == CoursePanel.GOLD
+   and panel.feedback.text == clue.evidence_text,"The correct line is highlighted and explained after the evidence choice")
+  _press("Continue")
+  var result: Dictionary = panel.journal.recent_rounds.front()
+  _check(result.topic == report.id and result.correct == 2 and result.first_try == 1,
+   "Passage history distinguishes independent meaning from a supported clue")
+  _check_story_walk(report,panel.round_questions)
+ _check(completions.size() == 1+reports.size(),"Each finished report emits one practice completion")
+
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()
  root.add_child(trail)
@@ -249,4 +293,20 @@ func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void
  trail.text_for_hud()
  trail.text_for_hud()
  _check(exposed.size() == 6 and exposed[5] == questions[0].prompt,"The question is reported once when the player sees it")
+ if report.has("meaning_term"):
+  var next_sign := Label3D.new()
+  trail.add_child(next_sign)
+  trail.next_sign = next_sign
+  trail.running = true
+  trail._answer(questions[0].choices.find(questions[0].word))
+  _check(trail.clue_signs.is_empty() and trail.feedback != questions[0].evidence_text,
+   "The world trail also keeps the clue covered after a meaning choice")
+  trail.cursor = 1
+  trail.answered = false
+  trail._show_question()
+  trail.hint()
+  _check(trail.clue_signs.is_empty(),"The world hint leaves the candidate posts unmarked")
+  trail._answer(questions[1].choices.find(questions[1].word))
+  _check(trail.clue_signs == Array(questions[1].evidence) and trail.feedback == questions[1].evidence_text,
+   "Choosing the correct line marks its post and explains the evidence")
  trail.free()

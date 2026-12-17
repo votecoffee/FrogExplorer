@@ -1309,12 +1309,15 @@ func _toggle_guide_pair(pair: Dictionary) -> void:
  _play_reference_pair(listen, first, second, first, second)
 
 func _read_story(index: int) -> void:
+ selected = index
  var story: Dictionary = curriculum.stories[index]
  story_audio_used = false
  _begin_screen("story", "Story Trail  /  " + str(story.title))
  _label(body, "Read aloud at your own pace.", 24)
  if story.has("unit"):
   _label(body, story.focus, 19, MINT)
+ if story.has("meaning_term"):
+  _label(body, "Work out the term from the report, then choose the line that supports your meaning.", 18)
  _story_passage(story)
  listen = _button(body, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(body, "Answer questions", _start_round.bind("story", index)).grab_focus()
@@ -1330,13 +1333,16 @@ func _story_passage(story: Dictionary) -> void:
  lines.add_theme_constant_override("separation", 0 if longer else 2)
  card.add_child(lines)
  var font_size := 20 if longer else 25
- for sentence: String in story.sentences:
+ for index in story.sentences.size():
+  var sentence: String = story.sentences[index]
+  if story.has("meaning_term"):
+   sentence = "%s · %s" % [Curriculum.story_line_label(index), sentence]
   story_lines.append(_label(lines, sentence, font_size))
  _record_course_print(" ".join(story.sentences))
 
 func _play_story(story: Dictionary) -> void:
  _stop_paired_playback()
- if _speak_reference(" ".join(story.sentences), story.id):
+ if _speak_reference(Curriculum.story_speech(story), story.id):
   story_audio_used = true
   assisted = true
 
@@ -1564,7 +1570,10 @@ func _story_question(task: Dictionary) -> void:
  var actions := _row(body)
  _button(actions, "Hint", func() -> void:
   _hint(task.hint)
-  _mark_story_clues(task.evidence)
+  if task.has("report_step"):
+   _record_course_print(task.hint)
+  else:
+   _mark_story_clues(task.evidence)
  )
  listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(actions, "Skip", _skip)
@@ -1845,11 +1854,17 @@ func _grade(is_correct: bool) -> void:
   _show_sound_mapping(task)
   feedback.text = "Listen again and say each sound in order."
  elif task.kind == "story":
-  _mark_story_clues(task.evidence)
-  if task.evidence.size() > 1:
-   feedback.text = "Say how the highlighted clues support your answer."
+  if task.get("report_step") == "meaning":
+   feedback.text = "That meaning fits. Now find the line that supports it."
   else:
-   feedback.text = "You found it. " + str(task.evidence_text)
+   _mark_story_clues(task.evidence)
+   if task.get("report_step") == "clue":
+    feedback.text = task.evidence_text
+    _record_course_print(task.evidence_text)
+   elif task.evidence.size() > 1:
+    feedback.text = "Say how the highlighted clues support your answer."
+   else:
+    feedback.text = "You found it. " + str(task.evidence_text)
  elif task.kind == "word_choices":
   sort_sentence.text = task.sentence.replace("___", task.word)
   feedback.text = task.explain
@@ -2088,6 +2103,8 @@ func _finish(kind: String) -> void:
   elif kind in ["word_workshop", "word_choices"]:
    _button(body, "Continue " + str(TITLES[kind]), _play_arcade.bind(kind)).grab_focus()
    _button(body, "Choose another word set", _arcade_levels.bind(kind))
+   if kind == "word_choices":
+    _button(body, "Try a subject field report", _play_subject_report)
   elif from_study_focus:
    _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
   elif kind == "review":
@@ -2105,6 +2122,13 @@ func _finish(kind: String) -> void:
   _label(body, "North footbridge restored · Lantern Lookout Cup earned!", 20, GOLD)
   _label(body, "Follow the path north and cross the bridge for fireworks.")
  practice_completed.emit()
+
+func _play_subject_report() -> void:
+ var reports := curriculum.stories.filter(func(story: Dictionary) -> bool: return story.has("meaning_term"))
+ if not reports.is_empty():
+  var next := _next_arcade_topic(reports, "story")
+  var index := Journal.lesson_index(curriculum.stories, reports[next].id)
+  _play_arcade("story", index, true)
 
 func _finish_sound_pairs() -> void:
  _begin_screen("pairs")

@@ -153,3 +153,23 @@ class LongerWordArcadeTests(unittest.TestCase):
             for item in group["items"]:
                 self.assertFalse((exposed - set(item["choices"])) & echo_course.tokens(
                     " ".join(item[key] for key in ("frame", "hint", "explain"))))
+
+    def test_subject_reports_pair_a_meaning_with_a_supported_line(self):
+        reports = [story for story in self.stories.values() if "meaning_term" in story]
+        self.assertEqual({row["course_lesson"] for row in reports}, {"F120", "F121", "F122", "F123"})
+        self.assertEqual(len(reports), 4)
+        for story in reports:
+            with self.subTest(report=story["id"]):
+                self.assertIn(story["course_lesson"], self.lessons)
+                self.assertNotIn(story["meaning_term"], self.blocked)
+                self.assertEqual(len(story["sentences"]), 4)
+                self.assertIn(story["meaning_term"], echo_course.tokens(" ".join(story["sentences"])))
+                self.assertEqual(len(story["questions"]), 1)
+                question = story["questions"][0]
+                clue = question["clue"]
+                self.assertEqual(len(set(question["choices"])), 3)
+                self.assertIn(question["answer"], question["choices"])
+                self.assertEqual(len(set(clue["options"])), 3)
+                self.assertLessEqual(set(clue["options"]), set(range(len(story["sentences"]))))
+                self.assertIn(question["evidence"], clue["options"])
+                self.assertTrue(clue["explain"].strip())
