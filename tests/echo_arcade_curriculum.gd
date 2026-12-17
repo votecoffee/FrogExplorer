@@ -3,7 +3,17 @@ extends SceneTree
 const CoursePanel = preload("res://scripts/activities/echo_valley_panel.gd")
 const StoryWalk = preload("res://scripts/activities/echo_valley_story_walk.gd")
 
-var panel: CoursePanel
+class ArcadePanel extends CoursePanel:
+ var simulate_speech := false
+ var spoken := ""
+
+ func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
+  if simulate_speech:
+   spoken = text
+   return true
+  return super._speak_reference(text, fallback_word, exact)
+
+var panel: ArcadePanel
 var checks := 0
 var failures: Array[String] = []
 
@@ -15,9 +25,9 @@ func _check(passed: bool, reason: String) -> void:
  if not passed:
   failures.append(reason)
 
-func _press(prefix: String) -> void:
+func _press(prefix: String, exact := false) -> void:
  for button: Button in panel.body.find_children("*","Button",true,false):
-  if button.is_visible_in_tree() and button.text.begins_with(prefix):
+  if button.is_visible_in_tree() and (button.text == prefix if exact else button.text.begins_with(prefix)):
    button.pressed.emit()
    return
  _check(false,"Missing action " + prefix)
@@ -28,7 +38,7 @@ func _labels() -> Array:
  ).map(func(label: Label) -> String: return label.text)
 
 func _run() -> void:
- panel = CoursePanel.new()
+ panel = ArcadePanel.new()
  panel.journal.path = ""
  root.add_child(panel)
  panel.open_station("arcade")
@@ -61,6 +71,7 @@ func _run() -> void:
   "Practice does not set check placement or grant mastery rewards")
  _check_dictation_routes()
  _check_workshop()
+ _check_word_choices()
  print("ECHO_ARCADE_CURRICULUM ",JSON.stringify({"checks":checks,"failures":failures}))
  panel.free()
  quit(0 if failures.is_empty() else 1)
@@ -165,6 +176,50 @@ func _check_workshop() -> void:
   _press("Continue Word Workshop")
   _check(panel.selected == index if index == 1 else panel.selected == (index+1)%sets.size(),
    "Continue retries unfinished patterns and advances from solved sets")
+
+func _check_word_choices() -> void:
+ var sets := panel.curriculum.word_choice_sets
+ _check(sets.size() == 4, "Four word-choice sets match the course")
+ panel.open_station("arcade")
+ _press("Word Choices")
+ _check(panel.mode == "word_choices" and panel.selected == 0, "Word Choices starts from the Practice Arcade")
+ for index in sets.size():
+  var section: Dictionary = sets[index]
+  panel._arcade_levels("word_choices")
+  _press(section.title)
+  _check(panel.selected == index and panel.round_questions.size() == 4, "Open the requested word family set")
+  for turn in panel.round_questions.size():
+   var task: Dictionary = panel.round_questions[turn]
+   _check(task.sentence in _labels() and "___" in task.sentence and task.choices.size() == 3,
+    "The sentence has a blank and offers three related spellings")
+   _check("blank" in task.speech and ", ".join(task.choices) in task.speech,
+    "Read-aloud announces the sentence and choices as displayed")
+   if index == 1 and turn == 0:
+    _press("Hint")
+    _check(panel.feedback.text == task.hint and panel.sort_sentence.text == task.sentence,
+     "A hint points to the context without filling the blank")
+    var distractor: String = task.choices.filter(func(choice: String) -> bool: return choice != task.word).front()
+    _press(distractor,true)
+    _check(not panel.revealed and panel.correct == 0, "A wrong choice allows a retry without revealing the answer")
+   if index == 2 and turn == 0:
+    panel.simulate_speech = true
+    panel._gamepad(JOY_BUTTON_Y)
+    panel.simulate_speech = false
+    _check(panel.spoken == task.speech and panel.assisted,
+     "Controller read-aloud submits the masked prompt and counts as support")
+   _press(task.word,true)
+   _check(panel.sort_sentence.text == task.sentence.replace("___",task.word) and panel.feedback.text == task.explain,
+    "A correct choice fills the blank and explains its role")
+   _press("Continue")
+  var history: Array[Dictionary] = [panel.journal.recent_rounds.front()]
+  var row: Dictionary = history[0]
+  var independent := 3 if index in [1,2] else 4
+  var csv := CoursePanel.PracticeExport._round_rows(history,{section.id:section.title})
+  _check(row.activity == "word_choices" and row.topic == section.id and row.correct == 4
+   and row.first_try == independent and csv.size() == 2 and csv[1][7] == str(independent),
+   "History and CSV record context success and first tries")
+  _press("Continue Word Choices")
+  _check(panel.selected == (index+1)%sets.size(), "Continue advances after all four sentences are solved")
 
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()

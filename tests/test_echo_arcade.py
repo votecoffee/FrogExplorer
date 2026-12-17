@@ -117,3 +117,39 @@ class LongerWordArcadeTests(unittest.TestCase):
         for row in sets:
             for item in row["items"]:
                 self.assertFalse(targets & echo_course.tokens(item["frame"] + " " + row["hint"]))
+
+    def test_context_choices_use_distinct_practice_families(self):
+        root = echo_course.GAME_DATA.parent
+        sets = echo_course.read_json(root / "echo_valley_word_choices.json")
+        self.assertEqual({row["course_lesson"] for row in sets}, {"F114", "F115", "F116", "F117"})
+        self.assertEqual(len({row["id"] for row in sets}), len(sets))
+        blocked = self.blocked.copy()
+        for group in self.sets:
+            blocked.update("".join(letter for part in parts for letter in part["letters"])
+                           for parts in group["words"])
+            blocked.update("".join(row["parts"]) for row in group.get("dictation", []))
+        for story in self.stories.values():
+            blocked.update(echo_course.tokens(" ".join(story["sentences"])))
+        for group in echo_course.read_json(root / "echo_valley_workshop.json"):
+            blocked.update(word for item in group["items"] for word in (item["base"], item["word"]))
+
+        exposed = set()
+        for group in sets:
+            self.assertIn(group["course_lesson"], self.lessons)
+            self.assertEqual(len(group["items"]), 4)
+            for item in group["items"]:
+                with self.subTest(word=item["answer"]):
+                    choices = set(item["choices"])
+                    self.assertEqual(len(choices), 3)
+                    self.assertIn(item["answer"], choices)
+                    self.assertTrue(all(re.fullmatch("[a-z]+", word) for word in choices))
+                    self.assertFalse(choices & (blocked | exposed))
+                    self.assertTrue(item["hint"].strip() and item["explain"].strip())
+                    self.assertEqual(item["frame"].count("___"), 1)
+                    self.assertFalse(choices & echo_course.tokens(item["frame"] + " " + item["hint"]))
+                    exposed.update(choices)
+        self.assertEqual(len(exposed), 48)
+        for group in sets:
+            for item in group["items"]:
+                self.assertFalse((exposed - set(item["choices"])) & echo_course.tokens(
+                    " ".join(item[key] for key in ("frame", "hint", "explain"))))

@@ -8,6 +8,7 @@ const DECODE_PATH := "res://data/echo_valley_decode.json"
 const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
 const STORIES_PATH := "res://data/echo_valley_stories.json"
 const WORKSHOP_PATH := "res://data/echo_valley_workshop.json"
+const WORD_CHOICES_PATH := "res://data/echo_valley_word_choices.json"
 const AUDIO_DIR := "res://assets/audio/echo_valley"
 const MIXED_SOUND_PAIRS := -1
 const SOUND_PAIR_POSITIONS := ["first", "middle", "last"]
@@ -30,6 +31,7 @@ var decode_words: Dictionary = {}
 var syllable_sets: Array = []
 var stories: Array = []
 var workshop_sets: Array = []
+var word_choice_sets: Array = []
 
 func _init() -> void:
  var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(LESSON_PATH))
@@ -55,6 +57,9 @@ func _init() -> void:
  var workshop: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORKSHOP_PATH))
  if workshop is Array:
   workshop_sets = workshop
+ var word_choices: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORD_CHOICES_PATH))
+ if word_choices is Array:
+  word_choice_sets = word_choices
 
 func listen_question(row: Array, lesson_index: int, choice_count := 2) -> Dictionary:
  var choices := row.slice(0, choice_count)
@@ -210,6 +215,16 @@ func _workshop_questions(index: int) -> Array[Dictionary]:
    "audio":"", "speech":speech, "hint":course.hint, "explain":item.explain})
  return result
 
+func _word_choice_questions(index: int) -> Array[Dictionary]:
+ var result: Array[Dictionary] = []
+ for item: Dictionary in word_choice_sets[index].items:
+  var choices: Array = item.choices.duplicate()
+  choices.shuffle()
+  var spoken := "%s Choices: %s." % [item.frame.replace("___", "blank"), ", ".join(choices)]
+  result.append({"kind":"word_choices", "word":item.answer, "choices":choices,
+   "sentence":item.frame, "speech":spoken, "hint":item.hint, "explain":item.explain})
+ return result
+
 func _sort_questions(index: int) -> Array[Dictionary]:
  var course: Dictionary = sort_sets[index]
  if course.has("sentences"):
@@ -289,6 +304,8 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
   return _longer_dictation_questions(index)
  if mode == "word_workshop":
   return _workshop_questions(index)
+ if mode == "word_choices":
+  return _word_choice_questions(index)
  if mode == "story":
   var story: Dictionary = stories[index]
   for question: Dictionary in story.questions:
@@ -330,7 +347,7 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
 
 func topic_groups() -> Dictionary:
  return {"pattern":lessons, "syllable_set":syllable_sets, "story":stories, "sort":sort_sets,
-  "longer_spelling":longer_spelling_topics(), "word_workshop":workshop_sets}
+  "longer_spelling":longer_spelling_topics(), "word_workshop":workshop_sets, "word_choices":word_choice_sets}
 
 func speech_words(index: int) -> Array[String]:
  var lesson: Dictionary = lessons[index]
