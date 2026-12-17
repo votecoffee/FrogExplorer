@@ -36,6 +36,7 @@ uniform bool waterweed_leaf = false;
 uniform bool coontail_leaf = false;
 uniform bool pondweed_leaf = false;
 uniform bool bulrush_surface = false;
+uniform bool water_plantain_leaf = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -329,6 +330,38 @@ void fragment() {
    leaf_detail = 0.91;
    transmission = 0.43;
   }
+ } else if (water_plantain_leaf && UV2.y >= 0.0) {
+  // The midrib and a few strong ribs run from the petiole almost to the point.
+  float along = UV2.y;
+  float spread = abs(UV2.x - 0.5);
+  float width = min(0.045, 0.42 * fwidth(spread));
+  float midrib = 1.0 - smoothstep(0.010, 0.032 + width, spread);
+  float outer = spread + 0.029 * sin(along * PI) * smoothstep(0.06, 0.47, spread);
+  float first = 1.0 - smoothstep(0.008, 0.022 + width, abs(outer - 0.168));
+  float second = 1.0 - smoothstep(0.005, 0.017 + width, abs(outer - 0.322));
+  float third = 1.0 - smoothstep(0.003, 0.011 + width, abs(outer - 0.431));
+  vec3 rib = FRONT_FACING ? vec3(0.51, 0.64, 0.37) : vec3(0.63, 0.72, 0.48);
+  float cross_vein = along * 14.0 - spread * 2.7 + 0.22 * sin(spread * TAU * 4.0);
+  float cross_detail = 1.0 - smoothstep(0.19, 0.48, fwidth(cross_vein));
+  float mesh = (1.0 - smoothstep(0.016, 0.10 + 0.28 * fwidth(cross_vein),
+   abs(fract(cross_vein + 0.5) - 0.5))) * cross_detail;
+  float taper = 1.0 - smoothstep(0.82, 1.0, along);
+  float ribs = max(0.42 * midrib, max(0.30 * first, max(0.26 * second, 0.16 * third)));
+  tone *= 0.94 + 0.068 * along + 0.035 * sin(along * 25.0 + spread * 17.0);
+  tone = mix(tone, rib, taper * max(ribs, 0.073 * mesh));
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.53, 0.64, 0.43), 0.29);
+  }
+  leaf_detail = 0.92;
+  transmission = 0.43;
+ } else if (water_plantain_leaf && abs(UV2.y + 2.45) < 0.004) {
+  // The base of each petal carries a small golden wash.
+  float yellow = 1.0 - smoothstep(0.16, 0.41, UV2.x);
+  tone = mix(tone, vec3(0.85, 0.65, 0.27), 0.65 * yellow);
+ } else if (water_plantain_leaf && abs(UV2.y + 2.48) < 0.004) {
+  // Each fruit has one narrow groove on the exposed side of its rounded back.
+  float seam = min(UV2.x, 1.0 - UV2.x);
+  tone *= 0.67 + 0.33 * smoothstep(0.025, 0.105 + fwidth(seam), seam);
  } else if (bulrush_surface && UV2.y >= 2.0) {
   float along = fract(UV2.y);
   float rib = 1.0 - smoothstep(0.038, 0.15 + fwidth(UV2.x), abs(UV2.x - 0.5));
@@ -793,6 +826,13 @@ void fragment() {
  if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
   ROUGHNESS = 0.63;
   SPECULAR = 0.29;
+ }
+ if (water_plantain_leaf && UV2.y < -2.425 && UV2.y > -2.485) {
+  bool petal = abs(UV2.y + 2.45) < 0.004;
+  bool ripe = abs(UV2.y + 2.48) < 0.004;
+  ROUGHNESS = ripe ? 0.55 : 0.68;
+  SPECULAR = ripe ? 0.30 : 0.24;
+  transmission = petal ? 0.54 : 0.28;
  }
  if (bulrush_surface) {
   bool nutlet = abs(UV2.y + 2.40) < 0.004;

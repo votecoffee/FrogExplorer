@@ -196,6 +196,12 @@ const BULRUSH_ACHENE_UV := -2.40
 const BULRUSH_BRISTLE_UV := -2.41
 const BULRUSH_SPIKE_UV := -2.42
 const BULRUSH_SCALE_UV := 2.0
+const PLANTAIN_PETIOLE_UV := -2.43
+const PLANTAIN_BRACT_UV := -2.44
+const PLANTAIN_PETAL_UV := -2.45
+const PLANTAIN_ANTHER_UV := -2.46
+const PLANTAIN_BUD_UV := -2.47
+const PLANTAIN_ACHENE_UV := -2.48
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -380,7 +386,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -421,6 +427,10 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("leaf_gloss",.24)
   elif species==BULRUSH:
    detailed.set_shader_parameter("bulrush_surface",true)
+  elif species==WATER_PLANTAIN:
+   detailed.set_shader_parameter("water_plantain_leaf",true)
+   detailed.set_shader_parameter("parallel_veins",true)
+   detailed.set_shader_parameter("leaf_gloss",.29)
   elif species==CARDINAL:
    detailed.set_shader_parameter("cardinal_flower",true)
    detailed.set_shader_parameter("leaf_gloss",.25)
@@ -4184,78 +4194,202 @@ static func _bulrush_achene(surface: SurfaceTool, base: Vector3, axis: Vector3, 
    Forms.triangle(surface,at,at+ray*.00013-axis*.00015,at-axis*.00013,Color("#9a7f60"))
  surface.set_uv2(Vector2(-1,-1))
 
-static func _water_plantain(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
- Forms.plant_roots(surface,Vector3.DOWN*.008,.030,.14,6,361+variant,Color("#595236"))
+static func _water_plantain(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ Forms.plant_roots(surface,Vector3.DOWN*.008,.029,.14,6,361+stage,Color("#5e573a"))
  var phase := rng.randf_range(0.0,TAU)
- var stem := Color("#60723c")
- var rose := Color("#706347")
- for blade in 7:
-  var heading := _radial(phase+blade*2.39996+rng.randf_range(-.22,.23))
-  var base := heading*.021-Vector3.UP*.011
-  var height := rng.randf_range(.27,.45) if blade<5 else rng.randf_range(.16,.29)
-  var reach := rng.randf_range(.082,.168)
-  var joint := base+heading*reach+Vector3.UP*height
-  var knee := base.lerp(joint,.53)-heading*.027
-  var green := Color("#3c6938").lerp(Color("#708645"),rng.randf_range(.08,.63))
-  Forms.tube(surface,[base,knee,joint],[.0071,.0054,.0033],stem,7,.69)
-  var length := rng.randf_range(.12,.221)*(1.0 if blade<5 else .68)
-  var pitch := Vector3.UP*rng.randf_range(.19,.58)
-  var tip := joint+(heading+pitch)*length
-  var path := PackedVector3Array()
-  for row in 9:
-   var t := row/8.0
-   path.append(joint.lerp(tip,t)+Vector3.UP*(length*.26*sin(t*PI)-length*.10*t*t))
-  _ribbon(surface,path,length*.313,heading.cross(Vector3.UP),green,true)
- if variant==0:
-  return
- var axis := _radial(phase+1.73)
- var height := rng.randf_range(.74,.91)
- var top := Vector3.UP*height+axis*.077
- var first := Vector3.UP*height*.52+axis*.028
- Forms.tube(surface,[Vector3.DOWN*.008,first,top],[.0066,.0049,.00135],stem.lerp(rose,.47),6)
- for tier in 4:
-  var level := float(tier)/4.0
-  var fork := first.lerp(top,level)
-  for branch in 3:
-   var out := _radial(phase+branch*TAU/3.0+tier*.49+rng.randf_range(-.19,.23))
-   var spread := lerpf(.188,.050,level)*rng.randf_range(.79,1.17)
-   var elbow := fork+out*spread*.55+Vector3.UP*.023
-   var pedicel := elbow+out*spread*.45+Vector3.UP*rng.randf_range(.038,.086)
-   Forms.tube(surface,[fork,elbow,pedicel],[.0024,.00165,.00058],stem,4)
-   _plantain_head(surface,pedicel,out,variant,false)
-   if tier<3:
-    for side: float in [-1.0,1.0]:
-     var offshoot := out.rotated(Vector3.UP,side*rng.randf_range(.52,.85))
-     var bud := elbow+offshoot*spread*.26+Vector3.UP*rng.randf_range(.023,.058)
-     Forms.tube(surface,[elbow,bud],[.00125,.00052],stem,4)
-     _plantain_head(surface,bud,offshoot,variant,side<0.0 and tier%2==0)
- _plantain_head(surface,top,axis,variant,true)
+ for leaf in 7:
+  var bearing := _radial(phase+leaf*2.399963+rng.randf_range(-.18,.18))
+  var foot := bearing*rng.randf_range(.009,.030)-Vector3.UP*.011
+  var outer := leaf<4
+  var height := rng.randf_range(.233,.347) if outer else rng.randf_range(.335,.465)
+  var reach := rng.randf_range(.122,.192) if outer else rng.randf_range(.049,.104)
+  var joint := foot+bearing*reach+Vector3.UP*height
+  var span := rng.randf_range(.123,.200)*(1.0 if outer else .78)
+  var elevation := span*(rng.randf_range(-.19,.22) if outer else rng.randf_range(.32,.78))
+  var tip := joint+bearing*span+Vector3.UP*elevation
+  var tint := Color("#406c3f").lerp(Color("#718b4b"),rng.randf_range(.11,.72))
+  _plantain_petiole(surface,foot,joint,bearing,rng.randf_range(.0051,.0072),tint)
+  _plantain_blade(surface,joint,tip,bearing,span*rng.randf_range(.238,.297),tint,phase+leaf*.78)
+ if stage>0:
+  _plantain_panicle(surface,rng,phase,stage)
 
-static func _plantain_head(surface: SurfaceTool, center: Vector3, facing: Vector3, variant: int,
- closed: bool) -> void:
- var green := Color("#829249")
+static func _plantain_petiole(surface: SurfaceTool, foot: Vector3, joint: Vector3,
+ bearing: Vector3, width: float, tone: Color) -> void:
+ # The rounded shoulders of the petiole border a shallow channel.
+ var profile := [Vector2(-.79,.35),Vector2(-.38,.59),Vector2(0,.30),Vector2(.38,.59),
+  Vector2(.79,.35),Vector2(.78,-.35),Vector2(0,-.60),Vector2(-.78,-.35)]
+ var middle := foot.lerp(joint,.52)-bearing*.047
+ var side := bearing.cross(Vector3.UP)
+ var before := PackedVector3Array()
+ for row in 8:
+  var t := row/7.0
+  var center := foot.lerp(middle,t).lerp(middle.lerp(joint,t),t)
+  var tangent := (middle-foot).lerp(joint-middle,t).normalized()
+  var axis := tangent.cross(side).normalized()
+  var radius := width*lerpf(1.16,.46,t)
+  var ring := PackedVector3Array()
+  for sample: Vector2 in profile:
+   ring.append(center+radius*(side*sample.x+axis*sample.y))
+  if row>0:
+   var tint := tone.lerp(Color("#81845a"),.26+.19*exp(-7.0*t))
+   for edge in ring.size():
+    var next := (edge+1)%ring.size()
+    var uv := Vector2(float(edge)/ring.size(),PLANTAIN_PETIOLE_UV)
+    Forms.leaf_triangle(surface,before[edge],ring[edge],before[next],uv,uv,uv,tint)
+    Forms.leaf_triangle(surface,ring[edge],ring[next],before[next],uv,uv,uv,tint)
+  before = ring
+
+static func _plantain_blade(surface: SurfaceTool, joint: Vector3, tip: Vector3,
+ bearing: Vector3, width: float, tint: Color, phase: float) -> void:
+ var side := bearing.cross(Vector3.UP)
+ var before := PackedVector3Array()
+ const ROWS := 20
+ const COLUMNS := 6
+ for row in ROWS+1:
+  var t := float(row)/ROWS
+  var spine := joint.lerp(tip,t)+Vector3.UP*width*(.45*sin(t*PI)-.24*t*t)
+  spine += side*width*.15*sin(PI*t)*sin(phase)
+  var half_width := width*(.018+.982*pow(sin(PI*pow(t,.80)),.81))*(1.10-.25*t)
+  var line := PackedVector3Array()
+  for column in COLUMNS+1:
+   var u := 2.0*column/COLUMNS-1.0
+   var bank := pow(absf(u),1.55)
+   var wave := sin(t*17.0+u*1.85+phase)
+   var curl := half_width*bank*(.061*wave-.19)+.075*u*half_width*sin(t*PI+phase)
+   line.append(spine+side*half_width*u+Vector3.UP*curl)
+  if row>0:
+   var a := float(row-1)/ROWS
+   var tone := tint.lightened(.028*sin(t*14.0+phase)-.028*t)
+   for column in COLUMNS:
+    var u := float(column)/COLUMNS
+    var v := float(column+1)/COLUMNS
+    Forms.leaf_triangle(surface,before[column],line[column],before[column+1],
+     Vector2(u,a),Vector2(u,t),Vector2(v,a),tone)
+    Forms.leaf_triangle(surface,line[column],line[column+1],before[column+1],
+     Vector2(u,t),Vector2(v,t),Vector2(v,a),tone)
+  before = line
+
+static func _plantain_panicle(surface: SurfaceTool, rng: RandomNumberGenerator, phase: float, stage: int) -> void:
+ var heading := _radial(phase+.91)
+ var height := rng.randf_range(.81,.98)
+ var foot := Vector3.DOWN*.008
+ var first := heading*.039+Vector3.UP*height*.46
+ var top := heading*.084+Vector3.UP*height
+ var tone := Color("#778054")
+ Forms.tube(surface,[foot,foot.lerp(first,.48)-heading*.018,first,first.lerp(top,.54),top],
+  [.0050,.0044,.0036,.0022,.00091],tone.lerp(Color("#836f54"),.27),7,.86)
+ for tier in 5:
+  var t := tier/5.0
+  var hub := first.lerp(top,t)
+  for branch in 3:
+   var bearing := _radial(phase+branch*TAU/3.0+tier*.59+rng.randf_range(-.12,.12))
+   var length := lerpf(.215,.053,t)*rng.randf_range(.82,1.07)
+   var elbow := hub+bearing*length*.42+Vector3.UP*rng.randf_range(.018,.035)
+   var reach := hub+bearing*length+Vector3.UP*rng.randf_range(.042,.083)
+   Forms.tube(surface,[hub,hub.lerp(elbow,.48),elbow,elbow.lerp(reach,.57)+Vector3.UP*.006,reach],
+    [.00193,.0015,.00105,.00073,.00036],tone,5)
+   surface.set_uv2(Vector2(.5,PLANTAIN_BRACT_UV))
+   var bract := hub+bearing*.012+Vector3.UP*.027
+   Forms.triangle(surface,hub-bearing.cross(Vector3.UP)*.0022,bract,
+    hub+bearing.cross(Vector3.UP)*.0022,Color("#85916a"))
+   surface.set_uv2(Vector2(-1,-1))
+   _plantain_head(surface,reach,bearing,stage,stage==1 and (tier+branch)%3==1)
+   if tier<3:
+    for branchlet: float in [-1.0,1.0]:
+     var radial := bearing.rotated(Vector3.UP,branchlet*rng.randf_range(.53,.88))
+     var side_tip := elbow+radial*length*.35+Vector3.UP*rng.randf_range(.021,.063)
+     Forms.tube(surface,[elbow,elbow.lerp(side_tip,.50)+Vector3.UP*.006,side_tip],
+      [.00091,.00056,.00033],tone,4)
+     _plantain_head(surface,side_tip,radial,stage,branchlet<0.0 and tier%2==0)
+ _plantain_head(surface,top,heading,stage,true)
+
+static func _plantain_head(surface: SurfaceTool, center: Vector3, facing: Vector3, stage: int, closed: bool) -> void:
+ var green := Color("#829555") if stage==1 else Color("#8a7851")
  for sepal in 3:
   var out := facing.rotated(Vector3.UP,sepal*TAU/3.0)
-  Forms.leaflet(surface,center,center+out*.0043+Vector3.UP*.0017,out.cross(Vector3.UP),.00155,.00058,green)
- if variant==2:
-  # The flattened achenes form an open ring, above the three persistent sepals.
-  for husk in 11:
-   var out := facing.rotated(Vector3.UP,husk*TAU/11.0)
-   var base := center+Vector3.UP*.0034+out*.0012
-   Forms.leaflet(surface,base,base+out*.0042+Vector3.UP*.0015,out.cross(Vector3.UP),
-    .00145,.00107,green.lerp(Color("#a3935c"),.4+.15*sin(husk*2.31)))
+  var base := center-Vector3.UP*(.00028 if stage==2 else 0.0)
+  var lift := .00031 if stage==2 else .00090
+  Forms.leaflet(surface,base,base+out*.00215+Vector3.UP*lift,out.cross(Vector3.UP),
+   .00096,.00031,green)
+ if stage==2:
+  _plantain_fruit_ring(surface,center,facing)
  elif closed:
-  Forms.cluster(surface,center+Vector3.UP*.0031,Vector3(.0032,.0039,.0032),.29,Color("#e0cbc2"),7,3)
+  surface.set_uv2(Vector2(.5,PLANTAIN_BUD_UV))
+  Forms.cluster(surface,center+Vector3.UP*.00174,
+   Vector3(.00184,.00218,.00184),.29,Color("#dad5b9"),7,4,.17)
+  surface.set_uv2(Vector2(-1,-1))
  else:
-  for petal in 3:
-   var out := facing.rotated(Vector3.UP,(petal+.48)*TAU/3.0)
-   var tip := center+out*.0082+Vector3.UP*.0018
-   _ribbon(surface,[center,center.lerp(tip,.62)+Vector3.UP*.0008,tip],.0037,
-    out.cross(Vector3.UP),Color("#efe5e3"),false,false)
-  for anther in 6:
-   var out := facing.rotated(Vector3.UP,anther*TAU/6.0)
-   Forms.cluster(surface,center+out*.002+Vector3.UP*.0026,Vector3(.00081,.00061,.00081),
-    .6,Color("#d5ae5e"),5,2)
+  _plantain_open_flower(surface,center,facing)
+
+static func _plantain_open_flower(surface: SurfaceTool, center: Vector3, facing: Vector3) -> void:
+ # The thin white petals widen toward their faintly ragged outer edges.
+ var outline := [Vector2(0.0,.08),Vector2(-.46,.26),Vector2(-.77,.48),Vector2(-.83,.68),
+  Vector2(-.69,.86),Vector2(-.47,.96),Vector2(-.20,.991),Vector2(.0,1.014),
+  Vector2(.22,.990),Vector2(.43,.969),Vector2(.69,.866),Vector2(.82,.70),
+  Vector2(.79,.50),Vector2(.46,.28)]
+ for petal in 3:
+  var ray := facing.rotated(Vector3.UP,petal*TAU/3.0+.44)
+  var across := ray.cross(Vector3.UP)
+  var length := .0046*(1.0+.054*sin(petal*2.3))
+  var shoulder := center+ray*length*.56+Vector3.UP*.00093
+  var points := PackedVector3Array()
+  var uvs := PackedVector2Array()
+  var white := Color("#f7eee7").lerp(Color("#e7d6e9"),.27+.22*sin(petal*2.2))
+  for edge: Vector2 in outline:
+   var rise := .00033+.00052*sin(PI*clampf(edge.y,0.0,1.0))+.00035*edge.x*edge.x
+   points.append(center+ray*length*edge.y+across*length*.52*edge.x+Vector3.UP*rise)
+   uvs.append(Vector2(edge.y,PLANTAIN_PETAL_UV))
+  var hub := Vector2(.56,PLANTAIN_PETAL_UV)
+  for edge in points.size():
+   var next := (edge+1)%points.size()
+   Forms.leaf_triangle(surface,shoulder,points[edge],points[next],hub,uvs[edge],uvs[next],white)
+ surface.set_uv2(Vector2(.5,PLANTAIN_ANTHER_UV))
+ for pair in 3:
+  for offset: float in [-.21,.21]:
+   var ray := facing.rotated(Vector3.UP,pair*TAU/3.0+offset+.56)
+   var foot := center+ray*.00101+Vector3.UP*.00072
+   var head := foot+ray*.00028+Vector3.UP*.00111
+   Forms.tube(surface,[foot,foot.lerp(head,.63)-ray*.00014,head],
+    [.000106,.000089,.000062],Color("#e4d5a4"),4)
+   Forms.cluster(surface,head,Vector3(.00027,.00045,.00025),.59,Color("#e0ba61"),6,3,.15)
+ surface.set_uv2(Vector2(-1,-1))
+ for pistil in 16:
+  var ray := facing.rotated(Vector3.UP,pistil*TAU/16.0)
+  var ovary := center+ray*.00073+Vector3.UP*.00098
+  Forms.cluster(surface,ovary,Vector3(.00017,.00029,.00016),.2,Color("#9fab64"),5,2,.08)
+
+static func _plantain_fruit_ring(surface: SurfaceTool, center: Vector3, facing: Vector3) -> void:
+ # A single wheel of compressed achenes leaves the middle of the receptacle open.
+ Forms.cluster(surface,center+Vector3.UP*.00035,
+  Vector3(.00195,.00037,.00195),.43,Color("#716148"),9,3,.06)
+ for achene in 17:
+  var ray := facing.rotated(Vector3.UP,achene*TAU/17.0)
+  var cross := Vector3.UP.cross(ray)
+  var lift := .00010*sin(achene*2.47)
+  var inner := center+ray*.00096+Vector3.UP*(.00095+lift)
+  var neck := center+ray*.00163+Vector3.UP*(.00107+lift)
+  var back := center+ray*.00255+Vector3.UP*(.00088+lift)
+  var outer := center+ray*.00318+Vector3.UP*(.00066+lift)
+  var tint := Color("#69563f").lerp(Color("#a58c66"),.34+.27*sin(achene*2.3))
+  var narrow := PackedVector3Array()
+  var broad := PackedVector3Array()
+  const SIDES := 8
+  for face in SIDES:
+   var angle := face*TAU/SIDES
+   var ridge := cos(angle)
+   var profile := Vector3.UP*(ridge-.11*pow(maxf(ridge,0.0),8.0))
+   narrow.append(neck+profile*.00043+cross*sin(angle)*.00034)
+   broad.append(back+profile*.00065+cross*sin(angle)*.00047)
+  for face in SIDES:
+   var next := (face+1)%SIDES
+   var u := Vector2(float(face)/SIDES,PLANTAIN_ACHENE_UV)
+   var v := Vector2(float(face+1)/SIDES,PLANTAIN_ACHENE_UV)
+   var middle := u.lerp(v,.5)
+   Forms.leaf_triangle(surface,inner,narrow[face],narrow[next],middle,u,v,tint.darkened(.13))
+   Forms.leaf_triangle(surface,narrow[face],broad[face],narrow[next],u,u,v,tint)
+   Forms.leaf_triangle(surface,broad[face],broad[next],narrow[next],u,v,v,tint)
+   Forms.leaf_triangle(surface,broad[face],outer,broad[next],u,middle,v,tint.darkened(.12))
+
 
 static func _stargrass(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
