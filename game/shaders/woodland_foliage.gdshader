@@ -764,19 +764,24 @@ void fragment() {
   leaf_detail = 0.96;
   transmission = 0.54;
  } else if ((attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 2.0 && UV.y < 2.5 && UV2.y >= 0.0) {
-  // All five strong veins start at the red maple petiole and run into separate lobes.
-  vec2 blade = vec2(abs(UV2.x - 0.5) * 2.0, UV2.y);
-  float mid = leaf_vein(blade, vec2(0.0, 1.0), 0.015);
-  vec2 upper = vec2(0.93, 0.51);
-  vec2 lower = vec2(0.40, 0.16);
-  float fan = max(leaf_vein(blade, upper, 0.011), leaf_vein(blade, lower, 0.009));
-  float mottling = sin(blade.x * 18.0 + blade.y * 20.0) * sin(blade.y * 16.0 - blade.x * 11.0);
-  tone *= 0.98 + 0.057 * mottling + 0.049 * blade.y;
+  // Strong veins radiate from the leaf stalk and smaller branches run toward the teeth.
+  vec2 blade = vec2(abs(UV2.x - 0.5) / 0.49, UV2.y);
+  float mid = leaf_vein(blade, vec2(0.0, 1.0), 0.008);
+  float fan = max(leaf_vein(blade, vec2(0.98, 0.560), 0.006), leaf_vein(blade, vec2(0.59, 0.19), 0.004));
+  float branch = leaf_vein(blade - vec2(0.0, 0.41), vec2(0.37, 0.31), 0.006);
+  branch = max(branch, leaf_vein(blade - vec2(0.47, 0.269), vec2(0.33, 0.10), 0.006));
+  branch = max(branch, leaf_vein(blade - vec2(0.0, 0.65), vec2(0.25, 0.22), 0.005));
+  float veins = max(0.66 * mid, max(0.56 * fan, 0.34 * branch));
+  float wash = sin(dot(UV2, vec2(18.0, 17.0)) + 1.7 * cos(UV2.y * 21.0))
+   * cos(dot(UV2, vec2(-28.0, 19.5)) + sin(UV2.x * 33.0));
+  float age = clamp((UV.y - 2.0) / 0.4, 0.0, 1.0);
+  float turning = smoothstep(0.51, 0.93, age + 0.12 * wash + 0.09 * blade.y - 0.09 * veins);
+  vec3 autumn = mix(vec3(0.68, 0.37, 0.10), vec3(0.57, 0.103, 0.065), smoothstep(0.58, 0.93, age));
+  tone = mix(tone * vec3(0.85, 0.98, 0.75), autumn, turning) * (0.97 + 0.041 * wash);
   if (!FRONT_FACING) {
-   tone = mix(tone, vec3(0.61, 0.65, 0.54), 0.47);
+   tone = mix(tone, mix(vec3(0.59, 0.64, 0.54), vec3(0.59, 0.32, 0.23), turning), 0.58);
   }
-  tone = mix(tone, tone * vec3(1.21, 1.23, 1.04) + vec3(0.023, 0.028, 0.008),
-   max(mid * 0.70, fan * 0.61));
+  tone = mix(tone, tone * vec3(1.24, 1.24, 1.05) + vec3(0.025, 0.027, 0.012), veins);
   leaf_detail = 0.94;
   transmission = 0.49;
  } else if (UV2.y >= 0.0) {

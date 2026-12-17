@@ -246,6 +246,7 @@ func _woodland() -> void:
  _summit_plants(map)
  _tree_surfaces(map)
  _maple_forms(map)
+ _red_maple_leaves(map)
  _sugar_maple_leaves(map)
  _beech_forms(map)
  _sycamore_forms(map)
@@ -1174,9 +1175,8 @@ func _maple_forms(map: WoodlandWorld) -> void:
    var shoots: Mesh = tree.canopy[2].mesh
    var blades: PackedVector2Array = shoots.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
    var vein_uv := float(2+species_index)
-   var age_range := .401 if species==Trees.SUGAR_MAPLE else 0.0
    if not blades.is_empty() and Array(blades).all(func(point: Vector2) -> bool:
-    return point.y>=vein_uv and point.y<=vein_uv+age_range):
+    return point.y>=vein_uv and point.y<=vein_uv+.401):
     leaf_species[species] = true
  var red_sapling := saplings.get_node(^"RedMaple") as MultiMeshInstance3D
  var young := red_sapling.multimesh.mesh
@@ -1189,6 +1189,35 @@ func _maple_forms(map: WoodlandWorld) -> void:
  _check(leaf_species.size()==Trees.MAPLES.size(),"Climbable maples carry species-specific veins on the modeled leaves")
  _check(crown_lods and crown_widths[1]>crown_widths[0]*1.13,
   "The broad sugar maple and upright red maple retain their crown sizes across draw distances")
+
+func _red_maple_leaves(map: WoodlandWorld) -> void:
+ var complete := false
+ var lateral_tip := Vector2(.9851,.551)
+ var sinus := Vector2(.68522,.492)
+ var smaller_lobe := Vector2(.81164,.192)
+ for tree: Dictionary in map.trees:
+  if tree.species!=Trees.MAPLE:
+   continue
+  var shoots: Mesh = tree.canopy[2].mesh
+  var data := shoots.surface_get_arrays(1)
+  var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+  var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+  var upper := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+  var atlas := tree.canopy[0].material_override as ShaderMaterial
+  var fade: Vector2 = atlas.get_shader_parameter("crown_card_fade")
+  complete = upper>normals.size()*.56 and fade.y>fade.x
+  complete = complete and [lateral_tip,sinus,smaller_lobe].all(func(mark: Vector2) -> bool:
+   return Array(coords).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark)))
+  var season_start := Trees.Shoots.RED_MAPLE_VEIN_UV
+  complete = complete and Array(tags).any(func(point: Vector2) -> bool: return point.y<season_start+.15)
+  complete = complete and Array(tags).any(func(point: Vector2) -> bool: return point.y>season_start+.25)
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/MapleLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(complete and litter.multimesh.instance_count>0 and [lateral_tip,sinus].all(func(mark: Vector2) -> bool:
+  return Array(fallen).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark))),
+  "Red maple shoots carry green and turning leaves with sharp sinuses and variable basal lobes, and litter shares the outline")
 
 func _sugar_maple_leaves(map: WoodlandWorld) -> void:
  var attachment := false

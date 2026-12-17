@@ -119,8 +119,8 @@ const TRUNK_RADII := {
 # and rise in meters. The lower beech limbs spread and the tulip tree clears its bole.
 const HARDWOOD_GROWTH := {
  MAPLE:{"height":8.45,"lean":Vector2(.46,-.31),"leaf_pack":Vector3(.88,.77,.82),"starter_spread":.91,
-  "tiers":[Vector3(.34,1.78,1.27),Vector3(.45,2.21,1.51),Vector3(.56,2.04,1.60),
-   Vector3(.67,1.60,1.53),Vector3(.79,1.02,1.28)]},
+  "tiers":[Vector3(.34,1.59,1.29),Vector3(.44,2.16,1.30),Vector3(.55,2.13,1.47),
+   Vector3(.66,1.73,1.46),Vector3(.77,1.27,1.29),Vector3(.86,.79,.92)]},
  SUGAR_MAPLE:{"height":9.1,"lean":Vector2(.27,-.20),"leaf_pack":Vector3(1.15,.79,1.08),"starter_spread":1.18,
   "tiers":[Vector3(.34,2.38,.63),Vector3(.44,2.88,.92),Vector3(.55,2.75,1.08),
    Vector3(.67,2.30,1.28),Vector3(.78,1.43,1.36)]},
@@ -405,7 +405,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    var fruit_joint := Shoots.append(shoot_wood,shoot_leaves,contact,heading,species,shoot_tone,shoot_rng)
    if fruit!=null and branch%3==0:
     Fruit.append(fruit,species,fruit_joint,heading,fruit_rng)
-  if sugar or sycamore:
+  if maple or sycamore:
    # Inner shoots carry modeled leaves between the tips where the nearby atlas fades.
    var attachment := curved[2].lerp(curved[3],.42)
    var bearing := (curved[3]-curved[2]).normalized()+side*(.90 if branch%2==0 else -.86)
@@ -900,7 +900,7 @@ static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, ac
 
 static func lobed_leaf(surface: SurfaceTool, species: StringName, base: Vector3, tip: Vector3,
                        across: Vector3, tone: Color) -> void:
- if species==TULIP or species==SUGAR_MAPLE or species==BEECH or species==SYCAMORE:
+ if species in MAPLES or species in [TULIP,BEECH,SYCAMORE]:
   Shoots.deciduous_litter(surface,species,base,tip,tone)
   return
  var outline := [Vector2(0,0),Vector2(.19,.17),Vector2(.35,.34),Vector2(.185,.39),

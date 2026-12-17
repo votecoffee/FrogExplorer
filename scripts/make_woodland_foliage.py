@@ -23,9 +23,15 @@ VARIANTS = 2
 # Coordinates run from the petiole to the tip, with signed half-width.
 OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
        (.54, .30), (.63, .76), (.72, .40), (.81, .54), (.91, .34), (1, 0))
-# Red maple has three prominent points, with two much smaller basal lobes on this form.
-MAPLE = ((0, 0), (.055, .22), (.16, .42), (.22, .29), (.36, .69), (.51, .96),
-         (.52, .69), (.49, .30), (.66, .41), (.80, .29), (1, 0))
+# Red maple has triangular lobes separated by sharp sinuses. The second form has basal lobes.
+MAPLE_WIDTH = .548
+MAPLE_FIVE_WIDTH = .574
+MAPLE = ((0, 0), (.013, .16), (.048, .39), (.133, .60), (.258, .75), (.416, .83),
+         (.514, .924), (.551, .990), (.538, .897), (.521, .634), (.492, .378),
+         (.620, .365), (.751, .267), (.865, .174), (.927, .100), (1, 0))
+MAPLE_FIVE = ((0, 0), (.018, .215), (.087, .47), (.163, .563), (.192, .636), (.193, .548), (.220, .410),
+              (.338, .652), (.456, .790), (.547, .913), (.586, .985), (.555, .899), (.532, .681), (.493, .390),
+              (.632, .387), (.763, .291), (.887, .169), (.945, .090), (1, 0))
 BIRCH = ((0, 0), (.08, .31), (.17, .52), (.25, .65), (.33, .68),
          (.46, .54), (.61, .42), (.78, .25), (1, 0))
 WILLOW = ((0, 0), (.11, .56), (.23, .84), (.36, 1), (.48, .89),
@@ -141,11 +147,11 @@ LEAF_OUTLINES = {
     "tulip": TULIP, "sycamore": SYCAMORE, "cottonwood": COTTONWOOD, "basswood": BASSWOOD,
 }
 LEAF_DIMENSIONS = {
-    "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
+    "oak": (31, 13), "maple": (27, 27 * MAPLE_WIDTH), "birch": (20, 10.3), "willow": (30, 3.5),
     "sugar_maple": (29, 29 * SUGAR_MAPLE_WIDTH), "beech": (25, 9.8), "hickory": (36, 5.1),
     "tulip": (29, 17.5), "sycamore": (30, 18.8), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
-PETIOLES = {"maple": .38, "sugar_maple": .49, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51}
+PETIOLES = {"maple": .65, "sugar_maple": .49, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
@@ -173,6 +179,27 @@ def pixels(points):
 
 def line(draw, points, shade, width):
     draw.line(pixels(points), fill=gray(shade), width=max(1, round(width * SUPERSAMPLE)), joint="curve")
+
+
+def maple_margin(points):
+    toothed = [points[0]]
+    for segment, ((a, width_a), (b, width_b)) in enumerate(zip(points, points[1:])):
+        along, across = b - a, (width_b - width_a) * MAPLE_WIDTH
+        edge_length = hypot(along, across)
+        if segment < 2 or edge_length < .066 or b == 1:
+            toothed.append((b, width_b))
+            continue
+        teeth = max(1, round(edge_length / .069))
+        for tooth in range(teeth):
+            peak = (tooth + .62 + .055 * sin(segment * 8.4 + tooth * 5.3)) / teeth
+            end = (tooth + 1) / teeth
+            depth = min(.024, .32 * edge_length / teeth) * (.85 + .14 * sin(segment * 3.2 + tooth * 7.6))
+            toothed.extend((
+                (a + along * peak - across / edge_length * depth,
+                 width_a + (across * peak + along / edge_length * depth) / MAPLE_WIDTH),
+                (a + along * end, width_a + across * end / MAPLE_WIDTH),
+            ))
+    return toothed
 
 
 def leaf_outline(species):
@@ -207,28 +234,12 @@ def leaf_outline(species):
                              (b, width_b)))
         return serrated
     if species == "maple":
-        toothed = [MAPLE[0]]
-        for (a, width_a), (b, width_b) in zip(MAPLE, MAPLE[1:]):
-            if a == 0:
-                toothed.append((b, width_b))
-                continue
-            along, across = b - a, width_b - width_a
-            edge_length = hypot(along, across)
-            teeth = max(1, round(edge_length / .16))
-            depth = min(.053, .35 * edge_length / teeth)
-            for tooth in range(teeth):
-                peak = (tooth + .61) / teeth
-                end = (tooth + 1) / teeth
-                toothed.extend((
-                    (a + along * peak - across / edge_length * depth,
-                     width_a + across * peak + along / edge_length * depth),
-                    (a + along * end, width_a + across * end),
-                ))
-        return toothed
+        return maple_margin(MAPLE)
     return LEAF_OUTLINES[species]
 
 
 OUTLINES = {species: leaf_outline(species) for species in LEAF_OUTLINES}
+MAPLE_FIVE_OUTLINE = [(round(t, 4), round(w, 4)) for t, w in maple_margin(MAPLE_FIVE)]
 
 
 def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
@@ -239,6 +250,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
     blade_base = SUGAR_MAPLE_BASE if sugar else 0.0
     if sugar and variant:
         width *= SUGAR_MAPLE_SHADE_WIDTH / SUGAR_MAPLE_WIDTH
+    if species == "maple" and variant:
+        width *= MAPLE_FIVE_WIDTH / MAPLE_WIDTH
 
     def at(t, side=0):
         along = stem + length * (t - blade_base)
@@ -249,6 +262,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
     line(draw, [joint, at(blade_base)], tone - 36, .63)
     shading = rng.uniform(.83, 1.11)
     outline = OUTLINES[species]
+    if variant and species == "maple":
+        outline = MAPLE_FIVE_OUTLINE
     if variant and species == "sycamore":
         outline = SYCAMORE_FIVE
     for side in (-1, 1):
@@ -268,7 +283,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
             brightness = base_tone * (1.02 + .09 * sin(t * pi) + .050 * sin(t * 18) + rng.uniform(-.034, .034))
             draw.polygon(pixels([mid, half[blade], half[blade + 1]]), fill=gray(brightness))
         if species == "maple":
-            for along, spread in ((.16, .39), (.51, .88)):
+            lateral = (.586, .985) if variant else (.551, .990)
+            for along, spread in ((.191, .58 if variant else .44), lateral):
                 line(draw, [at(0), at(along * .46, side * spread * .50),
                             at(along, side * spread)], base_tone + 21, .42)
             continue
@@ -514,6 +530,8 @@ def main():
     profiles["SugarMaple"]["opposite_outline"] = SUGAR_MAPLE_RIGHT
     profiles["SugarMaple"]["blade_base"] = SUGAR_MAPLE_BASE
     profiles["SugarMaple"]["shade_half_width"] = SUGAR_MAPLE_SHADE_WIDTH
+    profiles["RedMaple"]["alternate_outline"] = MAPLE_FIVE_OUTLINE
+    profiles["RedMaple"]["alternate_half_width"] = MAPLE_FIVE_WIDTH
     profiles["AmericanSycamore"]["alternate_outline"] = SYCAMORE_FIVE
     profiles["AmericanSycamore"]["alternate_half_width"] = .676
     # Keep each complete outline on a line so changes to the profiles are easy to compare.

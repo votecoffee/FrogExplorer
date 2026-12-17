@@ -16,10 +16,12 @@ const OAK := &"WhiteOak"
 const WILLOW := &"BlackWillow"
 const TULIP := &"TulipTree"
 const TULIP_VEIN_UV := 4.0
+const RED_MAPLE := &"RedMaple"
+const RED_MAPLE_VEIN_UV := 2.0
 const SUGAR_MAPLE := &"SugarMaple"
 const SUGAR_MAPLE_VEIN_UV := 3.0
 const SUGAR_MAPLE_TISSUE = preload("res://assets/woodland/sugar_maple_tissue.png")
-const MAPLES := [&"RedMaple",SUGAR_MAPLE]
+const MAPLES := [RED_MAPLE,SUGAR_MAPLE]
 
 const FIR_BLADE_PROFILE := [Vector2(0,.24),Vector2(.21,1),Vector2(.84,.90),Vector2(1,.27)]
 
@@ -45,7 +47,7 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  var tone := base_tone.lerp(Color(.44,.51,.24),rng.randf_range(.03,.13))
  var twig := Color("#766547")
  if species in MAPLES:
-  twig = Color("#6d4839") if species==&"RedMaple" else Color("#80654d")
+  twig = Color("#77443d") if species==RED_MAPLE else Color("#80654d")
  elif species==TULIP:
   twig = Color("#795a4c")
  elif species==WILLOW:
@@ -80,6 +82,10 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   _: _broad_leaves(wood,leaves,root,elbow,tip,direction,across,tone,twig,species,rng)
  if species==TULIP:
   _tulip_bud(wood,tip,(tip-elbow).normalized(),across)
+ elif species==RED_MAPLE:
+  var bud_axis := (tip-elbow).normalized()
+  Forms.tube(wood,[tip,tip+bud_axis*.0032,tip+bud_axis*.0068,tip+bud_axis*.0083],
+   [.0010,.0024,.0021,.00055],Color("#954748"),7,1.0,.038)
  return tip if species==HEMLOCK else elbow.lerp(tip,.50)
 
 static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
@@ -109,7 +115,7 @@ static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
   var outward := (forward*rng.randf_range(.29,.71)+across*side+Vector3.UP*rng.randf_range(-.22,.20)).normalized()
   var blade: Dictionary = profile
   if sycamore and (node==2 or node==5 or rng.randf()<.32):
-   blade = profile.shade
+   blade = profile.alternate
   var length := float(blade.length)*lerpf(.83,1.0,scale)*rng.randf_range(.81,1.25)
   var base := point+outward*length*float(blade.petiole)+Vector3.UP*.0028
   if sycamore:
@@ -154,12 +160,13 @@ static func deciduous_litter(surface: SurfaceTool, species: StringName, base: Ve
  var profile := _shape(species)
  var forward := (tip-base).normalized()
  var stem_fraction := .16
- if species==SUGAR_MAPLE:
-  stem_fraction = profile.petiole/(profile.petiole+1.0-profile.blade_base)
+ var inset := float(profile.get("blade_base",0.0))
+ if species in MAPLES:
+  stem_fraction = profile.petiole/(profile.petiole+1.0-inset)
  var blade_base := base.lerp(tip,stem_fraction)
  Forms.tube(surface,[base,blade_base],[.009,.005],tone.darkened(.31),4,1.0,0)
  var roll := .17 if species==SUGAR_MAPLE else .093
- var blade_length := blade_base.distance_to(tip)/(1.0-float(profile.get("blade_base",0.0)))
+ var blade_length := blade_base.distance_to(tip)/(1.0-inset)
  _blade(surface,profile,blade_base,forward,blade_length,roll,tone)
 
 
@@ -177,18 +184,20 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
                          tip: Vector3, forward: Vector3, across: Vector3, tone: Color, twig: Color,
                          species: StringName, rng: RandomNumberGenerator) -> void:
  var profile := _shape(species)
- var maple := MAPLES.find(species)
- var opposite := maple>=0
+ var opposite := species in MAPLES
+ var red := species==RED_MAPLE
  var sugar := species==SUGAR_MAPLE
  var tulip := species==TULIP
- var veins := TULIP_VEIN_UV if tulip else 2.0+maple if opposite else 0.0
+ var veins := TULIP_VEIN_UV if tulip else 0.0
  var nodes := 3 if opposite or species==HICKORY else 7 if species==WILLOW else 6
  var stalk := twig.lerp(tone,.61)
  if opposite:
-  stalk = Color("#95534a") if maple==0 else Color("#8a9155")
+  stalk = Color("#a45353") if red else Color("#8a9155")
  elif tulip:
   stalk = Color("#7c8b4f")
  var shoot_color := rng.randf_range(.08,.62) if sugar else 0.0
+ if red:
+  shoot_color = rng.randf_range(.02,.68)
  for node in nodes:
   var t := lerpf(.17,.95,float(node)/(nodes-1))
   if species==OAK:
@@ -205,6 +214,11 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
      blade_profile = profile.shade
     var maturity := clampf(shoot_color+rng.randf_range(-.25,.27)+.10*(1.0-t)-.085*t,0.0,1.0)
     leaf_uv = SUGAR_MAPLE_VEIN_UV+.4*maturity
+   elif red:
+    if rng.randf()<.37:
+     blade_profile = profile.alternate
+    var maturity := clampf(shoot_color+rng.randf_range(-.23,.31)+.12*t,0.0,1.0)
+    leaf_uv = RED_MAPLE_VEIN_UV+.4*maturity
    var outward := (forward*rng.randf_range(.22,.78)+across*side+Vector3.UP*rng.randf_range(-.31,.28)).normalized()
    var length := float(blade_profile.length)*rng.randf_range(.76,1.16)
    var roll := rng.randf_range(-.55,.55)
@@ -213,7 +227,7 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
     _compound_leaf(wood,leaves,profile,joint,outward,length,roll,tint,stalk)
     continue
    var base := joint+outward*length*float(blade_profile.petiole)+Vector3.UP*(.0015 if species==WILLOW else .009)
-   if tulip or sugar:
+   if tulip or opposite:
     Forms.tube(wood,[joint,joint.lerp(base,.54)+Vector3.UP*.006,base],[.0019,.0015,.0010],stalk,5,1.0,0)
    else:
     Forms.tube(wood,[joint,base],[.0018,.0009],stalk,4,1.0,0)
@@ -237,9 +251,11 @@ static func _shape(species: StringName) -> Dictionary:
  if _shapes.has(species):
   return _shapes[species]
  var profile: Dictionary = BLADES.data[species].duplicate()
+ var red := species==RED_MAPLE
  var sugar := species==SUGAR_MAPLE
  var sycamore := species==SYCAMORE
- _triangulate_blade(profile,profile.outline,sugar or sycamore)
+ _triangulate_blade(profile,profile.outline,red or sugar or sycamore)
+ profile.red_maple = red
  profile.sugar_maple = sugar
  profile.sycamore = sycamore
  profile.beech = species==BEECH
@@ -250,11 +266,11 @@ static func _shape(species: StringName) -> Dictionary:
   var shade := profile.duplicate()
   shade.half_width = profile.shade_half_width
   profile.shade = shade
- elif sycamore:
+ elif red or sycamore:
   var alternate := {"length":profile.length,"petiole":profile.petiole,"half_width":profile.alternate_half_width,
-   "sugar_maple":false,"sycamore":true}
+   "red_maple":red,"sugar_maple":false,"sycamore":sycamore}
   _triangulate_blade(alternate,profile.alternate_outline,true)
-  profile.shade = alternate
+  profile.alternate = alternate
  _shapes[species] = profile
  return profile
 
@@ -296,6 +312,7 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
  var width := float(profile.half_width)*length
  var bow: float = profile.get("bow",0.0)*length
  var blade_base := float(profile.get("blade_base",0.0))
+ var red: bool = profile.red_maple
  var sugar: bool = profile.sugar_maple
  var sycamore: bool = profile.sycamore
  var beech: bool = profile.get("beech",false)
@@ -305,7 +322,7 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
   var points: PackedVector2Array = margin.points
   var indices: PackedInt32Array = margin.triangles
   leaves.set_color(tone.darkened(.075 if side<0.0 else 0.0))
-  var reverse := (side<0.0)!=(sugar or beech or sycamore)
+  var reverse := (side<0.0)!=(red or sugar or beech or sycamore)
   for index in range(0,indices.size(),3):
    for corner in 3:
     var point := points[indices[index+(2-corner if reverse else corner)]]
@@ -315,6 +332,9 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
      var span := along/(1.0-blade_base)
      var curl := .026*point.x*point.x*sin(span*7.5+roll*2.7+side*.76)
      camber = length*(.051*sin(PI*span)*(1.0-.68*point.x*point.x)-.066*span*span+curl)
+    elif red:
+     var fold := .055*point.x*point.x*(.8+.4*sin(point.y*PI+roll+side*.73))
+     camber = length*(.059*sin(PI*point.y)*(1.0-.62*point.x)-.095*point.y*point.y-fold)
     elif sycamore:
      var fold := point.x*point.x*(.076+.026*sin(point.y*6.7+roll+side*.4))
      camber = length*(.082*sin(PI*point.y)*(1.0-.58*point.x)-.079*point.y*point.y-fold)

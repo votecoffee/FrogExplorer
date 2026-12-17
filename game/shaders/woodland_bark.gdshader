@@ -151,7 +151,8 @@ void fragment() {
   vec2 grain_normal = vec2(0.0);
   bool beech = hardwood_bark == 1;
   bool sycamore = hardwood_bark == 3;
-  bool maple = hardwood_bark == 6 || hardwood_bark == 7;
+  bool red_maple = hardwood_bark == 6;
+  bool sugar_maple = hardwood_bark == 7;
   bool tulip = hardwood_bark == 8;
   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
   // Tube profiles carry their actual taper. Root meshes without a profile use a mature side root.
@@ -217,15 +218,39 @@ void fragment() {
    bark = mix(mix(patch, base, bark_maturity), vec3(0.367, 0.310, 0.225), twig);
    grain_normal = bark_maturity * vec2(-0.111 * sign(edge) * seam, 0.039 * cracks);
    grain_depth = mix(0.21, 0.79, bark_maturity);
-  } else if (maple) {
-   bool sugar = hardwood_bark == 7;
-   bark_maturity = smoothstep(0.047, sugar ? 0.25 : 0.22, bark_radius);
-   float lanes = sugar ? 12.0 : 19.0;
+  } else if (red_maple) {
+   bark_maturity = smoothstep(0.054, 0.220, bark_radius);
+   float wobble = 0.29 * sin(grain_uv.y * 5.1 + TAU * grain_uv.x * 3.0)
+    + 0.11 * cos(grain_uv.y * 14.3 - TAU * grain_uv.x * 7.0);
+   float lane = grain_uv.x * 19.0 + wobble;
+   float column = mod(floor(lane), 19.0);
+   float phase = bark_hash(vec2(column, 37.0));
+   float along = grain_uv.y * (1.77 + phase * 1.38) + phase * 7.1;
+   float fleck = bark_hash(vec2(column, floor(along)));
+   float edge = fract(lane) - 0.5;
+   float seam = smoothstep(0.32 + 0.05 * fleck, 0.49, abs(edge));
+   float band = fract(along + 0.12 * cos(edge * TAU + phase));
+   float split = 1.0 - smoothstep(0.021, 0.13, min(band, 1.0 - band));
+   float rim = smoothstep(0.11, 0.38, edge) * (1.0 - seam) * smoothstep(0.24, 0.84, band);
+   float grain = dot(texture(bark_color, displaced * vec2(1.82, 1.74)).rgb, vec3(0.27, 0.60, 0.13));
+   vec2 pore_uv = grain_uv * vec2(22.0, 15.0);
+   pore_uv.y += 0.29 * sin(grain_uv.x * TAU * 11.0);
+   float pore = (1.0 - smoothstep(0.12, 0.44, length((fract(pore_uv) - 0.5) * vec2(0.71, 2.62))))
+    * smoothstep(0.60, 0.90, bark_hash(floor(pore_uv)));
+   vec3 young = vec3(0.337, 0.344, 0.322) * (0.89 + 0.24 * grain - 0.31 * pore);
+   vec3 mature = vec3(0.263, 0.268, 0.256) * (0.79 + 0.22 * grain + 0.23 * fleck + 0.20 * rim
+    - 0.35 * seam - 0.21 * split);
+   bark = mix(young, mature, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.112 * sign(edge) * seam + 0.092 * rim, 0.071 * split);
+   grain_depth = mix(0.10, 0.65, bark_maturity);
+  } else if (sugar_maple) {
+   bark_maturity = smoothstep(0.047, 0.25, bark_radius);
+   float lanes = 12.0;
    float waviness = sin(grain_uv.y * 4.8 + TAU * grain_uv.x * 3.0);
    float column = grain_uv.x * lanes + 0.31 * waviness + 0.12 * sin(grain_uv.y * 13.1);
    float edge = fract(column) - 0.5;
    float phase = bark_hash(vec2(mod(floor(column), lanes), 18.0));
-   float band = fract(grain_uv.y * (sugar ? 1.27 : 2.79) * (0.75 + phase * 0.51) + phase * 8.4
+   float band = fract(grain_uv.y * 1.27 * (0.75 + phase * 0.51) + phase * 8.4
     + 0.16 * cos(edge * PI));
    float split = 1.0 - smoothstep(0.017, 0.11, min(band, 1.0 - band));
    float seam = smoothstep(0.33 + phase * 0.06, 0.50, abs(edge));
@@ -234,10 +259,10 @@ void fragment() {
    vec2 pores = vec2(grain_uv.x * 26.0, grain_uv.y * 20.0);
    float pore = 1.0 - smoothstep(0.14, 0.41, length((fract(pores) - vec2(0.50, 0.5)) * vec2(0.52, 2.1)));
    pore *= smoothstep(0.60, 0.88, bark_hash(floor(pores)));
-   vec3 young = (sugar ? vec3(0.252, 0.222, 0.191) : vec3(0.266, 0.268, 0.249))
+   vec3 young = vec3(0.252, 0.222, 0.191)
     * (0.87 + 0.35 * grain - 0.26 * pore);
-   vec3 mature = (sugar ? vec3(0.265, 0.227, 0.183) : vec3(0.246, 0.241, 0.224))
-    * (0.78 + 0.35 * phase + 0.22 * grain + (sugar ? 0.30 : 0.09) * curl - 0.37 * seam - 0.23 * split);
+   vec3 mature = vec3(0.265, 0.227, 0.183)
+    * (0.78 + 0.35 * phase + 0.22 * grain + 0.30 * curl - 0.37 * seam - 0.23 * split);
    bark = mix(young, mature, bark_maturity);
    grain_normal = bark_maturity * vec2(-0.118 * sign(edge) * seam + 0.08 * curl, 0.069 * split);
    grain_depth = mix(0.13, 0.68, bark_maturity);
@@ -322,7 +347,9 @@ void fragment() {
    photo_weight *= mix(0.055, 0.28, bark_maturity);
   } else if (sycamore) {
    photo_weight *= mix(0.225, 0.11, bark_maturity);
-  } else if (maple) {
+  } else if (red_maple) {
+   photo_weight *= mix(0.045, 0.65, bark_maturity);
+  } else if (sugar_maple) {
    photo_weight *= mix(0.065, 0.76, bark_maturity);
   } else if (tulip) {
    photo_weight *= mix(0.075, 0.67, bark_maturity);
