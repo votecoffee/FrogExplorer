@@ -684,7 +684,10 @@ to check a particular sound, blend or spelling. Choose
 for 49 features across 19 lessons. Open
 [Alternating vowels and r checks](docs/echo-valley/game-guide.md#alternating-vowels-and-r-checks)
 for 35 more features, including different readings of the same spelling,
-written r and related words such as *wear* and *wears*. A helper can pause, correct
+written r and related words such as *wear* and *wears*.
+[Syllables and longer words](docs/echo-valley/game-guide.md#syllables-and-longer-words)
+adds 22 checks and 14 short reports. Track the first grouping, a later
+correction and understanding separately. A helper can pause, correct
 a record or choose practice. These visits leave scores and placement
 unchanged. Typed notes stay in the session unless explicitly saved.
 
@@ -738,6 +741,7 @@ opens on a sentence for the learner. **Show helper notes** reveals the
 model and follow-up activities. A helper can record the full set of
 examples after sharing it so later checks can account for familiar words.
 **Alternating vowels and r practice** offers nine more guided lessons.
+**Longer word practice** adds seven lessons on whole words and their parts.
 Choose **Reserve an ea family** to set aside one unfamiliar word family,
 teach the other two, and record one reading or paper-spelling attempt.
 Check prior work with the helper before starting. The active player's

@@ -219,7 +219,7 @@ func _examples() -> Array:
 func _additional_displays(_displays: Array) -> void:
  pass
 
-func _display(text: String, refresh: Callable) -> bool:
+func _display(text: String, refresh: Callable, title := "Read together") -> bool:
  var state = panel.journal.course
  var checkpoint: Dictionary = state.print_checkpoint()
  state.record_exposure(text)
@@ -227,7 +227,7 @@ func _display(text: String, refresh: Callable) -> bool:
   state.restore_print_checkpoint(checkpoint)
   return false
  return_from_display = refresh
- _begin("display","Read together","Back to helper")
+ _begin("display",title,"Back to helper")
  _print_card(text)
  _button("Back to helper",_practice_cover).grab_focus()
  return true

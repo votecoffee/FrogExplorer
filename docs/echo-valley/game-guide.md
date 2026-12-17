@@ -11,7 +11,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | [consonants](focused-checks.md#consonant-handoff) | [Available in the game](#consonants-and-spelling-choices) for 20 lessons and 76 features. | Record a dropped component separately from the target consonant. |
 | [vowels](focused-checks.md#vowel-handoff) | [Available in the game](#long-vowels-and-final-e-checks) for 19 lessons and 49 features. | Check F044.long before the short i reading comparison. Check F045.switch before dictating by meaning. |
 | [alternatives](focused-checks.md#alternating-vowel-handoff) | [Available in the game](#alternating-vowels-and-r-checks) for nine lessons and 35 features. | Resume *read* by sentence order. Check an optional related spelling before the next family. |
-| [syllables](focused-checks.md#longer-word-handoff) | Separate first grouping, repair, report reading and report meaning. | Keep a second showing of the same report as practice. |
+| [syllables](focused-checks.md#longer-word-handoff) | [Available in the game](#syllables-and-longer-words) for seven lessons, 22 features and 14 reports. | Keep a second showing of the same report as practice. |
 | [endings](focused-checks.md#word-ending-handoff) | Support two or three turns, distinct mixed dictation and familiar contractions. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
 | [derivation](focused-checks.md#derivation-handoff) | Preserve familiarity, word reading or spelling, meaning and family link separately. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
 
@@ -246,6 +246,41 @@ if ($LASTEXITCODE -ne 0) { throw "Alternating vowel comparison failed" }
 ```
 
 Require `ALTERNATIVE_VISITS`, `ALTERNATIVE_RESTART`, `ALTERNATIVE_INVENTORY` and `ALTERNATIVE_REFERENCE` with no engine errors. Both forms together have 60 reading and 56 spelling visits. Check all 232 main turns and six optional dictations. Compare context, accessibility, pronunciation and spelling decisions with two helpers on the intended devices.
+
+### Syllables and longer words
+
+Open **Learning Center → Word Study Course → Syllables and longer words → Open with helper**. Pick a [lesson and feature](focused-checks.md#syllables-and-longer-words). Use **Longer word practice** for a guided lesson. If you want an independent sample, check before sharing examples.
+
+1. **Start with the whole word.** Check spoken familiarity, other activities, paper work and other devices privately. Show one plain word for reading. For spelling, keep the screen hidden and say the word, the cue and the word again. The two directions share words. Keep B for another day.
+2. **Keep the first attempt.** For F090 record where the reader first divided the word, or choose **Read as a whole**. If the reader starts with a short vowel in *lotus*, then changes the grouping unaided, keep the first vowel observation and select **Independent repair** under **Second attempt**. Use **Changed after a cue** when help prompted the change.
+3. **Check the rest of the word.** A missing opening in *ignite* calls for checking that part before deciding about final e. A local glide in *bias* gives no evidence about written vowel order. In *hurdle*, distinguish the vowel from the final unit. The separate F089 joining check retains its own cursor and results.
+4. **Try a report before teaching.** After two recorded reading turns, choose **Show short report** or **Seen elsewhere · show as rehearsal**. The learner sees two plain sentences. Use **Back to helper** and pass the covered screen back. Ask the private question. Accept an equivalent explanation, gesture or communication aid.
+5. **Record reading and meaning separately.** A learner can self-correct *miner* and still need help explaining the lamp. Save both observations. **Review report notes** opens the record privately. **Show report again** records a repeat and preserves the original judgments. Spelling visits have no report.
+6. **Teach and revisit.** Use **Model, repair and transfer** after checking. **Choose this practice** keeps the feature in **My Course Plan → Chosen longer word practice**. The first response and practice text save only on explicit request. Neither a repair nor a report changes scores or placement.
+
+**Shared reports.** Each lesson has one report per form. F090.open A and F090.closed A both use the *miner* report. Showing it under a second feature makes that showing rehearsal. The second visit has its own blank observations. Form B uses *nylon*. Every word the learner sees counts toward later checks, including *wall* and *tunnel* in the first report.
+
+**Implementation.** The [syllable rules](../../game/scripts/activities/echo_valley_syllables.gd) and [private report screens](../../game/scripts/activities/echo_valley_syllable_view.gd) use `course_v1.syllables`. Keep the grouping and second attempt on the same row. The optional report stores the target, text revision, prior encounter, outside history, repeat status, reading and meaning. Save the report and exposure together before display. An unavailable report version keeps its record separate from the current question. See the [handoff contract](focused-checks.md#longer-word-handoff).
+
+**Headless checks.** Run the [panel test](../../tests/echo_syllables.gd) from the repository root. Use a disposable `$RunFolder` with Godot and Node.js on PATH. Keep the same path for the restart, then use a fresh path for the inventory and the [fieldbook comparison](../../tests/echo_consonant_reference.cjs).
+
+```powershell
+$Test = (Resolve-Path tests/echo_syllables.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("syllables-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-syllable-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-syllables | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" syllables
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-syllables | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word comparison failed" }
+```
+
+Require `SYLLABLE_VISITS`, `SYLLABLE_RESTART`, `SYLLABLE_INVENTORY` and `SYLLABLE_REFERENCE` without engine errors. Both forms together have 44 reading and 44 spelling visits. Of these, 40 check a matched feature, 24 compare examples and 24 keep observations word by word. Check physical input, screen reader order, legibility and agreement between helpers separately with the intended readers.
 
 ### Subject reading and observer review
 
