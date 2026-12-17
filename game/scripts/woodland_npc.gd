@@ -458,6 +458,8 @@ func _route(delta: float) -> void:
  var current := Vector2(body.position.x,body.position.z)
  if not has_target:
   target = _next_target(current)
+  if species==Models.GroundBirdMotion.ROBIN and reaction_time<=0.0:
+   target = current+(target-current).limit_length(random.randf_range(.23,.41))
   has_target = true
  var remaining := target-current
  if remaining.length()<.005:
@@ -474,7 +476,7 @@ func _route(delta: float) -> void:
  if is_instance_valid(waterfowl) and reaction_time<=0.0:
   speed *= waterfowl.pace()
  var escape_hop := profile.has("hop_speed") and reaction_time>0.0
- if ground_bird and species==Models.GroundBirdMotion.CROW:
+ if ground_bird and species in [Models.GroundBirdMotion.CROW,Models.GroundBirdMotion.ROBIN]:
   escape_hop = escape_hop and not hopping_bird_voice.was_alert
  if behavior==Behavior.HOP or escape_hop:
   var stride := remaining.limit_length(float(profile.get("hop_stride",.42 if profile.span<.10 else .33)))
@@ -567,7 +569,12 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
-  if (cervid or forager or ground_bird or crane or mouse) and not blocked and random.randf()<.54:
+  if species==Models.GroundBirdMotion.ROBIN:
+   rest = random.randf_range(.20,.42)
+   if not blocked and random.randf()<.41:
+    rest = Models.GroundBirdMotion.ROBIN_FEED_TIME+.21
+    forage_until = seconds+Models.GroundBirdMotion.ROBIN_FEED_TIME
+  elif (cervid or forager or ground_bird or crane or mouse) and not blocked and random.randf()<.54:
    rest = random.randf_range(2.9,4.1)
    forage_until = seconds+rest
 
@@ -943,9 +950,12 @@ func _pose(delta: float) -> void:
     rest = maxf(rest,hopping_bird_voice.contact_time_left())
     emitter = hopping_bird_voice
    if ground_bird:
+    var robin := species==Models.GroundBirdMotion.ROBIN
     var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not emitter.playing
     ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
-    ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,0.,call_lift,alert_turn)
+    var scanning := .50 if robin and activity==&"resting" and not feeding else 0.
+    ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,scanning,call_lift,alert_turn)
+    if robin and feeding:activity = &"feeding"
     emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)
    if owl:

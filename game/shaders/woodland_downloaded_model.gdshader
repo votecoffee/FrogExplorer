@@ -227,6 +227,7 @@ uniform vec4 small_bird_right;
 uniform vec3 small_bird_tail_pose;
 uniform vec4 small_bird_action;
 uniform int ground_bird_kind;
+uniform float robin_head_tilt;
 uniform vec3 ground_bird_sole;
 uniform vec2 ground_bird_ankle;
 uniform vec2 ground_bird_knee;
@@ -734,6 +735,11 @@ void vertex() {
   VERTEX.yz = rotated(VERTEX.yz-neck,nod)+neck;
   VERTEX.z += ground_bird_head.y*peak;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),turn)+vec2(0.0,neck.y);
+  float listening = robin_head_tilt*peak;
+  VERTEX.xy = rotated(VERTEX.xy-vec2(0.0,neck.x),listening)+vec2(0.0,neck.x);
+  NORMAL.xy = rotated(NORMAL.xy,listening);
+  TANGENT.xy = rotated(TANGENT.xy,listening);
+  BINORMAL.xy = rotated(BINORMAL.xy,listening);
   float rectrices = (1.0-smoothstep(ground_bird_tail.y-0.26,ground_bird_tail.y,source_position.z))*
    (1.0-smoothstep(ground_bird_tail.x-0.019,ground_bird_tail.x+0.072,source_position.y));
   float lift_tail = ground_bird_action.z*rectrices;
@@ -1714,6 +1720,42 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+
+ if (ground_bird_kind == 7) {
+  // Fit American robin feather tracts in bind space, retaining the source feather texture.
+  vec3 pt = source_position;
+  float luma = dot(coat, vec3(0.213,0.715,0.072));
+  float feather_detail = 0.57 + 1.04*luma;
+  float flank = 1.0 - smoothstep(0.28,0.40,abs(pt.x));
+  float front = smoothstep(0.19,0.40,pt.z);
+  float crown = smoothstep(0.41,0.64,pt.y + 0.12*pt.z);
+  float bib_edge = pt.y + 0.35*abs(pt.x) - 0.31*(pt.z-0.54);
+  float breast = front*flank*smoothstep(-0.39,-0.25,pt.y)*(1.0-smoothstep(0.40,0.49,bib_edge));
+  float belly = flank*smoothstep(0.01,0.26,pt.z)*smoothstep(-0.48,-0.40,pt.y)
+   * (1.0 - smoothstep(-0.35,-0.24,pt.y));
+  float streak = smoothstep(0.10,0.76,sin(pt.x*116.0 + 1.73*sin(pt.y*14.0) + pt.z*19.0));
+  float throat = front*smoothstep(0.59,0.69,pt.z)*(1.0-smoothstep(0.097,0.168,abs(pt.x)))*
+   smoothstep(0.421,0.475,pt.y)*(1.0-smoothstep(0.575,0.672,pt.y));
+  vec2 eye = vec2((pt.y - (pt.x>0.0 ? 0.729 : 0.719))/0.061,(pt.z - 0.603)/0.071);
+  float orbit = length(eye);
+  float arcs = smoothstep(0.63,0.83,orbit)*(1.0-smoothstep(1.06,1.22,orbit))
+   * smoothstep(0.28,0.55,abs(eye.x))*smoothstep(0.106,0.139,abs(pt.x));
+  float pupil = (1.0-smoothstep(0.57,0.83,orbit))*smoothstep(0.119,0.155,abs(pt.x));
+  float beak = smoothstep(0.771,0.83,pt.z)*smoothstep(0.66,0.75,pt.y);
+  vec3 plumage = mix(vec3(0.113,0.119,0.126),vec3(0.031,0.036,0.040),crown);
+  plumage = mix(plumage,vec3(0.45,0.177,0.076),breast);
+  plumage = mix(plumage,vec3(0.38,0.37,0.34),belly);
+  plumage = mix(plumage,vec3(0.44,0.40,0.36),throat*(0.20+0.80*streak));
+  plumage = mix(plumage,vec3(0.45,0.42,0.37),0.79*arcs);
+  plumage = mix(plumage,vec3(0.008,0.006,0.004),pupil);
+  plumage = mix(plumage,vec3(0.51,0.32,0.062),beak);
+  float tail = 1.0-smoothstep(-0.50,-0.32,pt.z);
+  plumage = mix(plumage,vec3(0.086,0.091,0.099),tail);
+  float plumage_mask = max(tail,smoothstep(-0.47,-0.37,pt.y));
+  ALBEDO = mix(ALBEDO*vec3(0.84,0.74,0.69),plumage*feather_detail,plumage_mask);
+  ROUGHNESS = mix(0.85,0.45,max(beak,pupil));
+  SPECULAR = 0.31;
+ }
  if (motion == 16) {
   float pixel = fract(dot(floor(FRAGCOORD.xy),vec2(0.754878,0.569840)));
   if ((snake_travel && pixel>=snake_dissolve) || (!snake_travel && pixel<snake_dissolve)) discard;

@@ -4,7 +4,7 @@ const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const CARDS := ["Northern cardinal","Eastern bluebird","Blue jay","Crow","House sparrow","Quail","Pileated woodpecker",
- "Red-headed woodpecker","American kestrel","Peregrine falcon","Bald eagle"]
+ "Red-headed woodpecker","American kestrel","Peregrine falcon","Bald eagle","American robin"]
 var checks := 0
 var failures := PackedStringArray()
 
@@ -100,14 +100,18 @@ func _check_ground_bird(npc: Node3D) -> void:
  npc.forage_until = npc.seconds+3.
  var at: Vector3 = npc.body.position
  var bite := false
+ var pulled := false
  var crack := false
  var strokes := {}
  for tick in 68:
   npc._physics_process(.022)
   bite = bite or bird.head.w>.86
   crack = crack or (is_instance_valid(bird.seed_voice) and bird.seed_voice.playing)
+  if npc.species=="robin":
+   pulled = pulled or (npc.activity==&"feeding" and bird.food.visible and bird.food.position.y>bird.food_ground.y+.18)
   if bird.scratching and bird.voice.playing:strokes[bird.contact] = true
  _check(bite and npc.body.position.is_equal_approx(at),npc.species+" pecks during a foraging pause")
+ if npc.species=="robin":_check(pulled and crack,"robin pulls a worm on the ground with a quiet soil contact")
  if npc.species=="red-cardinal":_check(crack,"cardinal cracks its seed during a foraging pause")
  if npc.species=="quail":
   _check(strokes.size()==2,"quail scrapes with both feet before foraging")

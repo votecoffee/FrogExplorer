@@ -66,6 +66,7 @@ const PROFILES := {
  "red-ladybug": ["Lady beetle",.022,Behavior.WALK,Models.CRAWL,.026,.16],
  "red-squirrel": ["American red squirrel",.235,Behavior.FEED,Models.NIBBLE,0,0],
  "river-otter": ["North American river otter",1.07,Behavior.DIVE,Models.OTTER,.86,4.1,{"anchor":Vector3(.5,.49,.52)}],
+ "robin": ["American robin",.255,Behavior.WALK,Models.BODY,1.04,1.9,{"hop":.064,"hop_speed":1.95,"hop_stride":.33}],
  "sandhill-crane": ["Sandhill crane",1.14,Behavior.WADE,Models.WADER,.34,2.0,{"anchor":Vector3(.5,0,.49)}],
  "striped-skunk": ["Striped skunk",.59,Behavior.WALK,Models.WALK,.48,1.7],
  "swallowtail-butterfly": ["Eastern tiger swallowtail",.135,Behavior.HOVER,Models.WINGS,1.5,1.1,{"anchor":Vector3(.5,.5,.47),"rotation":Models.DORSAL_FRONT,"wing_rate":TAU*11.0,"perch_foot":0.0,"perch_fold":-1.23}],

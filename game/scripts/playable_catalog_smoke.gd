@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 70 types.
+## Run after importing the local model pack. --require-models asserts all 71 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -235,6 +235,7 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
  var bluebird := gait.source==rig.BLUEBIRD
  var sparrow := gait.source==rig.SPARROW
  var quail := gait.source==rig.QUAIL
+ var robin := gait.source==rig.ROBIN
  var contacts := {}
  var paired := 0.
  var separate := 0.
@@ -255,6 +256,12 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.829)
   expect(gait.head.x>.095 and gait.head.w<.05,name+" looks down before making the strike")
  var strike := .237 if cardinal else (.196 if bluebird else .213)
+ var feed_time: float = avatar.controls.feed_time
+ if robin:
+  strike = rig.ROBIN_PROBE
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-.12)
+  expect(float(gait.coat.get_shader_parameter(&"robin_head_tilt"))>.20 and not gait.food.visible,
+   name+" tilts its head before touching the worm")
  if sparrow:strike = .163
  if quail:
   strike = .544
@@ -266,9 +273,17 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.602)
   expect(gait.scratching and gait.contact==1 and gait.left.length()<.04,
    name+" alternates scratching claws")
- avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.92-strike)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-strike)
  var foot: Vector3 = gait.fit.sole
  expect(gait.bill.y<foot.y+.19 and gait.head.w>.85,name+" lowers its bill toward food over planted claws")
+ if robin:
+  expect(gait.food.visible and gait.bill.distance_to(gait.food.position)<.06 and gait.seed_voice.playing,
+   name+" probes the litter and plays a quiet soil contact")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-.58)
+  expect(gait.food.visible and gait.food.position.distance_to(gait.bill)<.05 and gait.head.w<.45,
+   name+" draws the worm out and raises it in the bill")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-.97)
+  expect(not gait.food.visible,name+" swallows the earthworm")
  if sparrow:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.649)
   expect(gait.head.w<.1,name+" raises its head between short pecks")
@@ -1292,7 +1307,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==70),"complete roster")
+ expect(checked>=6 and (not all_models or checked==71),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

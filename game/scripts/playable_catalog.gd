@@ -120,8 +120,12 @@ static func _diet(id: String) -> StringName:
 
 static func entries() -> Array:
  var result := []
- for group: String in ["Mammal","Bird","Fish","Invertebrate","Reptile"]:
-  var types: Dictionary = {"Mammal":LAND,"Bird":FLIERS,"Fish":SWIMMERS,"Invertebrate":SMALL,"Reptile":REPTILES}[group]
+ # Keep optional additions after previous roster slots for saved players and LAN peers.
+ var groups := [["Mammal",LAND],["Bird",FLIERS],["Fish",SWIMMERS],["Invertebrate",SMALL],
+  ["Reptile",REPTILES],["Bird",{"robin":[.91,"Sing","Pull earthworm","Look for worms",7.3]}]]
+ for category: Array in groups:
+  var group: String = category[0]
+  var types: Dictionary = category[1]
   for id: String in types:
    var actions: Array = types[id]
    var source := id
@@ -154,6 +158,7 @@ static func entries() -> Array:
    if FalconPerch.FITS.has(source):controls.feed_time = FalconPerch.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
+   if source==Models.GroundBirdMotion.ROBIN:controls.feed_time = Models.GroundBirdMotion.ROBIN_FEED_TIME
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
    if Models.ForagerMotion.FITS.has(source):controls.feed_time = 1.35

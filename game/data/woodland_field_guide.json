@@ -7093,6 +7093,45 @@
         }
       ]
     },
+    "American robin": {
+      "scientific_name": "Turdus migratorius",
+      "content": [
+        {
+          "type": "photo",
+          "file": "american-robin.jpg",
+          "text": "An American robin with a rust-colored breast, gray back, yellow bill, and pale crescents around the eye.",
+          "credit": "Lee Karney / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/american-robin-3",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look along woodland edges, open lawns, and fields with scattered trees. Robins may gather around fruiting trees in the colder months."
+        },
+        {
+          "type": "text",
+          "title": "Foraging",
+          "text": "Watch for a short run followed by a sudden stop. Robins probe for earthworms and insects on the ground and also eat berries."
+        },
+        {
+          "type": "text",
+          "title": "Song and alarms",
+          "text": "The song joins rising and falling whistles into phrases with pauses between them. An alarm is shorter and sharper."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · American Robin life history",
+          "url": "https://www.allaboutbirds.org/guide/American_Robin/lifehistory"
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · American Robin sounds",
+          "url": "https://www.allaboutbirds.org/guide/American_Robin/sounds"
+        }
+      ]
+    },
     "American mink": {
       "scientific_name": "Neogale vison",
       "content": [

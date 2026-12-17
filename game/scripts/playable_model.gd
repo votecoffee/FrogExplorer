@@ -14,7 +14,7 @@ const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const WING_COLORS := {
  "blue-jay":0x3868a6,"eastern-bluebird":0x3c75ba,"red-cardinal":0xb63928,
  "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x99958e,
- "wood-duck":0x364948,"black-crow":0x24242b,"house-sparrow":0x76533f,
+ "robin":0x494643,"wood-duck":0x364948,"black-crow":0x24242b,"house-sparrow":0x76533f,
  "quail":0x866349,
  "red-headed-woodpecker":0x28282b,"pileated-woodpecker":0x292931,
 }
@@ -192,12 +192,15 @@ func _extend_wings() -> void:
  if insect:color = Color(.81,.74,.58,.48)
  var center := bounds.get_center()+Vector3(0,bounds.size.y*(.10 if insect else .03),-.072*span)
  if crane:center = bind_pose*Catalog.CraneMotion.SHOULDER
+ if source==Models.GroundBirdMotion.ROBIN:center = bind_pose*Vector3(0.,ground_bird.fit.shoulder.y,ground_bird.fit.shoulder.z)
  if spec.motion==Models.WATERFOWL:center.y = bounds.position.y+.46*bounds.size.y
  for side: float in [-1.,1.]:
   var shoulder := Node3D.new()
   root.add_child(shoulder)
   wings.append(shoulder)
   shoulder.position = center+Vector3.RIGHT*side*bounds.size.x*.21
+  if source==Models.GroundBirdMotion.ROBIN:
+   shoulder.position.x = side*ground_bird.fit.shoulder.x*bind_pose.basis.x.length()
   var wrist := Node3D.new()
   shoulder.add_child(wrist)
   wrist.position.x = side*.48
@@ -231,8 +234,12 @@ func _extend_wings() -> void:
      Forms.leaflet(mesh,start,end,axis,.076 if crane else .061,.015,feather)
    var material := StandardMaterial3D.new()
    material.vertex_color_use_as_albedo = true
-   material.vertex_color_is_srgb = crane!=null
+   material.vertex_color_is_srgb = crane!=null or source==Models.GroundBirdMotion.ROBIN
    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+   if source==Models.GroundBirdMotion.ROBIN:
+    material.albedo_color = Color(0.61,0.64,0.68)
+    material.roughness = .94
+    material.metallic_specular = .16
    if insect:material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
    var piece := MeshInstance3D.new()
    piece.mesh = Forms.finish(mesh)
@@ -248,6 +255,7 @@ func _wings(power: float, display: float, delta: float) -> void:
  var span_factor := .81 if insect else 1.18
  if source=="barn-owl":span_factor = 1.44
  if crane:span_factor = .93
+ if source==Models.GroundBirdMotion.ROBIN:span_factor = .72
  var pitch := 0.
  if spec.motion==Models.BODY or spec.motion==Models.PECK:
   pitch = -.62
@@ -539,7 +547,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     if playing_call:
      var notes: Array = Catalog.Birds.CALLS[source].syllables if source==Models.GroundBirdMotion.QUAIL else Catalog.Songs.PROFILES[source].contact
      accent = Catalog.Songs.note_accent(notes,sound_duration-left)
-    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" else -1.
+    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and not flying else -1.
     ground_bird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true)
     ground_y = lerpf(-ground_bird.footing().y*root.scale.y,ground_y,airborne)
     bounce = 0.

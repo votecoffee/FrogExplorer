@@ -6,6 +6,10 @@ const CARDINAL := "red-cardinal"
 const BLUEBIRD := "eastern-bluebird"
 const SPARROW := "house-sparrow"
 const QUAIL := "quail"
+const ROBIN := "robin"
+const ROBIN_FEED_TIME := 1.15
+const ROBIN_PROBE := .344
+const WORM_SEGMENTS := 10
 const QUAIL_SCRATCH := [.103,.303]
 const SEED_CRACKS := [.431,.561]
 const Feet := preload("res://scripts/woodland_canid_gait.gd")
@@ -50,6 +54,15 @@ const FITS := {
   "tail":Vector2(-.407,-.505),"stride":Vector2(.63,.86),"tone":1.57,
   "hop_height":.104,"cadence":6.0,"nod":.37,"lean":1.092,"tail_rest":.076,"toe_curl":-.50,"torso_lean":.80,
  },
+ ROBIN: {
+  "kind":7,"sole":Vector3(.186,-.874,.45),"ankle":Vector2(-.738,.271),
+  "knee":Vector2(-.526,.075),"hip":Vector2(-.435,.035),
+  "neck":Vector4(.500,.530,.224,.682),"bill":Vector4(.752,.786,.782,.946),
+  "tip":Vector3(0.,.760,.946),"crest":Vector4(.77,.57,.72,.86),
+  "tail":Vector2(-.421,-.528),"stride":Vector2(.88,1.24),"tone":1.29,
+  "nod":.43,"lean":1.065,"head_drop":.060,"torso_lean":.87,"leg_width":1.18,
+  "shoulder":Vector3(.26,.262,.208),
+ },
  QUAIL: {
   "kind":6,"sole":Vector3(.244,-.912,.075),"ankle":Vector2(-.834,-.063),
   "knee":Vector2(-.651,-.204),"hip":Vector2(-.644,-.069),
@@ -72,6 +85,7 @@ var seed_voice: AudioStreamPlayer3D
 var last_meal_age := -1.
 var food: Node3D
 var food_ground := Vector3.ZERO
+var worm: Array[MeshInstance3D] = []
 var clock := 0.
 var phase := 0.
 var effort := 0.
@@ -147,11 +161,12 @@ func bind(model: MeshInstance3D, id: String) -> void:
    var peak := _bill_at(Vector4(fit.nod,0.,0.,fit.lean))
    food_ground = Vector3(peak.x,sole.y+.019,peak.z)
   food.hide()
+ if source==ROBIN:_mount_robin_worm()
  sample(0.,0.,false,false,0.,-1.,0.,0.)
 
 
 func hops_on_ground() -> bool:
- return source not in [CROW,QUAIL]
+ return source not in [CROW,QUAIL,ROBIN]
 
 
 func footing() -> Vector3:
@@ -189,7 +204,7 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  heave = float(fit.get("hop_height",.231))*bound*moving
  var step_phase := fposmod(phase*2.,1.)
  var still := 1.-smoothstep(.26,.64,speed)
- var feeding := meal_age>=0. and meal_age<.885
+ var feeding := meal_age>=0. and meal_age<(ROBIN_FEED_TIME if source==ROBIN else .885)
  var peck := _meal_peck(meal_age)*still*(1.-air) if feeding else 0.
  var crack := 0.
  if cardinal and feeding:
@@ -225,10 +240,16 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  if sparrow:gaze += .32*display*sin(clock*8.3)
  if quail:gaze += .13*display*sin(clock*30.)
  var bob := .038*spring if hops else Feet.paw(step_phase,.64,.23,.0).x*moving
+ if source==ROBIN:
+  gaze += (.43*display+.12*still)*sin(clock*5.3)
+  bob *= 1.15
  var lean := float(fit.get("lean",.995 if jay else .967))*peck-.065*cue
  var glance := _pulse(meal_age,.091,.078,.066)*still*(1.-air) if bluebird and feeding else 0.
  if quail and feeding:glance = .82*_pulse(meal_age,.30,.27,.18)*still*(1.-air)
  var swallow := _pulse(meal_age,.678,.035,.094)*still*(1.-air) if cardinal and feeding else 0.
+ if source==ROBIN and feeding:
+  glance = .92*_pulse(meal_age,.12,.108,.11)*still*(1.-air)
+  swallow = .90*_pulse(meal_age,.833,.11,.19)*still*(1.-air)
  var resting_head := .022*sin(clock*3.1)*(1.-peck) if cardinal or bluebird or sparrow or quail else .022*sin(clock*3.1)
  var nod := float(fit.get("nod",.295))*peck-.182*cue-.44*air+resting_head+.14*glance-.105*swallow
  var turn := gaze*(1.-peck)+.122*peck*float(jay)-.15*glance
@@ -243,6 +264,11 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  if cardinal or bluebird or sparrow:
   tail += float(fit.tail_rest)*(1.-.52*air)+.12*peck+.105*glance
  if sparrow:tail += .22*maxf(display,absf(wary))*pow(maxf(0.,sin(clock*20.)),2.)
+ if source==ROBIN:
+  tail += .085*moving*sin(TAU*step_phase)+.126*glance+.30*peck
+  var head_tilt := (.23*display*sin(clock*5.3)+.31*glance)*(1.-air)
+  coat.set_shader_parameter(&"robin_head_tilt",head_tilt)
+  gape += .085*swallow
  if quail:coat.set_shader_parameter(&"ground_bird_ruffle",.075*display*(.67+.33*sin(clock*35.)))
  coat.set_shader_parameter(&"ground_bird_head",head)
  coat.set_shader_parameter(&"ground_bird_left",left)
@@ -250,7 +276,9 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  var drop := peck*float(fit.get("head_drop",0.))
  coat.set_shader_parameter(&"ground_bird_action",Vector4(gape,crest,tail,drop))
  bill = _bill_at(head,drop)
- if food:
+ if source==ROBIN:
+  _pose_robin_worm(meal_age,feeding and still>.74 and air<.08)
+ elif food:
   food.visible = feeding and still>.64 and air<.1 and (not cardinal or meal_age<.69)
   food.position = food_ground
   if cardinal and meal_age>=.237:
@@ -270,6 +298,49 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
    voice.volume_db = -29. if scratching else -35.
   voice.position = Vector3(sole.x*(-1. if contact==0 else 1.),sole.y+path.y,sole.z+path.x)
   voice.play()
+
+
+func _mount_robin_worm() -> void:
+ food = Node3D.new()
+ food.name = "RobinEarthworm"
+ visual.add_child(food)
+ var shape := SphereMesh.new()
+ shape.radius = .026
+ shape.height = .052
+ shape.radial_segments = 8
+ shape.rings = 4
+ for segment in WORM_SEGMENTS:
+  var skin := Color("#855849") if segment in [3,4] else Color("#6a4037")
+  worm.append(Feeding._part(food,shape,skin))
+ food.hide()
+ var peak := _bill_at(Vector4(fit.nod,0.,0.,fit.lean),fit.head_drop)
+ food_ground = Vector3(peak.x,float(fit.sole.y)+.020,peak.z)
+ seed_voice = AudioStreamPlayer3D.new()
+ seed_voice.name = "RobinSoilContact"
+ seed_voice.stream = leaf
+ seed_voice.volume_db = -33.
+ seed_voice.pitch_scale = 1.43
+ seed_voice.max_distance = 3.1
+ seed_voice.unit_size = .4
+ visual.add_child(seed_voice)
+
+
+func _pose_robin_worm(age: float, active: bool) -> void:
+ food.visible = active and age>=ROBIN_PROBE-.023 and age<.927
+ if not food.visible:return
+ var pull := smoothstep(ROBIN_PROBE,ROBIN_PROBE+.116,age)
+ var swallow := 1.-.95*smoothstep(.717,.925,age)
+ food.position = food_ground.lerp(bill+Vector3(0.,-.011,.018),pull)
+ for index in worm.size():
+  var t := float(index)/(worm.size()-1)
+  var length := t*swallow
+  var taper := lerpf(.98,.53,t)*swallow
+  worm[index].position = Vector3(.070*sin(length*3.8-clock*13.)*length,
+   -.276*length*pull,.380*length-.268*length*pull)
+  worm[index].scale = Vector3(taper,taper,taper+(.27*swallow*(1.-pull)))
+ if last_meal_age>=0. and last_meal_age<ROBIN_PROBE and age>=ROBIN_PROBE and age-ROBIN_PROBE<.08 and visual.is_visible_in_tree():
+  seed_voice.position = food_ground
+  seed_voice.play()
 
 
 static func _make_seed_click() -> AudioStreamWAV:
@@ -299,6 +370,7 @@ func _meal_peck(age: float) -> float:
  if source==BLUEBIRD:return _pulse(age,.196,.070,.092)
  if source==SPARROW:
   return maxf(_pulse(age,.163,.086,.105),maxf(_pulse(age,.355,.081,.102),_pulse(age,.592,.087,.136)))
+ if source==ROBIN:return _pulse(age,ROBIN_PROBE,.192,.258)
  if source==QUAIL:return maxf(_pulse(age,.544,.163,.137),.96*_pulse(age,.758,.096,.119))
  return maxf(_pulse(age,.213,.145,.16),_pulse(age,.614,.145,.16))
 
