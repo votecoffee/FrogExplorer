@@ -302,10 +302,11 @@ def smooth_skin_displacement(points, shifts, spacing):
     return np.asarray(values).T / np.maximum(density[:, None], 1e-10)
 
 
-def rounded_geometry(source, requested, triangles, normals, tangents):
+def rounded_geometry(source, requested, triangles, normals, tangents, *, weld=None):
     # Keep duplicated UV seam positions together while attenuating any local
     # triangle turn-over. The original authored normals retain their shading.
-    _, weld = np.unique(np.round(source, 7), axis=0, return_inverse=True)
+    if weld is None:
+        _, weld = np.unique(np.round(source, 7), axis=0, return_inverse=True)
     old_face = normals_for(source, triangles)
     area = np.linalg.norm(old_face, axis=1)
     count = int(weld.max()) + 1

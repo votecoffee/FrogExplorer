@@ -55,3 +55,26 @@ textures and writes a new directory of GLBs.
 ```text
 python scripts/frogs/refine_frog_contours.py ANATOMY_GLB_DIR FINAL_GLB_DIR
 ```
+
+## Limb shaping and skinning
+
+The third pass softens the shoulder and hip profiles and spreads skin weights
+over the nearby bones at the elbows, knees, wrists, and ankles. The White’s
+tree frog keeps a full folded thigh. The bullfrog keeps more thigh mass in
+extension, and the red-eyed tree frog keeps narrower limbs. The American toad
+keeps its heavier shoulder and hip contours.
+
+On White’s and the bullfrog, the sculpt also uses sampled jump and swim poses
+to shape the folds that open around the knees and ankles. The resulting
+geometry and weights are baked into the existing meshes. The existing joints,
+animation clips, UVs, materials, and embedded maps carry through.
+
+[White’s tree frog specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[North American bullfrog profile and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog) ·
+[Comparative anuran hindlimb anatomy](https://doi.org/10.1111/joa.14122)
+
+Start with the four revision 2 GLBs from commit `9a15dbe`.
+
+```text
+python scripts/frogs/refine_frog_limbs.py CONTOUR_GLB_DIR LIMB_GLB_DIR
+```
