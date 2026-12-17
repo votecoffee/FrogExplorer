@@ -249,7 +249,8 @@ func run() -> void:
  game.choose_character(game,seen[&"Goose"])
  await check_waterfowl(pilot,surface)
  var flight_profiles := FrogPilot.BirdFlight.TUNING
- check(flight_profiles.size()==6 and flight_profiles[&"Goose"].cruise>flight_profiles[&"Chickadee"].cruise and
+ var birds := [&"Chickadee",&"Duck",&"Goose",&"GreatBlueHeron",&"Woodpecker",&"BeltedKingfisher"]
+ check(flight_profiles.has_all(birds) and flight_profiles[&"Goose"].cruise>flight_profiles[&"Chickadee"].cruise and
   flight_profiles[&"GreatBlueHeron"].beat<flight_profiles[&"Woodpecker"].beat,
   "The available and developmental bird rigs have separate flight tuning")
  game.camera_rig.view_mode=2
