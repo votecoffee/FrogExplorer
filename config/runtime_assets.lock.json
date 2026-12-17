@@ -307,8 +307,8 @@
     },
     {
       "path": "assets/frogs/bullfrog.glb",
-      "size": 18703024,
-      "sha256": "2ffd0578635c8d408942302b7fd0a8c3e6f8fdf076bd8bc21f161608be17a245"
+      "size": 18715016,
+      "sha256": "e3d652e8acf2868c29c8ffc86344d81f1c23e3c70fea08c91b722b19a054dade"
     },
     {
       "path": "assets/frogs/montane.glb",
@@ -327,8 +327,8 @@
     },
     {
       "path": "assets/frogs/whites.glb",
-      "size": 19171744,
-      "sha256": "bf50f7bdf97d6a3ecca14cd9294386572075cc538a6036779a29734bb3e80aee"
+      "size": 19182932,
+      "sha256": "3c465c31b317c3b8be011e51de9265c0b25a5a0109dbe654b478cc4cf875e48b"
     },
     {
       "path": "assets/woodland/eastern_chipmunk.glb",

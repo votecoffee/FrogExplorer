@@ -100,3 +100,27 @@ Start with the two revision 3 GLBs from commit `99f852f`.
 ```text
 python scripts/frogs/refine_frog_feet.py LIMB_GLB_DIR FOOT_GLB_DIR
 ```
+
+## Muzzle and eye sockets
+
+White’s tree frog has a rounded snout and a fuller upper eye fold, guided
+by the supplied perch photograph. The American bullfrog has a low nasal
+bridge and a shallower transition from the eye into the cheek.
+
+The eye globes sit farther inside the sockets. The taper follows the
+existing iris and rear globe across their shared material boundary, and
+the eyelids retain their original joints and blink clips. Both species
+have paired nostril recesses in the snout mesh. Their small inner surfaces
+inherit skin weights from the underlying muzzle, so they follow the
+upper jaw when it opens.
+
+[Australian Museum White’s tree frog profile and specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Litoria caerulea species-group comparison](https://connectsci.au/zo/article/68/1/25/194381/Multiple-trans-Torres-Strait-colonisations-by-tree) ·
+[Missouri Department of Conservation bullfrog photographs and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog)
+
+Start with the White’s tree frog and bullfrog revision 3 GLBs from commit
+`99f852f`.
+
+```text
+python scripts/frogs/refine_frog_muzzles.py LIMB_GLB_DIR MUZZLE_GLB_DIR
+```
