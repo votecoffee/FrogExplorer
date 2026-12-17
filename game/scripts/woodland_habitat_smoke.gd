@@ -232,6 +232,7 @@ func _woodland() -> void:
  _stargrass_stages(map)
  _waterweed_growth_forms(map)
  _coontail_reproductive_forms(map)
+ _pondweed_waterline_forms(map)
  _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
@@ -542,6 +543,53 @@ func _coontail_reproductive_forms(map: WoodlandWorld) -> void:
    var bounds := mesh.get_aabb()
    ready = ready and bounds.position.y>=-.002 and bounds.end.y<Plants.SUBMERGED_HEIGHTS[Plants.COONTAIL]
  _check(ready,"The pond, lake and bay have rootless coontail with toothed whorls, underwater flowers and spined fruits")
+
+func _pondweed_waterline_forms(map: WoodlandWorld) -> void:
+ var beds := map.get_node(^"WoodlandExpansion/AquaticPlants")
+ var stages := map.field_guide.has_subject("Large-leaf pondweed")
+ var waterline := true
+ for shore: Node in beds.get_children():
+  for stage in 3:
+   var label := String(Plants.PONDWEED) if stage==0 else "%s_%d"%[Plants.PONDWEED,stage+1]
+   var batch := shore.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    stages = false
+    waterline = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var floating := false
+   var submerged := false
+   var stipules := false
+   var flowers := false
+   var fruit := false
+   for i in tags.size():
+    var uv := tags[i].y
+    var height := points[i].y
+    if uv>=Plants.PONDWEED_FLOATING_UV:
+     floating = true
+     waterline = waterline and height>.010 and height<.038
+    elif uv>=0.0:
+     submerged = true
+     waterline = waterline and height<-.035
+    elif is_equal_approx(uv,Plants.PONDWEED_STIPULE_UV):
+     stipules = true
+     waterline = waterline and height<-.049
+    elif is_equal_approx(uv,Plants.PONDWEED_FLOWER_UV):
+     flowers = true
+     waterline = waterline and height>.060
+    elif is_equal_approx(uv,Plants.PONDWEED_FRUIT_UV):
+     fruit = true
+     waterline = waterline and height>.060
+   stages = stages and floating and submerged and stipules and flowers==(stage<2) and fruit==(stage==2)
+   waterline = waterline and material!=null and material.get_shader_parameter("pondweed_leaf")
+   waterline = waterline and material.get_shader_parameter("underwater_current")
+   waterline = waterline and material.get_shader_parameter("water_wave_scale")>0.0
+ _check(stages,"Large-leaf pondweed has stipules, two leaf forms, flowers and beaked fruit in both water bodies")
+ _check(waterline,"Pondweed spikes emerge above the floating leaves while the broad folded blades stay underwater")
 
 func _aster_flower_and_seed_heads(map: WoodlandWorld) -> void:
  var beds := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")

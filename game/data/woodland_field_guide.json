@@ -3011,18 +3011,50 @@
           "credit": "Joseph Aubert",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/310940933",
-          "text": "Broad curved leaves with strong veins.",
+          "text": "The broad underwater leaves curve backward, with ruffled margins and many lengthwise veins.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Freshwater lakes and slow rivers with soft sediment."
+          "text": "Rooted in soft sediment in freshwater lakes, ponds and slow rivers. Beds often extend into deeper water than other native pondweeds."
+        },
+        {
+          "type": "photo",
+          "file": "large-leaf-pondweed-bed.jpg",
+          "credit": "Edward G. Voss / USDA NRCS",
+          "license": "Public Domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Potamogeton_amplifolius_NRCS-1.jpg",
+          "text": "Oval leaves and upright spikes at the surface. The larger, curved leaves are visible through the water below.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Large submerged leaves are curved and strongly veined. Some stems also make dense, firmer floating leaves and short flower spikes above the surface."
+          "text": "Look for broad submerged leaves that fold upward along the sides while arching back at the tip. Smaller, leathery oval leaves may float on long stalks. A pointed, translucent sheath called a stipule wraps the stem beside each leaf stalk."
+        },
+        {
+          "type": "photo",
+          "file": "large-leaf-pondweed-stipule.jpg",
+          "credit": "Matt Berger",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/330257206",
+          "text": "The pointed, translucent stipule sits between the stem and the base of the leaf stalk.",
+          "detail": "stipule"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Small flowers are packed in rings on a spike above the water. Each flower has four greenish, petal-like parts around its center. The mature one-seeded fruits have a raised ridge and a short beak."
+        },
+        {
+          "type": "photo",
+          "file": "large-leaf-pondweed-flower.jpg",
+          "credit": "Gabriel Campbell-Martinez",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/observations/302687363",
+          "text": "Magnified view of closely packed flowers and their four-part centers.",
+          "detail": "flower"
         },
         {
           "type": "photo",
@@ -3030,13 +3062,23 @@
           "credit": "naturalist charlie",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/7825307",
-          "text": "Fruits, seeds or spore structures of large-leaf pondweed.",
+          "text": "A dark fruiting spike and a younger green spike beside the leathery floating leaves.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/potamogeton/amplifolius/"
+        },
+        {
+          "type": "link",
+          "title": "Washington Department of Ecology aquatic plant guide",
+          "url": "https://fortress.wa.gov/ecy/gispublic/AppResources/lakes/AquaticPlantGuide/descriptions/potamp.html"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota Wildflowers identification guide",
+          "url": "https://www.minnesotawildflowers.info/aquatic/large-leaved-pondweed"
         }
       ]
     },
