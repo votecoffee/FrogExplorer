@@ -28,6 +28,10 @@ func parts(_visit: Dictionary) -> Array:
 func detail_options(_visit: Dictionary) -> Array:
  return []
 
+func row_options(visit: Dictionary) -> Dictionary:
+ var detail := detail_options(visit)
+ return {} if detail.is_empty() else {"detail":detail}
+
 func allow_unfamiliar(visit: Dictionary) -> bool:
  return visit.has("direction") and visit.get("kind") != "label"
 
@@ -188,9 +192,10 @@ func _restore_visit(saved: Variant) -> Dictionary:
    clean.mode = row.mode
   if row.get("note") is String and not row.note.strip_edges().is_empty():
    clean.note = row.note.left(TEXT_LIMIT)
-  var detail := detail_options(visit)
-  if detail.find(row.get("detail")) > 0:
-   clean.detail = row.detail
+  var fields := row_options(visit)
+  for field: String in fields:
+   if fields[field].find(row.get(field)) > 0:
+    clean[field] = row[field]
   var labels := parts(visit)
   if not labels.is_empty() and row.get("parts") is Array and row.parts.size() == labels.size():
    var observations := []

@@ -483,7 +483,7 @@ The offline fieldbook runs `checks.focus.endings`. The native game can read the 
 
 ### Longer word handoff
 
-The offline fieldbook implements `checks.focus.syllables`. The game loads the data and retains the existing F089 joining route. The following work remains for native visits.
+The [game](game-guide.md#syllables-and-longer-words) and offline fieldbook use `checks.focus.syllables`. The game keeps `course_v1.syllables` separate from the existing F089 joining route. Preserve these rules when extending the section.
 
 1. Resolve `lessons[id]`, the full key in `cards`, direction, form and row index. Validate both items before changing player state. Use `modes[direction]` and `fields[direction]`. Keep the form order. A missing section in an older save leaves these visits unopened.
 2. Present only the unmarked word in reading. Keep `part`, `cue`, the other form, teaching text and helper controls out of the learner view and its accessibility tree. Use private spoken dictation with a blank response surface. Save each first response, assistance, feature marks and response method separately.

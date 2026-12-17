@@ -9,6 +9,7 @@ const PRIVATE := "Pointed left [b] <first>"
 const SESSION := "Unstored example only"
 var alternating := false
 var tag := "VOWEL"
+var test_slug := "vowel"
 var panel: CoursePanel
 var checks := 0
 var failures: Array[String] = []
@@ -772,6 +773,9 @@ func _compare(path: String) -> void:
   check(source.families.size() == 20 and source.relativeOptions == Alternatives.BASE_OPTIONS,"Compare related spelling policies")
   for word: String in source.families:
    check(bank.word_family(word) == source.families[word],"Same exposure family for " + word)
+ _compare_routes(source,bank,232 if alternating else 332)
+
+func _compare_routes(source: Dictionary, bank: FeatureBank, expected: int) -> void:
  var boards := 0
  var outcomes := 0
  for route: Dictionary in source.routes:
@@ -791,19 +795,19 @@ func _compare(path: String) -> void:
    if not failures.is_empty():
     return
    outcomes += 1
- check(boards == (232 if alternating else 332) and outcomes > 20000, "All forms compared")
+ check(boards == expected and outcomes > 20000, "All forms compared")
  print(tag + "_REFERENCE ",JSON.stringify({"checks":checks,"boards":boards,"outcomes":outcomes,"failures":failures}))
 
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  var args := OS.get_cmdline_user_args()
- alternating = "--alternatives" in args
+ alternating = test_slug == "vowel" and "--alternatives" in args
  if alternating:
   tag = "ALTERNATIVE"
  if path.is_empty() or "--test-session" not in args:
   quit(2)
   return
- if "--verify-vowel-reload" in args:
+ if ("--verify-%s-reload" % test_slug) in args:
   if not FileAccess.file_exists(path) or not FileAccess.file_exists(path + ".paused"):
    quit(2)
    return
@@ -826,12 +830,12 @@ func run() -> void:
  else:
   _catalog()
  if failures.is_empty():
-  if "--compare-vowels" in args:
+  if ("--compare-" + test_slug + "s") in args:
    if not FileAccess.file_exists(path + ".reference"):
     quit(2)
     return
    _compare(path + ".reference")
-  elif "--all-vowels" in args:
+  elif ("--all-" + test_slug + "s") in args:
    await _inventory()
   elif alternating:
    await _exercise_alternatives(path)
