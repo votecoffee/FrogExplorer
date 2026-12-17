@@ -235,6 +235,7 @@ func _woodland() -> void:
  _coontail_reproductive_forms(map)
  _pondweed_waterline_forms(map)
  _bulrush_reproductive_forms(map)
+ _bur_reed_reproductive_forms(map)
  _plantain_reproductive_forms(map)
  _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
@@ -692,6 +693,69 @@ func _bulrush_reproductive_forms(map: WoodlandWorld) -> void:
    stages = stages and scales==(stage>0) and flowers==(stage==1) and nutlets==(stage==2) and bristles==nutlets
  _check(stems,"Softstem bulrush grows round stems with low sheaths and short upper bracts throughout its beds")
  _check(stages,"Marsh and shoreline bulrush beds have overlapping scales, florets and bristled nutlets")
+
+func _bur_reed_reproductive_forms(map: WoodlandWorld) -> void:
+ const Bur = Plants.WetlandPlants
+ var sites := [
+  ^"WoodlandExpansion/AquaticPlants/SmallPond",
+  ^"WoodlandExpansion/AquaticPlants/WoodlandLake",
+  ^"WoodlandExpansion/HabitatPlantBeds/woodland_lakeshore",
+  ^"WoodlandExpansion/MountainAndCoastalPlants",
+ ]
+ var blades := map.field_guide.has_subject("Giant bur-reed")
+ var stages := true
+ for site: NodePath in sites:
+  for stage in 3:
+   var label := String(Plants.BUR_REED) if stage==0 else "%s_%d"%[Plants.BUR_REED,stage+1]
+   var batch := map.get_node_or_null(NodePath(String(site)+"/"+label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    blades = false
+    stages = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var grips: PackedVector3Array = mesh.get_meta("darner_grips",PackedVector3Array())
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var spine := false
+   var edge := false
+   var bracts := false
+   var bud := false
+   var pollen := false
+   var ovary := false
+   var stigma := false
+   var drupe := false
+   var beak := false
+   var spent := false
+   var lowest_female := INF
+   var highest_male := -INF
+   for i in points.size():
+    var y := points[i].y
+    var tag := uv[i].y
+    if tag>=0.0 and y<.50:
+     spine = spine or is_equal_approx(uv[i].x,.5)
+     edge = edge or is_zero_approx(uv[i].x)
+    bracts = bracts or is_equal_approx(tag,Bur.BUR_BRACT_UV)
+    bud = bud or is_equal_approx(tag,Bur.BUR_MALE_BUD_UV)
+    pollen = pollen or is_equal_approx(tag,Bur.BUR_ANTHER_UV)
+    ovary = ovary or is_equal_approx(tag,Bur.BUR_OVARY_UV)
+    stigma = stigma or is_equal_approx(tag,Bur.BUR_STIGMA_UV)
+    drupe = drupe or is_equal_approx(tag,Bur.BUR_DRUPE_UV)
+    beak = beak or is_equal_approx(tag,Bur.BUR_BEAK_UV)
+    spent = spent or is_equal_approx(tag,Bur.BUR_SPENT_UV)
+    if is_equal_approx(tag,Bur.BUR_OVARY_UV) or is_equal_approx(tag,Bur.BUR_DRUPE_UV):
+     lowest_female = minf(lowest_female,y)
+    if is_equal_approx(tag,Bur.BUR_MALE_BUD_UV) or is_equal_approx(tag,Bur.BUR_ANTHER_UV) \
+     or is_equal_approx(tag,Bur.BUR_SPENT_UV):
+     highest_male = maxf(highest_male,y)
+   blades = blades and spine and edge and bracts and grips.size()==2 \
+    and material!=null and material.get_shader_parameter("bur_reed")==true
+   stages = stages and highest_male>lowest_female+.075 and bud==(stage<2) \
+    and pollen==(stage==1) and stigma==pollen and ovary==(stage<2) \
+    and drupe==(stage==2) and beak==drupe and spent==(stage>0)
+ _check(blades,"Giant bur-reed has keeled strap leaves, ascending bracts and stalk perches across its wetland beds")
+ _check(stages,"Bur-reed has upper pollen heads and lower heads with paired stigmas or broad, beaked fruits")
 
 func _plantain_reproductive_forms(map: WoodlandWorld) -> void:
  var sites := [

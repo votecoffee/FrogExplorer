@@ -36,6 +36,7 @@ uniform bool waterweed_leaf = false;
 uniform bool coontail_leaf = false;
 uniform bool pondweed_leaf = false;
 uniform bool bulrush_surface = false;
+uniform bool bur_reed = false;
 uniform bool water_plantain_leaf = false;
 uniform bool water_marigold = false;
 uniform bool wild_celery = false;
@@ -411,6 +412,23 @@ void fragment() {
   float green = smoothstep(0.66, 0.81, UV.y);
   float ridges = cos(UV.x * TAU * 7.0);
   tone = mix(vec3(0.34, 0.24, 0.19), tone, 0.29 + 0.71 * green) * (1.0 + 0.075 * ridges);
+ } else if (bur_reed && UV2.y >= 0.0) {
+  float across = abs(2.0 * UV2.x - 1.0);
+  float along = UV2.y;
+  float midrib = 1.0 - smoothstep(0.016, 0.085 + fwidth(across), across);
+  float thread = across * 8.3 + 0.07 * sin(along * 23.0);
+  float veins = (1.0 - smoothstep(0.050, 0.15 + fwidth(thread), abs(fract(thread + 0.5) - 0.5)))
+   * (1.0 - smoothstep(0.45, 0.90, fwidth(thread)));
+  float lengthwise = 0.94 + 0.08 * smoothstep(0.05, 0.58, along);
+  tone *= lengthwise * (0.97 + 0.11 * veins);
+  tone = mix(tone, vec3(0.61, 0.70, 0.40), midrib * (0.49 - 0.28 * smoothstep(0.24, 0.99, along)));
+  leaf_detail = 0.87;
+  transmission = 0.33;
+ } else if (bur_reed && abs(UV2.y + 2.70) < 0.004) {
+  // A faint seam follows the fruit shoulder and fades toward the basal scales.
+  float ridge = 0.5 + 0.5 * cos(TAU * 5.0 * UV.x);
+  float shoulder = smoothstep(0.003, 0.008, UV.y);
+  tone *= mix(0.91, 1.08, shoulder) * (0.94 + 0.11 * ridge);
  } else if (bulrush_surface && UV2.y >= 2.0) {
   float along = fract(UV2.y);
   float rib = 1.0 - smoothstep(0.038, 0.15 + fwidth(UV2.x), abs(UV2.x - 0.5));
@@ -802,6 +820,14 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (bur_reed && UV2.y < -2.64 && UV2.y > -2.725) {
+  ROUGHNESS = 0.78;
+  SPECULAR = 0.23;
+  if (abs(UV2.y + 2.70) < 0.004) {
+   ROUGHNESS = 0.55;
+   SPECULAR = 0.34;
+  }
+ }
  if (wild_celery && UV2.y < -2.58 && UV2.y > -2.645) {
   ROUGHNESS = mix(0.74, 0.58, step(0.004, abs(UV2.y + 2.62)));
   SPECULAR = 0.29;

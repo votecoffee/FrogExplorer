@@ -2595,18 +2595,45 @@
           "credit": "Bob",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/291885163",
-          "text": "Foliage of giant bur-reed.",
+          "text": "Long strap-shaped leaves stand upright around the branched flowering stems.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Shallow lakeshores, marshes, and slow stream margins."
+          "text": "Look in shallow freshwater along marsh edges, sheltered bays, lakeshores, and slow streams. The leaves and flower stalks stand above the water."
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-habitat.jpg",
+          "credit": "Tom and T Herman",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/549222102",
+          "text": "Upright clumps root in shallow water along the edge of a wetland.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Long strap leaves rise around branched flower stalks. The lower spherical heads turn into tight clusters of hard, angular fruits."
+          "text": "The leaf blades have a sharp keel underneath and become flatter toward the tip. Their bases overlap in two ranks. The branched stalk has small pollen heads above larger female heads."
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-leaf-veins.jpg",
+          "credit": "Sam E",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/457132829",
+          "text": "Fine veins run the length of this strap-shaped leaf beside its raised midline.",
+          "detail": "leaf close-up"
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-sheathing-leaf-bases.jpg",
+          "credit": "Patrice Dupont",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/725525838",
+          "text": "The overlapping leaf bases spread into an upright fan. Several blades show a sharp lengthwise fold.",
+          "detail": "leaf bases"
         },
         {
           "type": "photo",
@@ -2614,8 +2641,26 @@
           "credit": "Sean Frey",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/128105924",
-          "text": "Rounded heads on an emergent flower stalk.",
+          "text": "Small upper pollen heads and larger lower female heads grow on the same plant.",
           "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-pollen-heads.jpg",
+          "credit": "Louis Imbeau",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/54406948",
+          "text": "Yellow pollen heads line the upper stem. The oldest head below has already turned brown.",
+          "detail": "male flowers"
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-female-flower-closeup.jpg",
+          "credit": "aarongunnar",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/19951219",
+          "text": "Pale stigmas project from the lower flower head. Many flowers show the characteristic pair of narrow branches.",
+          "detail": "female flowers"
         },
         {
           "type": "photo",
@@ -2623,13 +2668,41 @@
           "credit": "Tom Norton",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/53056752",
-          "text": "Round fruit heads with tightly packed fruits.",
+          "text": "Developing green fruits already show the short beaks that give the mature head its bur-like outline.",
           "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Ripe fruit",
+          "text": "The lower heads turn straw-brown as they ripen. Each tightly packed fruit is broadest near its outer shoulder and narrows suddenly to a short, usually straight beak."
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-ripe-fruit-head.jpg",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/740574467",
+          "text": "The ripe head is a compact sphere made of many broad-shouldered fruits with short, straight beaks.",
+          "detail": "ripe fruit head"
+        },
+        {
+          "type": "photo",
+          "file": "giant-bur-reed-individual-fruits.jpg",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/740574469",
+          "text": "Loose fruits show their angular sides, wide shoulders, and short beaks. Each fruit may hold one or two seeds.",
+          "detail": "individual fruits"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/sparganium/eurycarpum/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=222000366"
         }
       ]
     },

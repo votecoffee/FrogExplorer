@@ -70,7 +70,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
-const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY]
+const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY,BUR_REED]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
@@ -409,7 +409,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -448,6 +448,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("submerged_stem_depth",PONDWEED_STEM_DEPTH)
    detailed.set_shader_parameter("wind_strength",.029)
    detailed.set_shader_parameter("leaf_gloss",.24)
+  elif species==BUR_REED:
+   detailed.set_shader_parameter("bur_reed",true)
+   detailed.set_shader_parameter("leaf_gloss",.31)
   elif species==BULRUSH:
    detailed.set_shader_parameter("bulrush_surface",true)
   elif species==WATER_PLANTAIN:
@@ -543,7 +546,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   CELERY: _wild_celery(surface,rng,variant)
   ARROWHEAD: _arrowhead(surface,rng,variant)
   DUCKWEED: _duckweed(surface,rng,variant)
-  BUR_REED: grips = WetlandPlants.bur_reed(surface,rng)
+  BUR_REED: grips = WetlandPlants.bur_reed(surface,rng,variant)
   STARGRASS: _stargrass(surface,rng,variant)
   PONDWEED: _pondweed(surface,rng,variant)
   WATER_MARIGOLD: _water_marigold(surface,rng,variant)
