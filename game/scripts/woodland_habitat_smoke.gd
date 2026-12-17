@@ -234,6 +234,7 @@ func _woodland() -> void:
  _coontail_reproductive_forms(map)
  _pondweed_waterline_forms(map)
  _bulrush_reproductive_forms(map)
+ _plantain_reproductive_forms(map)
  _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
@@ -644,6 +645,52 @@ func _bulrush_reproductive_forms(map: WoodlandWorld) -> void:
    stages = stages and scales==(stage>0) and flowers==(stage==1) and nutlets==(stage==2) and bristles==nutlets
  _check(stems,"Softstem bulrush grows round stems with low sheaths and short upper bracts throughout its beds")
  _check(stages,"Marsh and shoreline bulrush beds have overlapping scales, florets and bristled nutlets")
+
+func _plantain_reproductive_forms(map: WoodlandWorld) -> void:
+ var sites := [
+  ^"WoodlandExpansion/AquaticPlants/SmallPond",
+  ^"WoodlandExpansion/AquaticPlants/WoodlandLake",
+  ^"WoodlandExpansion/WoodlandWetlands/OpenMarsh"
+ ]
+ var rosettes := map.field_guide.has_subject("Northern water-plantain")
+ var stages := true
+ for site: NodePath in sites:
+  var bed := map.get_node(site)
+  for stage in 3:
+   var label := String(Plants.WATER_PLANTAIN) if stage==0 else "%s_%d"%[Plants.WATER_PLANTAIN,stage+1]
+   var batch := bed.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    rosettes = false
+    stages = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var blades := false
+   var petioles := false
+   var bracts := false
+   var petals := false
+   var anthers := false
+   var buds := false
+   var fruit := false
+   for i in tags.size():
+    var tag := tags[i].y
+    var lower := points[i].y<.34
+    blades = blades or (tag>=0.0 and lower)
+    petioles = petioles or (is_equal_approx(tag,Plants.PLANTAIN_PETIOLE_UV) and lower)
+    bracts = bracts or is_equal_approx(tag,Plants.PLANTAIN_BRACT_UV)
+    petals = petals or is_equal_approx(tag,Plants.PLANTAIN_PETAL_UV)
+    anthers = anthers or is_equal_approx(tag,Plants.PLANTAIN_ANTHER_UV)
+    buds = buds or is_equal_approx(tag,Plants.PLANTAIN_BUD_UV)
+    fruit = fruit or is_equal_approx(tag,Plants.PLANTAIN_ACHENE_UV)
+   rosettes = rosettes and blades and petioles and material!=null
+   rosettes = rosettes and material.get_shader_parameter("water_plantain_leaf") and material.get_shader_parameter("parallel_veins")
+   stages = stages and bracts==(stage>0) and petals==(stage==1) and anthers==petals and buds==petals
+   stages = stages and fruit==(stage==2)
+ _check(rosettes,"Northern water-plantain forms basal rosettes with channeled petioles and long veins in all its beds")
+ _check(stages,"Water-plantain produces flowers and flat fruit rings on open whorled panicles")
 
 func _aster_flower_and_seed_heads(map: WoodlandWorld) -> void:
  var beds := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")

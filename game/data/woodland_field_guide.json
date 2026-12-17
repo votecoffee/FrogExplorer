@@ -3870,18 +3870,27 @@
           "credit": "Tom Scavo",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/393454929",
-          "text": "Foliage of northern water-plantain.",
+          "text": "Several strong veins curve from the base to the tip of each smooth-edged leaf.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Mudflats, marshes, and shallow freshwater shores."
+          "text": "Look along muddy freshwater shores, in open marshes, and in shallow water around ponds and lakes."
+        },
+        {
+          "type": "photo",
+          "file": "northern-water-plantain-colony.jpg",
+          "credit": "kendalloei",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/305219461",
+          "text": "A colony rooted in shallow water. Tall flower stalks rise above the basal leaves.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Basal leaves have several strong veins. The airy branched flower stalk carries small pale three-petaled flowers and later rings of tiny fruits."
+          "text": "Smooth-edged leaves rise from the base on long, channeled stalks. The flower stalk branches in tiers and carries tiny three-petaled flowers. Look for six stamens in an open flower and a flat ring of grooved fruits later in the season."
         },
         {
           "type": "photo",
@@ -3893,9 +3902,41 @@
           "detail": "flower"
         },
         {
+          "type": "photo",
+          "file": "northern-water-plantain-flower-closeup.jpg",
+          "credit": "Tyler Ekholm",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/412782997",
+          "text": "Three pale petals with yellow bases surround six stamens and a ring of green pistils.",
+          "detail": "flower close-up"
+        },
+        {
+          "type": "photo",
+          "file": "northern-water-plantain-fruit-ring.jpg",
+          "credit": "Sam Turner",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/453585101",
+          "text": "As the flowers fade, the fruit heads dry to tan. The small fruits form a flat ring around a shallow central depression.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "northern-water-plantain-achenes.jpg",
+          "credit": "Sam Turner",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/453585071",
+          "text": "Separated achenes show a flattened profile and a groove along the rounded back. Each dry fruit holds one seed.",
+          "detail": "achene"
+        },
+        {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/alisma/triviale/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=222000009"
         }
       ]
     },
@@ -8960,7 +9001,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "The adult female has a broad black abdomen marked with yellow and long, banded legs. It often hangs head down at the center of the web."
+          "text": "The adult female has a black-and-yellow abdomen and eight banded legs. At the hub she often hangs head down, holding neighboring legs close together so they make an X."
         },
         {
           "type": "text",
@@ -8970,7 +9011,7 @@
         {
           "type": "text",
           "title": "Checking the web",
-          "text": "The spider waits at the hub and uses vibrations to detect activity. It can tug on the spokes to locate prey or flex the web when disturbed."
+          "text": "The spider feels vibrations through the feet that touch radial strands. Watch for a quick tug near the hub or a stronger shake that travels out through the orb."
         },
         {
           "type": "link",
@@ -8981,6 +9022,11 @@
           "type": "link",
           "title": "University of Florida IFAS · Yellow garden spider",
           "url": "https://ask.ifas.ufl.edu/publication/IN1273"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Black-and-yellow garden spider",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/black-yellow-garden-spider"
         }
       ]
     }

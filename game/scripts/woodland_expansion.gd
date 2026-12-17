@@ -1895,8 +1895,6 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
  var leaf_material := Plants.material()
  var emergent := Plants.material()
  emergent.set_shader_parameter("wind_strength",.080)
- var plantain := emergent.duplicate() as ShaderMaterial
- plantain.set_shader_parameter("parallel_veins",true)
  var submerged := Plants.material()
  submerged.set_shader_parameter("underwater_current",true)
  submerged.set_shader_parameter("wind_strength",.077)
@@ -1929,9 +1927,7 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
     material = surface_leaves
    elif species==Plants.DUCKWEED:
     material = floating
-   elif species==Plants.WATER_PLANTAIN:
-    material = plantain
-   elif species==Plants.BULRUSH:
+   elif species in Plants.EMERGENT_SPECIES:
     material = emergent
    for sample in Plants.planting_batches(species,layout[pool_name][species],material):
     var stand := _batch(waterbody,sample.label,sample.mesh,sample.poses,species)

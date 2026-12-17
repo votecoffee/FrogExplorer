@@ -12,6 +12,7 @@ const Dabble = preload("res://scripts/woodland_waterfowl_feeding.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
 const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
+const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -143,6 +144,7 @@ static func entries() -> Array:
    if id==PlantFeeder.WEEVIL:controls.feed_time = PlantFeeder.WEEVIL_MEAL
    if id==PlantFeeder.APHID:controls.feed_time = PlantFeeder.APHID_MEAL
    if id==MantisMotion.SOURCE:controls.feed_time = MantisMotion.FEED_TIME
+   if id==OrbSpider.SOURCE:controls.feed_time = OrbSpider.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
@@ -227,6 +229,11 @@ static func voice(source: String) -> AudioStream:
   cue = Models.WoodpeckerMotion.program(source,Models.WoodpeckerMotion.DRUM).stream
  else:
   return null
+ if source==OrbSpider.SOURCE:
+  var local := PackedByteArray()
+  local.resize(roundi(Insects.ORB_PLUCK_LEAD*cue.mix_rate)*2)
+  local.append_array(cue.data)
+  cue.data = local
  if cue.loop_mode!=AudioStreamWAV.LOOP_DISABLED:
   # Fade the edge of a single buzz without modifying the ambient loop.
   cue.loop_mode = AudioStreamWAV.LOOP_DISABLED

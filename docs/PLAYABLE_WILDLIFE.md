@@ -177,6 +177,14 @@ pair back to the mouth. The four walking feet stay planted during the
 strike. Resident mantises can peer and strike during a quiet stop.
 The grasp cue is the quiet sound of contact. [Mantis strike mechanics](https://academic.oup.com/icb/article/64/3/987/7696737)
 
+The yellow garden spider reuses the original abdomen, cephalothorax
+and banded leg surfaces in an eight-leg fit. Its resident hangs head down
+with paired legs on the orb. The grasping forefoot bends a strand and
+locates the quiet sound at its contact point. **A / V** brings one
+forefoot onto a thread and plucks, **B / G** tugs with the other foot, and
+**Y / F** works the pedipalps while the walking feet brace.
+[Missouri Department of Conservation field guide](https://mdc.mo.gov/discover-nature/field-guide/black-yellow-garden-spider)
+
 The eastern diamondback uses the optional `diamondback-rattlesnake`
 Downloads model. The head, skin and segmented rattle come from that
 mesh. **A / V** sounds a warning rattle, **B / G** raises the head,

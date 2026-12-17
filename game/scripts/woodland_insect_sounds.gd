@@ -1,6 +1,7 @@
 extends AudioStreamPlayer3D
 
 const SPIDER_SCRAPE := Vector2(.147,.106)
+const ORB_PLUCK_LEAD := .064
 const CONTACT_PHRASE_SPACING := .086
 const CRICKET_CHIRP_SPACING := .212
 const CRICKET_TOOTH_SPACING := .024
@@ -164,8 +165,13 @@ static func _synthesize(source: String) -> AudioStreamWAV:
      air = lerpf(air,grain,.14)
      amplitude = tail*envelope*(.15*sin(TAU*166.0*within)+.11*sin(TAU*241.0*within)+.38*air)
     "garden-orb-weaver-spider":
-     var envelope := smoothstep(0.0,.008,time)*exp(-time*17.0)*(1.0-smoothstep(.23,.28,time))
-     amplitude = envelope*(.30*sin(TAU*131.0*time)+.18*sin(TAU*197.5*time)+.095*sin(TAU*289.0*time))
+     var grain := random.randf_range(-1.,1.)
+     air = lerpf(air,grain,.21)
+     var attack := smoothstep(0.,.005,time)
+     var release := 1.-smoothstep(.19,.285,time)
+     var fundamental := .35*sin(TAU*129.*time)*exp(-time*16.)
+     var overtones := (.19*sin(TAU*198.*time)+.11*sin(TAU*287.*time))*exp(-time*33.)
+     amplitude = attack*release*(fundamental+overtones+.29*(grain-air)*exp(-time*97.))
     "jewel-beetle","red-ladybug","black-garden-ant","green-praying-mantis":
      var grain := random.randf_range(-1.0,1.0)
      air = lerpf(air,grain,contact.x)
