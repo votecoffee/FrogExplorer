@@ -30,6 +30,21 @@ func _key(code: Key) -> void:
  event.physical_keycode = code
  await _press(event)
 
+func _left_click(point: Vector2, twice := false) -> void:
+ var event := InputEventMouseButton.new()
+ event.button_index = MOUSE_BUTTON_LEFT
+ event.position = point
+ event.global_position = point
+ event.pressed = true
+ event.double_click = twice
+ root.push_input(event,true)
+ var released := event.duplicate() as InputEventMouseButton
+ released.pressed = false
+ released.double_click = false
+ root.push_input(released,true)
+ await physics_frame
+ await process_frame
+
 func _pad(device: int, button: JoyButton) -> void:
  var event := InputEventJoypadButton.new()
  event.device = device
@@ -58,6 +73,92 @@ func _arrive(place: String) -> bool:
    return game.travel.current_id == place
   await physics_frame
  return false
+
+func _species_labels() -> void:
+ var world: WoodlandWorld = game.woodland
+ var original := world.field_guide
+ var guide := FieldGuide.new()
+ world.field_guide = guide
+ var pilot: FrogPilot = game.pilot
+ var camera: ExplorerCamera = game.camera_rig
+ var labels := game.hud.species_labels as ExplorerHUD.SpeciesLabels
+ var at := world.to_local(pilot.global_position)+Vector3.UP*.38
+ var plant := at+Vector3.LEFT*.65
+ guide.add_plant(&"WhiteOak",plant,.36,.10)
+ var turtle := Node3D.new()
+ world.add_child(turtle)
+ turtle.position = at+Vector3.RIGHT*.65
+ guide.add_animals([{"node":turtle,"name":"Painted turtle","center":.11}])
+ camera.initialized = false
+ camera._process(.13)
+ labels.clear()
+ labels.update(.13,pilot,camera,true)
+ _check(labels.captions.size()==2, "A plant and an animal each get an outlined caption")
+ var first: Dictionary = {}
+ for caption in labels.captions:
+  first[caption.text] = caption.box.get_center()
+ turtle.position.x += .3
+ labels.update(.13,pilot,camera,true)
+ for caption in labels.captions:
+  if caption.text=="Painted turtle":
+   _check(first.has(caption.text) and caption.box.get_center().x>first[caption.text].x+2.0,
+    "The turtle caption follows the moving animal")
+ labels.update(4.8,pilot,camera,true)
+ _check(labels.captions.size()==2,"Captions stay visible during the five-second window")
+ labels.update(.08,pilot,camera,true)
+ _check(labels.captions.is_empty(),"Timed captions expire while the same subjects stay nearby")
+ await _key(KEY_F6)
+ labels.update(.13,pilot,camera,true)
+ _check(labels.captions.size()==2,"F6 reveals the expired captions again")
+
+ var saves_root: String = game.player_saves.root
+ var saves_enabled: bool = game.travel.persist_history
+ var test_root := "user://species-labels-test-%d" % OS.get_process_id()
+ DirAccess.make_dir_recursive_absolute(test_root)
+ game.player_saves.root = test_root
+ game.travel.persist_history = true
+ await _key(KEY_ESCAPE)
+ await _select("more")
+ await _select("species_labels")
+ await _select("species_labels_always")
+ _check(game.player_saves.read_settings(game.player_slot).get("species_labels")=="always",
+  "Always show is saved for the active player")
+ game.game_menu.close()
+ labels.update(.13,pilot,camera,true)
+ labels.update(6.0,pilot,camera,true)
+ _check(labels.captions.size()==2,"Always show keeps nearby captions beyond the timeout")
+
+ await _key(KEY_ESCAPE)
+ await _select("more")
+ await _select("species_labels")
+ await _select("species_labels_off")
+ game.game_menu.close()
+ game._apply_player_settings()
+ labels.update(.13,pilot,camera,true)
+ _check(labels.mode=="off" and labels.captions.is_empty(),"Reloading the saved Off option suppresses automatic captions")
+ await _key(KEY_F6)
+ labels.update(.13,pilot,camera,true)
+ _check(labels.captions.size()==2,"F6 also provides a temporary reveal in Off mode")
+ labels.update(5.15,pilot,camera,true)
+ _check(labels.captions.is_empty(),"The temporary reveal ends without changing Off mode")
+
+ var popup = game.field_guide_popup
+ var target := camera.unproject_position(world.to_global(plant+Vector3.UP*.18))
+ await _left_click(target)
+ _check(not popup.visible,"A single click leaves the guide closed")
+ await _left_click(target,true)
+ _check(popup.visible and popup.heading.text=="White oak","Double-click opens the specific plant card with captions off")
+ popup.close()
+ await _left_click(camera.unproject_position(turtle.global_position+Vector3.UP*.11),true)
+ _check(popup.visible and popup.heading.text=="Painted turtle","Double-click opens the specific moving animal card")
+ popup.close()
+ game.travel.persist_history = saves_enabled
+ game.player_saves.root = saves_root
+ DirAccess.remove_absolute(test_root.path_join(game.PlayerSaves.SETTINGS_FILE))
+ DirAccess.remove_absolute(test_root)
+ labels.set_mode("timed")
+ turtle.free()
+ world.field_guide = original
 
 func _field_guide() -> void:
  var world: WoodlandWorld = game.woodland
@@ -90,10 +191,9 @@ func _field_guide() -> void:
  world.add_child(turtle)
  turtle.position = at+Vector3.RIGHT
  guide.add_animals([{"node":turtle,"name":"Painted turtle","center":0.0}])
- game.hud.encountered_species["Fragrant water lily"] = true
  await _key(KEY_O)
  _check(popup.visible and game.pilot.paused and popup.heading.text=="Fragrant water lily",
-  "Observe opens the closest entry even after its encounter label has been seen")
+  "Observe opens the closest entry")
  _check(popup.species==["Fragrant water lily","Painted turtle","White oak"],
   "Nearby results combine plants and animals, deduplicate, sort by distance and exclude distant elevations")
  _check(popup.subtitle.text=="Plant  ·  Nymphaea odorata"
@@ -195,6 +295,7 @@ func _run() -> void:
   "The keyboard legend is absent during gameplay")
  _check(game.hud.menu_button.is_visible_in_tree() and game.hud.menu_button.text == "Menu  ·  Esc",
   "The solo HUD has a visible Menu button labeled with its shortcut")
+ await _species_labels()
  await _field_guide()
  await _key(KEY_ESCAPE)
  _check(menu.visible and menu.screen == "menu" and game.pilot.paused, "Esc opens the menu and pauses the frog")

@@ -195,6 +195,12 @@ plant cards, or tracks, scat, and markings on wildlife cards. The six
 playable frogs and toads also have reference cards. You can add notes and
 photos without rebuilding the game. See [adding Field Guide content](docs/WOODLAND_FIELD_GUIDE.md).
 
+Nearby species names appear directly above the plant, animal, or insect for
+about five seconds. Press **F6** to show them again. Set **Menu → More actions →
+Species labels** to **Timed**, **Always show nearby**, or **Off**. The active
+player slot remembers the setting. Double-click a plant or animal to open its
+Field Guide entry, even with labels off.
+
 
 Open the scrollable **Controls** popup from the menu or press **F1** while
 exploring. Scroll with the arrow keys, D-pad, or mouse wheel. Page Up and
@@ -211,6 +217,7 @@ at the top of the guide.
 | A | V | Croak as a frog or react as wildlife |
 | B | G / B | Play a silly motion or wildlife gesture |
 | Start → Field Guide | O | Browse or track plants, animals, and fungi |
+| | F6 | Reveal nearby species names for five seconds |
 | LB | Tab / Q | Open the character picker |
 | RB | C | Overhead → behind → first person |
 | LT / RT | + / - | Grow / shrink in size mode |
@@ -523,7 +530,7 @@ Small strips of stranded leaves and reed fragments collect just above the water.
 Off the trail, fallen trunks range from newly broken wood with snapped limbs to
 moss-covered logs that have begun to sink into the soil. Look closely for
 banded turkey tails, pale oyster mushroom fans, and clusters of pear-shaped
-puffballs. The field guide shows each fungus's name on your first close approach.
+puffballs. Nearby fungi are included in species labels and the Field Guide.
 On the water, look for mallards and Canada geese leaving wakes, schools of
 golden shiners and yellow perch, and northern crayfish opening their claws
 near the lakebed.

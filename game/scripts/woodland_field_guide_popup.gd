@@ -123,7 +123,7 @@ func _fit() -> void:
  species_list.custom_minimum_size.x = clampf(view.x*.23,150.0,250.0)
  scroll.custom_minimum_size.y = clampf(view.y-354.0,128.0,415.0)
 
-func open(slot: Node3D, nearby: Array[String]) -> void:
+func open(slot: Node3D, nearby: Array[String], subject := "") -> void:
  owner_slot = slot
  owner_slot.tree_exiting.connect(close,CONNECT_ONE_SHOT)
  was_paused = slot.pilot.paused
@@ -139,7 +139,8 @@ func open(slot: Node3D, nearby: Array[String]) -> void:
   return _has_notes(_entry(bundled,common)) or _has_notes(_entry(additions,common)))
  show()
  var tracked: String = slot.hud.tracked_species
- _show_list(nearby_species.is_empty() or (not tracked.is_empty() and not nearby_species.has(tracked)))
+ var initial := subject if not subject.is_empty() else tracked
+ _show_list(nearby_species.is_empty() or (not initial.is_empty() and not nearby_species.has(initial)),false,initial)
 
 func close() -> void:
  hide()
@@ -150,14 +151,16 @@ func close() -> void:
   owner_slot.controls.neutralize()
  owner_slot = null
 
-func _show_list(show_all: bool, with_notes := false) -> void:
+func _show_list(show_all: bool, with_notes := false, initial := "") -> void:
  hunt_view = false
  hunt_button.set_pressed_no_signal(false)
  hunt_button.disabled = owner_slot.pilot.woodland.wildlife_habitats==null
  new_hunt_button.hide()
  instructions.text = "Tab / LB  Lists  ·  ← →  Species  ·  ↑ ↓  Notes  ·  Enter / A  Track  ·  Esc / B  Close"
  if not hunt_button.disabled:instructions.text += "  ·  H / Y  Hunt"
- var common := "" if species.is_empty() else species[selected]
+ var common := initial
+ if common.is_empty() and not species.is_empty():
+  common = species[selected]
  if common.is_empty():
   common = owner_slot.hud.tracked_species
  if with_notes:

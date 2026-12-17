@@ -11,12 +11,15 @@ const TRAVEL_FILTERS := {
  "travel_activities":ExplorerTravelMenu.BrowseFilter.ACTIVITIES,
 }
 const RIDES := ["ride_balloon", "ride_car", "ride_exit", "toggle_trigger_mode", "reset_size"]
-const MORE := ["reset", "mute", "multiplayer", "debug"]
+const MORE := ["species_labels", "reset", "mute", "multiplayer", "debug"]
+const SPECIES_LABELS := ["species_labels_timed", "species_labels_always", "species_labels_off"]
 const ACTIONS := {
  "resume":["Resume", "", ""],
  "controls":["Controls", "F1", ""],
  "players":["Players & saves", "P", ""],
  "field_guide":["Field Guide", "O", "Start → Field Guide"],
+ "reveal_species":["Reveal nearby species labels", "F6", ""],
+ "species_labels":["Species labels", "", ""],
  "place_map":["Current map", "U / Click minimap", "Start → Current map"],
  "next_frog":["Characters", "Tab / Q", "LB"],
  "travel":["Travel", "", ""],
@@ -46,7 +49,7 @@ const GUIDE := {
   ["Move, steer, or climb", "WASD / Arrows", "Left stick / D-pad"],
   ["Strafe or circle a trunk", "J / L or Z / E", "Right stick left / right"],
   ["Swim depth or change altitude", "I / K or PgUp / PgDn", "Right stick up / down"],
-  "next_frog", "next_camera", "field_guide", "reset",
+  "next_frog", "next_camera", "field_guide", "reveal_species", "reset",
  ],
  "Play":[
   ["Jump, take off, or jump out of a ride", "Space / X", "X"],
@@ -180,8 +183,8 @@ func _show_screen(next: String, preferred_action := "") -> void:
   back.grab_focus()
  else:
   footer.text = "Arrows / D-pad to move · Enter / A to select · Esc / B to go back"
-  title.text = {"menu":"Game menu", "travel":"Travel", "rides":"Rides & size", "more":"More actions"}[screen]
-  var actions: Array = {"menu":MAIN, "travel":TRAVEL, "rides":RIDES, "more":MORE}[screen].duplicate()
+  title.text = {"menu":"Game menu", "travel":"Travel", "rides":"Rides & size", "more":"More actions", "species_labels":"Species labels"}[screen]
+  var actions: Array = {"menu":MAIN, "travel":TRAVEL, "rides":RIDES, "more":MORE, "species_labels":SPECIES_LABELS}[screen].duplicate()
   if screen == "travel" and game.menu_action_available(owner_slot, "travel_cancel"):
    actions.push_front("travel_cancel")
   var first: Button
@@ -196,6 +199,10 @@ func _show_screen(next: String, preferred_action := "") -> void:
  scroll.set_deferred("scroll_vertical", 0)
 
 func _action_entry(action: String) -> Array:
+ if action in SPECIES_LABELS:
+  var mode := action.trim_prefix("species_labels_")
+  var caption: String = ExplorerHUD.SpeciesLabels.MODE_NAMES[ExplorerHUD.SpeciesLabels.MODES.find(mode)]
+  return [caption, "Selected" if game.hud.species_labels.mode == mode else "", ""]
  var entry: Array = ACTIONS[action]
  if action == "ride_balloon":
   return [owner_slot.rides.air_action_label(), entry[1], entry[2]]
@@ -282,7 +289,10 @@ func _surface(fill: String, border: String, margin: int, width := 1) -> StyleBox
  return style
 
 func _activate(action: String) -> void:
- if action in ["controls", "travel", "rides", "more"]:
+ if action in SPECIES_LABELS:
+  action_chosen.emit(owner_slot, action)
+  _show_screen("species_labels", action)
+ elif action in ["controls", "travel", "rides", "more", "species_labels"]:
   _show_screen(action)
  elif action == "resume":
   close()
@@ -294,6 +304,8 @@ func _activate(action: String) -> void:
 func _back() -> void:
  if screen == "menu" or (screen == "controls" and direct_guide):
   close()
+ elif screen == "species_labels":
+  _show_screen("more", "species_labels")
  else:
   _show_screen("menu")
 
