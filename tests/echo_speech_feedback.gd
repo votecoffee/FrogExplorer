@@ -2,6 +2,17 @@ extends SceneTree
 
 const CoursePanel = preload("res://scripts/activities/echo_valley_panel.gd")
 const Speech = preload("res://scripts/activities/echo_valley_pronunciation.gd")
+
+class ListeningPanel extends CoursePanel:
+ var simulate_listening := false
+ var heard := ""
+
+ func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
+  if not simulate_listening:
+   return super._speak_reference(text, fallback_word, exact)
+  heard = text
+  return true
+
 var checks := 0
 var failures: Array[String] = []
 
@@ -39,7 +50,7 @@ func _run() -> void:
  _check("whole word" in Speech.practice_cue(expected, [{"heard":"k æ", "phones":["k","æ"]}]),
   "A shorter decode gets a whole-word replay cue")
 
- var panel := CoursePanel.new()
+ var panel := ListeningPanel.new()
  panel.journal.path = ""
  root.add_child(panel)
  panel.open_station("lesson")
@@ -66,12 +77,86 @@ func _run() -> void:
  _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == original_word,
   "Back returns to the same guided word")
 
+ _check_listening_pair(panel)
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
  quit(0 if failures.is_empty() else 1)
+
+func _check_listening_pair(panel: ListeningPanel) -> void:
+ var curriculum := panel.curriculum
+ var ai := panel.Journal.lesson_index(curriculum.lessons, "long-a-ai")
+ var ay := panel.Journal.lesson_index(curriculum.lessons, "long-a-ay")
+ var ow := panel.Journal.lesson_index(curriculum.lessons, "long-o-ow")
+ _check(curriculum.speaking_focus(ai, "rain") == PackedInt32Array([1])
+  and curriculum.speaking_focus(ai, "train") == PackedInt32Array([2])
+  and curriculum.speaking_focus(ay, "play") == PackedInt32Array([2])
+  and curriculum.speaking_focus(ay, "day") == PackedInt32Array([1])
+  and curriculum.speaking_focus(ow, "snow") == PackedInt32Array([2])
+  and curriculum.speaking_focus(ow, "mow") == PackedInt32Array([1]),
+  "Vowel team focus follows the phoneme in the current word")
+ _check(curriculum.questions("speak", ai)[0].focus == PackedInt32Array([2])
+  and curriculum.questions("speak", ow)[0].focus == PackedInt32Array([1]),
+  "The guided speaking prompts use the same word-specific focus")
+ var silent_e := panel.Journal.lesson_index(curriculum.lessons, "silent-e")
+ _check(curriculum.listening_contrast(silent_e, "kite") == PackedStringArray(["bit", "bite"])
+  and curriculum.listening_contrast(silent_e, "cape") == PackedStringArray(["cap", "cape"])
+  and curriculum.listening_contrast(silent_e, "hope") == PackedStringArray(["hop", "hope"]),
+  "Silent E follows the particular long vowel being practiced")
+ for index in curriculum.lessons.size():
+  var usable := true
+  for word: String in curriculum.speech_words(index):
+   var pair := curriculum.listening_contrast(index, word)
+   usable = usable and pair.size() == 2 and pair[0] != pair[1]
+   for label: String in pair:
+    usable = usable and ResourceLoader.exists(curriculum.audio_path(label))
+  _check(usable, "The listening pair has two playable references for " + str(curriculum.lessons[index].id))
+
+ panel._speech(ai, "rain")
+ panel._analysis_finished({"heard":"ɹ ɛ n", "phones":["ɹ","ɛ","n"]})
+ var summary: String = panel.analysis_summary.text
+ _check("middle sound /eɪ/" in summary and panel.listening_pair_button.visible,
+  "Analysis and listening practice both point to long A in rain")
+ var take := AudioStreamWAV.new()
+ panel.microphone.recording = take
+ panel.simulate_listening = true
+ _press(panel, "Try a listening pair")
+ _press(panel, "Hear cape")
+ _check(panel.heard == "cape" and not panel.listening_choices.visible, "Named examples are available before the listening question")
+
+ var original_mute := AudioServer.is_bus_mute(0)
+ AudioServer.set_bus_mute(0, true)
+ _press(panel, "Hear a mystery word · L / Y")
+ _check(not panel.listening_choices.visible and "muted" in panel.listening_feedback.text,
+  "A muted game keeps the answer choices covered")
+ AudioServer.set_bus_mute(0, false)
+ _press(panel, "Hear a mystery word · L / Y")
+ var first := panel.listening_target
+ var other := "cap" if first == "cape" else "cape"
+ _check(panel.listening_choices.visible and panel.heard == first and "Which word" in panel.listening_feedback.text,
+  "The mystery word plays before the choices open")
+ _press(panel, other)
+ _check(not panel.listening_choices.visible and panel.listening_target == first
+  and "Listen again" in panel.listening_feedback.text,
+  "A miss preserves the mystery word for another listen")
+ panel._replay()
+ _check(panel.heard == first, "The keyboard and gamepad replay action repeats the same mystery word")
+ _press(panel, first)
+ _check("You heard " + first in panel.listening_feedback.text and panel.listening_target.is_empty(),
+  "A match reveals the reference that played")
+ _press(panel, "Hear a mystery word · L / Y")
+ _check(panel.heard == other, "Both sides play once before a new pair cycle")
+ _press(panel, "Close listening pair")
+ _check(not panel.listening_card.visible and panel.microphone.recording == take and panel.analysis_summary.text == summary,
+  "Listening practice keeps the current take and analysis in the lab")
+ _press(panel, "Try a listening pair")
+ _press(panel, "Next word")
+ _check(not panel.listening_card.visible and panel.listening_target.is_empty(),
+  "Changing the prompt closes the old listening pair")
+ AudioServer.set_bus_mute(0, original_mute)
+ panel.simulate_listening = false
 
 func _check_models(panel: Control) -> void:
  panel.open_station("speech")

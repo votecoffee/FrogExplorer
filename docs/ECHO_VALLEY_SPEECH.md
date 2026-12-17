@@ -12,6 +12,10 @@ Select Pasketti Phonetic or OpenPronounce and choose **Analyze both takes** to u
 
 Analysis runs on the CPU after setup. When installed, the compact OpenPronounce model starts as the default for a quick result. Pasketti Phonetic and Compare both are still available. The time beside each result includes any model load for that take, and a cold start may take longer. Before decoding, the worker removes microphone offset, checks for a sustained signal and keeps a little of the audio on each side of the detected word. The game passes audio to the recognizer through a local pipe. FrogExplorer keeps the takes and result in memory and clears them when you switch words or leave the Speech Lab.
 
+## Listening pairs
+
+Choose **Try a listening pair** in the Speech Laboratory to compare examples for the lesson's target sound. Then choose **Hear a mystery word** and pick what you heard. A missed choice lets you hear the same word again with **L / Y** or the playback button. This works with the system voice or bundled reference audio, and it keeps your current recording and feedback available. The practice uses the authored sound for the displayed word and contributes no scores.
+
 ## Model voice and narration
 
 Echo Valley speaks authored words and passages through Godot's system text-to-speech engine. It prefers a U.S. English voice when available. Windows supplies local voices. On Linux, install and configure your distribution's speech system with an English voice to enable live playback. The game uses bundled Piper-generated audio when there is no English system voice, and for the authored sounds of made-up words. [Godot text-to-speech setup](https://docs.godotengine.org/en/4.7/tutorials/audio/text_to_speech.html)

@@ -89,6 +89,23 @@ func build_question(row: Array, lesson_index: int) -> Dictionary:
 func sounds(word: String) -> PackedStringArray:
  return str(pronunciations.get(word, "")).split(" ", false)
 
+func speaking_focus(lesson_index: int, word: String) -> PackedInt32Array:
+ var guide: Dictionary = lessons[lesson_index].get("speaking", {})
+ var focus_sound: String = guide.get("focus_sound", "")
+ if focus_sound.is_empty():
+  return PackedInt32Array(guide.get("focus", []))
+ var position := sounds(word).find(focus_sound)
+ return PackedInt32Array([position]) if position >= 0 else PackedInt32Array()
+
+func listening_contrast(lesson_index: int, word: String) -> PackedStringArray:
+ var guide: Dictionary = lessons[lesson_index].get("speaking", {})
+ var contrasts: Dictionary = guide.get("contrasts", {})
+ var phones := sounds(word)
+ for index in speaking_focus(lesson_index, word):
+  if index < phones.size() and contrasts.has(phones[index]):
+   return PackedStringArray(contrasts[phones[index]])
+ return PackedStringArray(contrasts.get("default", []))
+
 func sound_pair(index: int) -> Dictionary:
  if index < 0 or index >= SOUND_PAIRS.size():
   return {}
@@ -368,8 +385,9 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
    "speak":
     var guide: Dictionary = lessons[index].get("speaking", {})
     var task := _sound_groups(row[2], sounds(row[0]), lessons[index].get("silent_final", ""))
-    if not task.is_empty() and not guide.is_empty():
-     task.merge({"kind":"speak", "lesson":index, "focus":PackedInt32Array(guide.focus), "cue":guide.cue})
+    var focus := speaking_focus(index, row[0])
+    if not task.is_empty() and not focus.is_empty():
+     task.merge({"kind":"speak", "lesson":index, "focus":focus, "cue":guide.cue})
      result.append(task)
    "segment", "dictation":
     var task := sound_question(row, index, mode)

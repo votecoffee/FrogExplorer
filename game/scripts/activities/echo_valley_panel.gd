@@ -70,6 +70,14 @@ var record_and_analyze: Button
 var analysis_practice: Button
 var analyze_after_capture := false
 var speech_return := Callable()
+var listening_pair_button: Button
+var listening_card: VBoxContainer
+var listening_choices: HBoxContainer
+var listening_play: Button
+var listening_feedback: Label
+var listening_words := PackedStringArray()
+var listening_order: Array[String] = []
+var listening_target := ""
 var take_analysis_button: Button
 var analysis_engines: OptionButton
 var analysis_summary: Label
@@ -306,7 +314,9 @@ func _gamepad(button: JoyButton) -> void:
     neighbor.grab_focus()
 
 func _replay() -> void:
- if is_instance_valid(listen) and not listen.disabled:
+ if mode == "speech" and is_instance_valid(listening_card) and listening_card.is_visible_in_tree():
+  listening_play.pressed.emit()
+ elif is_instance_valid(listen) and not listen.disabled:
   listen.pressed.emit()
 
 func _back() -> void:
@@ -2597,6 +2607,12 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable()) -> v
  analysis_summary.name = "PronunciationResult"
  analysis_practice = _button(body, "Practice this sound", _practice_speech_feedback)
  analysis_practice.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ listening_pair_button = _button(body, "Try a listening pair", _toggle_speech_listening)
+ listening_pair_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ listening_card = VBoxContainer.new()
+ listening_card.add_theme_constant_override("separation", 10)
+ body.add_child(listening_card)
+ _reset_speech_listening(word.text)
  _clear_analysis(word.text)
  _label(body, "Recordings are cleared when you leave this screen.", 15, MINT)
 
@@ -2615,12 +2631,85 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable()) -> v
    _stop_paired_playback()
   analysis_engines.disabled = busy or analysis_engines.item_count < 2
   _update_analysis_controls()
+  if busy and listening_card.visible:
+   _reset_speech_listening(word.text)
+  listening_pair_button.disabled = busy
   listen.disabled = busy
   next_word.disabled = busy
   choose_level.disabled = busy
   input.disabled = busy
   refresh.disabled = busy
  listen.grab_focus()
+
+func _reset_speech_listening(word: String) -> void:
+ listening_card.hide()
+ for child in listening_card.get_children():
+  listening_card.remove_child(child)
+  child.queue_free()
+ listening_target = ""
+ listening_order.clear()
+ listening_words = curriculum.listening_contrast(selected, word)
+ listening_pair_button.text = "Try a listening pair"
+ listening_pair_button.visible = listening_words.size() == 2
+
+func _toggle_speech_listening() -> void:
+ if not microphone.operation.is_empty():
+  return
+ if listening_card.visible:
+  audio_reference.stop_reference()
+  _reset_speech_listening(analysis_target)
+  return
+ listening_pair_button.text = "Close listening pair"
+ var examples := _row(listening_card)
+ for word: String in listening_words:
+  _button(examples, "Hear " + word, _hear_listening_example.bind(word))
+ listening_play = _button(examples, "Hear a mystery word · L / Y", _hear_listening_target)
+ listening_choices = _row(listening_card)
+ for word: String in listening_words:
+  _button(listening_choices, word, _choose_listening_word.bind(word))
+ listening_choices.hide()
+ listening_feedback = _label(listening_card, "", 19, MINT)
+ listening_card.show()
+ _record_course_print(" ".join(listening_words))
+ listening_play.grab_focus()
+ _scroll_to_listening_pair.call_deferred()
+
+func _scroll_to_listening_pair() -> void:
+ if mode == "speech" and visible and is_instance_valid(listening_card) and listening_card.is_visible_in_tree():
+  var scroll := body.get_parent() as ScrollContainer
+  scroll.ensure_control_visible(listening_card)
+
+func _hear_listening_example(word: String) -> void:
+ listening_choices.hide()
+ listening_feedback.text = ""
+ _play(word)
+
+func _hear_listening_target() -> void:
+ if listening_target.is_empty():
+  if listening_order.is_empty():
+   listening_order.assign(listening_words)
+   listening_order.shuffle()
+  listening_target = listening_order.pop_back()
+ _stop_paired_playback()
+ var muted := AudioServer.is_bus_mute(0)
+ var started := not muted and _play_pair_item(listening_target)
+ listening_choices.visible = started
+ if started:
+  listening_feedback.text = "Which word did you hear?"
+  (listening_choices.get_child(0) as Button).grab_focus()
+ else:
+  listening_feedback.text = "Game audio is muted." if muted else "Could not play the mystery word."
+
+func _choose_listening_word(word: String) -> void:
+ if not listening_choices.visible or listening_target.is_empty():
+  return
+ listening_choices.hide()
+ if word == listening_target:
+  listening_feedback.text = "You heard %s. Hear another mystery word." % word
+  listening_target = ""
+ else:
+  listening_feedback.text = "Listen again for the sound that changes."
+ listening_play.grab_focus()
 
 func _toggle_paired_playback(compare_takes := false) -> void:
  var button := hear_both_takes if compare_takes else hear_both
@@ -2674,6 +2763,7 @@ func _set_speech_word(word: Label, words: Array[String], step: int) -> void:
  _stop_paired_playback()
  audio_reference.stop_reference()
  word.text = words[0 if step == 0 else posmod(words.find(word.text) + step, words.size())]
+ _reset_speech_listening(word.text)
  microphone.clear_recording()
  _clear_analysis(word.text)
 
@@ -2849,8 +2939,7 @@ func _analysis_finished(result: Dictionary) -> void:
  _show_analysis(lines)
 
 func _analysis_feedback(estimates: Array) -> String:
- var guide: Dictionary = curriculum.lessons[selected].get("speaking", {})
- var focus := PackedInt32Array(guide.get("focus", []))
+ var focus := curriculum.speaking_focus(selected, analysis_target)
  var cue := Pronunciation.practice_cue(curriculum.sounds(analysis_target), estimates, focus)
  analysis_practice.visible = not cue.is_empty() and not curriculum.questions("speak", selected).is_empty()
  return cue
