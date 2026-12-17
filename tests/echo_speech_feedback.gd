@@ -6,12 +6,14 @@ const Speech = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 class ListeningPanel extends CoursePanel:
  var simulate_listening := false
  var heard := ""
+ var reference_available := true
 
  func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
   if not simulate_listening:
    return super._speak_reference(text, fallback_word, exact)
   heard = text
-  return true
+  microphone.stop_playback()
+  return reference_available
 
 var checks := 0
 var failures: Array[String] = []
@@ -79,6 +81,7 @@ func _run() -> void:
 
  _check_listening_pair(panel)
  _check_decode_recording(panel)
+ await _check_decode_retakes(panel)
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
@@ -245,6 +248,81 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  panel._play_arcade("syllables", 0, true)
  _check(not panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
   return button.text == "Record this word"), "The earlier syllable and made-up-word rounds keep their existing reference flow")
+
+func _check_decode_retakes(panel: ListeningPanel) -> void:
+ var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
+ _check(clip != null, "A local WAV is available to exercise the recorder without a live microphone")
+ if clip == null:
+  return
+ var index := panel.Journal.lesson_index(panel.curriculum.syllable_sets, "decode-two-closed-parts")
+ panel._play_arcade("syllables", index, true)
+ panel.simulate_listening = true
+ var original_mute := AudioServer.is_bus_mute(0)
+ panel.reference_available = false
+ AudioServer.set_bus_mute(0, false)
+ _press(panel, "Hear and compare  ·  L / Y")
+ _check(panel.decode_compared == 0 and not panel.revealed, "An unavailable Decode Trail example does not count")
+ panel.reference_available = true
+ AudioServer.set_bus_mute(0, true)
+ _press(panel, "Hear and compare  ·  L / Y")
+ _check(panel.decode_compared == 0 and not panel.revealed, "A muted Decode Trail example does not count")
+ AudioServer.set_bus_mute(0, false)
+
+ _press(panel, "Record this word")
+ await _record_fixture(panel, clip)
+ _check(panel.microphone.recording != null, "The recorder accepts the fixture")
+ panel._back()
+ _check(panel.microphone.recording == null, "Back from an ordinary lab visit discards the recording")
+ _press(panel, "Record this word")
+ await _record_fixture(panel, clip)
+ var first: AudioStreamWAV = panel.microphone.recording
+ panel._analysis_finished({"heard":"d æ b l ə t", "phones":["d", "æ", "b", "l", "ə", "t"]})
+ _press(panel, "Review “tab” in Decode Trail")
+ _check(first != null and panel.microphone.recording == first and panel.decode_compared == 0,
+  "Targeted review carries the accepted take to the original exercise")
+ _press(panel, "Play my last take")
+ _check(panel.microphone.playback.stream == first and panel.decode_compared == 0,
+  "Playback of a take is independent of the example comparison")
+ _press(panel, "Hear and compare  ·  L / Y")
+ _press(panel, "Hear and compare  ·  L / Y")
+ _check(panel.heard == "tablet" and panel.decode_compared == 1, "The whole-word example stays available in review")
+ _press(panel, "Record another take")
+ _check(panel.microphone.playback.stream == null and panel.microphone.recording == first and not panel.hear_both.disabled
+  and panel.body.get_node("SpeechSoundGuide").visible and _has_label(panel, "Practice “tab”, then say the whole word."),
+  "The lab reopens on the highlighted part with the original take ready to compare")
+
+ await _record_fixture(panel, clip)
+ var latest: AudioStreamWAV = panel.microphone.recording
+ _check(latest != null and latest != first and panel.microphone.previous_recording == first
+  and panel.hear_both_takes.visible and not panel.hear_both_takes.disabled,
+  "A successful retake offers both accepted recordings")
+ _press(panel, "Hear both takes")
+ _check(panel.audio_reference.stream == first and panel.queued_reference == latest,
+  "Paired playback uses the two actual takes in order")
+ if "--with-models" in OS.get_cmdline_user_args():
+  _check(panel.take_analysis_button.visible and not panel.take_analysis_button.disabled,
+   "The existing analysis action accepts both retained recordings")
+  _press(panel, "Analyze both takes")
+  var deadline := Time.get_ticks_msec() + 132000
+  while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
+   await process_frame
+  _check("Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
+   and panel.analysis_practice.visible, "Real paired worker results reach the review for the current word")
+ panel._back()
+ _check(panel.cursor == 0 and panel.revealed and panel.decode_compared == 1
+  and panel.microphone.recording == latest and panel.microphone.previous_recording == first
+  and panel.audio_reference.stream == null and _has_label(panel, "Practice “tab”, then say the whole word."),
+  "Returning from the retry preserves review and stops in-progress playback")
+ _press(panel, "Next word")
+ _check(panel.cursor == 1 and panel.microphone.recording == null and panel.microphone.previous_recording == null,
+  "Advancing releases both takes before the new word")
+ panel.simulate_listening = false
+ AudioServer.set_bus_mute(0, original_mute)
+
+func _record_fixture(panel: ListeningPanel, clip: AudioStreamWAV) -> void:
+ panel.microphone._begin(clip, true)
+ await create_timer(maxf(clip.get_length() + 0.16, 0.45)).timeout
+ _press(panel, "Stop recording")
 
 func _has_label(panel: Control, caption: String) -> bool:
  return panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:

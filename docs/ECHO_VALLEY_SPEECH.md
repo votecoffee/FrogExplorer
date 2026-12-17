@@ -6,7 +6,7 @@ In Echo Valley, open **Speech Laboratory** and choose **Record and analyze**. Sa
 
 After recording, use **Hear both** to hear the example and then your take. The button shows which is playing. Press it again to stop and keep the take ready for replay. You can use paired playback with microphone recording alone or while the local recognizers work.
 
-Record the same word twice to enable **Hear both takes**. It plays the earlier recording followed by the latest, with a label for each. The lab keeps the latest two usable takes in memory. A silent or too-short attempt leaves them available. **Analyze** processes the latest usable take. Changing words, changing microphones, or leaving the lab clears both takes.
+Record the same word twice to enable **Hear both takes**. It plays the earlier recording followed by the latest, with a label for each. The lab keeps the latest two usable takes in memory. A silent or too-short attempt leaves them available. **Analyze** processes the latest usable take. Changing words or microphones clears both takes. Decode Trail syllable review can carry the takes back to the same word. Other routes out of the lab clear both.
 
 Select Pasketti Phonetic or OpenPronounce and choose **Analyze both takes** to use that recognizer on both recordings. The worker loads the recognizer once and sends the earlier result as soon as it is ready. You can listen to both takes during analysis. If you cancel partway through, any result already shown and both recordings stay available.
 
@@ -14,7 +14,7 @@ Analysis runs on the CPU after setup. When installed, the compact OpenPronounce 
 
 ## Longer words in Decode Trail
 
-The five sets under **Longer-word strategies** offer **Record this word** for all 20 practice words. It opens the Speech Lab on that exact word. Listen to your take, hear the whole-word example, or open **Show syllables** before trying again. The optional local models compare the take with the sounds authored for that word. A clear difference in one syllable can offer **Review … in Decode Trail**, which opens that part on the same word. Unclear or conflicting estimates offer a whole-word replay cue when possible. **Return to Decode Trail** keeps your place in the set. Hearing the example in the lab counts once as a reference comparison. Recording and analysis leave reading scores, rewards, and placement alone.
+The five sets under **Longer-word strategies** offer **Record this word** for all 20 practice words. It opens the Speech Lab on that exact word. Listen to your take, hear the whole-word example, or open **Show syllables** before trying again. The optional local models compare the take with the sounds authored for that word. A clear difference in one syllable can offer **Review … in Decode Trail**, which opens that part on the same word. Unclear or conflicting estimates offer a whole-word replay cue when possible. **Return to Decode Trail** keeps your place in the set. In a syllable review, choose **Play my last take** to hear your recording or **Record another take** to return to the lab with the same part highlighted. **Hear both takes** compares the two most recent recordings. The takes clear when you move to the next word or leave Decode Trail. Hearing the example counts once as a reference comparison. Recording and analysis leave reading scores, rewards, and placement alone.
 
 ## Listening pairs
 

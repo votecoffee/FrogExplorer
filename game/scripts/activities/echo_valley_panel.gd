@@ -402,7 +402,7 @@ func _back() -> void:
  else:
   _hub()
 
-func _begin_screen(next_mode: String, subtitle := "", station_home := false) -> void:
+func _begin_screen(next_mode: String, subtitle := "", station_home := false, keep_speech_takes := false) -> void:
  speech_return = Callable()
  speech_reading_task = {}
  mode = next_mode
@@ -413,7 +413,7 @@ func _begin_screen(next_mode: String, subtitle := "", station_home := false) -> 
   from_study_focus = false
  _reset_analysis()
  _stop_paired_playback()
- microphone.clear()
+ microphone.clear(keep_speech_takes)
  audio_reference.stop_reference()
  listen = null
  sound_boxes = null
@@ -1466,7 +1466,7 @@ func _question(kind: String, decode_display := DecodeDisplay.WORD, review_part :
    subtitle += "  /  %s sound" % str(task.position).capitalize()
  elif kind not in ["placement", "sound_check", "spelling_check"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
- _begin_screen(kind, subtitle)
+ _begin_screen(kind, subtitle, false, review_part >= 0)
  if kind in ["sound_check", "spelling_check"]:
   back_button.text = "Checks"
  revealed = false
@@ -1644,7 +1644,7 @@ func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
  if review_part >= 0:
-  var review := _label(body, "Practice “%s”, then say the whole word." % task.syllables[review_part].word, 22, MINT)
+  var review := _label(body, _decode_review_prompt(task, review_part), 22, MINT)
   review.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  var actions := _row(body)
  var cue: String = task.get("cue", "")
@@ -1666,17 +1666,21 @@ func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int
   instruction.text = "Compare with the reference. Try saying the word again."
   actions.hide()
   _button(body, "Next word", _advance).grab_focus()
+ var has_lab: bool = mode == "syllables" and curriculum.syllable_sets[selected].has("course_lesson")
  listen = _button(body, "Hear and compare  ·  L / Y", func() -> void:
-  _play(task.word)
-  if not revealed:
+  var played := _play(task.word)
+  if not revealed and (not has_lab or (played and not AudioServer.is_bus_mute(0))):
    revealed = true
    decode_compared += 1
    show_reference.call()
  )
- if mode == "syllables" and curriculum.syllable_sets[selected].has("course_lesson"):
-  _button(body, "Record this word", func() -> void:
-   var resume := _resume_decode.bind(groups.get_child_count() > 0, from_arcade, from_study_focus)
-   _speech(-1, task.word, resume, task)
+ if has_lab:
+  var can_replay := review_part >= 0 and microphone.recording != null
+  if can_replay:
+   _button(body, "Play my last take", _play_latest_take)
+  _button(body, "Record another take" if can_replay else "Record this word", func() -> void:
+   var resume := _resume_decode.bind(review_part, groups.get_child_count() > 0, from_arcade, from_study_focus)
+   _speech(-1, task.word, resume, task, review_part)
   )
  if display == DecodeDisplay.REFERENCE:
   revealed = true
@@ -1688,7 +1692,11 @@ func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int
  else:
   continue_reading.grab_focus()
 
-func _resume_decode(review_part: int, parts_open: bool, was_arcade: bool, was_study_focus: bool) -> void:
+func _decode_review_prompt(task: Dictionary, part: int) -> String:
+ return "Practice “%s”, then say the whole word." % task.syllables[part].word
+
+func _resume_decode(suggested_part: int, previous_part: int, parts_open: bool, was_arcade: bool, was_study_focus: bool) -> void:
+ var review_part := suggested_part if suggested_part >= 0 else previous_part
  var guide := body.get_node("SpeechSoundGuide") as Control
  var show_parts := parts_open or guide.visible or review_part >= 0
  var display := DecodeDisplay.REFERENCE if revealed else (DecodeDisplay.PARTS if show_parts else DecodeDisplay.WORD)
@@ -1793,9 +1801,9 @@ func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -
   silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   silent.autowrap_mode = TextServer.AUTOWRAP_OFF
 
-func _play(word: String, spoken_text := "") -> void:
+func _play(word: String, spoken_text := "") -> bool:
  _stop_paired_playback()
- _speak_reference(word if spoken_text.is_empty() else spoken_text, word, mode == "decode")
+ return _speak_reference(word if spoken_text.is_empty() else spoken_text, word, mode == "decode")
 
 func _hear_word_choices(spoken: String) -> void:
  _stop_paired_playback()
@@ -2541,8 +2549,8 @@ func _buy(id: String) -> void:
   _shop()
   _save_progress()
 
-func _speech(index := -1, target_word := "", resume_speaking := Callable(), reading_task := {}) -> void:
- _begin_screen("speech", "", not resume_speaking.is_valid())
+func _speech(index := -1, target_word := "", resume_speaking := Callable(), reading_task := {}, review_part := -1) -> void:
+ _begin_screen("speech", "", not resume_speaking.is_valid(), review_part >= 0)
  speech_return = resume_speaking
  speech_reading_task = reading_task
  var reading := not reading_task.is_empty()
@@ -2557,13 +2565,14 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  if reading:
   guide = VBoxContainer.new()
   body.add_child(guide)
-  _label(guide, reading_task.cue, 17, MINT)
-  _decode_groups(_row(guide), reading_task, false)
+  var cue: String = _decode_review_prompt(reading_task, review_part) if review_part >= 0 else reading_task.cue
+  _label(guide, cue, 17, MINT)
+  _decode_groups(_row(guide), reading_task, false, review_part)
  else:
   selected = _arcade_pattern("speech") if index < 0 else index
   guide = _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
  guide.name = "SpeechSoundGuide"
- guide.hide()
+ guide.visible = review_part >= 0
  var word_row := _row(body)
  var word := _label(word_row, "", 38, GOLD)
  word.name = "SpeechWord"
@@ -2625,11 +2634,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  var row := _row(body)
  var check := _button(row, "Check mic", _toggle_microphone.bind(false))
  var record := _button(row, "Record", _toggle_microphone.bind(true))
- var playback := _button(row, "Play my recording", func() -> void:
-  _stop_paired_playback()
-  audio_reference.stop_reference()
-  microphone.play_recording()
- )
+ var playback := _button(row, "Play my recording", _play_latest_take)
  playback.disabled = true
  var analysis_row := _row(body)
  analysis_engines = OptionButton.new()
@@ -2663,7 +2668,9 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  body.add_child(listening_card)
  _reset_speech_listening(word.text)
  _clear_analysis(word.text)
- _label(body, "Recordings are cleared when you leave this screen.", 15, MINT)
+ var privacy := ("Recordings stay in memory while you review this word." if reading
+  else "Recordings are cleared when you leave this screen.")
+ _label(body, privacy, 15, MINT)
 
  microphone.report = func(message: String, operation: String, can_play: bool) -> void:
   var busy := not operation.is_empty()
@@ -2688,7 +2695,14 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
   choose_level.disabled = busy
   input.disabled = busy
   refresh.disabled = busy
+ if microphone.recording != null:
+  microphone.report.call("Your previous recording is ready to play. Record another take to compare.", "", true)
  listen.grab_focus()
+
+func _play_latest_take() -> void:
+ _stop_paired_playback()
+ audio_reference.stop_reference()
+ microphone.play_recording()
 
 func _reset_speech_listening(word: String) -> void:
  listening_card.hide()

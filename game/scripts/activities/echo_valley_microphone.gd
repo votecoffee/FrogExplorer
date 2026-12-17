@@ -188,9 +188,14 @@ func clear_recording() -> void:
  level_changed.emit(METER_FLOOR_DB)
  _report("Ready. Check the microphone or record this word.")
 
-func clear() -> void:
+func clear(keep_takes := false) -> void:
  report = Callable()
- clear_recording()
+ if keep_takes:
+  _stop_capture()
+  stop_playback()
+  level_changed.emit(METER_FLOOR_DB)
+ else:
+  clear_recording()
 
 func _exit_tree() -> void:
  clear()
