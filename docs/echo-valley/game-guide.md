@@ -10,7 +10,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | [first_steps](focused-checks.md#first-steps-handoff) | [Available in the game](#letters-and-first-words) for 26 letters and eight first-word lessons. | A known reading mapping does not establish dictation. |
 | [consonants](focused-checks.md#consonant-handoff) | [Available in the game](#consonants-and-spelling-choices) for 20 lessons and 76 features. | Record a dropped component separately from the target consonant. |
 | [vowels](focused-checks.md#vowel-handoff) | [Available in the game](#long-vowels-and-final-e-checks) for 19 lessons and 49 features. | Check F044.long before the short i reading comparison. Check F045.switch before dictating by meaning. |
-| [alternatives](focused-checks.md#alternating-vowel-handoff) | Preserve context, local sound, stress and an optional related word. | Resume a repeated spelling by turn index, even when the sentence changes. |
+| [alternatives](focused-checks.md#alternating-vowel-handoff) | [Available in the game](#alternating-vowels-and-r-checks) for nine lessons and 35 features. | Resume *read* by sentence order. Check an optional related spelling before the next family. |
 | [syllables](focused-checks.md#longer-word-handoff) | Separate first grouping, repair, report reading and report meaning. | Keep a second showing of the same report as practice. |
 | [endings](focused-checks.md#word-ending-handoff) | Support two or three turns, distinct mixed dictation and familiar contractions. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
 | [derivation](focused-checks.md#derivation-handoff) | Preserve familiarity, word reading or spelling, meaning and family link separately. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
@@ -206,6 +206,47 @@ if ($LASTEXITCODE -ne 0) { throw "Vowel comparison failed" }
 
 Require `VOWEL_VISITS`, `VOWEL_RESTART`, `VOWEL_INVENTORY` and `VOWEL_REFERENCE` with no engine errors. Across both forms there are 88 reading and 78 spelling visits. Of these, 36 allow a narrow suggestion, 94 record individual words, 32 compare examples, two use invented labels and two compare meanings in context. Test screen reader order, physical controls, touch, legibility and agreement between observers with the intended readers and devices.
 
+### Alternating vowels and r checks
+
+Open **Learning Center → Word Study Course → Alternating vowels and r checks → Open with helper**. Choose one [lesson and feature](focused-checks.md#alternating-vowels-and-r). Use **Alternating vowels and r practice** for the nine guided lessons. Start with the check if you need an independent observation. Shared examples can make a later word familiar.
+
+**Reading.** Show just the word or sentence. Cover it before returning the screen to the helper. In F070.place let the reader point to the vowel team or explain its position. Wait until both turns are complete to give the explanation. Use F078, F081 and F082 to record local pronunciation or stress. Check written r in a separate dictation with a fresh word.
+
+**Meaning and stress.** F072.bow, F076.read and F081.perfect each have two sentences per form. The other form reverses the order of meanings. Record what the learner understood separately from the vowel or beat. For D31, a learner might identify *yesterday* correctly while giving *read* the vowel in *seed*. Mark the time observed and the vowel changed. A spelling cannot distinguish these readings.
+
+**Try an optional related spelling.**
+
+1. Choose **Spelling → Form B → F084 → Ear** on a later day with both words unused. Dictate *wear* using the private meaning cue. Cover the screen and record the first response.
+2. Choose **Dictate a related word** to try *wears*, or go straight to **Continue turn 2**. The option stays closed after a skip, access barrier or unclear response. Keep the first spelling covered.
+3. Mark the base and ending independently. If the learner repeats *wear* for *wears*, the base was retained and the ending changed. Choose **Save and return to visit**. Pausing here keeps the second word covered. Reopening an earlier related record preserves its original exposure status.
+4. Continue to *swear*. This is a different family. The related spelling contributes no extra trial or score. Use **Model, repair and transfer** after the two main responses. Keep a chosen feature in **My Course Plan → Chosen alternating vowel practice**.
+
+**Prior encounters.** Review paper work and other devices. The game links four F070 bases to their inflected forms and six F084 words to their related spellings. Seeing *boys* can make *boy* familiar and seeing *stairs* can make *stair* familiar. The optional word gets its own prior-exposure flag. Dictating *wear* immediately before *wears* still allows a first observation of the ending. Earlier use of *wears* makes that observation rehearsal. Use **Review ea reservation** under F076 to return to an active F077 reservation.
+
+**Interpretation.** Only the six reading features listed in the [lesson guide](focused-checks.md#alternating-vowels-and-r) can suggest a narrow practice activity. Both independent attempts must change the same vowel with other sounds intact. The spelling comparisons, local speech notes, invented labels and sentence meanings do not set placement. The older F069 sample with *loin* and the F081 sample reaching isolated *perfect* stay observational. F081 Form B can end after *perch* alone.
+
+**Implementation.** The [card rules](../../game/scripts/activities/echo_valley_alternatives.gd) and [private screens](../../game/scripts/activities/echo_valley_alternative_view.gd) use the [shared vowel checks](../../game/scripts/activities/echo_valley_vowel_features.gd) and [follow-up controls](../../game/scripts/activities/echo_valley_vowel_feature_view.gd). Keep each player's `course_v1.alternatives` separate. The optional `relative` object stores the exact word, replay flag, base and ending. Save exposure before revealing its cue. Restore the main turn independently. The [handoff](focused-checks.md#alternating-vowel-handoff) covers eligibility and the protected examples.
+
+**Headless checks.** Use a disposable `$RunFolder` with Godot and Node.js on PATH. The [panel tests](../../tests/echo_vowels.gd) use `--alternatives` for this bank. The [fieldbook comparison](../../tests/echo_consonant_reference.cjs) accepts `alternatives` as its final argument.
+
+```powershell
+$Test = (Resolve-Path tests/echo_vowels.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("alternatives-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives --verify-vowel-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives --all-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" alternatives
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives --compare-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel comparison failed" }
+```
+
+Require `ALTERNATIVE_VISITS`, `ALTERNATIVE_RESTART`, `ALTERNATIVE_INVENTORY` and `ALTERNATIVE_REFERENCE` with no engine errors. Both forms together have 60 reading and 56 spelling visits. Check all 232 main turns and six optional dictations. Compare context, accessibility, pronunciation and spelling decisions with two helpers on the intended devices.
+
 ### Subject reading and observer review
 
 Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse the observation rules. This review is separate from student progress. Never import the pair of labels as two attempts. In particular a shared skip, cue, prior exposure or access barrier cannot count toward a placement rule.
@@ -304,8 +345,8 @@ Use string IDs unchanged. A group such as V07 covers a family. A lesson such as 
 | `course.chapters[]` | Present start, repair, text title and passage. Ask the question after reading. Evidence is a helper cue. Store passage understanding separately from decoding. |
 | `checks.starts[setting]` | Choose a short subset from play, first, patterns, study, families or academic. Let the helper add or remove targets. Do not run all 163 in sequence. |
 | `checks.words[id][form]` | Each form A/B contains spell and read arrays. Spell entries contain word and context. Read entries are strings. Index 0 starts and index 1 follows a target difficulty. |
-| `checks.novel[id][form]` | Optional on 24 targets. Two invented labels per form each have a private rhyme or word-part anchor. Accept reasonable alternatives. Record separately from ordinary reading. |
-| `checks.contrasts[]` | D01–D55 each point to a lesson and contain A/B objects with spell, context and read. Use to isolate alternatives. A single example cannot confirm a pattern. Mark repeats and shared bases. |
+| `checks.novel[id][form]` | Optional on 24 targets. Each label has a private rhyme or word-part anchor. Exclude *noil* from F069 Form B. Accept reasonable alternatives. Keep these separate from ordinary reading. |
+| `checks.contrasts[]` | D01–D55 each point to a lesson and contain A/B objects with spell, context and read. For D31 use `F076.read` in full sentences for reading only. A single example cannot confirm a pattern. Mark repeats and shared bases. |
 | `checks.pilot[legacyId]` | Candidate lesson IDs. Keep original observations under their original IDs. Multiple suggestions require a helper choice. Never copy an old result into every mapped lesson. |
 
 Example input from F050 A follows. Its second spelling prompt is conditional. After spelling, switch to the reading word without showing the helper’s teaching note.

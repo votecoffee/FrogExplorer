@@ -4,6 +4,7 @@ const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
 const PlayView = preload("res://scripts/activities/echo_valley_play_view.gd")
 const FirstStepsView = preload("res://scripts/activities/echo_valley_first_steps_view.gd")
+const AlternativeView = preload("res://scripts/activities/echo_valley_alternative_view.gd")
 const VowelView = preload("res://scripts/activities/echo_valley_vowel_view.gd")
 const ConsonantView = preload("res://scripts/activities/echo_valley_consonant_view.gd")
 const EaFamilyView = preload("res://scripts/activities/echo_valley_ea_family_view.gd")
@@ -45,6 +46,7 @@ var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
 var play := PlayView.new()
 var first_steps := FirstStepsView.new()
+var alternatives := AlternativeView.new()
 var vowels := VowelView.new()
 var consonants := ConsonantView.new()
 var ea_family := EaFamilyView.new()
@@ -79,10 +81,14 @@ func show_home() -> void:
  if not state.catalog.vowel_cards.is_empty():
   vowels.panel = panel
   _button("Long vowels and final e checks · with a helper", vowels.enter)
+ if not state.catalog.alternative_cards.is_empty():
+  alternatives.panel = panel
+  _button("Alternating vowels and r checks · with a helper", alternatives.enter)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
-  if state.catalog.review_cards.values().any(func(card: Dictionary) -> bool: return card.has("line")):
-   _button("Long vowels & final e · with a helper", _show_guided_practice.bind("", true))
+  for source: String in GUIDED_SECTIONS:
+   if state.catalog.review_cards.values().any(func(card: Dictionary) -> bool: return card.get("source") == source):
+    _button(GUIDED_SECTIONS[source] + " · with a helper", _show_guided_practice.bind("",source))
  if not state.catalog.secondary_cards.is_empty():
   secondary.panel = panel
   secondary.return_to_course = show_home
@@ -109,6 +115,9 @@ func show_home() -> void:
   _button("Saved course check results", _show_history)
 
 func back() -> void:
+ if panel.mode.begins_with("course_alternative_"):
+  alternatives.back()
+  return
  if panel.mode.begins_with("course_vowel_"):
   vowels.back()
   return
@@ -266,7 +275,7 @@ func _show_plan(selected_unit := "") -> void:
  var chosen: Button
  if not state.play.choices.is_empty():
   chosen = _button("Chosen play activities", play.show_choices)
- for section in [first_steps,consonants,vowels]:
+ for section in [first_steps,consonants,vowels,alternatives]:
   if not state[section.section].choices.is_empty():
    var button := _button(section.plan_heading, section.show_choices)
    if chosen == null:
@@ -409,8 +418,10 @@ func _remove_goal(goal: String, subject_vocabulary: bool, unit_key: String) -> v
   return
  _show_plan(unit_key)
 
-func _show_guided_practice(selected := "", vowels_only := false) -> void:
- var heading := "Long vowels & final e" if vowels_only else "Guided practice"
+const GUIDED_SECTIONS := {"vowels":"Long vowels & final e","alternatives":"Alternating vowels and r practice"}
+
+func _show_guided_practice(selected := "", source := "") -> void:
+ var heading: String = GUIDED_SECTIONS.get(source,"Guided practice")
  _begin("course_guided_menu", heading, "Word Study Course")
  panel._label(panel.body, "Choose a skill to model and practice together.", 21)
  var state: State = panel.journal.course
@@ -419,13 +430,13 @@ func _show_guided_practice(selected := "", vowels_only := false) -> void:
  for group: Dictionary in state.catalog.chapters:
   var ids := state.catalog.review_cards.keys().filter(func(id: String) -> bool:
    var same_chapter: bool = state.catalog.lessons[id].chapter == group.id
-   return same_chapter and (not vowels_only or state.catalog.review_cards[id].has("line")))
+   return same_chapter and (source.is_empty() or state.catalog.review_cards[id].get("source") == source))
   if ids.is_empty():
    continue
   panel._label(panel.body, group.name, 19, panel.MINT)
   for id: String in ids:
    var title: String = state.catalog.review_cards[id].get("title", state.catalog.title(id))
-   var button := _button(title, _show_guided_card.bind(id, _show_guided_practice.bind(id, vowels_only), heading))
+   var button := _button(title, _show_guided_card.bind(id, _show_guided_practice.bind(id, source), heading))
    if first == null:
     first = button
    if id == selected:
@@ -833,6 +844,12 @@ func _show_prompt(show_key := false, show_parts := false) -> void:
     focus = _show_ownership_key(state, item, written)
   elif item.lesson == "F057" and item.word == "cereal":
    panel._label(panel.body, "Listening comparison only. Cereal has no written i. Check the spelling separately in F057 medial i.", 18, panel.MINT)
+  elif item.lesson == "F069" and item.word == "loin":
+   panel._label(panel.body, "Observation only. This means a cut of meat. Skip an unfamiliar word and try the simpler oi check.", 18, panel.MINT)
+  elif item.lesson == "F081" and item.word == "perfect":
+   panel._label(panel.body, "Observation only. Both stress patterns are possible here. Try the complete sentences in F081.", 18, panel.MINT)
+  elif item.lesson in ["F070","F082"] and item.word in ["ploy","soy","girth","twirl"]:
+   panel._label(panel.body, "Check spoken familiarity. Skip an unfamiliar word and try a simpler example before a blend.", 18, panel.MINT)
   elif state.catalog.observation_lessons.has(item.lesson):
    var card: Dictionary = state.catalog.review_cards.get(item.lesson, {})
    panel._label(panel.body, card.get("look", "Notice which part of the word needed help."), 18, panel.MINT)
@@ -980,6 +997,17 @@ func _show_lesson_results(id: String) -> void:
  results_from_history = true
  _show_results()
 
+func _sample_note(id: String, direction: String, form: String, marks: Array) -> String:
+ # F081 B starts with perch. The stress ambiguity applies only when the
+ # learner actually reached the second word.
+ if id == "F057" and direction == "read" and form == "A":
+  return "Cereal has no written i. Use F057 medial i to check the letters."
+ if id == "F069" and direction == "spell" and form == "A":
+  return "Check the meaning of loin before drawing conclusions about oi."
+ if id == "F081" and direction == "read" and form == "B" and marks.size() > 1:
+  return "Perfect needs a sentence to distinguish its two stress patterns."
+ return ""
+
 func _show_results(message := "") -> void:
  var title := "Course check results" if result_mixed_title.is_empty() else result_mixed_title
  _begin("course_results", title, "Saved results" if results_from_history else "Word Study Course")
@@ -1037,8 +1065,9 @@ func _show_results(message := "") -> void:
     ["I"]: reason = "Independent on this sample."
     ["O"]: reason = "A different difficulty came up."
    var date := Time.get_date_string_from_unix_time(result.at)
-   if id == "F057" and direction == "read" and result.form == "A":
-    panel._label(panel.body, "Form A · %s · Observation only. Cereal has no written i. Use F057 medial i to check the letters." % date, 17)
+   var observation := _sample_note(id,direction,result.form,marks)
+   if not observation.is_empty():
+    panel._label(panel.body, "Form %s · %s · Observation only. %s" % [result.form,date,observation], 17)
     continue
    var label := " · Lesson observation" if broad_observation else ""
    panel._label(panel.body, "Form %s · %s%s\n%s" % [result.form, date, label, reason], 17)

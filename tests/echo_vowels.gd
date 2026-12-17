@@ -2,9 +2,13 @@ extends SceneTree
 ## Isolated course-panel checks. No 3D world, microphone or real profile is required.
 const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const CoursePanel = preload("res://scripts/activities/echo_valley_panel.gd")
+const FeatureBank = preload("res://scripts/activities/echo_valley_vowel_features.gd")
+const Alternatives = preload("res://scripts/activities/echo_valley_alternatives.gd")
 const Bank = preload("res://scripts/activities/echo_valley_vowels.gd")
 const PRIVATE := "Pointed left [b] <first>"
 const SESSION := "Unstored example only"
+var alternating := false
+var tag := "VOWEL"
 var panel: CoursePanel
 var checks := 0
 var failures: Array[String] = []
@@ -59,7 +63,7 @@ func _press(name: String) -> void:
 func _open() -> void:
  panel.open_station("lesson")
  _click("Word Study Course")
- _click("Long vowels and final e checks")
+ _click("Alternating vowels and r checks" if alternating else "Long vowels and final e checks")
  check(_labels() == ["Hand the screen to the helper."], "Private at entry")
  _click("Open with helper")
 
@@ -158,7 +162,8 @@ func _try_practice(guide: Dictionary, items: Array) -> void:
 func _inventory() -> void:
  panel.journal.path = ""
  var state := panel.journal.course
- var bank := state.vowels
+ var bank: FeatureBank = state.alternatives if alternating else state.vowels
+ var relatives := 0
  var totals := {"read":0,"spell":0,"items":0,"unique":0,"label":0,"compare":0,"context":0,"word":0,"pair":0}
  var unique := {}
  check(state.start_ea("steak","spell",true),"Reserve a separate family")
@@ -167,8 +172,8 @@ func _inventory() -> void:
  for direction: String in ["read","spell"]:
   if direction == "spell":
    _click("Switch to spelling")
-   _click("F058 ·")
-   check(panel.body.find_child("Feature_F058_sign",true,false) == null, "Reading-only context choice hidden")
+   _click("F076 ·" if alternating else "F058 ·")
+   check(panel.body.find_child("Feature_F076_read" if alternating else "Feature_F058_sign",true,false) == null, "Reading-only context choice hidden")
    _click("All lessons")
   for form: String in ["B","A"]:
    _click("Use Form " + form)
@@ -235,6 +240,19 @@ func _inventory() -> void:
      check(("Meaning in context" if kind == "context" else "Rehearsal only") in _labels(), "No placement " + key)
      if turn == 0:
       check(_button("Model, repair") == null and _button("Continue turn 2") != null, "No early repair " + key)
+     if direction == "spell" and item.has("related"):
+      var replay := state.exposures.has(item.related.word)
+      _click("Dictate a related word")
+      check(item.related.cue in "\n".join(_labels()) and _button("Show learner card") == null
+       and visit.relative.replay == replay and state.exposures.has(item.related.word), "Private optional cue " + key)
+      (panel.body.get_node("Related_base") as OptionButton).select(1)
+      (panel.body.get_node("Related_ending") as OptionButton).select(2)
+      _click("Save and return to visit")
+      check(visit.relative.base == "Base retained" and visit.relative.ending == "Changed" and visit.turn == 0
+       and visit.rows[1].is_empty() and _button("Continue turn 2") != null, "Optional word stays outside main turns")
+      relatives += 1
+     else:
+      check(_button("Dictate a related word") == null, "Related dictation appears only after first family spelling")
      unique[item.word] = true
      totals.items += 1
     _try_practice(bank.lessons[key.get_slice(".",0)],pair)
@@ -245,14 +263,18 @@ func _inventory() -> void:
     await process_frame
  check(state.ea_exposures.is_empty() and state.ea_draft == reservation,"All checks, dictations and practice preserve the reservation")
  totals.unique = unique.size()
- check(totals.read == 88 and totals.spell == 78 and totals.items == 332 and totals.unique == 192 and totals.context == 2,
-  "Both forms, all routes and all unique spellings")
- check(bank.visits.size() == 166 and state.observations.is_empty() and state.goals.is_empty() and state.focused_visits.is_empty()
+ if alternating:
+  check(totals.read == 60 and totals.spell == 56 and totals.items == 232 and totals.unique == 131 and totals.context == 6
+   and totals.pair == 12 and relatives == 6,"All alternating vowel forms, modes and optional spellings")
+ else:
+  check(totals.read == 88 and totals.spell == 78 and totals.items == 332 and totals.unique == 192 and totals.context == 2,
+   "Both forms, all routes and all unique spellings")
+ check(bank.visits.size() == (116 if alternating else 166) and state.observations.is_empty() and state.goals.is_empty() and state.focused_visits.is_empty()
   and panel.journal.placement == -1 and bank.choices.is_empty(), "All observations remain separate")
  var snapshot: Dictionary = JSON.parse_string(JSON.stringify(state.snapshot()))
  state.restore(snapshot)
- check(JSON.parse_string(JSON.stringify(state.snapshot())) == snapshot, "Round trip all 166 visits")
- print("VOWEL_INVENTORY ",JSON.stringify({"checks":checks,"coverage":totals,"failures":failures}))
+ check(JSON.parse_string(JSON.stringify(state.snapshot())) == snapshot, "Round trip all visits")
+ print(tag + "_INVENTORY ",JSON.stringify({"related":relatives,"checks":checks,"coverage":totals,"failures":failures}))
 
 func _exercise(path: String) -> void:
  var state := panel.journal.course
@@ -478,9 +500,278 @@ func _verify(path: String) -> void:
   and bank.outcome(bank.visits[1],state.exposures) == "Rehearsal only"
   and bank.outcome(bank.visits[2],state.exposures) == "Try focused practice · Final e","Private histories remain independent")
 
+func _alternative_catalog() -> void:
+ var state := panel.journal.course
+ var catalog := state.catalog
+ var bank := state.alternatives
+ var checks_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(catalog.ROOT + "checks.json"))
+ var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(catalog.ROOT + "course.json"))
+ var source: Dictionary = checks_json.focus.alternatives
+ check(bank.cards == source.cards and bank.lessons == source.lessons and bank.cards.size() == 35 and bank.lessons.size() == 9,
+  "All 35 alternating vowel cards and nine lessons match the shipped bank")
+ check(catalog.oi_labels.B == [{"word":"loint","anchor":"point"}] and catalog.oi_labels.A.size() == 2,
+  "Suppress the old dictionary word in optional labels")
+ var bad := state.Catalog.new()
+ source.cards["F069.inside"].forms.A[0].part = ["bo","i","l"]
+ source.cards["F070.retained"].forms.B[0].base = "annoyed"
+ source.cards["F070.place"].forms.A[1].explain = "Before the last consonant."
+ source.cards["F072.bow"].forms.A[0].meaning = source.cards["F072.bow"].forms.A[1].meaning
+ source.cards["F076.read"].modes.spell = "pair"
+ source.cards["F078.simple"].fields.spell.erase("Written r")
+ source.cards["F081.perfect"].forms.B[0].line = "perfect"
+ source.cards["F084.ear"].forms.B[0].related.word = "swears"
+ source.cards["F084.air"].forms.B[0].related.cue = "unrelated"
+ source.cards["F084.are"].forms.A[1].related = {"word":"shares","cue":"she shares"}
+ source.cards["F076.short"].watch += " steak"
+ check(bad.load_pair(course,checks_json) and bad.alternative_cards.size() == 24 and bad.vowel_cards.size() == 49,
+  "Reject malformed directions, spans, fields, guarded words, family prompts and context clues locally")
+ checks_json.focus.erase("alternatives")
+ check(bad.load_pair(course,checks_json) and bad.alternative_cards.is_empty() and bad.vowel_cards.size() == 49,
+  "An absent extension keeps the original bank")
+ var mock := Alternatives.new(bank.lessons,bank.cards)
+ check(mock.start_words("F076.read","A","spell",false,{}).is_empty()
+  and mock.start_words("F081.perfect","A","read",true,{}).is_empty()
+  and mock.start_words("F082.irUr","A","read",false,{}).is_empty(),"Reject invalid directions and independent context visits")
+ for family: Array in Alternatives.FAMILIES:
+  for word: String in family:
+   check(catalog.probe_words.has(word) and mock.word_family(word) == family, "Index both family members " + word)
+ check(mock.start_words("F070.final","A","read",true,{"boys":true}).is_empty()
+  and mock.start_words("F070.retained","B","spell",true,{"boy":true}).is_empty()
+  and mock.start_words("F084.ear","B","read",true,{"wears":true}).is_empty(), "Base and inflection affect both directions")
+ var fresh := mock.start_words("F070.retained","A","spell",true,{})
+ check(mock.outcome(fresh,{"enjoy":true}) == "Rehearsal only","Check a related base before opening turn two")
+ for mark: String in ["skip","access","unclear","ok","other","target","help","unfamiliar"]:
+  var sample := mock.start_words("F084.air","A","spell",false,{})
+  sample.rows[0] = {"opened":true,"mark":mark,"replay":false}
+  check(mock.can_offer_relative(sample) == (mark not in ["skip","access","unclear"]), "Eligibility after " + mark)
+  sample.rows[1] = {"opened":true,"replay":false}
+  check(not mock.can_offer_relative(sample), "Never open a new relative after turn two")
+ var snapshot := mock.snapshot().duplicate(true)
+ snapshot.visits[1].relative = {"word":"wrong","base":"Base retained","ending":"Changed","replay":false}
+ snapshot.visits[4].relative = {"word":"pairs","base":"invalid","ending":22}
+ var exposures := {}
+ mock.restore(snapshot,exposures)
+ check(not mock.visits[1].has("relative") and not exposures.has("wrong") and exposures.has("pairs")
+  and mock.visits[4].relative == {"word":"pairs","base":"Open","ending":"Open","replay":true},
+  "Do not invent evidence from a malformed optional observation")
+
+func _exercise_alternatives(path: String) -> void:
+ var state := panel.journal.course
+ var bank := state.alternatives
+ state.restore({"version":1,"goals":["F050.read"],"vowels":{"choices":["F043.long"]}})
+ check(bank.visits.is_empty() and state.start("A",["F050"],["spell"]) and state.start_ea("great","read",true),
+  "Keep an original course draft and an ea family reserved")
+ var draft := state.draft.duplicate(true)
+ var rewards := panel.journal.fireflies
+ _open()
+ _click("Switch to spelling")
+ _click("Use Form B")
+ _preview("F084.ear")
+ _click("Later day, both unused")
+ var visit: Dictionary = bank.visits.back()
+ check(state.exposures.has("wear") and not state.exposures.has("wears") and not state.exposures.has("swear")
+  and _button("Dictate a related word") == null,"Open only the first dictation")
+ (panel.body.get_node("FirstResponse") as LineEdit).text = PRIVATE
+ _parts(["Observed","Observed"])
+ _click("Save private text")
+ _click("Observed independently")
+ check(_button("Continue turn 2") != null and not state.exposures.has("wears"),"Can omit the related spelling")
+ panel.journal.load_failed = true
+ _click("Dictate a related word")
+ check(not visit.has("relative") and not state.exposures.has("wears") and "she wears" not in "\n".join(_labels()),
+  "Save before showing a related cue")
+ panel.journal.load_failed = false
+ _button("Dictate a related word").grab_focus()
+ await _pad(JOY_BUTTON_A)
+ check(visit.relative.word == "wears" and not visit.relative.replay and state.exposures.has("wears")
+  and "she wears a hat" in "\n".join(_labels()) and _button("Show learner card") == null,"First related cue stays private")
+ _click("Cover screen")
+ _private("Hand the screen to the helper.")
+ _click("Resume with helper")
+ check(visit.turn == 0 and not visit.relative.replay and not state.exposures.has("swear"),"Cover preserves the optional spelling")
+ var base: OptionButton = panel.body.get_node("Related_base")
+ base.grab_focus()
+ await _pad(JOY_BUTTON_DPAD_RIGHT)
+ (panel.body.get_node("Related_ending") as OptionButton).select(2)
+ panel.journal.load_failed = true
+ _click("Save and return")
+ check(visit.relative.base == "Open" and panel.mode == "course_alternative_relative","Failed edits do not change the saved observation")
+ panel.journal.load_failed = false
+ await _pad(JOY_BUTTON_B)
+ check(visit.relative.base == "Base retained" and visit.relative.ending == "Changed" and visit.turn == 0
+  and visit.rows[1].is_empty() and _button("Continue turn 2") != null, "Save two distinct observations and leave the cursor alone")
+ _click("Pause or finish")
+ var absolute := ProjectSettings.globalize_path(path)
+ check(DirAccess.copy_absolute(absolute,absolute + ".paused") == OK,"Keep a paused visit for the next process")
+ panel.journal = _read(path)
+ state = panel.journal.course
+ bank = state.alternatives
+ _open()
+ _click("Resume visit 1 ·")
+ _click("Review related spelling")
+ check((panel.body.get_node("Related_base") as OptionButton).selected == 1
+  and (panel.body.get_node("Related_ending") as OptionButton).selected == 2 and "Earlier encounter" not in "\n".join(_labels()),
+  "Reload the saved related record without making its first display a replay")
+ _click("Save and return")
+ _click("Continue turn 2")
+ check("swear to tell the truth" in "\n".join(_labels()) and not bank.visits[0].rows[1].replay,"Restart leads to the second family")
+ _parts(["Observed","Observed"])
+ _click("Observed independently")
+ check("Individual words only" in _labels() and _button("Dictate a related word") == null,"Optional change gives no placement")
+ _click("Choose this practice")
+ _click("Pause or finish")
+ state.record_exposure("stairs")
+ _preview("F084.air")
+ check(_button("Later day") == null and "Earlier encounter · stairs" in _labels(),"Earlier plural protects the base")
+ _click("Practice or prior exposure")
+ _click("Observed independently")
+ _click("Dictate a related word")
+ check("Earlier encounter · Rehearsal only" in _labels(),"Earlier stairs stays rehearsal")
+ _click("Save and return")
+ _click("Pause or finish")
+ _click("Switch to reading")
+ _click("Use Form A")
+ _preview("F076.read")
+ check(_button("Both unused") == null,"D31 has no independent spelling sample")
+ _click("Read in context")
+ for i in 2:
+  if i == 1:
+   _click("Resume visit 3 ·")
+   _click("Continue turn 2")
+  _click("Show learner card")
+  _private("Every day I read the map." if i == 0 else "Yesterday I read the map.")
+  var card: Label = panel.body.get_node("FirstCard")
+  card.add_theme_font_size_override("font_size",54)
+  await process_frame
+  await process_frame
+  check(card.size.x <= panel.body.get_parent().size.x and card.get_line_count() >= 1,"D31 line at 150 percent")
+  _return()
+  (panel.body.get_node("Detail") as OptionButton).select(i + 1)
+  _parts(["Observed","Observed"] if i == 0 else ["Changed","Observed"])
+  _click("Observed independently" if i == 0 else "Target difficulty")
+  check("Meaning in context" in _labels(),"Tense and vowel stay separate")
+  if i == 0:
+   _click("Pause or finish")
+ _click("Review ea reservation")
+ check(panel.mode.begins_with("course_ea_") and state.ea_exposures.is_empty() and not state.ea_draft.shown,
+  "F076 returns to an intact reservation")
+ panel.course_view.show_home()
+ _click("My Course Plan")
+ check(_button("Chosen vowel practice") != null,"Earlier vowel choice still exists")
+ _click("Chosen alternating vowel practice")
+ _click("Open chosen practice")
+ check(state.goals == ["F050.read"] and state.draft == draft and panel.journal.fireflies == rewards
+  and state.observations.is_empty(),"Optional visits leave old scores and drafts alone")
+ panel.journal = _read(path + ".other")
+ state = panel.journal.course
+ bank = state.alternatives
+ _open()
+ _click("Switch to spelling")
+ _click("Use Form B")
+ _preview("F084.ear")
+ _click("Later day, both unused")
+ _click("Skipped")
+ check(_button("Dictate a related word") == null and not state.exposures.has("wears"),"Skip protects the relative for another visit")
+ _click("Pause or finish")
+ _click("Switch to reading")
+ _click("Use Form A")
+ _preview("F078.simple")
+ _click("Both unused")
+ (panel.body.get_node("Detail") as OptionButton).select(2)
+ _parts(["Observed","Observed"])
+ _click("Observed independently")
+ _click("Pause or finish")
+ _click("Switch to spelling")
+ _preview("F078.simple")
+ check(_button("Both unused") == null,"Hearing a local variant does not establish written r")
+ _click("Practice or prior exposure")
+ check(panel.body.get_node("Part1").accessibility_name == "Written r" and not panel.body.has_node("Detail"),"Written r in dictation")
+ _parts(["Observed","Changed","Observed"])
+ _click("Target difficulty")
+ _click("Pause or finish")
+ _click("Switch to reading")
+ _preview("F070.retained")
+ _click("Both unused")
+ _click("Observed independently")
+ state.record_exposure("enjoy")
+ _click("Continue turn 2")
+ _click("Observed independently")
+ check("Rehearsal only" in _labels() and bank.visits.back().rows[1].replay,"Intervening base exposure downgrades enjoying")
+ _verify_alternatives(path)
+ panel.journal.path = ""
+ _check_legacy()
+ print("ALTERNATIVE_VISITS ",JSON.stringify({"checks":checks,"failures":failures}))
+
+func _check_legacy() -> void:
+ var state := panel.journal.course
+ panel.course_view.show_home()
+ _click("Long vowels & final e")
+ check(panel.body.find_children("*","Button",false,false).size() == 19,"Long-vowel menu stays separate")
+ panel.course_view.show_home()
+ _click("Alternating vowels and r practice")
+ check(panel.body.find_children("*","Button",false,false).size() == 9,"All nine new guided lessons")
+ var guide: Dictionary = state.catalog.review_cards.F078
+ _click(guide.title)
+ check(guide.line in _labels() and guide.repair not in _labels(),"Reading line first")
+ _click("Show helper notes")
+ check(guide.repair in _labels(),"Private repair available")
+ _open()
+ _click("Use Form B")
+ _click("F069 ·")
+ _click("Optional made-up labels")
+ check(_button("Show label · noil") == null, "Exclude the dictionary word")
+ _click("Show label · loint")
+ _private("loint")
+ _return()
+ check(state.exposures.has("loint"),"Optional print recorded")
+ for sample: Array in [["F069","A","spell","loin"],["F081","B","read","perfect"]]:
+  state.restore({"version":1})
+  check(state.start(sample[1],[sample[0]],[sample[2]]),"Open original course sample")
+  for i in 2:
+   panel.course_view._show_prompt(true)
+   if state.next_prompt().word == sample[3]:
+    check("Observation only" in "\n".join(_labels()),"Legacy caution for " + sample[3])
+   state.mark("H")
+  panel.course_view._finish_visit()
+  check("Observation only" in "\n".join(_labels()) and _button("Choose practice for My Course Plan") == null,
+   "No broad goal for " + sample[3])
+ check(panel.course_view._sample_note("F081","read","B",["I"]).is_empty(),"Perch alone remains independent")
+
+func _verify_alternatives(path: String) -> void:
+ var paused := _read(path + ".paused")
+ var bank := paused.course.alternatives
+ check(bank.visits.size() == 1 and bank.visits[0].turn == 0 and bank.visits[0].rows[1].is_empty()
+  and not paused.course.exposures.has("swear") and paused.course.exposures.has_all(["wear","wears"])
+  and bank.visits[0].relative == {"word":"wears","base":"Base retained","ending":"Changed","replay":false},
+  "Pause keeps the family observation separate and turn two covered")
+ var saved := _read(path)
+ var state := saved.course
+ bank = state.alternatives
+ check(bank.visits.size() == 3 and bank.choices == ["F084.ear"] and state.vowels.choices == ["F043.long"]
+  and state.goals == ["F050.read"] and state.next_prompt().lesson == "F050" and saved.placement == -1,"Old and new records coexist")
+ if bank.visits.size() != 3:
+  return
+ check(not bank.visits[0].relative.replay and bank.visits[1].relative.replay and bank.visits[0].rows[0].note == PRIVATE
+  and bank.outcome(bank.visits[0],state.exposures) == "Individual words only","Keep actual prior exposure flags and explicit notes")
+ var context: Dictionary = bank.visits[2]
+ check(context.pair == ["read","read"] and context.turn == 1 and context.rows[0].detail == "Present routine"
+  and context.rows[1].detail == "Completed event" and context.rows[1].parts == ["Changed","Observed"]
+  and not state.ea_draft.shown and state.ea_draft.root == "great","Two turns survive with a different meaning and an unshown reservation")
+ var other := _read(path + ".other")
+ bank = other.course.alternatives
+ check(bank.visits.size() == 4 and bank.choices.is_empty() and PRIVATE not in FileAccess.get_file_as_string(path + ".other")
+  and not bank.visits[0].has("relative") and bank.visits[1].rows[0].detail == "Another familiar vowel"
+  and bank.visits[2].rows[0].parts == ["Observed","Changed","Observed"] and bank.visits[3].rows[1].replay,
+  "The second player's pronunciation, written r and rehearsal records are independent")
+
 func _compare(path: String) -> void:
  var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
- var bank := panel.journal.course.vowels
+ var state := panel.journal.course
+ var bank: FeatureBank = state.alternatives if alternating else state.vowels
+ if alternating:
+  check(source.families.size() == 20 and source.relativeOptions == Alternatives.BASE_OPTIONS,"Compare related spelling policies")
+  for word: String in source.families:
+   check(bank.word_family(word) == source.families[word],"Same exposure family for " + word)
  var boards := 0
  var outcomes := 0
  for route: Dictionary in source.routes:
@@ -500,12 +791,15 @@ func _compare(path: String) -> void:
    if not failures.is_empty():
     return
    outcomes += 1
- check(boards == 332 and outcomes > 20000, "All forms compared")
- print("VOWEL_REFERENCE ",JSON.stringify({"checks":checks,"boards":boards,"outcomes":outcomes,"failures":failures}))
+ check(boards == (232 if alternating else 332) and outcomes > 20000, "All forms compared")
+ print(tag + "_REFERENCE ",JSON.stringify({"checks":checks,"boards":boards,"outcomes":outcomes,"failures":failures}))
 
 func run() -> void:
  var path := OS.get_environment("ECHO_VALLEY_TEST_SAVE")
  var args := OS.get_cmdline_user_args()
+ alternating = "--alternatives" in args
+ if alternating:
+  tag = "ALTERNATIVE"
  if path.is_empty() or "--test-session" not in args:
   quit(2)
   return
@@ -513,8 +807,11 @@ func run() -> void:
   if not FileAccess.file_exists(path) or not FileAccess.file_exists(path + ".paused"):
    quit(2)
    return
-  _verify(path)
-  print("VOWEL_RESTART ",JSON.stringify({"checks":checks,"failures":failures}))
+  if alternating:
+   _verify_alternatives(path)
+  else:
+   _verify(path)
+  print(tag + "_RESTART ",JSON.stringify({"checks":checks,"failures":failures}))
   quit(0 if failures.is_empty() else 1)
   return
  for suffix in ["",".tmp",".paused",".other",".other.tmp"]:
@@ -524,7 +821,10 @@ func run() -> void:
  panel = CoursePanel.new()
  root.add_child(panel)
  panel.journal = _read(path)
- _catalog()
+ if alternating:
+  _alternative_catalog()
+ else:
+  _catalog()
  if failures.is_empty():
   if "--compare-vowels" in args:
    if not FileAccess.file_exists(path + ".reference"):
@@ -533,6 +833,8 @@ func run() -> void:
    _compare(path + ".reference")
   elif "--all-vowels" in args:
    await _inventory()
+  elif alternating:
+   await _exercise_alternatives(path)
   else:
    await _exercise(path)
  quit(0 if failures.is_empty() else 1)

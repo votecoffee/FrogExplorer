@@ -495,7 +495,7 @@ The offline fieldbook implements `checks.focus.syllables`. The game loads the da
 
 ### Alternating vowel handoff
 
-Use `checks.focus.alternatives` alongside the [vowel handoff](#vowel-handoff). The game catalog loads the data. The offline fieldbook implements the visits. To add guided practice, reuse the teaching fields from Phase 4. Filter the game menu by source section because both banks have a `line` field. Include `related.word` and the retained `base` when indexing exposure. Add the following behavior to the game before using the new material for guidance.
+The [game](game-guide.md#alternating-vowels-and-r-checks) and fieldbook use `checks.focus.alternatives` alongside the [vowel handoff](#vowel-handoff). The game stores `course_v1.alternatives` for each player. Filter the guided practice menu by source section because both banks have a `line` field. Include `related.word` and the retained `base` when indexing exposure. Preserve these rules when extending the game.
 
 1. Resolve each card by its full key. Preserve `forms.A` and `forms.B` order and offer only directions in `modes`. Bind the row controls to `fields[direction]`. Only `read.pair` can suggest vowel practice. Reject an unsupported direction before showing a word or modifying a save.
 2. Show only `word` or the unmarked `line` on the learner screen in reading. Keep cues, meanings, the three-part spelling, base, controls and accessibility labels private. Use a blank surface during dictation. For `sense`, `tense` and `grammar`, store the meaning or role independently of the vowel or stress. The rows share a word. Resume by row index, never by matching the word string.

@@ -4,6 +4,7 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 if (!process.argv[2]) throw Error("Supply an unused output path for the comparison cases");
+const alternatives = process.argv[3] === "alternatives";
 const vowels = process.argv[3] === "vowels";
 const root = path.join(__dirname, "../docs/echo-valley");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
@@ -16,9 +17,9 @@ const document = {
 };
 const fieldbook = {document,window:{scrollTo(){}},console};
 // Expose the private functions only inside this test's copy of run(c,b).
-const instrumented = code.replace(/}\s*$/, "window.compare={edgeBank,vowelBank,vowelDetail,earlyMarks,edgeTask,visitOutcome,pairFields,edgeParts};}");
+const instrumented = code.replace(/}\s*$/, "window.compare={edgeBank,vowelBank,altBank,vowelDetail,letterFamilies,relativeOptions,earlyMarks,edgeTask,visitOutcome,pairFields,edgeParts};}");
 vm.runInNewContext(instrumented.replace("/*COURSE_DATA*/null", () => JSON.stringify(payload)), fieldbook);
-const {edgeBank,vowelBank,vowelDetail,earlyMarks,edgeTask,visitOutcome,pairFields,edgeParts} = fieldbook.window.compare;
+const {edgeBank,vowelBank,altBank,vowelDetail,letterFamilies,relativeOptions,earlyMarks,edgeTask,visitOutcome,pairFields,edgeParts} = fieldbook.window.compare;
 
 function cases(n) {
   const rows = [];
@@ -48,7 +49,8 @@ function cases(n) {
 const examples = [0,1,2,3].map(cases);
 const routes = [];
 let comparisons = 0;
-for (const [id,card] of Object.entries(vowels ? vowelBank.cards : edgeBank.cards)) {
+const bank = alternatives ? altBank : vowels ? vowelBank : edgeBank;
+for (const [id,card] of Object.entries(bank.cards)) {
   for (const [dir,edge] of Object.entries(card.modes)) {
     for (const [f,pair] of Object.entries(card.forms)) {
       const visit = {id,dir,edge,f,pair,fresh:edge !== "context"};
@@ -60,6 +62,6 @@ for (const [id,card] of Object.entries(vowels ? vowelBank.cards : edgeBank.cards
     }
   }
 }
-assert.equal(routes.length,vowels ? 166 : 302);
-fs.writeFileSync(process.argv[2],JSON.stringify({examples,routes}),{flag:"wx",encoding:"utf8"});
+assert.equal(routes.length,alternatives ? 116 : vowels ? 166 : 302);
+fs.writeFileSync(process.argv[2],JSON.stringify({examples,routes,families:Object.fromEntries(letterFamilies),relativeOptions}),{flag:"wx",encoding:"utf8"});
 console.log("FIELDBOOK_CASES",routes.length,"routes",comparisons,"judgments");
