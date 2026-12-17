@@ -1,6 +1,6 @@
 @abstract
 extends "res://scripts/activities/echo_valley_pair_visits.gd"
-## Both directions share the same two items. A feature may be a comparison
+## The card sets the directions and item count. A feature may be a comparison
 ## in one direction and word-specific evidence in the other.
 const KINDS := {"pair":"Matched feature","word":"Individual words only","context":"Meaning in context",
  "compare":"Compare separately","label":"Invented labels only"}
@@ -59,9 +59,14 @@ func begin_feature(key: String, form: String, direction: String, confirmed: bool
  var visit := _new_visit(key,form)
  if not source.is_empty():
   visit.source = source
- visit.merge({"direction":direction,"kind":kind,"pair":_words(key,form),"seen":seen,"fresh":confirmed,
-  "rows":[{},{}],"shown":[]},true)
+ var pair := _words(key,form)
+ visit.merge({"direction":direction,"kind":kind,"pair":pair,"seen":seen,"fresh":confirmed,
+  "rows":pair.map(func(_word): return {}),"shown":[]},true)
  return visit
+
+func can_turn(visit: Dictionary, index: int) -> bool:
+ return super(visit,index) and cards.has(visit.key) and cards[visit.key].modes.has(visit.get("direction")) and (
+  cards[visit.key].forms.has(visit.form) and items(visit).size() == visit.rows.size())
 
 func reading_source(_key: String, _external := false) -> String:
  return ""
@@ -113,11 +118,11 @@ func practice_texts(visit: Dictionary) -> Array:
  return texts
 
 func _restore_details(visit: Dictionary, saved: Dictionary) -> bool:
- if saved.rows.size() != 2 or not cards.has(visit.key) or not cards[visit.key].modes.has(saved.get("direction")):
+ if not cards.has(visit.key) or not cards[visit.key].modes.has(saved.get("direction")):
   return false
  var kind: String = cards[visit.key].modes[saved.direction]
  var pair := _words(visit.key,visit.form)
- if saved.get("kind") != kind or not saved.get("pair") is Array or saved.pair != pair:
+ if saved.rows.size() != pair.size() or saved.get("kind") != kind or not saved.get("pair") is Array or saved.pair != pair:
   return false
  var seen := []
  if saved.get("seen") is Array:

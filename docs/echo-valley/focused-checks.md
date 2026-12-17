@@ -218,7 +218,7 @@ Choose **Focused checks → Prefixes and word families** or search for a lesson 
 
 ## Word endings and contractions
 
-Open **Focused checks → Word endings and contractions**. Choose one question. A learner who is still working on hearing final sounds can try the model orally with counters. Older readers can begin with an unfamiliar written form and explain the spelling. Use the learner’s usual way of responding. Keep each first attempt separate from help.
+In the fieldbook, open **Focused checks → Word endings and contractions**. In the [game](game-guide.md#word-endings-and-contractions), choose **Word Study Course → Word endings and contractions**. Choose one question. A learner who is still working on hearing final sounds can try the model orally with counters. Older readers can begin with an unfamiliar written form and explain the spelling. Use the learner’s usual way of responding. Keep each first attempt separate from help.
 
 | Lesson | What the helper checks | What to try next |
 | --- | --- | --- |
@@ -471,10 +471,10 @@ Use `checks.focus.derivation` for F110, F112, F113, F115, F116 and F119. The fie
 
 ### Word ending handoff
 
-The offline fieldbook runs `checks.focus.endings`. The native game can read the bank. Native visit screens, persistence and accessibility testing remain open.
+The [game](game-guide.md#word-endings-and-contractions) and offline fieldbook use `checks.focus.endings`. The game saves each player’s visits and practice choices under `course_v1.endings`. Preserve these rules when extending the section.
 
 1. Resolve each full card key, form, direction and turn under the individual player. Bind only directions in `modes`. Read the length of `forms[form]`. F099.review, F099.dictate, F102.review and F102.dictate use three ordered rows. The remaining cards use two. Reject an unsupported direction or invalid cursor before recording exposure. Preserve older saves without this section.
-2. Show only `line` in reading. Keep `word`, `part`, `stem`, `sound`, `change`, `full`, `omitted`, future sentences and helper controls private, including accessibility labels. On F108 spelling, replace the exact contraction with `full` in the spoken prompt. Keep a blank response surface. Offer a keyboard alternative.
+2. Show only `line` in reading. Keep `word`, `part`, `stem`, `sound`, `change`, `full`, `omitted`, future sentences and helper controls private, including accessibility labels. On F108 spelling, replace the exact contraction with `full` in the spoken prompt. Keep a blank response surface. Offer paper or letter tiles if the keyboard gets in the way.
 3. Index full words across directions, neutralize curly apostrophes for encounter checks and record words from the presented sentence. Keep prior base familiarity separate. Never infer that hearing an ending proves its spelling. Save the first response, method, support, feature marks and optional observation per turn. Preserve the distinction between a skipped turn and an unvisited row.
 4. Reconstruct the spelling by joining the three strings in `part`. For s and ed, the second string holds the added letters. For F104 it holds the added consonant or the empty string, and the third holds the suffix. For F108, replace the apostrophe with `omitted` and compare with `full` without the space. Do not expand apostrophe-s without context.
 5. Keep explicit `context` and `compare` modes descriptive. A fresh `pair` can suggest practice only if the same change recurs and other parts are intact. Preserve open judgments for variation, help and access. Release teaching examples after all rows have marks. Keep the legacy F103, F105–F107 and F109 observations independent.

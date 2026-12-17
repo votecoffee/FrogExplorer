@@ -12,7 +12,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | [vowels](focused-checks.md#vowel-handoff) | [Available in the game](#long-vowels-and-final-e-checks) for 19 lessons and 49 features. | Check F044.long before the short i reading comparison. Check F045.switch before dictating by meaning. |
 | [alternatives](focused-checks.md#alternating-vowel-handoff) | [Available in the game](#alternating-vowels-and-r-checks) for nine lessons and 35 features. | Resume *read* by sentence order. Check an optional related spelling before the next family. |
 | [syllables](focused-checks.md#longer-word-handoff) | [Available in the game](#syllables-and-longer-words) for seven lessons, 22 features and 14 reports. | Keep a second showing of the same report as practice. |
-| [endings](focused-checks.md#word-ending-handoff) | Support two or three turns, distinct mixed dictation and familiar contractions. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
+| [endings](focused-checks.md#word-ending-handoff) | [Available in the game](#word-endings-and-contractions) for eight lessons, 29 features and 124 sentences. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
 | [derivation](focused-checks.md#derivation-handoff) | Preserve familiarity, word reading or spelling, meaning and family link separately. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
 
 **Build order.** First export a read-only list from `coverage.lesson_sources` in the [audit](../../scripts/echo_course_audit.py) and compare it with the catalog. Resolve a visit by player, content version, section, full card key, form, direction and turn. Validate the selected card before saving or revealing anything. Keep one lesson entry for O08, LC, LK and LQ, each with both available routes. Match the 163 IDs and reject unknown IDs. Preserve the original 219 focused routes for the 52 Hold lessons.
@@ -281,6 +281,38 @@ if ($LASTEXITCODE -ne 0) { throw "Longer word comparison failed" }
 ```
 
 Require `SYLLABLE_VISITS`, `SYLLABLE_RESTART`, `SYLLABLE_INVENTORY` and `SYLLABLE_REFERENCE` without engine errors. Both forms together have 44 reading and 44 spelling visits. Of these, 40 check a matched feature, 24 compare examples and 24 keep observations word by word. Check physical input, screen reader order, legibility and agreement between helpers separately with the intended readers.
+
+### Word endings and contractions
+
+Open **Learning Center → Word Study Course → Word endings and contractions → Open with helper**. Choose a [lesson and feature](focused-checks.md#word-endings-and-contractions). For teaching without a check, open **Word ending practice**. Use a familiar spoken word and the learner’s usual response method. Reserve the other form for another day.
+
+1. **Listen before asking for the base.** For F097–F102, show the plain sentence. After the first reading, ask for the word without its ending. In spelling, keep the screen covered and dictate the word and sentence before asking about the base. Record the whole response and each part separately. A familiar base such as *seed* can be recorded alongside a first encounter with *seeded*.
+2. **Compare three endings later.** In F099 and F102, use the three-word reading review after the individual endings. Switch to spelling for a different three-word set. For example, F102.review A uses *plucked*, *seeded* and *plowed*. F102.dictate A reserves *dented*, *roared* and *whisked*. Finish or skip each turn before moving on. A skipped sentence counts as encountered. An unopened sentence remains available.
+3. **Check doubling in spelling.** In F104 ask for the whole spelling, original base and reason. Compare *tagging* with *beeping*. Distinguish the consonant choice from the suffix letters. Keep mixed past-tense examples separate. A repeated isolated change on a fresh matched pair can suggest focused practice. Help, local variation or conflicting evidence keeps the judgment open.
+4. **Rebuild the short form in context.** F108 gives the helper the full words and missing letters. In spelling, dictate the expanded sentence. For *she’s eaten*, say *she has eaten*. Offer paper or tiles for an inaccessible apostrophe key. Record a keyboard barrier separately. All contractions are context practice. Use F109 for ownership.
+5. **Teach after the last turn.** Open **Model, repair and transfer** or save a feature with **Choose this practice**. Find it under **My Course Plan → Chosen word ending practice**. Typed notes stay in the session unless explicitly saved. No result changes placement or awards points.
+
+**Implementation.** The [ending rules](../../game/scripts/activities/echo_valley_endings.gd) and [private screens](../../game/scripts/activities/echo_valley_ending_view.gd) use `course_v1.endings`. Each opened row stores its day, earlier whole-word encounter and, where applicable, prior base familiarity. Record every word in the original sentence in both directions. A prior reading of the same target makes spelling rehearsal. Check the [handoff contract](focused-checks.md#word-ending-handoff) for validation and resume rules.
+
+**Headless checks.** Run the [panel test](../../tests/echo_endings.gd) from the repository root with Godot and Node.js on PATH. Set `$RunFolder` to a disposable directory. Use the same synthetic profile for the restart and a new path for the inventory and [fieldbook comparison](../../tests/echo_consonant_reference.cjs).
+
+```powershell
+$Test = (Resolve-Path tests/echo_endings.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("endings-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-ending-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-endings | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" endings
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-endings | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending comparison failed" }
+```
+
+Require `ENDING_VISITS`, `ENDING_RESTART`, `ENDING_INVENTORY` and `ENDING_REFERENCE` without engine errors. The two forms cover 54 reading and 54 spelling visits. Of these, 64 check a matched feature, 28 compare examples and 16 use contractions in context. The comparison checks 224 prompts and 51,384 simulated judgments. Check physical controls, screen reader order, readability and agreement between helpers with intended users.
 
 ### Subject reading and observer review
 
