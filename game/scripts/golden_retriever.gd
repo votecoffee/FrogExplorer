@@ -12,6 +12,8 @@ const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
 const SHAKE_DURATION := .72
+const SHAKE_THROWS := [.105,.221,.335,.450]
+const SHAKE_SOUND := preload("res://assets/audio/retriever_shake.tres")
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
 const TAIL_AT := Vector3(0,.536,.350)
@@ -75,6 +77,9 @@ var rise_from := 1.0
 var first_step := 0.0
 var wet := false
 var shake_remaining := 0.0
+var shake_brace := 0.0
+var shake_voice: AudioStreamPlayer3D
+var shake_spray: Array[CPUParticles3D] = []
 var exertion := 0.0
 var tail_lift := 0.0
 var biscuit_target := Vector3.INF
@@ -109,9 +114,48 @@ func build_model() -> void:
  _build_legs()
  limb_skeleton.reset_bone_poses()
  _build_coat()
+ _build_shake_effects()
  _pose_head(0.0,0.0,0.0,0.0)
  _pose_tail(0.0,0.0,0.0)
  _sync_control_bones()
+
+func _build_shake_effects() -> void:
+ shake_voice = AudioStreamPlayer3D.new()
+ shake_voice.name = "WetCoatShake"
+ shake_voice.stream = SHAKE_SOUND
+ shake_voice.volume_db = -13.
+ shake_voice.unit_size = 1.25
+ shake_voice.max_distance = 8.
+ body.add_child(shake_voice)
+ var drops := SphereMesh.new()
+ drops.radius = .0032
+ drops.height = .0064
+ drops.radial_segments = 6
+ drops.rings = 3
+ var material := StandardMaterial3D.new()
+ material.albedo_color = Color(.71,.88,1.,.67)
+ material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ drops.material = material
+ for index in SHAKE_THROWS.size():
+  var spray := CPUParticles3D.new()
+  spray.name = "CoatSpray"
+  spray.emitting = false
+  spray.one_shot = true
+  spray.amount = 25-index*4
+  spray.lifetime = .31
+  spray.lifetime_randomness = .40
+  spray.explosiveness = .83
+  spray.mesh = drops
+  spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  spray.direction = Vector3(1. if index%2==0 else -1.,.28,.04)
+  spray.spread = 28.
+  spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+  spray.emission_box_extents = Vector3(.028,.063,.09)
+  spray.scale_amount_min = .52
+  spray.scale_amount_max = 1.20
+  add_child(spray)
+  shake_spray.append(spray)
 
 func _bind_control(parent: Node3D, label: String, at: Vector3, parent_index: int) -> Node3D:
  var control := _pivot(parent,at)
@@ -447,7 +491,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   sit_blend = 0.0
   rising = false
   first_step = 0.0
-  shake_remaining = 0.0
+  _stop_shake()
+  shake_brace = 0.0
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,dry_ground,floor_probe)
   return
@@ -465,10 +510,20 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var seated_call := action=="Wildlife_Call" and idle_seconds>5.5
  var settled := dry_ground and hind_float<=.01 and not swimming and step_speed<.065 and (remaining<=0.0 or seated_call)
  idle_seconds = idle_seconds+delta if settled else 0.0
- if settled and wet and idle_seconds>.20:
-  wet = false
-  shake_remaining = SHAKE_DURATION
- shake_remaining = maxf(0.0,shake_remaining-delta) if settled else 0.0
+ if not settled and shake_remaining>0.:
+  _stop_shake()
+ if settled and wet and shake_remaining<=0. and idle_seconds>.20:
+  if not floor_probe.is_valid() or legs.all(func(leg):return leg.stance and leg.contact.is_finite()):
+   shake_remaining = SHAKE_DURATION
+   shake_voice.play()
+ var prior_shake := SHAKE_DURATION-shake_remaining
+ shake_remaining = maxf(0.0,shake_remaining-delta)
+ var shake_age := SHAKE_DURATION-shake_remaining
+ # An interrupted first twist leaves enough water for another shake at rest.
+ if prior_shake<SHAKE_DURATION and shake_age>=SHAKE_THROWS[2]:wet = false
+ var brace_for_shake := smoothstep(.035,.20,idle_seconds) if settled and wet else 0.
+ if shake_remaining>0.:brace_for_shake = 1.-smoothstep(.47,SHAKE_DURATION,shake_age)
+ shake_brace = move_toward(shake_brace,brace_for_shake,delta*9.)
  var requested_sit := action=="Wildlife_Sit" and remaining>.28 and dry_ground and not swimming and step_speed<.065
  var sitting := idle_seconds>5.5 or requested_sit
  if not sitting and not rising and sit_blend>0. and not swimming:
@@ -544,6 +599,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  attend -= .8*smoothstep(6.8,7.5,listen)*(1.0-smoothstep(8.8,9.6,listen))
  var swim_angle := paddle_phase*TAU
  body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.041*sniff)
+ # Keep the limbs flexed enough to absorb the roll without pulling the pads up.
+ body.position.y -= .040*shake_brace
  # Pitch around the hips, keeping the pelvis over the two supporting pads.
  body.position += Vector3(0,-.087,-.061)*bow
  # Each diagonal yields under the load, then pushes up into the handoff.
@@ -613,7 +670,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
  _pose_tail(wag,-.09*bark+.055*sniff+.14*paddling-.46*bow,-.083*turn_rate*stride,sit)
  if shake_remaining>0.0:
-  _pose_shake(SHAKE_DURATION-shake_remaining)
+  _pose_shake(prior_shake,shake_age)
  for leg in legs:
   var weight := smoothstep(0.,1.,hind_float if leg.rear else fore_float)
   if weight>=1. or rising or sit_blend>0. or bow_phase>0.:
@@ -670,18 +727,37 @@ func _pose_biscuit(progress: float) -> void:
   chew = .145*envelope*pow(sin(TAU*4.7*progress),2.)
  jaw.rotation.x = -.19*gape-chew
 
-func _pose_shake(elapsed: float) -> void:
- # Lead with the head and pass the twist down the back; all four paws stay planted.
+func _stop_shake() -> void:
+ shake_remaining = 0.
+ if shake_voice.playing:shake_voice.stop()
+
+func _pose_shake(prior: float, elapsed: float) -> void:
+ # The ears lag behind the skull as the twist passes through the ruff,
+ # spine and plume. The leg solver holds all four pads.
  var wave := elapsed*TAU*4.4
- var amount := smoothstep(0.0,.11,elapsed)*(1.0-smoothstep(.46,SHAKE_DURATION,elapsed))
- neck.rotation.z += .32*sin(wave)*amount
- head.rotation.z += .28*sin(wave+.26)*amount
- body.rotation.z += .13*sin(wave-.53)*amount
- loin.rotation.z += .18*sin(wave-1.04)*amount
- pelvis.rotation.z += .13*sin(wave-1.57)*amount
- tail.rotation.z += .25*sin(wave-2.16)*amount
- for ear in ears:
-  ear.rotation.z += .25*sin(wave-.36)*amount
+ var amount := smoothstep(0.,.092,elapsed)*(1.-smoothstep(.43,SHAKE_DURATION,elapsed))
+ head.rotation.z += .34*sin(wave+.30)*amount
+ neck.rotation.z += .26*sin(wave)*amount
+ body.rotation.z += .14*sin(wave-.54)*amount
+ loin.rotation.z += .16*sin(wave-1.09)*amount
+ pelvis.rotation.z += .12*sin(wave-1.59)*amount
+ for index in tail_links.size():
+  tail_links[index].rotation.z += (.21 if index==0 else .08)*sin(wave-2.07-.24*index)*amount
+ for index in ears.size():
+  ears[index].rotation.z += .36*sin(wave-.62+.18*index)*amount
+ for index in SHAKE_THROWS.size():
+  var mark: float = SHAKE_THROWS[index]
+  if prior<mark and elapsed>=mark:
+   var spray := shake_spray[index]
+   var side := 1. if index%2==0 else -1.
+   var scale_factor := global_basis.x.length()
+   spray.position = to_local(neck.global_position)+Vector3(side*.103,.069,-.055) if index<2 else (
+    to_local(loin.global_position)+Vector3(side*.142,.068,.016))
+   spray.gravity = Vector3.DOWN*8.1*scale_factor
+   spray.initial_velocity_min = (.86-.09*index)*scale_factor
+   spray.initial_velocity_max = (2.40-.22*index)*scale_factor
+   spray.show()
+   spray.restart()
 
 func _pose_bound(sample: float, airborne: bool, dry_ground: bool, floor_probe: Callable) -> void:
  # Follow the reach of the forelegs as they leave the gait and keep the
@@ -975,7 +1051,11 @@ func release_footholds() -> void:
  paddle_phase = 0.0
  last_water_phase = 0.0
  wet = false
- shake_remaining = 0.0
+ _stop_shake()
+ shake_brace = 0.
+ for spray in shake_spray:
+  spray.emitting = false
+  spray.hide()
  bound_sample = 0.
  for leg in legs:
   leg.footfall.stop()

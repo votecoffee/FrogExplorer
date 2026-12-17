@@ -1733,10 +1733,23 @@ func check_retriever(pilot: FrogPilot) -> void:
  pilot.position=dry
  pilot.velocity=Vector3.ZERO
  var shakes := false
+ var coat_sound := CallPlayback.new(dog.shake_voice)
+ var shake_pads := PackedVector3Array()
+ var slip := 0.
+ var sprays := {}
  for tick in 84:
   await physics_frame
-  shakes = shakes or (dog.shake_remaining>0.0 and absf(dog.head.rotation.z)>.19)
- check(shakes,"The retriever shakes water off after stopping on dry ground")
+  if dog.shake_remaining<=0.:continue
+  shakes = shakes or absf(dog.head.rotation.z)>.19
+  if shake_pads.is_empty():
+   for leg in dog.legs:shake_pads.append(leg.paw.global_position)
+  for index in dog.legs.size():
+   slip = maxf(slip,shake_pads[index].distance_to(dog.legs[index].paw.global_position))
+  for index in dog.shake_spray.size():
+   if not sprays.has(index) and dog.shake_spray[index].emitting:sprays[index]=tick
+ check(shakes and slip<.018,"The retriever shakes after swimming with all four paws planted (%.3f m drift)"%slip)
+ check(coat_sound.played() and sprays.size()==4 and sprays.get(0,84)<sprays.get(3,-1),
+  "The retriever plays the wet shake sound and throws four bursts from head to back")
  # Wait for the full weight transfer after landing and shaking off.
  for tick in 375:
   await physics_frame

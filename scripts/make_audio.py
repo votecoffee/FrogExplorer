@@ -109,6 +109,31 @@ def save_retriever_bark():
     write_native_stream("retriever_bark.tres", pcm16(.24, sample))
 
 
+def save_retriever_shake():
+    """Synthesize four diminishing bursts of wet fur and fine spray."""
+    noise = random.Random(716)
+    fast = slow = 0.0
+    duration = .62
+    # These are the spray times in the golden retriever's shake animation.
+    throws = [(.105, 1.0), (.221, .89), (.335, .63), (.450, .40)]
+
+    def sample(t):
+        nonlocal fast, slow
+        white = noise.uniform(-1.0, 1.0)
+        fast += .49 * (white - fast)
+        slow += .082 * (white - slow)
+        fur = ejected = 0.0
+        for start, strength in throws:
+            age = t - start
+            fur += strength * math.exp(-((age + .005) / .027) ** 2)
+            if age > 0:
+                ejected += strength * min(1.0, age / .006) * math.exp(-age / .038)
+        edge = min(1.0, t / .028, (duration - t) / .042)
+        return edge * (.62 * (fast - .70 * slow) * fur + .44 * (white - fast) * ejected)
+
+    write_native_stream("retriever_shake.tres", pcm16(duration, sample))
+
+
 def save_opossum_hiss():
     noise = random.Random(814)
     fast = slow = throat = 0.0
@@ -138,11 +163,15 @@ def main():
     mode.add_argument("--pond-splashes", action="store_true", help="Generate only the two splash sounds.")
     mode.add_argument("--pond-recordings", type=Path, help="Convert the three credited pond field recordings.")
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
+    mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
     if args.retriever_bark:
         save_retriever_bark()
+        return
+    if args.retriever_shake:
+        save_retriever_shake()
         return
     if args.opossum_hiss:
         save_opossum_hiss()
@@ -154,6 +183,7 @@ def main():
         save("croak.wav", 0.70, croak)
         save("woodland.wav", 20, woodland)
         save_retriever_bark()
+        save_retriever_shake()
         save_opossum_hiss()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [
         (0.002, 610, 0.014, 0.36),

@@ -293,8 +293,10 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
 
 The retriever shortens its steps in the shallows and starts paddling as its
 forequarters float. The front paws take weight on the bank while the hind
-legs finish their strokes. Once the dog stops on dry ground, it shakes water
-out of its coat. See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-image.php?image=339291&picture=golden-retriever-coming-out-of-pond)
+legs finish their strokes. Once the dog stops on dry ground, it plants its feet
+and shakes water out of its coat. The twist travels from the head through the
+back, throwing droplets in alternating directions with a short wet rustle.
+See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-image.php?image=339291&picture=golden-retriever-coming-out-of-pond)
 and [measured swimming strokes in Golden and Labrador retrievers](https://doi.org/10.1371/journal.pone.0133936).
 
 The Virginia opossum starts paddling as the water reaches its chest. All four

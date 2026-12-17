@@ -211,6 +211,9 @@ The relaxed and raised tail positions and coat shading also reference the
 [Raad van Beheer breed photograph](https://www.houdenvanhonden.nl/hondenrassen/alle-rassen/fci-groep-8/golden-retriever/).
 The swimming waterline is based on a
 [retriever crossing open water](https://unsplash.com/it/foto/golden-retriever-in-acqua-durante-il-giorno-vdm1SFAqa9g).
+The wet coat shake uses [high-speed measurements of wet mammals](https://pubmed.ncbi.nlm.nih.gov/22904256/)
+and [Googie man's golden retriever shake photograph](https://commons.wikimedia.org/wiki/File:Shake_Dog_Shake.jpg).
+Run `python scripts/make_audio.py --retriever-shake` to rebuild the synthesized spray and coat sound.
 The seated silhouette, forearm alignment and folded hocks were checked
 against a [side view from Universal Images Group](https://www.mediastorehouse.com/uig/animals/vertical/sitting-golden-retriever-canis-familiaris-view-9451365.html)
 and [DCM's seated retriever](https://dcm-diyclub.com/diyer/article/21947).
