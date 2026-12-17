@@ -3,6 +3,8 @@ extends RefCounted
 const Forms = preload("res://scripts/woodland_forms.gd")
 const BLADES = preload("res://data/woodland_tree_blades.json")
 const PINE := &"EasternWhitePine"
+const PINE_NEEDLE_UV := 11.0
+const PINE_NEEDLE_PROFILE := [Vector2(0,.56),Vector2(.31,1.0),Vector2(.72,.76),Vector2(.93,.33),Vector2(1,.034)]
 const HEMLOCK := &"EasternHemlock"
 const HEMLOCK_NEEDLE_UV := 10.0
 const HEMLOCK_PROFILE := [Vector2(0,.22),Vector2(.125,.28),Vector2(.24,.90),
@@ -51,6 +53,8 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   return _zigzag_shoot(wood,leaves,root,heading,species,base_tone,rng,shoot_scale)
  if species==HEMLOCK:
   return _hemlock_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
+ if species==PINE:
+  return _pine_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
  var across := direction.cross(reference).normalized()
@@ -88,7 +92,6 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   radii = [.0068,.0042,.0017]
  Forms.tube(wood,[root,elbow,tip],radii,twig,5,1.0,.025)
  match species:
-  PINE: _fascicles(leaves,elbow,tip,direction,across,tone,rng)
   FIR: _fir_needles(wood,leaves,root,elbow,tip,tone,rng)
   SPRUCE: _spruce_needles(wood,leaves,root,elbow,tip,tone,twig,rng)
   CEDAR: _cedar_fan(wood,leaves,root,elbow,tip,direction,across,tone,twig,rng)
@@ -428,17 +431,74 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
     var sweep := bow*along*along
     leaves.add_vertex(base+forward*length*along+side_axis*(width*spread*side+sweep)+normal*camber)
 
-static func _fascicles(leaves: SurfaceTool, elbow: Vector3, tip: Vector3, forward: Vector3,
-                       across: Vector3, tone: Color, rng: RandomNumberGenerator) -> void:
- for bundle in 10:
-  var joint := elbow.lerp(tip,.04+.096*bundle)
-  var outward := across.rotated(forward,bundle*2.4)
-  var side := forward.cross(outward)
-  for index in 5:
-   var step := index-2.0
-   var aim := (forward*.54+outward+side*step*.25).normalized()
-   _needle(leaves,joint,aim,rng.randf_range(.080,.126),.0011,
-    tone.lightened(rng.randf_range(.13,.34)))
+static func pine_litter(surface: SurfaceTool, tone: Color) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 5911
+ for group in 3:
+  var angle := float(group)*2.39
+  var base := Vector3((group-1)*.22,.061+.009*group,.19*sin(angle))
+  var heading := Vector3(cos(angle),.048,sin(angle)).normalized()
+  _pine_fascicle(surface,base,heading,tone.darkened(.075*group),rng,6.1,.061)
+
+static func _pine_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
+                        tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
+ var axis := heading.normalized()
+ var across := axis.cross(Vector3.UP if absf(axis.y)<.92 else Vector3.RIGHT).normalized()
+ var reach := rng.randf_range(.212,.324)*scale
+ var elbow := root+axis*reach*.46+Vector3.UP*reach*.090
+ var tip := root+axis*reach+across*rng.randf_range(-.021,.030)*scale+Vector3.UP*reach*.047
+ var twig := Color("#887058")
+ Forms.tube(wood,[root,elbow,tip],[.0066*scale,.0041*scale,.0016*scale],twig,6,1.0,.048,true)
+ for index in 11:
+  var t := lerpf(.27,.983,pow(index/10.0,.89))
+  var point := _shoot_position(root,elbow,tip,t)
+  var forward := point.direction_to(_shoot_position(root,elbow,tip,minf(1.0,t+.02)))
+  var radial := across.rotated(axis,index*2.399963+.251)
+  var base := point+radial*lerpf(.0053,.00179,t)*scale
+  var aim := (forward*rng.randf_range(.64,.91)+radial*.60+Vector3.UP*.11).normalized()
+  var fresh := smoothstep(.57,.92,t)
+  var shade := tone.lerp(Color("#598661"),.22+.27*fresh+rng.randf_range(-.10,.09))
+  if index>=6:
+   # The thin basal sheath remains on the youngest bundles.
+   Forms.tube(wood,[base,base+aim*.0032*scale],[.00135*scale,.00079*scale],
+    Color("#a19370"),5,1.0,.035,true)
+  _pine_fascicle(leaves,base,aim,shade,rng,scale,.20)
+ Forms.tube(wood,[tip,tip+axis*.0041*scale,tip+axis*.0095*scale,tip+axis*.012*scale],
+  [.00139*scale,.00265*scale,.00173*scale,.00043*scale],Color("#997263"),7,.91,.03)
+ return tip
+
+static func _pine_fascicle(leaves: SurfaceTool, base: Vector3, heading: Vector3,
+                           tone: Color, rng: RandomNumberGenerator, scale: float, sag: float) -> void:
+ var across := heading.cross(Vector3.UP if absf(heading.y)<.91 else Vector3.RIGHT).normalized()
+ var phase := rng.randf_range(-.30,TAU)
+ for finger in 5:
+  var ray := across.rotated(heading,phase+finger*TAU/5)
+  var direction := (heading+ray*rng.randf_range(.18,.41)).normalized()
+  var origin := base+ray*.00054*scale
+  var length := rng.randf_range(.078,.123)*scale
+  _pine_needle(leaves,origin,direction,length,scale,tone.lightened(rng.randf_range(-.048,.09)),
+   sag*rng.randf_range(.82,1.13),rng.randf_range(-.46,.54))
+
+static func _pine_needle(leaves: SurfaceTool, origin: Vector3, axis: Vector3, length: float, scale: float,
+                         tone: Color, sag: float, twist: float) -> void:
+ var across := axis.cross(Vector3.UP if absf(axis.y)<.91 else Vector3.RIGHT).normalized()
+ var previous := PackedVector3Array()
+ var radius := .00055*scale
+ for row in PINE_NEEDLE_PROFILE.size():
+  var section: Vector2 = PINE_NEEDLE_PROFILE[row]
+  var t := section.x
+  var ring := PackedVector3Array()
+  var center := origin+axis*length*t-Vector3.UP*length*sag*t*t+across*length*.069*t*t*twist
+  for side in 3:
+   ring.append(center+across.rotated(axis,side*TAU/3.0+t*twist)*radius*section.y)
+  if row>0:
+   var last: float = PINE_NEEDLE_PROFILE[row-1].x
+   for side in 3:
+    var end := (side+1)%3
+    leaves.set_uv(Vector2(1.0 if side==0 else 1.1,PINE_NEEDLE_UV))
+    Forms.leaf_triangle(leaves,previous[side],ring[side],previous[end],Vector2(0,last),Vector2(0,t),Vector2(1,last),tone)
+    Forms.leaf_triangle(leaves,previous[end],ring[side],ring[end],Vector2(1,last),Vector2(0,t),Vector2(1,t),tone)
+  previous = ring
 
 static func _hemlock_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
                            tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:

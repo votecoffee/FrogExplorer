@@ -1177,7 +1177,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
   var canopy_skin := detailed_broadleaf_canopy if species in Trees.MAPLES or species in [
-   Trees.SYCAMORE,Trees.BASSWOOD,Trees.HICKORY,Trees.HEMLOCK] else climbable_canopy_material
+   Trees.SYCAMORE,Trees.BASSWOOD,Trees.HICKORY,Trees.HEMLOCK,Trees.PINE] else climbable_canopy_material
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_skin,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES

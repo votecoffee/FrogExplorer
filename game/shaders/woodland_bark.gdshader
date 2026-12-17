@@ -158,11 +158,31 @@ void fragment() {
   bool tulip = hardwood_bark == 8;
   bool white_oak = hardwood_bark == 9;
   bool hemlock = hardwood_bark == 10;
+  bool white_pine = hardwood_bark == 11;
   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
   // Tube profiles carry their actual taper. Root meshes without a profile use a mature side root.
   float bark_radius = tube_uv ? (UV2.x >= 0.0 ? UV2.x : 0.18) : bole_radius;
   float bark_maturity = 0.0;
-  if (hemlock) {
+  if (white_pine) {
+   bark_maturity = smoothstep(0.048, 0.27, bark_radius);
+   float wash = wrapped_bark_noise(grain_uv * vec2(10.0, 2.1), 10.0);
+   float sway = 0.29 * sin(grain_uv.y * 5.0 + TAU * grain_uv.x * 3.0)
+    + 0.16 * sin(grain_uv.y * 12.8 - TAU * grain_uv.x * 7.0);
+   float lane = grain_uv.x * 13.0 + sway;
+   float strip = bark_hash(vec2(mod(floor(lane), 13.0), 51.0));
+   float edge = fract(lane) - 0.5;
+   float scale_row = grain_uv.y * (0.94 + 0.42 * strip) + 15.3 * strip + 0.22 * sin(edge * 6.8);
+   float tile = fract(scale_row);
+   float shade = bark_hash(vec2(mod(floor(lane), 13.0), floor(scale_row)));
+   float furrow = smoothstep(0.29 + 0.10 * strip, 0.49, abs(edge));
+   float split = 1.0 - smoothstep(0.025, 0.14, min(tile, 1.0 - tile));
+   vec3 young = vec3(0.322, 0.326, 0.282) * (0.91 + 0.22 * wash);
+   vec3 old = mix(vec3(0.244, 0.172, 0.129), vec3(0.407, 0.358, 0.300), 0.24 + 0.40 * wash + 0.27 * shade);
+   old *= 1.0 - 0.50 * furrow - 0.15 * split;
+   bark = mix(young, old, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.24 * sign(edge) * furrow, 0.08 * split);
+   grain_depth = mix(0.095, 0.87, bark_maturity);
+  } else if (hemlock) {
    bark_maturity = smoothstep(0.062, 0.29, bark_radius);
    float wash = wrapped_bark_noise(grain_uv * vec2(9.0, 2.73), 9.0);
    float sway = 0.21 * sin(grain_uv.y * 6.1 + TAU * grain_uv.x * 4.0)
@@ -390,7 +410,9 @@ void fragment() {
    sin(UV.x * TAU * 2.0 - photo_uv.y * 0.64));
   vec4 photo = texture(bark_photo, photo_uv);
   float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
-  if (hemlock) {
+  if (white_pine) {
+   photo_weight *= mix(0.056, 0.72, bark_maturity);
+  } else if (hemlock) {
    photo_weight *= mix(0.055, 0.69, bark_maturity);
   } else if (white_oak) {
    photo_weight *= mix(0.053, 0.69, bark_maturity);

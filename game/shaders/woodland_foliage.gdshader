@@ -156,6 +156,7 @@ void fragment() {
  bool hickory_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 8.0 && UV.y < 8.5 && UV2.y >= 0.0;
  bool oak_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 9.0 && UV.y < 9.5 && UV2.y >= 0.0;
  bool hemlock_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 10.0) < 0.01 && UV2.y >= 0.0;
+ bool pine_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 11.0) < 0.01 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -701,6 +702,20 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (pine_needle) {
+  float t = UV2.y;
+  float width = abs(UV2.x - 0.5);
+  tone *= (0.89 + 0.19 * t) * vec3(0.88, 1.03, 1.09);
+  if (UV.x > 1.05) {
+   // The two inner faces of each triangular needle carry fine pale stomatal lines.
+   float row = abs(width - 0.17);
+   float line = 1.0 - smoothstep(0.065, 0.102 + min(0.10, fwidth(row)), row);
+   float fade = smoothstep(0.04, 0.26, t) * (1.0 - smoothstep(0.84, 1.0, t));
+   tone = mix(tone, tone + vec3(0.11, 0.14, 0.14), line * fade * 0.61);
+  }
+  tone = mix(tone, vec3(0.39, 0.40, 0.27), 0.41 * (1.0 - smoothstep(0.02, 0.16, t)));
+  leaf_detail = 0.84;
+  transmission = 0.34;
  } else if (hemlock_needle) {
   float t = UV2.y;
   float across = abs(UV2.x - 0.5);
@@ -1067,7 +1082,7 @@ void fragment() {
   || (jack_leaf && abs(UV2.y + 1.46) < 0.005)
   || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float gloss = tulip_blade ? max(0.24, leaf_gloss) : leaf_gloss;
- if (hemlock_needle && FRONT_FACING) {
+ if ((hemlock_needle || pine_needle) && FRONT_FACING) {
   gloss = max(gloss, 0.26);
  }
  if (FRONT_FACING) {

@@ -247,6 +247,7 @@ func _woodland() -> void:
  _summit_plants(map)
  _tree_surfaces(map)
  _hemlock_forms(map)
+ _white_pine_forms(map)
  _white_oak_forms(map)
  _maple_forms(map)
  _red_maple_leaves(map)
@@ -1194,6 +1195,55 @@ func _hemlock_forms(map: WoodlandWorld) -> void:
   and young_canopy.get_shader_parameter("fade_close_atlas")==true
   and Array(young_uv).any(func(point: Vector2) -> bool: return is_equal_approx(point.y,Trees.Shoots.HEMLOCK_NEEDLE_UV)),
   "Climbable hemlocks and saplings carry separate flat needles with the striped underside material")
+
+func _white_pine_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/EasternWhitePine") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.PINE,null,null,false,true)
+ var younger := Trees.prototype(Trees.PINE,null,null,true)
+ var bounds := mature.get_aabb().size
+ var bark := mature.surface_get_material(0) as ShaderMaterial
+ var taper: PackedVector2Array = mature.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ var upper_widths: Array[float] = []
+ for tree: Mesh in [mature,younger]:
+  var crown: PackedVector3Array = tree.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+  var upper := AABB(Vector3.UP*tree.get_aabb().size.y*.69,Vector3.ZERO)
+  for point in crown:
+   if point.y>=upper.position.y:
+    upper = upper.expand(point)
+  upper_widths.append(minf(upper.size.x,upper.size.z))
+ _check(mature.get_surface_count()==3 and bounds.y>younger.get_aabb().size.y+1.5
+  and upper_widths[0]>upper_widths[1]*1.12
+  and bounds.distance_to(distant.get_aabb().size)<1.15
+  and bark.get_shader_parameter("hardwood_bark")==11
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.PINE)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>.45)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.018),
+  "Trailside white pines have a broad old crown, hanging cones, and bark that changes from trunk to twig")
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 121
+ var surface := Trees.Forms.start()
+ Trees.Shoots._pine_fascicle(surface,Vector3.ZERO,Vector3.RIGHT,Color.WHITE,rng,1.0,.20)
+ var data := Trees.Forms.finish(surface).surface_get_arrays(0)
+ var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+ var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+ var sections: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+ var roots := {}
+ for index in points.size():
+  if tags[index].is_equal_approx(Vector2(1.0,Trees.Shoots.PINE_NEEDLE_UV)) and sections[index]==Vector2.ZERO:
+   roots[points[index]] = true
+ var live_shoots := false
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.PINE:
+   continue
+  var shoot: Mesh = specimen.canopy[2].mesh
+  var live_tags: PackedVector2Array = shoot.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+  live_shoots = shoot.get_surface_count()==3 and Array(live_tags).all(func(uv: Vector2) -> bool:
+   return is_equal_approx(uv.y,Trees.Shoots.PINE_NEEDLE_UV))
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/PineNeedleLitter") as MultiMeshInstance3D
+ _check(roots.size()==5 and live_shoots and litter.multimesh.instance_count>0,
+  "White pines use five distinct triangular needles per bundle on climbable trees and scatter fallen needles below")
 
 func _white_oak_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/WhiteOak") as MultiMeshInstance3D

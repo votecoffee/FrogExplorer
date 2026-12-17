@@ -111,13 +111,15 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
   Trees.Shoots.deciduous_litter(surface,species,Vector3.ZERO,Vector3(.04,.048,1.02),Color.WHITE)
  elif species==Trees.HICKORY:
   Trees.Shoots.hickory_litter(surface,Vector3.ZERO,Vector3(.095,.067,1.06),Color.WHITE)
+ elif species==Trees.PINE:
+  Trees.Shoots.pine_litter(surface,Color.WHITE)
  elif species in Trees.CONIFERS:
   for fan in 3:
    var base := Vector3((fan-1)*.24,.005*fan,.22*sin(fan*2.4))
    var direction := Vector3(cos(fan*2.75),0,sin(fan*2.75))
    var across := Vector3(-direction.z,0,direction.x)
    for needle in range(-2,3):
-    var length := (.69 if species==Trees.PINE else .41)+.13*cos(fan+needle)
+    var length := .41+.13*cos(fan+needle)
     var tip := base+direction*length+across*needle*.077
     var width := .049 if species==Trees.CEDAR else .014
     Forms.leaflet(surface,base,tip,across,width,.026,Color.WHITE.darkened(.043*absf(needle)))

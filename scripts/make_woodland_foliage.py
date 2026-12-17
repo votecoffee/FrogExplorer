@@ -518,12 +518,44 @@ def hemlock_spray(draw, rng, variant):
                        rng.uniform(7.5, 10.6)*(1.0-.29*t), .81, rank*.43, rng.randint(154, 221), True)
 
 
+def white_pine_spray(draw, rng, variant):
+    line(draw, [(15, 146), (85, 140), (155, 123), (228, 113)], 155, 2.7)
+    for index in range(9):
+        x = 24 + 23 * index
+        y = 151 - x * .16
+        side = -1 if (index+variant) % 2 == 0 else 1
+        angle = side * rng.uniform(.65, 1.05)
+        length = (83 - 5.3 * index) * rng.uniform(.88, 1.10)
+        dx, dy = cos(angle), sin(angle)
+
+        def point(t):
+            bend = side * (3.0 * t + 6.0 * t * t)
+            return x + dx * length * t - dy * bend, y + dy * length * t + dx * bend
+
+        line(draw, [point(0), point(.47), point(.79), point(1)], 157, 1.54)
+        group_count = 7 if index < 6 else 5
+        for group in range(group_count):
+            step = (group+.66) / group_count
+            t = .17 + .77 * step ** .74
+            base = point(t)
+            fan = angle + (-1 if group % 2 else 1) * rng.uniform(.19, .60)
+            scale = rng.uniform(.86, 1.14) * (1.0 - .23 * t)
+            for finger in range(5):
+                sweep = (finger-2) * .185 + rng.uniform(-.055,.055)
+                curl = side * rng.uniform(1.4,3.2) + sweep * 2.7
+                needle(draw,base,fan+sweep,rng.uniform(29,39)*scale,rng.uniform(.38,.56),
+                       curl,rng.randint(148,214))
+
+
 def conifer_spray(draw, species, rng, variant):
     if species == "cedar":
         cedar_spray(draw, rng)
         return
     if species == "hemlock":
         hemlock_spray(draw, rng, variant)
+        return
+    if species == "pine":
+        white_pine_spray(draw, rng, variant)
         return
     line(draw, [(15, 136), (92, 133), (166, 118), (220, 113)], 147, 3.0)
     for index in range(11 - 2 * variant):
@@ -540,15 +572,7 @@ def conifer_spray(draw, species, rng, variant):
         for row in range(11):
             t = .12 + row * .083
             joint = at(t, side * 3 * sin(t * pi))
-            if species == "pine":
-                if row % 2:
-                    continue
-                # Five slender needles reach from the same fascicle.
-                for finger in range(5):
-                    tilt = angle + (finger - 2) * .42 + rng.uniform(-.12, .12)
-                    needle(draw, joint, tilt, rng.uniform(20, 34) * (1 - .26 * t),
-                           rng.uniform(.52, .82), rng.uniform(-2.5, 2.5), rng.randint(153, 217))
-            elif species == "spruce":
+            if species == "spruce":
                 for lateral in (-1, 0, 1):
                     tilt = angle + lateral * rng.uniform(.77, 1.28)
                     needle(draw, joint, tilt, rng.uniform(9, 15) * (1 - .27 * t),

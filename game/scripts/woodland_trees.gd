@@ -54,7 +54,7 @@ const BARK_TONES := {
  SPRUCE:Color(.49,.43,.39), BASSWOOD:Color(.50,.49,.42)
 }
 const LEAF_TONES := {
- OAK:Color("#698450"), PINE:Color(.23,.37,.28),
+ OAK:Color("#698450"), PINE:Color("#426759"),
  BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
  MAPLE:Color("#738641"), HEMLOCK:Color("#36563a"), CEDAR:Color(.32,.43,.21),
  SUGAR_MAPLE:Color("#779452"), BEECH:Color("#637d41"), HICKORY:Color("#728447"),
@@ -70,7 +70,7 @@ const BARK_STRUCTURE := {
  SYCAMORE:Vector4(8,3.7,.29,.72), FIR:Vector4(6,5.5,.16,.85), COTTONWOOD:Vector4(12,1.55,.59,.45),
  SPRUCE:Vector4(12,4.8,.31,.78), BASSWOOD:Vector4(15,2.25,.37,.47)
 }
-const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3,COTTONWOOD:4,BASSWOOD:5,MAPLE:6,SUGAR_MAPLE:7,TULIP:8,OAK:9,HEMLOCK:10}
+const SPECIAL_BARK := {BEECH:1,HICKORY:2,SYCAMORE:3,COTTONWOOD:4,BASSWOOD:5,MAPLE:6,SUGAR_MAPLE:7,TULIP:8,OAK:9,HEMLOCK:10,PINE:11}
 const BARK_PHOTOS := {
  OAK:preload("res://assets/woodland/tree_bark/white-oak.png"),
  PINE:preload("res://assets/woodland/tree_bark/eastern-white-pine.png"),
@@ -209,12 +209,12 @@ static func cone_bearing_fir(bark: Material, foliage: Material) -> ArrayMesh:
 static func _mature_shape(species: StringName, detailed: bool, old_pine: bool, reproductive := false) -> ArrayMesh:
  var wood := Forms.start()
  var leaves := Forms.start()
- var details := Forms.start() if species in [SPRUCE,FIR,HEMLOCK,WILLOW,BASSWOOD] and detailed else null
+ var details := Forms.start() if species in [SPRUCE,FIR,HEMLOCK,PINE,WILLOW,BASSWOOD] and detailed else null
  var rng := RandomNumberGenerator.new()
  rng.seed = 116232+SPECIES.find(species)*973+int(old_pine)*6581
  match species:
   OAK: _oak(wood,leaves,rng,detailed)
-  PINE: _pine(wood,leaves,rng,detailed,old_pine)
+  PINE: _pine(wood,leaves,details,rng,detailed,old_pine)
   BIRCH: _birch(wood,leaves,rng,detailed)
   WILLOW: _willow(wood,leaves,details,rng,detailed,reproductive)
   HEMLOCK: _hemlock(wood,leaves,details,rng,detailed)
@@ -351,7 +351,8 @@ static func starter_crown(species: StringName, height: float, radius: float, see
  var hickory := species==HICKORY
  var oak := species==OAK
  var hemlock := species==HEMLOCK
- var age_bark := maple or tulip or species==BEECH or sycamore or basswood or hickory or oak or hemlock
+ var pine := species==PINE
+ var age_bark := maple or tulip or species==BEECH or sycamore or basswood or hickory or oak or hemlock or pine
  var direction := Vector3(cos(seed),0,sin(seed))
  var crown := Vector3.UP*height
  var leader_lean := .05 if tulip else .075 if conifer or species==SUGAR_MAPLE else .15
@@ -367,6 +368,8 @@ static func starter_crown(species: StringName, height: float, radius: float, see
  if hemlock:
   Shoots.append(shoot_wood,shoot_leaves,crown.lerp(leader,.79)+Vector3.UP*height*.032,
    direction-Vector3.UP*.45,species,shoot_tone,shoot_rng,.83)
+ if pine:
+  Shoots.append(shoot_wood,shoot_leaves,crown.lerp(leader,.82),leader-crown,species,shoot_tone,shoot_rng,.91)
  if sugar:
   for side: float in [-1.0,1.0]:
    var heading := direction.rotated(Vector3.UP,side*1.09)+Vector3.UP*.39
@@ -384,6 +387,10 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    angle = seed+tier*PI*.5+(branch%2)*PI+rng.randf_range(-.24,.24)
   var outward := Vector3(cos(angle),0,sin(angle))
   var spread := (1.28-tier*.28) if conifer else rng.randf_range(.64,1.48)*(0.70 if slender else 1.0)
+  if pine:
+   angle += tier*.43
+   outward = Vector3(cos(angle),0,sin(angle))
+   spread *= rng.randf_range(.84,1.16)
   if species==CEDAR:
    spread *= .64
   spread *= float(woodland_profile.get("starter_spread",1.0))
@@ -416,6 +423,8 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    rise *= 1.16 if branch%3==0 else .86
   elif oak and branch<4:
    rise *= .68
+  elif pine:
+   rise *= .56
   var shoulder := fork+outward*spread*.27+Vector3.UP*rise*.63
   var bend := fork+outward*spread*.62+side*rng.randf_range(-.14,.14)+Vector3.UP*rise*.79
   var tip := fork+outward*spread+side*rng.randf_range(-.22,.22)+Vector3.UP*rise
@@ -434,14 +443,14 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   if not woodland_profile.is_empty():
    shape = Vector3(woodland_profile.leaf_pack)*.69
   leaf_bough(leaves,tip,shape,rng,true,species,tip-bend)
-  if branch<7 or hemlock:
+  if branch<7 or hemlock or pine:
    var turn := side*(.52 if branch%2==0 else -.49)
    var contact := curved[3].lerp(tip,.80)
    var heading := (tip-bend).normalized()+turn
    var fruit_joint := Shoots.append(shoot_wood,shoot_leaves,contact,heading,species,shoot_tone,shoot_rng)
    if fruit!=null and branch%3==0:
     Fruit.append(fruit,species,fruit_joint,heading,fruit_rng)
-  if maple or sycamore or basswood or hickory or oak or (hemlock and tier<2):
+  if maple or sycamore or basswood or hickory or oak or ((hemlock or pine) and tier<2):
    # Inner shoots carry modeled leaves between the tips where the nearby atlas fades.
    var attachment := curved[2].lerp(curved[3],.42)
    var bearing := (curved[3]-curved[2]).normalized()+side*(.90 if branch%2==0 else -.86)
@@ -488,48 +497,59 @@ static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenera
    leaf_bough(leaves,offshoot,Vector3(.92,.67,.81),leaf_rng,false,OAK,offshoot-joint)
  leaf_bough(leaves,leaders[-1],Vector3(1.49,.98,1.22),leaf_rng,detailed,OAK)
 
-static func _pine(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator,
- detailed: bool, old_growth: bool) -> void:
- var height := 9.76 if old_growth else 8.56
- var lean := Vector3(.64,0,-.28) if old_growth else Vector3(.19,0,.10)
+static func _pine(wood: SurfaceTool, leaves: SurfaceTool, cones: SurfaceTool, rng: RandomNumberGenerator,
+                  detailed: bool, old_growth: bool) -> void:
+ var leaf_rng := RandomNumberGenerator.new()
+ leaf_rng.seed = rng.seed+17719
+ var cone_rng := RandomNumberGenerator.new()
+ cone_rng.seed = rng.seed+31141
+ var height := 11.27 if old_growth else 8.80
+ var lean := Vector3(.62,0,-.34) if old_growth else Vector3(.16,0,.09)
  var top := Vector3.UP*height+lean
- Forms.tube(wood,[Vector3.DOWN*.12,Vector3.UP*.70,Vector3.UP*height*.35+lean*.12,
-  Vector3.UP*height*.61+lean*.37,Vector3.UP*height*.84+lean*.71,top],
-  [.37,.28,.225,.156,.066,.014],Color.WHITE,8)
- var spokes := 4 if detailed else 3
- var tiers := 6 if detailed else 5
- var first_tier := .43 if old_growth else .28
- for tier in tiers:
-  var level := float(tier)/(tiers-1)
-  var fraction := lerpf(first_tier,.92,level)
+ var butt := .49 if old_growth else .30
+ Forms.tube(wood,[Vector3.DOWN*.12,Vector3.UP*.65,Vector3.UP*height*.35+lean*.1225,
+  Vector3.UP*height*.61+lean*.3721,Vector3.UP*height*.84+lean*.7056,top],
+  [butt,butt*.78,butt*.57,butt*.38,butt*.18,.012],Color.WHITE,10 if detailed else 7,1.0,.035,true)
+ var first_tier := .49 if old_growth else .23
+ for tier in 6:
+  var level := tier/5.0
+  var fraction := lerpf(first_tier,.91,level)
   var start := Vector3.UP*(height*fraction)+lean*fraction*fraction
-  var reach := lerpf(2.88,.91,pow(level,1.6)) if old_growth else lerpf(2.24,.68,level)
+  var reach := lerpf(3.05,1.77,pow(level,1.4)) if old_growth else lerpf(2.53,.58,level)
+  var spokes := 3 if tier%3==1 else 4
   for index in spokes:
-   var angle := index*TAU/spokes+tier*.79+rng.randf_range(-.29,.29)
+   var angle := index*TAU/spokes+tier*.83+rng.randf_range(-.25,.25)
    var radial := Vector3(cos(angle),0,sin(angle))
-   var side := Vector3(-radial.z,0,radial.x)
-   var span := reach*rng.randf_range(.77,1.24)
-   var fork := start+Vector3.UP*rng.randf_range(-.16,.16)
-   var elbow := fork+radial*span*.60-Vector3.UP*.15
-   var lift := rng.randf_range(.18,.59)*(1.54 if old_growth else 1.0)
-   var tip := fork+radial*span+side*rng.randf_range(-.34,.42)+Vector3.UP*lift
-   Forms.tube(wood,[fork,elbow,tip],[.112-.066*level,.047,.010],Color.WHITE,5)
-   var needles := lerpf(1.10,.68,level)
-   var bough := Vector3(.91,.42,.78)*needles*(1.0 if detailed else 1.23)
-   leaf_bough(leaves,elbow.lerp(tip,.81),bough,rng,detailed,PINE,tip-elbow)
-   if detailed:
-    for offset: float in [-1.0,1.0]:
-     var shoot := elbow.lerp(tip,.54)+side*offset*span*.25+Vector3.UP*rng.randf_range(.03,.24)
-     Forms.tube(wood,[elbow,elbow.lerp(shoot,.59),shoot],[.034,.016,.005],Color.WHITE,5)
-     leaf_bough(leaves,shoot,Vector3(.65,.32,.54)*needles,rng,false,PINE,shoot-elbow)
- leaf_bough(leaves,top-Vector3.UP*.26,Vector3(.60,.66,.51),rng,detailed,PINE,Vector3.UP)
+   var side := radial.cross(Vector3.UP)
+   var span := reach*rng.randf_range(.75,1.23)
+   var joint := start+Vector3.UP*rng.randf_range(-.095,.095)
+   var shoulder := joint+radial*span*.29+Vector3.UP*.07
+   var bend := shoulder+radial*span*.33+side*rng.randf_range(-.13,.15)-Vector3.UP*(.18-.08*level)
+   var tip := joint+radial*span+side*rng.randf_range(-.29,.30)+Vector3.UP*rng.randf_range(.16,.52)
+   var girth := butt*lerpf(.31,.104,level)
+   Forms.tube(wood,[joint,shoulder,bend,tip],[girth,girth*.78,girth*.39,.006],Color.WHITE,6,1.0,.041,true)
+   var needles := lerpf(1.0,.72,level)
+   leaf_bough(leaves,bend.lerp(tip,.79),Vector3(.86,.39,.79)*needles,leaf_rng,detailed,PINE,tip-bend)
+   for flank: float in [-1.0,1.0]:
+    var branch := shoulder.lerp(bend,.84+.10*flank)
+    var shoot := branch+radial*span*.26+side*flank*span*rng.randf_range(.22,.35)+Vector3.UP*rng.randf_range(.11,.37)
+    if detailed:
+     Forms.tube(wood,[branch,branch.lerp(shoot,.55)-Vector3.UP*.059,shoot],
+      [girth*.31,girth*.14,.0034],Color.WHITE,5,1.0,.043,true)
+    leaf_bough(leaves,shoot,Vector3(.64,.29,.56)*needles,leaf_rng,false,PINE,shoot-branch)
+   if cones!=null and tier>=2 and (tier+index)%3==0:
+    Fruit.append(cones,PINE,bend.lerp(tip,.88),tip-bend,cone_rng)
+    if old_growth and tier%2==0:
+     Fruit.append(cones,PINE,bend.lerp(tip,.77),tip-bend,cone_rng)
  if old_growth:
-  # A bent side leader breaks up the rounded crown of the older pine.
-  var fork := top-lean*.22-Vector3.UP*1.10
-  var elbow := fork+Vector3(-.55,.42,.23)
-  var tip := elbow+Vector3(-.64,.28,.32)
-  Forms.tube(wood,[fork,elbow,tip],[.074,.037,.010],Color.WHITE,6)
-  leaf_bough(leaves,tip,Vector3(.98,.47,.81),rng,detailed,PINE,tip-elbow)
+  # The second leader helps broaden the old crown above the clear trunk.
+  var joint := Vector3.UP*(height*.71)+lean*.5041
+  var bend := joint+Vector3(-.75,.89,.42)
+  var tip := bend+Vector3(-.90,height*.277-1.1,.44)
+  Forms.tube(wood,[joint,bend,tip],[.113,.063,.010],Color.WHITE,7,1.0,.047,true)
+  leaf_bough(leaves,bend.lerp(tip,.71),Vector3(.94,.46,.80),leaf_rng,detailed,PINE,tip-bend)
+  leaf_bough(leaves,tip,Vector3(.63,.48,.53),leaf_rng,false,PINE,tip-bend)
+ leaf_bough(leaves,top-Vector3.UP*.19,Vector3(.60,.61,.51),leaf_rng,detailed,PINE,Vector3.UP)
 
 static func _birch(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  for trunk in 3:
