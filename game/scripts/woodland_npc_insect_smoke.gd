@@ -175,20 +175,37 @@ func _wing_contacts(npc: Node3D) -> void:
 func _web_contacts(npc: Node3D) -> void:
  npc.seconds = 3.10
  npc.insect_voice.wait = 0.0
+ var spider = npc.orb_spider
+ var toe: Vector3 = npc.body.transform*npc.visual.transform*spider.foot(4)
+ var upper: Vector3 = npc.visual.transform*Vector3(0.,.2,-.6)
+ var lower: Vector3 = npc.visual.transform*Vector3(0.,-.1,.27)
+ _check(upper.y>lower.y and absf(toe.z-spider.Silk.PLANE)<.001,
+  "garden spider hangs head-down, with the fitted soles in the orb plane")
  var sampled := false
+ var contact := false
+ var forefoot := false
+ var moving := false
  for tick in 10:
   _advance(npc,1)
   var shift := float(npc.web_silk.get_shader_parameter(&"hub_shift"))
   sampled = sampled or (absf(shift)>.002 and absf(shift-npc.body.position.z)<.001)
- _check(sampled and npc.activity==&"checking_web","the garden spider checks and plucks its web near the hub")
+  moving = moving or npc.arthropod.lift.count(0.)<8
+  if is_zero_approx(npc.insect_voice.elapsed):
+   var tip: Vector3 = npc.visual.to_global(spider.foot(4)+spider.displacement)
+   contact = spider.leg==4 and spider.lock>.99 and tip.distance_to(spider.contact_at)<.0002
+   forefoot = npc.insect_voice.global_position.distance_to(tip)<.0002
+ _check(sampled and moving and npc.activity==&"checking_web","the garden spider steps along the web and plucks at the hub")
+ _check(contact and forefoot,"the quiet cue comes from the front tarsus as it grips the strand")
  npc.notice(npc.body.global_position+Vector3(.11,0,0))
  _advance(npc,1)
- _check(is_zero_approx(npc.insect_voice.elapsed) and npc.insect_voice.playing and npc.web_shake==1.0,
-  "disturbing the spider triggers a stronger flex once, even after a quiet pluck")
+ _check(is_zero_approx(npc.insect_voice.elapsed) and npc.insect_voice.playing and spider.shake==1.0
+  and spider.leg==0 and spider.lock>.99,
+  "disturbing the spider makes its other front leg trigger one stronger flex")
  _advance(npc,26)
- _check(npc.activity==&"alert" and not npc.insect_voice.playing
-  and is_zero_approx(float(npc.web_silk.get_shader_parameter(&"hub_shift"))),
-  "silk returns to its plane without repeated sounds on the same approach")
+ _check(npc.activity==&"alert" and not npc.insect_voice.playing and spider.leg==-1
+  and is_zero_approx(float(npc.web_silk.get_shader_parameter(&"hub_shift")))
+  and is_zero_approx(float(npc.web_silk.get_shader_parameter(&"strand_pull"))),
+  "the spider releases the strand and silk returns to its plane without repeating the cue")
 
 
 func _leaf_contacts(npc: Node3D) -> void:

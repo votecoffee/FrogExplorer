@@ -90,6 +90,9 @@ uniform vec4 arthropod_action;
 uniform vec4 mantis_joint;
 uniform vec4 mantis_pose;
 uniform float mantis_mouth;
+uniform int orb_foot = -1;
+uniform vec3 orb_action;
+uniform vec3 orb_displacement;
 uniform float arthropod_forward = 1.0;
 uniform vec4 orthoptera_joint;
 uniform vec4 orthoptera_spring;
@@ -716,13 +719,27 @@ void vertex() {
   float weight = CUSTOM0.y;
   float reach = arthropod_reach[leg_id] * weight;
   float lift = arthropod_lift[leg_id] * weight;
-  VERTEX.zy += vec2(reach*arthropod_forward,lift);
+  if (arthropod_kind == 11) {
+   bool web = abs(orb_action.x)>0.5;
+   float pinned = float(leg_id==orb_foot);
+   vec3 stroke = web ? vec3(reach*orb_action.x,lift,0.0) : vec3(0.0,lift,reach);
+   VERTEX += stroke*(1.0-orb_action.y*pinned)+orb_displacement*weight*pinned;
+  } else {
+   VERTEX.zy += vec2(reach*arthropod_forward,lift);
+  }
   float flex = lift * 0.78;
   NORMAL.yz = rotated(NORMAL.yz,flex);
   TANGENT.yz = rotated(TANGENT.yz,flex);
   BINORMAL.yz = rotated(BINORMAL.yz,flex);
   float head = smoothstep(0.47,0.76,source_position.z) * (1.0-smoothstep(0.12,0.28,abs(source_position.x)));
-  if (arthropod_kind == 10) {
+  if (arthropod_kind == 11) {
+   // The two short pedipalps work independently of the long, weight-bearing legs.
+   float palp = smoothstep(0.136,0.228,source_position.z)*
+    smoothstep(0.029,0.052,abs(source_position.x))*(1.0-smoothstep(0.105,0.146,abs(source_position.x)))*
+    (1.0-smoothstep(-0.047,0.038,source_position.y))*(1.0-weight);
+   VERTEX.x -= sign(source_position.x)*0.062*orb_action.z*palp;
+   VERTEX.y += 0.025*orb_action.z*palp;
+  } else if (arthropod_kind == 10) {
    if (leg_id%4 == 0) {
     float elbow = mantis_pose.y*CUSTOM0.z*smoothstep(0.0,0.65,weight);
     float shoulder = mantis_pose.x*smoothstep(0.0,0.53,weight);
@@ -1662,6 +1679,13 @@ void fragment() {
   SPECULAR = 0.31;
   float soft_body = max(0.23,dot(coat,vec3(0.213,0.715,0.072)));
   ALBEDO = mix(ALBEDO*vec3(0.71,0.67,0.74),soft_body*vec3(0.64,0.68,0.46),0.42);
+ }
+ if (arthropod_kind == 11) {
+  float abdomen = smoothstep(0.12,0.31,source_position.y)*(1.0-smoothstep(-0.13,-0.03,source_position.z));
+  float yellow = smoothstep(0.028,0.24,coat.r-coat.b);
+  ALBEDO *= mix(vec3(0.87),mix(vec3(0.48,0.52,0.54),vec3(1.08,0.93,0.49),yellow),abdomen);
+  ROUGHNESS = 0.84;
+  SPECULAR = 0.19;
  }
  if (arthropod_kind >= 5 && arthropod_kind <= 7) {
   float along = source_position.z*arthropod_forward;

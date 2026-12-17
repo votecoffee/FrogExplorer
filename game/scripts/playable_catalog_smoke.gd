@@ -627,6 +627,8 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
  expect(is_zero_approx(gait.moving) and gait.lift.count(0.0)==8,name+" settles every foot when it stops")
  if avatar.imported.mantis:
   check_mantis_strike(avatar)
+ if avatar.imported.orb_spider:
+  check_orb_spider(avatar)
  if gait.fit.kind==4:
   var duration := avatar.imported.sound_duration
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.128)
@@ -646,6 +648,37 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
   limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
   expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_orb_spider(avatar: Wildlife) -> void:
+ var spider := avatar.imported.orb_spider
+ var data: PackedFloat32Array = spider.visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+ var feet := {}
+ for i in range(0,data.size(),4):
+  if data[i+1]>.9:feet[int(data[i])] = true
+ expect(feet.size()==8,"garden spider retains eight separately weighted feet")
+ var stream := Wildlife.call_stream(avatar.controls.voice) as AudioStreamWAV
+ var onset := roundi(spider.PLAYER_LEAD*stream.mix_rate)
+ var silent := true
+ var ringing := false
+ for i in range(0,onset+900):
+  var sample := absi(stream.data.decode_s16(i*2))
+  if i<onset:silent = silent and sample==0
+  else:ringing = ringing or sample>500
+ var duration := avatar.imported.sound_duration
+ avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-spider.PLAYER_LEAD)
+ expect(silent and ringing and spider.leg==4 and spider.lock>.97 and spider.thread.mesh.get_surface_count()==1,
+  "garden spider reaches the silk before the pluck sounds")
+ avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Display",1.18-.31)
+ avatar.animate(.05,Vector3.ZERO,"LAND",false,"Wildlife_Display",1.18-.362)
+ expect(spider.leg==0 and spider.lock>.9 and spider.tug_voice.playing
+  and spider.tug_voice.position.is_equal_approx(spider.foot(0)+spider.displacement),
+  "garden spider tugs with its other front foot and localizes its contact cue")
+ avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Feed",avatar.controls.feed_time-.40)
+ expect(spider.palps>.3 and spider.gait.lift.count(0.)==8 and spider.thread.mesh.get_surface_count()==0,
+  "garden spider works the pedipalps for its bite while the walking feet stay planted")
+ avatar.animate(.01,Vector3.ZERO,"LAND",false,"",0.)
+ expect(is_zero_approx(spider.palps) and is_zero_approx(spider.lock),"garden spider releases silk and resets its mouth after actions")
 
 
 func check_mantis_strike(avatar: Wildlife) -> void:

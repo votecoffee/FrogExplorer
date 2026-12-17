@@ -33,6 +33,7 @@ var owl: Catalog.OwlMotion
 var soil: Models.SoilMotion
 var plant_feeder: Catalog.PlantFeeder
 var mantis: Catalog.MantisMotion
+var orb_spider: Catalog.OrbSpider
 var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
@@ -121,6 +122,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   if source==Catalog.MantisMotion.SOURCE:
    mantis = Catalog.MantisMotion.new()
    mantis.bind(visual,arthropod)
+  if source==Catalog.OrbSpider.SOURCE:
+   orb_spider = Catalog.OrbSpider.new()
+   orb_spider.bind(visual,arthropod)
  if source==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,false)
@@ -341,6 +345,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
     mantis.sample(delta,travel,planted,meal_age,display,cue_age)
+    pitch = 0.
+    yaw = 0.
+   elif orb_spider:
+    var planted := not jumping and mode in ["LAND","WADE","CLIMB"]
+    var travel := pace*arthropod.stride_meters*2.2*delta if climbing else speed*delta
+    var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
+    var tug_age := maxf(0.,1.18-left) if action=="Wildlife_Display" and left>0. else INF
+    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+    orb_spider.sample(delta,travel,planted,cue_age,tug_age,meal_age)
     pitch = 0.
     yaw = 0.
    elif arthropod:

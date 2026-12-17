@@ -9001,7 +9001,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "The adult female has a broad black abdomen marked with yellow and long, banded legs. It often hangs head down at the center of the web."
+          "text": "The adult female has a black-and-yellow abdomen and eight banded legs. At the hub she often hangs head down, holding neighboring legs close together so they make an X."
         },
         {
           "type": "text",
@@ -9011,7 +9011,7 @@
         {
           "type": "text",
           "title": "Checking the web",
-          "text": "The spider waits at the hub and uses vibrations to detect activity. It can tug on the spokes to locate prey or flex the web when disturbed."
+          "text": "The spider feels vibrations through the feet that touch radial strands. Watch for a quick tug near the hub or a stronger shake that travels out through the orb."
         },
         {
           "type": "link",
@@ -9022,6 +9022,11 @@
           "type": "link",
           "title": "University of Florida IFAS · Yellow garden spider",
           "url": "https://ask.ifas.ufl.edu/publication/IN1273"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Black-and-yellow garden spider",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/black-yellow-garden-spider"
         }
       ]
     }

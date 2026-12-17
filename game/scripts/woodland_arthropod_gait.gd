@@ -2,10 +2,12 @@ extends RefCounted
 ## Contact phases use the original mesh joints and are shared by NPCs and players.
 const Sounds := preload("res://scripts/woodland_insect_sounds.gd")
 const MantisMesh := preload("res://scripts/woodland_mantis_mesh.gd")
+const OrbSpiderMesh := preload("res://scripts/woodland_orb_spider_mesh.gd")
 
 # Joints run from the first leg pair to the rear, in the positive-X half of
 # the model. Each row is the hip, knee, toe, and radius of the fitted limb.
 const FITS := {
+ "garden-orb-weaver-spider":{"kind":OrbSpiderMesh.KIND,"gait":Vector4(.166,.102,.72,.023),"legs":OrbSpiderMesh.LEGS},
  "green-praying-mantis":{"kind":10,"gait":MantisMesh.GAIT,"legs":MantisMesh.LEGS},
  "acorn-weevil": {
   "kind":8, "gait":Vector4(.150,.087,.68,.024),
@@ -95,6 +97,7 @@ var lift := PackedFloat32Array()
 
 
 static func fitted_mesh(mesh: Mesh, source: String) -> Mesh:
+ if source==OrbSpiderMesh.SOURCE:return OrbSpiderMesh.fit(mesh)
  var arrays := mesh.surface_get_arrays(0)
  if source=="green-praying-mantis":MantisMesh.recover_walking_pair(arrays)
  var fit: Dictionary = FITS[source]

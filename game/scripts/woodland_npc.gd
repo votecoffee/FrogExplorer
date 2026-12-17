@@ -11,6 +11,7 @@ const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
 const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
+const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
@@ -93,8 +94,7 @@ var mantis: MantisMotion
 var soil: Models.SoilMotion
 var diamondback: Models.Diamondback
 var web_silk: ShaderMaterial
-var web_state: StringName = &""
-var web_shake := 0.0
+var orb_spider: OrbSpider
 var mammal_voice: MammalCalls
 var fish: FishActivity
 var waterfowl: WaterfowlFeeding
@@ -218,6 +218,9 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+  if species==OrbSpider.SOURCE:
+   orb_spider = OrbSpider.new()
+   orb_spider.bind(visual,arthropod,insect_voice)
   if species==MantisMotion.SOURCE:
    mantis = MantisMotion.new()
    mantis.bind(visual,arthropod,insect_voice)
@@ -750,8 +753,8 @@ func _pose(delta: float) -> void:
    var probe := .49*float(resting) if species==Models.SoilMotion.WORM else 0.
    soil.sample(delta,travel_step,supported,withdrawal,probe,0.,-1.,resting)
   Models.WALK,Models.CRAWL,Models.CARIBOU:
-   if behavior==Behavior.WEB:
-    _pose_web(delta)
+   if orb_spider:
+    orb_spider.on_web(delta,body,web_silk,activity)
    elif arthropod:
     if insect_voice.event==&"step":
      var hit := arthropod.advance(delta,travel_step,supported,seconds)
@@ -933,25 +936,6 @@ func _pose_coyote(delta: float, phase: float) -> void:
  coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
-
-
-func _pose_web(delta: float) -> void:
- var checking := activity==&"checking_web"
- var alerted := activity==&"alert" and activity!=web_state
- var plucking := checking and activity!=web_state
- var strength := .48 if checking else 1.0
- if alerted:
-  insect_voice.wait = 0.0
- if insect_voice.advance_event(delta,body.is_visible_in_tree(),plucking or alerted,strength):
-  web_shake = strength
- web_state = activity
- var age := insect_voice.elapsed
- var bend := web_shake*.019*sin(TAU*8.0*age)*exp(-age*9.8) if is_finite(age) else 0.0
- web_silk.set_shader_parameter(&"hub_shift",bend)
- var hub_weight := 1.0-smoothstep(0.0,.25,absf(body.position.x))
- body.position.z = bend*hub_weight
- coat.set_shader_parameter(&"motion_weight",.36 if checking else absf(bend)*18.0)
- Models.pose(visual,seconds*9.0,.23)
 
 
 func _otter_surface_voice(delta: float) -> void:

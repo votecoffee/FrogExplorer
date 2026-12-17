@@ -37,7 +37,7 @@ const PROFILES := {
  "field-mouse": ["Field mouse",.119,Behavior.WALK,Models.WALK,.31,.8],
  "flying-red-tailed-hawk": ["Red-tailed hawk",1.34,Behavior.GLIDE,Models.BODY,.40,8.0],
  "fox-squirrel": ["Eastern fox squirrel",.48,Behavior.FEED,Models.NIBBLE,0,0],
- "garden-orb-weaver-spider": ["Yellow garden spider",.075,Behavior.WEB,Models.CRAWL,0,.039,{"anchor":Vector3.ONE*.5,"rotation":Vector3.ZERO}],
+ "garden-orb-weaver-spider": ["Yellow garden spider",.075,Behavior.WEB,Models.CRAWL,0,.039],
  "garden-snail": ["Garden snail",.056,Behavior.WALK,Models.SNAIL,.013,.14],
  "green-grasshopper": ["Grasshopper",.068,Behavior.HOP,Models.HOPPER,1.35,.50,{"hop":.13}],
  "green-katydid": ["Katydid",.066,Behavior.WALK,Models.CRAWL,.035,.24,{"rotation":Vector3.ZERO,"hop":.086,"hop_speed":1.05}],
