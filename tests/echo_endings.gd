@@ -1,4 +1,4 @@
-extends "echo_vowels.gd"
+extends "echo_sentence_visits.gd"
 ## Synthetic visits only. Keep the native helper aligned with the fieldbook.
 const Endings = preload("res://scripts/activities/echo_valley_endings.gd")
 
@@ -88,37 +88,7 @@ func _catalog() -> void:
  check(mock.visits.is_empty() and mock.unavailable == [first] and rebuilt.is_empty(),"Preserve a changed version without interpreting it")
 
 func _compare(path: String) -> void:
- var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
- var bank := panel.journal.course.endings
- var boards := 0
- var outcomes := 0
- for route: Dictionary in source.routes:
-  var name := "%s %s %s" % [route.id,route.f,route.dir]
-  var visit := bank.start_words(route.id,route.f,route.dir,route.edge != "context",{})
-  check(not visit.is_empty() and visit.kind == route.edge and bank.parts(visit) == route.parts
-   and bank.row_options(visit).ending == route.options,"Same route, fields and observation choices " + name)
-  if not failures.is_empty():
-   return
-  for i in visit.rows.size():
-   visit.turn = i
-   var task := bank.task(visit)
-   var reference: Dictionary = route.tasks[i]
-   check(task.ask == reference.ask and task.note == reference.note and task.board == reference.print
-    and task.title == reference.title,"Same private and public prompts " + name)
-   boards += 1
-  var examples: Array = source.mixed if visit.rows.size() == 3 else source.examples[route.parts.size()]
-  for i in examples.size():
-   visit.rows = examples[i]
-   check(bank.outcome(visit,{}) == route.labels[i],"Same judgment %s · example %d" % [name,i])
-   if not failures.is_empty():
-    return
-   outcomes += 1
-  for extra: Dictionary in route.extra:
-   visit.rows = extra.responses
-   check(bank.outcome(visit,{}) == extra.label,"Same observation rule " + name)
-   outcomes += 1
- check(boards == 224 and outcomes == 51384,"All forms compared")
- print("ENDING_REFERENCE ",JSON.stringify({"checks":checks,"boards":boards,"outcomes":outcomes,"failures":failures}))
+ _compare_sentences(path,panel.journal.course.endings,224,51384)
 
 func _inventory() -> void:
  panel.journal.path = ""
@@ -202,17 +172,7 @@ func _inventory() -> void:
  state.restore(snapshot)
  check(JSON.parse_string(JSON.stringify(state.snapshot())) == snapshot and bank.visits.size() == 108,"Restore all 108 visits")
  check(totals.read == 54 and totals.spell == 54 and totals.turns == 224 and unique.size() == 124 and stems.size() == 108,"Complete inventory")
- panel.course_view.show_home()
- _click("Word ending practice")
- check(_button(state.syllables.lessons.F090.title) == null,"Teaching menu stays within endings")
- for id: String in bank.lessons:
-  var guide: Dictionary = bank.lessons[id]
-  _click(guide.title)
-  check(guide.line in _labels() and guide.model not in _labels(),"Start with the teaching sentence alone " + id)
-  _click("Show helper notes")
-  check(guide.model in _labels() and guide.repair in _labels() and guide.transfer in _labels(),"Teaching notes " + id)
-  panel.course_view.back()
-  await process_frame
+ await _guided_menu(bank,"Word ending practice")
  print("ENDING_INVENTORY ",JSON.stringify({"checks":checks,"coverage":totals,"words":unique.size(),"stems":stems.size(),"failures":failures}))
 
 func _exercise(path: String) -> void:

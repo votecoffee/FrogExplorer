@@ -60,6 +60,9 @@ func _preview_help(kind: String, _count: int) -> void:
  else:
   _label("Confirm that both spoken words are familiar. Check earlier activities, paper and other devices. Choose practice if either word has been shown or tested or you need to supply a word, vowel or meaning.")
 
+func _context_action() -> String:
+ return "Read in context" if direction == "read" else "Rebuild in context"
+
 func _preview_pair(key: String, external: bool) -> void:
  var card: Dictionary = bank.cards[key]
  var kind: String = card.modes[direction]
@@ -91,7 +94,7 @@ func _preview_pair(key: String, external: bool) -> void:
   _label("Earlier encounter · " + " / ".join(seen))
  var start: Button
  if kind == "context":
-  start = _button("Read in context" if direction == "read" else "Rebuild in context",_start_words.bind(key,false))
+  start = _button(_context_action(),_start_words.bind(key,false))
  else:
   if kind == "word":
    _label("Keep each observation with its word. Choose practice voluntarily.")

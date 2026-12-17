@@ -686,8 +686,12 @@ correction and understanding separately.
 [Word endings and contractions](docs/echo-valley/game-guide.md#word-endings-and-contractions)
 adds 29 checks for spoken and written endings, doubling and contractions.
 Try a three-word review, then dictate a different set of words.
-A helper can pause, correct
-a record or choose practice. These visits leave scores and placement
+[Prefixes and word families](docs/echo-valley/game-guide.md#prefixes-and-word-families)
+adds 32 checks and 24 short reports. Search privately by word, related
+word or lesson ID. Record pronunciation, meaning and family connections
+separately from the first reading or spelling.
+A helper can pause, correct a record or choose practice.
+These visits leave scores and placement
 unchanged. Typed notes stay in the session unless explicitly saved.
 
 Words already shown in the course or in outpost reading and spelling

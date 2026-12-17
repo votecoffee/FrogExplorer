@@ -197,7 +197,7 @@ In **Focused checks → Alternating vowels and r**, choose a lesson, Read or Spe
 
 ## Prefixes and word families
 
-Choose **Focused checks → Prefixes and word families** or search for a lesson ID. Start with one question. A younger learner can act out a familiar change such as tying and untying. An older reader can start with the relevant subject example if the spoken words are familiar. Keep the screen private until a reading card is ready.
+In the fieldbook, choose **Focused checks → Prefixes and word families** or search for a lesson ID. In the [game](game-guide.md#prefixes-and-word-families), open **Word Study Course → Prefixes and word families**. Use **Find a word or lesson** for a private lookup. Start with one question. A younger learner can act out a familiar change such as tying and untying. An older reader can start with the relevant subject example if the spoken words are familiar. Keep the screen private until a reading card is ready.
 
 | Lesson | What to compare | What to hold open |
 | --- | --- | --- |
@@ -459,7 +459,7 @@ Use the existing [game guide](game-guide.md) for player storage and the controll
 
 ### Derivation handoff
 
-Use `checks.focus.derivation` for F110, F112, F113, F115, F116 and F119. The fieldbook implements 32 cards with two forms, two words per form and both directions. Keep the existing F111, F114, F117, F118 and secondary reading histories independent.
+Use `checks.focus.derivation` for F110, F112, F113, F115, F116 and F119. The [game](game-guide.md#prefixes-and-word-families) and fieldbook offer 32 cards with two forms, two words per form and both directions. The game saves each player’s visits and practice choices under `course_v1.derivation`. Keep the existing F111, F114, F117, F118 and secondary reading histories independent.
 
 1. Resolve the full key, review `modes[direction]` and bind `fields[direction]`. Use the original ordered pair in `forms[form]`. Do not substitute a game word or use the same form twice as independent evidence. In reading display only `line`. For dictation present the helper cue privately and use the learner’s usual blank response surface.
 2. Joining `part` reproduces the target. Its middle string is the spelling to examine, which may cross a boundary. The optional `link` is a related word, not a command to strip the highlighted letters. An empty string means the learner need not supply a shorter form. Keep `word`, `part`, `link`, `gloss` and the other form out of learner-facing text, hints and accessibility labels.
