@@ -246,6 +246,7 @@ func _woodland() -> void:
  _ridge_ecology(map)
  _summit_plants(map)
  _tree_surfaces(map)
+ _hemlock_forms(map)
  _white_oak_forms(map)
  _maple_forms(map)
  _red_maple_leaves(map)
@@ -1151,6 +1152,48 @@ func _tree_surfaces(map: WoodlandWorld) -> void:
  _check(oak_bark.get_shader_parameter("use_bark_photo")==true and oak_photo!=birch_photo
   and oak_photo!=null and birch_photo!=null and birch_bark.shader==Trees.BIRCH_SHADER,
   "The live trees use species bark photos and retain the peeling birch treatment")
+
+func _hemlock_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/EasternHemlock") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.HEMLOCK,null,null,false)
+ var bounds := mature.get_aabb().size
+ var bark := mature.surface_get_material(0) as ShaderMaterial
+ var wood := mature.surface_get_arrays(0)
+ var points: PackedVector3Array = wood[Mesh.ARRAY_VERTEX]
+ var radii: PackedVector2Array = wood[Mesh.ARRAY_TEX_UV2]
+ var peak := -INF
+ var hooked_tip := -INF
+ for index in points.size():
+  peak = maxf(peak,points[index].y)
+  if is_equal_approx(radii[index].x,.005):
+   hooked_tip = maxf(hooked_tip,points[index].y)
+ _check(mature.get_surface_count()==3 and bounds.y>10.0 and maxf(bounds.x,bounds.z)<bounds.y*.74
+  and bounds.distance_to(distant.get_aabb().size)<1.05 and hooked_tip>10.0 and peak-hooked_tip>.14
+  and bark.get_shader_parameter("hardwood_bark")==10
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.HEMLOCK),
+  "Mature hemlocks carry hanging cones and a hooked leader that holds its crown profile across draw distances")
+ var juvenile := map.get_node(^"WoodlandExpansion/YoungTrees/EasternHemlock") as MultiMeshInstance3D
+ var young: Mesh = juvenile.multimesh.mesh
+ var young_uv: PackedVector2Array = young.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+ var young_bark := young.surface_get_material(0) as ShaderMaterial
+ var young_canopy := young.surface_get_material(1) as ShaderMaterial
+ var living := false
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.HEMLOCK:
+   continue
+  var shoots: Mesh = specimen.canopy[2].mesh
+  var data := shoots.surface_get_arrays(1)
+  var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+  var upper := Array(normals).filter(func(normal: Vector3) -> bool: return normal.y>.1).size()
+  living = shoots.get_surface_count()==3 and upper>normals.size()*.59 and Array(tags).all(func(point: Vector2) -> bool:
+   return is_equal_approx(point.y,Trees.Shoots.HEMLOCK_NEEDLE_UV))
+  break
+ _check(living and young_bark.get_shader_parameter("hardwood_bark")==10
+  and young_canopy.get_shader_parameter("fade_close_atlas")==true
+  and Array(young_uv).any(func(point: Vector2) -> bool: return is_equal_approx(point.y,Trees.Shoots.HEMLOCK_NEEDLE_UV)),
+  "Climbable hemlocks and saplings carry separate flat needles with the striped underside material")
 
 func _white_oak_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/WhiteOak") as MultiMeshInstance3D

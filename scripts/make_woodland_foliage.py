@@ -481,9 +481,49 @@ def cedar_spray(draw, rng):
             cedar_scales(draw, split, tilt - direction * .52, length * .63, .70, rng.randint(171, 211))
 
 
+def hemlock_spray(draw, rng, variant):
+    line(draw, [(14, 138), (82, 134), (150, 126), (230, 119)], 151, 2.6)
+    for index in range(10 - variant):
+        x = 33 + index * (18.1 + 2.0 * variant)
+        y = 139 - x * .087
+        side = -1 if index % 2 == 0 else 1
+        angle = side * rng.uniform(.86, 1.29)
+        length = (98 - 5.7 * index) * rng.uniform(.82, 1.10)
+        dx, dy = cos(angle), sin(angle)
+
+        def point(t):
+            bend = side * (2.6 * sin(pi * t) + 4.0 * t * t)
+            return x + dx * length * t - dy * bend, y + dy * length * t + dx * bend
+
+        line(draw, [point(0), point(.48), point(.77), point(1)], 155, 1.65)
+        rows = max(9, round(length / 4.8))
+        for row in range(rows):
+            t = .11 + .85 * row / (rows - 1)
+            lateral = -1 if row % 2 == 0 else 1
+            shorter = .72 if row % 6 == 3 else 1.0
+            tilt = angle + lateral * rng.uniform(.90, 1.38) * shorter
+            needle(draw, point(t), tilt, rng.uniform(9.1, 13.8) * (1.0 - .37*t*t) * shorter,
+                   rng.uniform(.80, 1.19), rng.uniform(-.74, .74), rng.randint(149, 204) + 7 * variant, True)
+        for lateral in (-1, 1):
+            base = point(.42 + .14*lateral)
+            twig_angle = angle + lateral * rng.uniform(.57, .85)
+            twig_dx, twig_dy = cos(twig_angle), sin(twig_angle)
+            twig_length = length * rng.uniform(.26, .38)
+            line(draw, [base,(base[0]+twig_dx*twig_length,base[1]+twig_dy*twig_length)], 156, .96)
+            for row in range(8):
+                t = (row+.86)/9.0
+                origin = (base[0]+twig_dx*twig_length*t,base[1]+twig_dy*twig_length*t)
+                rank = -1 if row % 2 == 0 else 1
+                needle(draw, origin, twig_angle+rank*rng.uniform(.99, 1.31),
+                       rng.uniform(7.5, 10.6)*(1.0-.29*t), .81, rank*.43, rng.randint(154, 221), True)
+
+
 def conifer_spray(draw, species, rng, variant):
     if species == "cedar":
         cedar_spray(draw, rng)
+        return
+    if species == "hemlock":
+        hemlock_spray(draw, rng, variant)
         return
     line(draw, [(15, 136), (92, 133), (166, 118), (220, 113)], 147, 3.0)
     for index in range(11 - 2 * variant):
@@ -508,14 +548,6 @@ def conifer_spray(draw, species, rng, variant):
                     tilt = angle + (finger - 2) * .42 + rng.uniform(-.12, .12)
                     needle(draw, joint, tilt, rng.uniform(20, 34) * (1 - .26 * t),
                            rng.uniform(.52, .82), rng.uniform(-2.5, 2.5), rng.randint(153, 217))
-            elif species == "hemlock":
-                # Two low ranks, with individual narrow, flat needles.
-                direction = -1 if row % 2 else 1
-                for lateral in (-1, 1):
-                    joint = at(t + direction * lateral * .018, side * 3 * sin(t * pi))
-                    tilt = angle + lateral * rng.uniform(.89, 1.38)
-                    needle(draw, joint, tilt, rng.uniform(8, 13) * (1 - .29 * t),
-                           rng.uniform(.68, .98), rng.uniform(-.7, .7), rng.randint(147, 212), True)
             elif species == "spruce":
                 for lateral in (-1, 0, 1):
                     tilt = angle + lateral * rng.uniform(.77, 1.28)

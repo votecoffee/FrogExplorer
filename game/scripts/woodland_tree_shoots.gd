@@ -4,6 +4,9 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const BLADES = preload("res://data/woodland_tree_blades.json")
 const PINE := &"EasternWhitePine"
 const HEMLOCK := &"EasternHemlock"
+const HEMLOCK_NEEDLE_UV := 10.0
+const HEMLOCK_PROFILE := [Vector2(0,.22),Vector2(.125,.28),Vector2(.24,.90),
+ Vector2(.62,1.0),Vector2(.88,.81),Vector2(.971,.46),Vector2(1,.13)]
 const FIR := &"BalsamFir"
 const SPRUCE := &"RedSpruce"
 const CEDAR := &"NorthernWhiteCedar"
@@ -46,6 +49,8 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
                    shoot_scale := 1.0) -> Vector3:
  if species in [BEECH,SYCAMORE,BASSWOOD]:
   return _zigzag_shoot(wood,leaves,root,heading,species,base_tone,rng,shoot_scale)
+ if species==HEMLOCK:
+  return _hemlock_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
  var across := direction.cross(reference).normalized()
@@ -64,7 +69,7 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  elif species==HICKORY:
   twig = Color("#877961")
  var reach := rng.randf_range(.28,.43)
- if species in [HEMLOCK,FIR,CEDAR]:
+ if species in [FIR,CEDAR]:
   reach *= .76
  if species in [FIR,SPRUCE]:
   reach *= .42
@@ -84,7 +89,6 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  Forms.tube(wood,[root,elbow,tip],radii,twig,5,1.0,.025)
  match species:
   PINE: _fascicles(leaves,elbow,tip,direction,across,tone,rng)
-  HEMLOCK: _hemlock_needles(leaves,root,elbow,tip,direction,across,tone,rng)
   FIR: _fir_needles(wood,leaves,root,elbow,tip,tone,rng)
   SPRUCE: _spruce_needles(wood,leaves,root,elbow,tip,tone,twig,rng)
   CEDAR: _cedar_fan(wood,leaves,root,elbow,tip,direction,across,tone,twig,rng)
@@ -106,7 +110,7 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
    var bud := (axis+across*side*.42+Vector3.UP*.29).normalized()*(.0068-.0012*absf(side))
    Forms.tube(wood,[foot,foot+bud*.32,foot+bud*.72,foot+bud],
     [.00115,.00246,.00192,.00036],Color("#907551").lightened(side*.045),7,.88,.04)
- return tip if species==HEMLOCK else elbow.lerp(tip,.50)
+ return elbow.lerp(tip,.50)
 
 static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
                           species: StringName, tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
@@ -436,14 +440,66 @@ static func _fascicles(leaves: SurfaceTool, elbow: Vector3, tip: Vector3, forwar
    _needle(leaves,joint,aim,rng.randf_range(.080,.126),.0011,
     tone.lightened(rng.randf_range(.13,.34)))
 
-static func _hemlock_needles(leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
-                            forward: Vector3, across: Vector3, tone: Color, rng: RandomNumberGenerator) -> void:
- for row in 17:
-  var t := .13+.05*row
+static func _hemlock_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
+                           tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
+ var forward := heading.normalized()
+ var across := forward.cross(Vector3.UP if absf(forward.y)<.90 else Vector3.RIGHT).normalized()
+ var reach := rng.randf_range(.126,.179)*scale
+ var elbow := root+forward*reach*.52+Vector3.UP*reach*.08
+ var tip := root+forward*reach+across*rng.randf_range(-.011,.011)*scale-Vector3.UP*reach*.16
+ var twig := Color("#8c7556")
+ Forms.tube(wood,[root,elbow,tip],[.00223*scale,.00130*scale,.00063*scale],twig,5,1.0,.043,true)
+ _hemlock_rank(leaves,root,elbow,tip,tone,rng,scale)
+ if scale>=.74:
   for side: float in [-1.0,1.0]:
-   var joint := _shoot_position(root,elbow,tip,t+side*.012)
-   var aim := (across*side+forward*.36+Vector3.UP*rng.randf_range(-.15,.17)).normalized()
-   _needle(leaves,joint,aim,rng.randf_range(.010,.018),.00115,tone.lightened(rng.randf_range(.19,.39)))
+   var foot := _shoot_position(root,elbow,tip,.52+side*.17)
+   var shoot := (forward*.87+across*side*.81-Vector3.UP*.16).normalized()
+   var end := foot+shoot*reach*rng.randf_range(.46,.60)
+   var bend := foot.lerp(end,.53)+Vector3.UP*.009*scale
+   Forms.tube(wood,[foot,bend,end],[.00162*scale,.00117*scale,.00050*scale],twig.lightened(.08),5,1.0,.039,true)
+   _hemlock_rank(leaves,foot,bend,end,tone.lightened(.06),rng,scale*.83)
+ return tip
+
+static func _hemlock_rank(leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
+                          tone: Color, rng: RandomNumberGenerator, scale: float) -> void:
+ var count := maxi(12,roundi(root.distance_to(tip)/.00312))
+ var phase := rng.randi_range(0,5)
+ for index in count:
+  var t := lerpf(.10,.975,float(index)/(count-1))
+  var center := _shoot_position(root,elbow,tip,t)
+  var next := _shoot_position(root,elbow,tip,minf(.998,t+.022))
+  var forward := center.direction_to(next)
+  var across := forward.cross(Vector3.UP if absf(forward.y)<.90 else Vector3.RIGHT).normalized()
+  var normal := across.cross(forward)
+  var side := -1.0 if index%2==0 else 1.0
+  var upper := (index+phase)%6==0
+  var aim := (across*side*(.38 if upper else 1.0)+forward*rng.randf_range(.32,.64)
+   +normal*(.77 if upper else rng.randf_range(-.18,.14))).normalized()
+  var base := center+across*side*lerpf(.0019,.00059,t)*scale+normal*(.0011 if upper else .0002)*scale
+  var length := rng.randf_range(.0104,.0172)*lerpf(.83,1.0,scale)*(1.0-.36*pow(t,3.0))*(.65 if upper else 1.0)
+  var new_growth := smoothstep(.62,.98,t)*.38
+  var color := tone.lerp(Color("#587b45"),.18+new_growth+rng.randf_range(-.07,.09))
+  _hemlock_blade(leaves,base,aim,length,color)
+
+static func _hemlock_blade(leaves: SurfaceTool, base: Vector3, aim: Vector3, length: float, tone: Color) -> void:
+ var across := aim.cross(Vector3.UP if absf(aim.y)<.92 else Vector3.RIGHT).normalized()
+ var normal := across.cross(aim)
+ var width := clampf(length*.073,.00056,.00117)
+ var left := Vector3.ZERO
+ var right := Vector3.ZERO
+ leaves.set_uv(Vector2(1,HEMLOCK_NEEDLE_UV))
+ for row in HEMLOCK_PROFILE.size():
+  var section: Vector2 = HEMLOCK_PROFILE[row]
+  var t := section.x
+  var rib := base+aim*length*t+normal*length*(.081*sin(t*PI)-.034*t*t)
+  var next_left := rib-across*width*section.y
+  var next_right := rib+across*width*section.y
+  if row>0:
+   var prev_t: float = HEMLOCK_PROFILE[row-1].x
+   Forms.leaf_triangle(leaves,left,next_left,right,Vector2(0,prev_t),Vector2(0,t),Vector2(1,prev_t),tone)
+   Forms.leaf_triangle(leaves,right,next_left,next_right,Vector2(1,prev_t),Vector2(0,t),Vector2(1,t),tone)
+  left = next_left
+  right = next_right
 
 static func _spruce_needles(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, elbow: Vector3,
                            tip: Vector3, tone: Color, twig: Color, rng: RandomNumberGenerator) -> void:

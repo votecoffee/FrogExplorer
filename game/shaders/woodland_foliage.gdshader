@@ -155,6 +155,7 @@ void fragment() {
  bool basswood_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 7.0 && UV.y < 7.5 && UV2.y >= 0.0;
  bool hickory_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 8.0 && UV.y < 8.5 && UV2.y >= 0.0;
  bool oak_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 9.0 && UV.y < 9.5 && UV2.y >= 0.0;
+ bool hemlock_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 10.0) < 0.01 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -700,6 +701,25 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (hemlock_needle) {
+  float t = UV2.y;
+  float across = abs(UV2.x - 0.5);
+  float main_rib = 1.0 - smoothstep(0.028, 0.11, across);
+  float midrib_fade = smoothstep(0.15, 0.30, t) * (1.0 - smoothstep(0.84, 1.0, t));
+  if (FRONT_FACING) {
+   tone *= (0.90 + 0.16 * t) * vec3(0.79, 0.94, 0.80);
+   tone = mix(tone, tone * vec3(1.15, 1.22, 1.10), main_rib * midrib_fade * 0.45);
+  } else {
+   // Two pale stomatal lines run along the lower surface, leaving a green rib and margins.
+   float stripe_distance = abs(across - 0.257);
+   float soften = min(0.13, fwidth(stripe_distance));
+   float lines = (1.0 - smoothstep(0.104, 0.145 + soften, stripe_distance)) * midrib_fade;
+   tone = mix(tone, vec3(0.406, 0.524, 0.355), 0.57);
+   tone = mix(tone, vec3(0.70, 0.76, 0.68), lines * 0.74);
+  }
+  tone = mix(tone, vec3(0.437, 0.413, 0.266), 0.70 * (1.0 - smoothstep(0.05, 0.174, t)));
+  leaf_detail = 0.87;
+  transmission = 0.31;
  } else if (oak_blade) {
   vec2 blade = vec2(abs(UV2.x - 0.5) / 0.49, UV2.y);
   float shallow = step(1.05, UV.x);
@@ -1047,6 +1067,9 @@ void fragment() {
   || (jack_leaf && abs(UV2.y + 1.46) < 0.005)
   || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float gloss = tulip_blade ? max(0.24, leaf_gloss) : leaf_gloss;
+ if (hemlock_needle && FRONT_FACING) {
+  gloss = max(gloss, 0.26);
+ }
  if (FRONT_FACING) {
   if (sugar_blade) {
    gloss = max(gloss, 0.17);

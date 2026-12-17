@@ -157,11 +157,29 @@ void fragment() {
   bool sugar_maple = hardwood_bark == 7;
   bool tulip = hardwood_bark == 8;
   bool white_oak = hardwood_bark == 9;
+  bool hemlock = hardwood_bark == 10;
   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
   // Tube profiles carry their actual taper. Root meshes without a profile use a mature side root.
   float bark_radius = tube_uv ? (UV2.x >= 0.0 ? UV2.x : 0.18) : bole_radius;
   float bark_maturity = 0.0;
-  if (white_oak) {
+  if (hemlock) {
+   bark_maturity = smoothstep(0.062, 0.29, bark_radius);
+   float wash = wrapped_bark_noise(grain_uv * vec2(9.0, 2.73), 9.0);
+   float sway = 0.21 * sin(grain_uv.y * 6.1 + TAU * grain_uv.x * 4.0)
+    + 0.11 * sin(grain_uv.y * 19.0 - TAU * grain_uv.x * 5.0);
+   float ridge = grain_uv.x * 12.0 + sway;
+   float fiber = bark_hash(vec2(mod(floor(ridge), 12.0), 42.0));
+   float crest = fract(ridge) - 0.50;
+   float wall = smoothstep(0.28 + 0.06 * fiber, 0.49, abs(crest));
+   float seam = fract(grain_uv.y * (1.28 + 0.48 * fiber) + 12.3 * fiber + sway * 0.29);
+   float split = 1.0 - smoothstep(0.023, 0.143, min(seam, 1.0 - seam));
+   vec3 young = vec3(0.312, 0.289, 0.245) * (0.91 + 0.18 * wash);
+   vec3 old = mix(vec3(0.240, 0.176, 0.136), vec3(0.397, 0.291, 0.221), 0.31 + 0.32 * wash + 0.16 * fiber);
+   old *= 1.0 - 0.48 * wall - 0.15 * split;
+   bark = mix(young, old, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.17 * sign(crest) * wall, 0.06 * split);
+   grain_depth = mix(0.12, 0.77, bark_maturity);
+  } else if (white_oak) {
    // Thin gray bark gives way to short overlapping plates on older limbs and trunks.
    bark_maturity = smoothstep(0.06, 0.38, bark_radius);
    float wash = wrapped_bark_noise(grain_uv * vec2(12.0, 3.7), 12.0);
@@ -372,7 +390,9 @@ void fragment() {
    sin(UV.x * TAU * 2.0 - photo_uv.y * 0.64));
   vec4 photo = texture(bark_photo, photo_uv);
   float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
-  if (white_oak) {
+  if (hemlock) {
+   photo_weight *= mix(0.055, 0.69, bark_maturity);
+  } else if (white_oak) {
    photo_weight *= mix(0.053, 0.69, bark_maturity);
   } else if (beech) {
    photo_weight *= mix(0.055, 0.28, bark_maturity);
