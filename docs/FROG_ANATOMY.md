@@ -468,3 +468,26 @@ Start with the tree frog hind-leg recovery GLBs from commit `05d0a73`.
 ```text
 python scripts/frogs/refine_frog_takeoff.py HIND_GLB_DIR TAKEOFF_GLB_DIR
 ```
+
+## Forelimb reach and hind-leg tuck in flight
+
+White’s tree frog sweeps its forearms and fingers forward over a
+longer part of the descent. Its compact tuck opens progressively
+into the brace. The red-eyed tree frog reaches forward as the
+knees and long rear feet start to fold after the apex. Its legs
+retain full extension at the apex and rejoin the existing rig
+pose by the time the front pads touch down.
+
+The timing is adapted for the game's level jump from high-speed
+footage of the red-eyed tree frog's launch and the Amazon milk
+frog's forward reach toward a branch. The retiming applies to
+limb rotations in `Big_Jump`.
+
+[Red-eyed tree frog launch footage](https://www.youtube.com/watch?v=5SIgsyBBRo0&t=56s) ·
+[Bijma et al. forward-reaching Amazon milk frog, supplementary video 5](https://link.springer.com/article/10.1007/s00359-016-1069-0)
+
+Start with the tree frog takeoff GLBs from commit `63f34ba`.
+
+```text
+python scripts/frogs/refine_frog_flight.py TAKEOFF_GLB_DIR FLIGHT_GLB_DIR
+```
