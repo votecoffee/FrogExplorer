@@ -30,6 +30,7 @@ const PROFILES := {
  "common-sturgeon": ["Sturgeon",.91,Behavior.FISH,Models.FISH,.44,5.3,{"depth":0.0}],
  "cow-elk": ["Elk",1.93,Behavior.WALK,Models.WALK,.82,4.9],
  "cow-moose": ["Moose",2.26,Behavior.WALK,Models.WALK,.78,4.8],
+ "diamondback-rattlesnake": ["Eastern diamondback rattlesnake",.46,Behavior.WALK,Models.SNAKE,.27,1.24],
  "eastern-bluebird": ["Eastern bluebird",.21,Behavior.HOP,Models.BODY,.81,1.2,{"hop":.054,"hop_stride":.19}],
  "eastern-screech-owl": ["Eastern screech owl",.24,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,.07,.40)}],
  "elk-bull": ["Elk",2.06,Behavior.WALK,Models.WALK,.90,5.7],

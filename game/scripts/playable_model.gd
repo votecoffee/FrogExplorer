@@ -31,6 +31,7 @@ var beaver: BeaverMotion
 var crane: Catalog.CraneMotion
 var owl: Catalog.OwlMotion
 var soil: Models.SoilMotion
+var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
@@ -112,6 +113,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
+ if source==Models.Diamondback.SOURCE:
+  diamondback = Models.Diamondback.new()
+  diamondback.bind(visual,false)
  if source in [Models.SoilMotion.WORM,Models.SoilMotion.SNAIL]:
   soil = Models.SoilMotion.new()
   soil.bind(visual,source)
@@ -287,6 +291,13 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  coat.set_shader_parameter("idle_time",time)
  coat.set_shader_parameter("call_lift",accent)
  match motion:
+  Models.SNAKE:
+   var cue_age := sound_duration-left if action=="Wildlife_Call" and left>0. else INF
+   var meal_age := Models.Diamondback.FEED_TIME-left if action=="Wildlife_Feed" and left>0. else -1.
+   var warning := maxf(maxf(display,brace),signal_power)
+   diamondback.sample(delta,speed*delta,mode in ["LAND","WADE"],warning,cue_age,meal_age,.42*wave,swimming)
+   pitch = 0.
+   yaw = 0.
   Models.WALK,Models.CARIBOU:
    if motion==Models.CARIBOU:
     Models.pose(visual,step/TAU,drive)

@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 69 types.
+## Run after importing the local model pack. --require-models asserts all 70 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -53,6 +53,9 @@ func snapshot(avatar: Wildlife) -> Array:
   if gait.spring!=Vector3.ZERO:
    result.append(gait.coat.get_shader_parameter(&"orthoptera_spring"))
    result.append(gait.coat.get_shader_parameter(&"orthoptera_wings"))
+ if avatar.imported and avatar.imported.diamondback:
+  var snake := avatar.imported.diamondback
+  result.append_array([snake.state,snake.action,snake.visible_shake])
  if avatar.imported and avatar.imported.soil:
   var soil := avatar.imported.soil
   result.append_array([soil.state,soil.graze,soil.feelers,soil.retract])
@@ -156,6 +159,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.crane:check_crane_pose(a)
  if a.imported and a.imported.owl:check_owl_pose(a,name)
  if a.imported and a.imported.soil:check_soil_pose(a)
+ if a.imported and a.imported.diamondback:check_diamondback_pose(a)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -732,6 +736,27 @@ func _check_small_bird_hover(avatar: Wildlife, name: String) -> void:
    name+" plays the continuous wing hum in flight")
 
 
+func check_diamondback_pose(avatar: Wildlife) -> void:
+ var snake := avatar.imported.diamondback
+ for tick in 45:
+  avatar.animate(.016,Vector3.FORWARD*.49,"LAND",false,"",0.)
+ var bounds := snake.traveler.mesh.get_aabb()
+ expect(snake.extent>.95 and snake.effort>.95 and bounds.size.z>4.8 and bounds.size.y<.7,
+  "Eastern diamondback extends its original head, skin and rattle for a grounded crawl")
+ for tick in 32:
+  avatar.animate(.016,Vector3.FORWARD*.048,"LAND",false,"",0.)
+ expect(snake.extent>.998 and snake.effort<.38,
+  "Eastern diamondback stays fully extended at a slow crawl")
+ for tick in 40:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",1.56-.016*tick)
+ expect(snake.extent<.04 and snake.state.w>.95 and snake.visible_shake.length()>.20 and not snake.traveler.visible,
+  "Eastern diamondback settles into a coil and shakes the tail with its warning cue")
+ for tick in 55:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",1.36-.016*tick)
+ expect(snake.action.z>.67 and snake.state.w==0.,
+  "Eastern diamondback swallows and keeps the warning cue quiet")
+
+
 func check_soil_pose(avatar: Wildlife) -> void:
  var soil := avatar.imported.soil
  var anchors := {}
@@ -1016,7 +1041,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==69),"complete roster")
+ expect(checked>=6 and (not all_models or checked==70),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

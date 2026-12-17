@@ -12,7 +12,7 @@ ILLUSTRATED_OPTIONAL_CARDS = {
     "Acorn weevil", "American black bear", "American kestrel", "American mink", "American red squirrel", "Aphid",
     "Bald eagle", "Barn owl", "Barn swallow", "Blue jay", "Bobcat", "Canada lynx", "Caribou",
     "Channel catfish", "Cicada", "Coyote", "Crow", "Eastern bluebird", "Eastern fox squirrel",
-    "Eastern screech owl", "Elk", "Field mouse", "Garden snail", "Grasshopper", "Gray wolf",
+    "Eastern diamondback rattlesnake", "Eastern screech owl", "Elk", "Field mouse", "Garden snail", "Grasshopper", "Gray wolf",
     "Groundhog", "Honey bee", "House cricket", "House sparrow", "Jewel beetle", "Katydid",
     "Lady beetle", "Largemouth bass", "Moose", "Mosquito", "Mute swan", "North American beaver",
     "North American porcupine", "North American river otter", "Northern cardinal", "Northern pike",

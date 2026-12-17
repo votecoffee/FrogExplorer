@@ -7276,6 +7276,40 @@
         }
       ]
     },
+    "Eastern diamondback rattlesnake": {
+      "scientific_name": "Crotalus adamanteus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "eastern-diamondback-rattlesnake.jpg",
+          "text": "An eastern diamondback coiled on the ground at Merritt Island National Wildlife Refuge.",
+          "credit": "James Lyon / USFWS",
+          "license": "Public domain · resized",
+          "url": "https://www.fws.gov/media/eastern-diamondback-rattlesnake-0",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Pine flatwoods, longleaf pine and oak woods, scrub and coastal islands in the southeastern United States."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for dark diamonds with pale borders along the back, a broad head with a dark stripe through the eye, and a segmented rattle at the tail."
+        },
+        {
+          "type": "text",
+          "title": "Behavior",
+          "text": "Often rests coiled near cover. A warning rattle comes from rapid movement of loose segments at the tail tip."
+        },
+        {
+          "type": "link",
+          "title": "Florida Museum · Eastern diamond-backed rattlesnake",
+          "url": "https://www.floridamuseum.ufl.edu/florida-snake-id/snake/eastern-diamond-backed-rattlesnake/"
+        }
+      ]
+    },
     "Eastern fox squirrel": {
       "scientific_name": "Sciurus niger",
       "content": [

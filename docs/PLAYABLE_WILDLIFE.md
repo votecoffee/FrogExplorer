@@ -1,7 +1,7 @@
 # Playable-character checks
 
 The Woodland checks cover the gray squirrel, chipmunk, white-tailed doe and
-eastern cottontail with bundled skins, two waterfowl that can use local skins and 63 additional
+eastern cottontail with bundled skins, two waterfowl that can use local skins and 64 additional
 types from the [reviewed local pack](ASSETS.md#install-optional-woodland-pond-wildlife-models).
 Elk and moose each occupy one slot across their two variants. The picker hides
 missing optional entries while preserving their saved IDs. Use the same pack
@@ -160,6 +160,13 @@ twice with one forehoof while the other three stay planted. Resident
 caribou graze during stops and raise their heads before retreating.
 See [Canada's caribou assessment on hoof shape and feeding](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/caribou-2014/chapter-2.html)
 and the [Canadian Wildlife Service account of hoof clicks](https://publications.gc.ca/collections/collection_2018/eccc/cw69-13/CW69-13-1-10-1-eng.pdf#page=13).
+
+The eastern diamondback uses the optional `diamondback-rattlesnake`
+Downloads model. The head, skin and segmented rattle come from that
+mesh. **A / V** sounds a warning rattle, **B / G** raises the head,
+**X / Space** slows into a guarded posture, and **Y / F** plays a swallow at a
+food site. Resident snakes coil and rattle during an approach, then
+resume crawling. [Florida Museum eastern diamondback account](https://www.floridamuseum.ufl.edu/florida-snake-id/snake/eastern-diamond-backed-rattlesnake/)
 
 The earthworm's original rings and clitellum follow a contraction that
 travels from head to tail. The thinner, lengthening sections alternate

@@ -8,6 +8,7 @@ const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const WoodpeckerMotion := preload("res://scripts/woodland_woodpecker_motion.gd")
 const SmallBirdFlight := preload("res://scripts/woodland_small_bird_flight.gd")
 const GroundBirdMotion := preload("res://scripts/woodland_ground_bird_motion.gd")
+const Diamondback := preload("res://scripts/woodland_diamondback.gd")
 const SoilMotion := preload("res://scripts/woodland_soil_motion.gd")
 const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
 const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
@@ -31,6 +32,7 @@ const NIBBLE := 12
 const SNAIL := 13
 const CARIBOU := 14
 const HOPPER := 15
+const SNAKE := 16
 
 # Returning to Woodland Pond reuses the imported meshes and textures.
 static var source_meshes: Dictionary[String,Mesh] = {}
