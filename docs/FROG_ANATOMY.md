@@ -241,3 +241,26 @@ Start with the two climbing-grip GLBs from commit `0e71934`.
 ```text
 python scripts/frogs/refine_frog_body_profiles.py GRIP_GLB_DIR PROFILE_GLB_DIR
 ```
+
+## Tree frog shoulder and hip attachments
+
+White’s tree frog uses a shoulder blend shape through its Living_Idle
+crouch. It distributes the compression across the medial shoulder
+crease as the elbow tucks in. The correction is baked from a smoother
+skin-weight field sampled in the crouch and expressed in the existing
+mesh’s bind space. The throat inflation channel retains its animation.
+
+The red-eyed tree frog has a wider transition from the chest to the
+upper arm and from the flank into the upper thigh. The hidden ends of
+the limb meshes sit deeper inside the torso. The local skin weights
+share more of the bend across the overlapping surfaces as the forelimb
+reaches and the hind leg extends.
+
+[Manzano et al. high-speed White’s tree frog forelimb sequence](https://onlinelibrary.wiley.com/doi/10.1111/j.1469-7580.2008.00929.x) ·
+[Project Anuran red-eyed tree frog branch photographs](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27)
+
+Start with the tree frog body-profile GLBs from commit `f0fa433`.
+
+```text
+python scripts/frogs/refine_frog_attachments.py PROFILE_GLB_DIR ATTACHMENT_GLB_DIR
+```
