@@ -169,6 +169,14 @@ sound. A resident aphid kicks once when approached closely.
 See [NC State Extension on acorn weevils](https://content.ces.ncsu.edu/acorn-weevil)
 and [observations of aphid defensive kicking](https://pmc.ncbi.nlm.nih.gov/articles/PMC2861672/).
 
+The praying mantis uses its Downloads head, forelegs, wings and
+texture. Two floating mesh pieces are removed, and its second walking
+pair is fitted from the existing grounded limbs. **A / V** taps a walking foot, **B / G** peers from side
+to side, and **Y / F** extends the forelegs, grasps, and brings the front
+pair back to the mouth. The four walking feet stay planted during the
+strike. Resident mantises can peer and strike during a quiet stop.
+The grasp cue is the quiet sound of contact. [Mantis strike mechanics](https://academic.oup.com/icb/article/64/3/987/7696737)
+
 The eastern diamondback uses the optional `diamondback-rattlesnake`
 Downloads model. The head, skin and segmented rattle come from that
 mesh. **A / V** sounds a warning rattle, **B / G** raises the head,

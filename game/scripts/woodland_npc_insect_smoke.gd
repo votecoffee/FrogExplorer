@@ -212,12 +212,30 @@ func _leaf_contacts(npc: Node3D) -> void:
   var search := false
   for tick in 14:
    _advance(npc,1)
-   if npc.arthropod:
+   if npc.mantis:
+    search = search or absf(npc.mantis.pose.z)>.09
+   else:
     var feelers: Vector4 = npc.coat.get_shader_parameter(&"arthropod_action")
     search = search or (absf(feelers.x)>.12 and absf(feelers.x-feelers.y)>.08)
-   else:
-    search = search or absf(float(npc.coat.get_shader_parameter(&"search_sweep")))>.12
   _check(search,npc.species+" continues its antenna or head sweep while planted")
+ if npc.mantis:
+  npc.rest = 2.5
+  npc.mantis.resting_age = 0.
+  var anchor: Vector3 = npc.body.global_position
+  var caught := 0
+  var extended := false
+  var planted := true
+  for tick in 82:
+   _advance(npc,1)
+   extended = extended or npc.mantis.pose.y>1.28
+   if npc.mantis.caught:
+    caught += 1
+    planted = planted and npc.activity==&"ambushing" and npc.mantis.grasp.playing
+    planted = planted and npc.body.global_position.distance_to(anchor)<.001 and npc.arthropod.lift.count(0.)==8
+  _check(caught==1 and extended and planted,"mantis waits, strikes once on planted feet, and sounds at the grasp")
+  npc.notice(anchor+Vector3(.03,0,0))
+  _advance(npc,3)
+  _check(npc.mantis.pose.y<.05 and not npc.mantis.grasp.playing,"mantis folds its forelegs and abandons the catch when approached")
 
 
 func _probe_or_graze(npc: Node3D, parameter: StringName) -> void:

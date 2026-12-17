@@ -60,8 +60,6 @@ uniform vec2 call_muzzle_range;
 uniform float call_pitch = 0.21;
 uniform bool lower_call_jaw;
 uniform float stridulation;
-uniform vec4 search_patch;
-uniform float search_sweep;
 uniform float weevil_probe;
 uniform float aphid_kick;
 uniform vec4 plant_feeder_pose;
@@ -89,6 +87,9 @@ uniform int arthropod_kind;
 uniform float arthropod_reach[8];
 uniform float arthropod_lift[8];
 uniform vec4 arthropod_action;
+uniform vec4 mantis_joint;
+uniform vec4 mantis_pose;
+uniform float mantis_mouth;
 uniform float arthropod_forward = 1.0;
 uniform vec4 orthoptera_joint;
 uniform vec4 orthoptera_spring;
@@ -721,7 +722,32 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz,flex);
   BINORMAL.yz = rotated(BINORMAL.yz,flex);
   float head = smoothstep(0.47,0.76,source_position.z) * (1.0-smoothstep(0.12,0.28,abs(source_position.x)));
-  if (arthropod_kind>=8) {
+  if (arthropod_kind == 10) {
+   if (leg_id%4 == 0) {
+    float elbow = mantis_pose.y*CUSTOM0.z*smoothstep(0.0,0.65,weight);
+    float shoulder = mantis_pose.x*smoothstep(0.0,0.53,weight);
+    VERTEX.yz = rotated(VERTEX.yz-mantis_joint.zw,elbow)+mantis_joint.zw;
+    VERTEX.yz = rotated(VERTEX.yz-mantis_joint.xy,shoulder)+mantis_joint.xy;
+    VERTEX.x -= sign(source_position.x)*0.145*weight*clamp(-mantis_pose.x*1.35,0.0,1.0);
+    NORMAL.yz = rotated(NORMAL.yz,elbow+shoulder);
+    TANGENT.yz = rotated(TANGENT.yz,elbow+shoulder);
+    BINORMAL.yz = rotated(BINORMAL.yz,elbow+shoulder);
+   }
+   float face = smoothstep(0.48,0.63,source_position.y)*
+    (1.0-smoothstep(0.136,0.202,abs(source_position.x)))*(1.0-weight);
+   float yaw = mantis_pose.z*face;
+   float nod = mantis_pose.w*face;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,0.303),yaw)+vec2(0.0,0.303);
+   VERTEX.yz = rotated(VERTEX.yz-vec2(0.595,0.303),nod)+vec2(0.595,0.303);
+   float mandible = smoothstep(0.402,0.512,source_position.z)*face;
+   VERTEX.y -= 0.046*mantis_mouth*mandible;
+   NORMAL.xz = rotated(NORMAL.xz,yaw);
+   TANGENT.xz = rotated(TANGENT.xz,yaw);
+   BINORMAL.xz = rotated(BINORMAL.xz,yaw);
+   NORMAL.yz = rotated(NORMAL.yz,nod);
+   TANGENT.yz = rotated(TANGENT.yz,nod);
+   BINORMAL.yz = rotated(BINORMAL.yz,nod);
+  } else if (arthropod_kind==8 || arthropod_kind==9) {
    bool weevil = arthropod_kind==8;
    vec2 joint = weevil ? vec2(0.113,0.438) : vec2(0.063,0.565);
    float side = sign(source_position.x);
@@ -821,17 +847,6 @@ void vertex() {
   float stride = amount + VERTEX.z * 7.0 + step(0.0, VERTEX.x) * 3.14159;
   VERTEX.z += 0.085 * motion_weight * leg * sin(stride);
   VERTEX.y += 0.075 * motion_weight * leg * max(0.0, cos(stride));
-  if (abs(search_sweep) > 0.0) {
-   // The mantis turns its raised head and thorax.
-   float upper = smoothstep(search_patch.x, search_patch.y, source_position.z) *
-    smoothstep(search_patch.z, search_patch.w, source_position.y);
-   float angle = search_sweep * upper;
-   vec2 pivot = vec2(0.0, search_patch.x);
-   VERTEX.xz = rotated(VERTEX.xz - pivot, angle) + pivot;
-   NORMAL.xz = rotated(NORMAL.xz, angle);
-   TANGENT.xz = rotated(TANGENT.xz, angle);
-   BINORMAL.xz = rotated(BINORMAL.xz, angle);
-  }
   if (stridulation > 0.0) {
    // The katydid works the raised forewings while standing still.
    float cover = smoothstep(0.015, 0.15, VERTEX.y) * (1.0 - smoothstep(-0.18, 0.08, VERTEX.z));
