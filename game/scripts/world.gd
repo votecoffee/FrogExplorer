@@ -368,6 +368,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  visitors.shoreline_at = WoodlandExpansion.shoreline_at
  visitors.dry_at = wildlife_ground_dry
  visitors.water_at = _wildlife_water_at
+ visitors.strider_ripple_at = water_strider_contact
  visitors.lake_center = WoodlandExpansion.LAKE_CENTER
  visitors.habitat_sites = habitat_population.animal_sites
  add_child(visitors)
@@ -1007,8 +1008,17 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
    material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
    if not pond_ripples.is_empty():material.set_shader_parameter("pond_ripples",shader_ripples)
 
+func water_strider_contact(points: PackedVector3Array, scale_factor: float) -> void:
+ for point in points:
+  var level := water_level_at(point.x,point.z)
+  if not is_finite(level) or absf(level-point.y)>.013*scale_factor:continue
+  var local := to_local(point)
+  _add_pond_ripple(Vector2(local.x,local.z),.16*scale_factor,.18,.009*scale_factor)
+
+
 func _swim_wake_step(frog,depth:float,previous_phase:float):
  if depth>=.18:return
+ if frog.animal_avatar and frog.animal_avatar.animal is WoodlandVisitors.Strider:return
  var phase:float=frog.swim_phase
  var advance=phase-previous_phase
  if advance<=0.0 or advance>.40:return

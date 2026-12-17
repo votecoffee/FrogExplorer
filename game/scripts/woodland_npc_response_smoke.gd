@@ -7,10 +7,15 @@ const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const SmallFauna := preload("res://scripts/woodland_small_fauna.gd")
 const Pond := preload("res://scripts/pond_wildlife.gd")
+const Visitors := preload("res://scripts/woodland_visitors.gd")
 
 class FlowerFixture extends SmallFauna:
  func _ready() -> void:
   set_process(false)
+class StriderFixture extends Visitors:
+ func _ready() -> void:
+  set_process(false)
+
 const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
 var game: Node3D
 var checks := 0
@@ -324,6 +329,44 @@ func _bumblebee_landings(stage: Node3D) -> void:
  flowers.free()
 
 
+func _strider_strokes(stage: Node3D) -> void:
+ var visitors := StriderFixture.new()
+ stage.add_child(visitors)
+ visitors.water_at = func(_point: Vector2) -> float: return 0.
+ visitors.dry_at = func(point: Vector2) -> bool: return point.length()>1.2
+ var touches: Array[Vector3] = []
+ visitors.strider_ripple_at = func(points: PackedVector3Array,_size: float) -> void:
+  touches.append_array(points)
+ visitors._strider(Vector2.ZERO,.18)
+ var insect: Visitors.Strider = visitors.striders[0].node
+ visitors.frog_positions = PackedVector3Array([Vector3(0.,0.,1.1)])
+ visitors.seconds = .22/3.4
+ visitors._skate_striders(.016)
+ var planted: Vector3 = insect.feet[1].pad.position
+ _check(touches.size()==2 and absf(touches[0].y)<.003 and absf(touches[1].y)<.003,
+  "Resident water strider emits paired ripples from its moving middle tarsi")
+ _check(absf(planted.z-insect.feet[4].pad.position.z)<.0025 and insect.feet[0].film.visible,
+  "Resident middle legs stroke together while the shorter forelegs stay planted")
+ visitors.seconds = .52/3.4
+ visitors._skate_striders(.016)
+ _check(insect.feet[1].pad.position.y>planted.y+.005 and not insect.feet[1].film.visible and
+  insect.feet[5].film.visible,"Resident returns its middle legs above the film while the hindlegs coast")
+ var start := insect.global_position
+ visitors.frog_positions = PackedVector3Array([start+Vector3.RIGHT*.19])
+ visitors.seconds += .016
+ visitors._skate_striders(.016)
+ _check(start.distance_to(insect.global_position)<.003,"Water strider escape starts at its current position")
+ visitors.seconds += .12
+ visitors._skate_striders(.12)
+ _check(insect.global_position.x<start.x-.30 and insect.hop>.94 and not insect.feet[0].film.visible,
+  "Water strider folds its long legs in a low skip away from the frog")
+ visitors.seconds += .15
+ visitors._skate_striders(.15)
+ _check(absf(insect.global_position.y-Visitors.Strider.SURFACE_HEIGHT)<.003 and insect.feet[0].film.visible,
+  "Water strider lands on the original water surface")
+ visitors.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -389,5 +432,6 @@ func _run() -> void:
  _monarch_rest_and_feed(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  _darner_perch(moth_stage)
  _bumblebee_landings(moth_stage)
+ _strider_strokes(moth_stage)
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

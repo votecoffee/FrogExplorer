@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Sprites = preload("res://scripts/woodland_insect_sprites.gd")
+const Strider := preload("res://scripts/woodland_water_strider.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
 const SWALLOWTAIL_HOMES := [Vector2(3.45,1.27),Vector2(-2.48,3.12),Vector2(.88,-2.95),Vector2(38.4,-14.8)]
@@ -24,7 +25,7 @@ const HERON_FLIGHT_HEIGHT := 2.65
 const HERON_INLAND_STRETCH := 4.10
 const HERON_BANK_STRETCH := 3.20
 const HERON_OFFSHORE_ENTRY := 5.55
-const STRIDER_HOP := .24
+const STRIDER_HOP := Strider.HOP_TIME
 const STRIDER_REST := .59
 const STRIDER_REJOIN := 1.20
 const SALAMANDER_DASH := .51
@@ -36,6 +37,7 @@ var terrain_at: Callable
 var shoreline_at: Callable
 var dry_at: Callable
 var water_at: Callable
+var strider_ripple_at: Callable
 var lake_center: Vector2
 var frog_positions := PackedVector3Array()
 var herons: Array[Dictionary] = []
@@ -62,19 +64,18 @@ func _ready() -> void:
  for key in [&"ridge_tiger_lower",&"ridge_tiger_upper"]:
   if habitat_sites.has(key):
    _swallowtail(habitat_sites[key].center,Sprites.swallowtail_wing(true),true)
- var strider_texture := Sprites.strider_sheet()
  for home in STRIDER_HOMES:
-  _strider(home,.18,strider_texture)
+  _strider(home,.18)
  for angle: float in [2.82,-2.66]:
-  _strider(_lake_point(angle,.87),.38,strider_texture)
+  _strider(_lake_point(angle,.87),.38)
  # Shallow pockets along the sides of the runs between the ledges.
  for reach in [Vector2(23.8,.48),Vector2(31.35,-.48)]:
   var home := Vector2(reach.x,Creek.center(reach.x)+Creek.width(reach.x)*reach.y)
-  _strider(home,.17,strider_texture)
+  _strider(home,.17)
  for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool"]:
   if habitat_sites.has(key):
    var site: Dictionary = habitat_sites[key]
-   _strider(site.center,float(site.radius)*.81,strider_texture)
+   _strider(site.center,float(site.radius)*.81)
  _process(0.0)
 
 func _heron(angle: float) -> void:
@@ -324,10 +325,13 @@ func _swallowtail(home: Vector2, texture: Texture2D, canadian := false) -> void:
  insect.phase = swallowtails.size()*2.23
  swallowtails.append(insect)
 
-func _strider(home: Vector2, reach: float, texture: Texture2D) -> void:
- var insect := _new_animal("WaterStrider",striders.size())
- var sprite := _flat_sprite(insect,texture,.108/texture.get_height(),Sprites.STRIDER_FRAMES)
- striders.append({"node":insect,"sprite":sprite,"home":home,"reach":reach,"phase":striders.size()*1.37,
+func _strider(home: Vector2, reach: float) -> void:
+ var insect := Strider.new()
+ insect.name = "WaterStrider_%02d"%(striders.size()+1)
+ insect.build()
+ add_child(insect)
+ _field_tag(insect,Strider.ID,.015)
+ striders.append({"node":insect,"home":home,"reach":reach,"phase":striders.size()*1.37,
   "escape_at":-INF,"escape_from":home,"escape_to":home})
 
 func _process(delta: float) -> void:
@@ -735,7 +739,7 @@ func _skate_striders(delta: float) -> void:
   var phase := time*.80+.095*sin(time*8.1)
   var direction := Vector2.from_angle(phase)
   var point: Vector2 = actor.home+direction*float(actor.reach)
-  var insect: Node3D = actor.node
+  var insect: Strider = actor.node
   var heading := Vector2(-direction.y,direction.x)
   var age: float = seconds-actor.escape_at
   if delta>0.0 and age>=STRIDER_REJOIN:
@@ -743,7 +747,7 @@ func _skate_striders(delta: float) -> void:
    if frog.is_finite() and _start_escape(actor,frog,heading,.62,true):
     age = 0.0
   var lift := 0.0
-  var frame := floori(time*13.0)%Sprites.STRIDER_STROKES
+  var effort := .58+.21*sin(time*4.9)
   if age<STRIDER_REJOIN:
    var from: Vector2 = actor.escape_from
    var target: Vector2 = actor.escape_to
@@ -753,16 +757,18 @@ func _skate_striders(delta: float) -> void:
    point = escape_point.lerp(_clip_escape(target,point,true),rejoin) if rejoin>0.0 else escape_point
    heading = (target-from).normalized().lerp(heading,rejoin)
    lift = .19*hop*(1.0-hop)
-   if age<STRIDER_REST:
-    frame = mini(Sprites.STRIDER_STROKES-1,floori(hop*Sprites.STRIDER_STROKES))
-    if lift>0.0:
-     frame += Sprites.STRIDER_STROKES
+   effort *= smoothstep(STRIDER_REST,STRIDER_REJOIN,age)
   var surface: float = water_at.call(point)
-  if not is_finite(surface):
+  var wet := is_finite(surface)
+  if not wet:
    surface = water_at.call(actor.home)
-  insect.position = Vector3(point.x,(surface if is_finite(surface) else 0.0)+.013+lift,point.y)
+  insect.position = Vector3(point.x,(surface if is_finite(surface) else 0.0)+Strider.SURFACE_HEIGHT+lift,point.y)
   _face(insect,heading)
-  actor.sprite.frame = frame
+  var nearby := nearest_frog(insect.global_position,frog_positions,2.4).is_finite()
+  insect.sample(delta,time*3.4,effort,.19*sin(time*2.4),clampf(lift/.0475,0.,1.),wet,
+   0.,0.,0.,nearby and DisplayServer.get_name()!="headless")
+  if nearby and strider_ripple_at.is_valid() and not insect.ripple_points.is_empty():
+   strider_ripple_at.call(insect.ripple_points,1.0)
 
 func _start_escape(actor: Dictionary, frog: Vector3, heading: Vector2, reach: float, water: bool) -> bool:
  var at: Vector3 = actor.node.position

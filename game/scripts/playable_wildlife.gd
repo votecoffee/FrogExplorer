@@ -19,6 +19,7 @@ const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
 const DarnerMotion = Pond.DarnerMotion
 const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
+const Strider := preload("res://scripts/woodland_water_strider.gd")
 const BUMBLEBEE_ACTIONS := {
  "x":"flight","swim":"none","climb":false,"voice":Bumblebee.SOURCE,"call":"Buzz",
  "feed":"Sip nectar","feed_time":Bumblebee.FEED_TIME,"diet":&"Nectar","reach":.078,
@@ -102,6 +103,11 @@ const CONTROLS := {
   "call":"Rattle","feed":"Handle a fish","feed_time":KingfisherMotion.FISH_TIME,
   "gestures":[["Wildlife_Scan",KingfisherMotion.SCAN_TIME,"Scan the water"]],"diet":&"",
  },
+ Strider.ID:{
+  "x":"burst","primary":"Escape skip","swim":"surface","climb":false,"voice":Strider.SOURCE,
+  "call":"Tap the surface","call_time":Strider.TAP_TIME,"feed":"Grasp aquatic prey","feed_time":Strider.FEED_TIME,
+  "diet":&"Aquatic","reach":.087,"gestures":[["Wildlife_Probe",Strider.PROBE_TIME,"Sense the surface"]],
+ },
  Bumblebee.EASTERN:BUMBLEBEE_ACTIONS,
  Bumblebee.TRICOLORED:BUMBLEBEE_ACTIONS,
  &"Dragonfly":{
@@ -139,6 +145,8 @@ const LOCAL_VOICES := {
 static var voices: Dictionary[String,AudioStream] = {}
 
 const SWIM_TUNING := {
+ Strider.ID:{"speed":1.05,"accel":5.4,"drag":2.05,"draft":.022,"waterline":-Strider.SURFACE_HEIGHT,
+  "cycle":.31,"surface_only":true,"entry_depth":.014,"exit_depth":.007},
  &"WhiteTailedDeer":{"speed":.94,"accel":2.2,"drag":2.4,"draft":.11,"waterline":.94,"cycle":.53,"surface_only":true,
   "entry_depth":.32,"exit_depth":.27},
  &"EasternCottontail":{"speed":.57,"accel":1.9,"drag":3.3,"draft":.065,"waterline":.085,"cycle":.29,"surface_only":true,
@@ -179,6 +187,7 @@ static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
  {"id":DarnerMotion.ID,"group":"Invertebrate","scale":.41,"speed":.70},
  {"id":Bumblebee.EASTERN,"group":"Invertebrate","scale":6.4,"speed":.48,"flight":BUMBLEBEE_FLIGHT},
  {"id":Bumblebee.TRICOLORED,"group":"Invertebrate","scale":6.1,"speed":.45,"flight":BUMBLEBEE_FLIGHT},
+ {"id":Strider.ID,"group":"Invertebrate","scale":2.2,"speed":.47},
 ]
 var imported: PlayerModel
 var profile: Dictionary
@@ -285,7 +294,7 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
- if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE]:
+ if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE]:
   voices[source] = Catalog.voice(source)
   return voices[source]
  if source==KingfisherMotion.SOURCE:
@@ -310,7 +319,7 @@ static func controls_summary(index: int) -> String:
  for gesture in spec.gestures:gestures.append(gesture[2])
  var primary: String = {"bound":"Jump","shell":"Withdraw on land","flight":"Take off / land","burst":"Tail burst","brace":"Brace"}[spec.x]
  return "X / Space   %s    ·    A / V   %s    ·    Y / F   %s    ·    B / G   %s" % [
-  primary,spec.call,spec.feed," / ".join(gestures)]
+  spec.get("primary",primary),spec.call,spec.feed," / ".join(gestures)]
 
 func next_gesture() -> Array:
  var gestures: Array = controls.gestures
@@ -329,6 +338,10 @@ func configure(index: int) -> void:
   &"BankSquirrel", &"Chipmunk":
    rodent = PlayerRodent.new()
    rig = rodent.mount(id==&"Chipmunk")
+  Strider.ID:
+   var skater := Strider.new()
+   skater.build()
+   rig = {"node":skater,"head":skater.head}
   Bumblebee.EASTERN, Bumblebee.TRICOLORED:
    var bee := Bumblebee.new()
    bee.build(id==Bumblebee.TRICOLORED,0)
@@ -645,6 +658,7 @@ func alternating_paddles() -> bool:
   profile.id in [&"Muskrat",&"PaintedTurtle",&"Opossum"] or animal is Retriever
 
 func paddle_tips() -> PackedVector3Array:
+ if animal is Strider:return animal.paddle_tips()
  if grazer:return grazer.paddle_tips()
  if animal is Retriever:
   return animal.fore_paw_tips()
@@ -728,6 +742,22 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
+  return
+ if animal is Strider:
+  var skater: Strider = animal
+  var feed := _wildlife_action(remaining,Strider.FEED_TIME) if action=="Wildlife_Feed" else 0.
+  if feed<=0. and action!="Wildlife_Feed":skater.fed = false
+  var probe := _wildlife_action(remaining,Strider.PROBE_TIME) if action=="Wildlife_Probe" else 0.
+  var tap := _wildlife_action(remaining,Strider.TAP_TIME) if action=="Wildlife_Call" and swimming else 0.
+  var burst := clampf((Strider.BURST_TIME-remaining)/Strider.HOP_TIME,0.,1.) if action=="Wildlife_Burst" else 0.
+  var jump := sin(PI*burst) if swimming else 0.
+  var depth := surface_depth if is_finite(surface_depth) else float(swim_tuning.draft)
+  animal.position.y = depth+animal.scale.y*Strider.SURFACE_HEIGHT+.041*jump if swimming else resting_y
+  var turn := _animal_turn(global_basis.orthonormalized(),delta)
+  var effort := minf(1.,swim_pose.y if swimming else moving)
+  paddle_effort = effort*(1.-jump) if swimming else 0.
+  var cycle := swim_pose.x if swimming else skater.phase+delta*effort*3.7
+  skater.sample(delta,cycle,effort,turn,jump,swimming,feed,probe,tap,true)
   return
  if animal is Bumblebee:
   var bee: Bumblebee = animal

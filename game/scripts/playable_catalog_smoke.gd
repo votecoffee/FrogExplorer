@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 77 types.
+## Run after importing the local model pack. --require-models asserts all 78 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -104,6 +104,10 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+ if avatar.animal is Wildlife.Strider:
+  var skater: Wildlife.Strider = avatar.animal
+  result.append_array([skater.head.rotation,skater.antennae[0].rotation,skater.feet[0].pad.position,
+   skater.feet[1].pad.position,skater.hop])
  if avatar.animal is Wildlife.Bumblebee:
   var bee: Wildlife.Bumblebee = avatar.animal
   result.append_array([bee.head.rotation,bee.wings[0].rotation,bee.proboscis.visible,bee.brush])
@@ -134,6 +138,9 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ elif a.animal is Wildlife.Strider:
+  var skater: Wildlife.Strider = a.animal
+  expect(skater.feet.size()==6 and skater.antennae.size()==2,name+" mounts its modeled legs")
  elif a.animal is Wildlife.Bumblebee:
   var bee: Wildlife.Bumblebee = a.animal
   expect(bee.wings.size()==2 and bee.feet.size()==6 and bee.antennae.size()==2 and bee.pollen.size()==2,
@@ -264,9 +271,43 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   "burst":expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
   "brace":expect(pilot.action_name=="Wildlife_Brace",name+" brace")
  pilot.reset_position()
+ if a.animal is Wildlife.Strider:check_strider_surface(pilot)
  check_meal(pilot)
  pilot.reset_position()
  checked+=1
+
+func check_strider_surface(pilot: FrogPilot) -> void:
+ var avatar := pilot.animal_avatar
+ var skater: Wildlife.Strider = avatar.animal
+ var pond: float = pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0.,pond-.048,0.))
+ pilot.mode = "SWIM"
+ pilot.swim_phase = .04
+ pilot.swim_kick_power = .82
+ pilot._animate_avatar(.016,Vector3.FORWARD,false)
+ pilot.swim_phase = .24
+ pilot._animate_avatar(.016,Vector3.FORWARD,false)
+ var contacts := skater.ripple_points
+ expect(contacts.size()==2 and absf(contacts[0].y-pond)<.007 and absf(contacts[1].y-pond)<.007,
+  "Water strider rows with both middle tarsi on the film")
+ var planted: Vector3 = skater.feet[1].pad.position
+ pilot.swim_phase = .52
+ pilot._animate_avatar(.016,Vector3.FORWARD,false)
+ expect(skater.feet[1].pad.position.y>planted.y+.005 and not skater.feet[1].film.visible
+  and skater.feet[0].film.visible and skater.feet[2].film.visible,
+  "Water strider lifts its middle legs on the return while the other four support it")
+ pilot.swim_kick_power = 0.
+ action(pilot,KEY_V,JOY_BUTTON_A)
+ pilot.action_timer -= .15
+ pilot._animate_avatar(.016,Vector3.ZERO,false)
+ expect(pilot.sound.playing and skater.ripple_points.size()==2,"Water strider taps the film while hovering in place")
+ action(pilot,KEY_SPACE,JOY_BUTTON_X)
+ pilot.action_timer -= Wildlife.Strider.HOP_TIME*.5
+ pilot._animate_avatar(.016,Vector3.FORWARD,true)
+ expect(pilot.mode=="SWIM" and skater.hop>.95 and not skater.feet[1].film.visible and
+  pilot.velocity.length()>1.,"Water strider escapes in a short skip off the surface")
+ pilot.reset_position()
+
 
 func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
  var gait := avatar.imported.ground_bird
@@ -1437,7 +1478,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1456,7 +1497,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==77),"complete roster")
+ expect(checked>=6 and (not all_models or checked==78),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

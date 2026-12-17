@@ -577,15 +577,15 @@ func check_expanded_woodland(game) -> void:
  visitors.seconds = 1.03
  visitors._process(0.0)
  var heron_before: Vector3 = visitors.herons[0].node.position
- var strider_before: int = visitors.striders[0].sprite.frame
+ var strider_before: Vector3 = visitors.striders[0].node.feet[1].pad.position
  var swimmer_before: Vector3 = visitors.muskrats[0].node.position
  var wing_before: float = visitors.swallowtails[0].wings[0].rotation.z
  visitors._process(.17)
  check(heron_before.distance_to(visitors.herons[0].node.position)>.035
   and swimmer_before.distance_to(visitors.muskrats[0].node.position)>.03
   and wing_before!=visitors.swallowtails[0].wings[0].rotation.z
-  and strider_before!=visitors.striders[0].sprite.frame,
-  "The new wildlife plays its movement and insect sprite animations")
+  and strider_before!=visitors.striders[0].node.feet[1].pad.position,
+  "Shoreline wildlife moves and the strider articulates its paired strokes")
  visitors.seconds = 6.18
  visitors._process(0.0)
  check(visitors.herons[0].neck.rotation.x< -1.0,"A wading heron lowers its neck in a fishing strike")
@@ -944,19 +944,18 @@ func check_shore_wildlife_reactions(game, visitors: Node3D) -> void:
   "The muskrat resurfaces in the lake")
 
  var strider: Node3D = visitors.striders[0].node
- var strider_sprite: Sprite3D = visitors.striders[0].sprite
  var at := strider.global_position
  sample_wildlife_frog(game,at+Vector3.RIGHT*.19)
  visitors._process(.02)
  var begins_here := at.distance_to(strider.global_position)<.002
  visitors._process(.12)
  check(begins_here and strider.global_position.x<at.x-.30 and strider.position.y>.04
-  and strider_sprite.frame>=strider_sprite.hframes/2.0
+  and strider.hop>.8 and not strider.feet[1].film.visible
   and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
   "Water striders hop sharply away from a nearby frog without jumping positions or leaving the pond")
  world.update_wildlife_players(game.party.records)
  visitors._process(.20)
- check(absf(strider.position.y-.013)<.002 and strider_sprite.frame<strider_sprite.hframes/2.0
+ check(absf(strider.position.y-.013)<.002 and strider.hop<.01 and strider.feet[0].film.visible
   and is_finite(world.water_level_at(strider.position.x,strider.position.z)),
   "The strider lands on the surface after its escape hop")
  var edge := Vector2(at.x,at.z)

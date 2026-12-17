@@ -1,10 +1,6 @@
 extends RefCounted
 
-const STRIDER_STROKES := 3
-const STRIDER_FRAMES := STRIDER_STROKES*2
-
 static var swallowtail_textures: Dictionary[bool, ImageTexture] = {}
-static var strider_texture: ImageTexture
 static var woodland_textures: Dictionary[bool, ImageTexture] = {}
 
 static func swallowtail_wing(canadian := false) -> ImageTexture:
@@ -68,60 +64,6 @@ static func _paint_wing(point: Vector2, edge: PackedVector2Array, hinge: Vector2
  if hind and Vector2((point.x-.391)*1.3,point.y-.744).length()<.026:
   return Color("#e28a41")
  return golden
-
-static func strider_sheet() -> ImageTexture:
- if strider_texture!=null:
-  return strider_texture
- const SIZE := 104
- var image := Image.create_empty(SIZE*STRIDER_FRAMES,SIZE,false,Image.FORMAT_RGBA8)
- var ink := Color("#302b29")
- for frame in STRIDER_FRAMES:
-  var pose := frame%STRIDER_STROKES
-  var in_air := frame>=STRIDER_STROKES
-  var bend := 0.12*float(pose-1)
-  var strokes: Array[PackedVector2Array] = []
-  var reaches := [.21,.39,.34]
-  var angles := [.22,.51+bend,.79-bend*.38]
-  var tuck := .80 if in_air else 1.0
-  for side: float in [-1.0,1.0]:
-   for leg in 3:
-    var base := Vector2(.50+side*.028,.40+leg*.091)
-    var tip := Vector2(.50+side*float(reaches[leg])*tuck,angles[leg])
-    var elbow := base.lerp(tip,.59)+Vector2(0,-.044-.028*leg)
-    strokes.append(PackedVector2Array([base,elbow,tip]))
-  for y in SIZE:
-   for x in SIZE:
-    var point := (Vector2(x,y)+Vector2.ONE*.5)/SIZE
-    var color := Color.TRANSPARENT
-    var body := (point-Vector2(.50,.515))/Vector2(.045,.162)
-    if body.length_squared()<1.0:
-     var arch := sqrt(1.0-body.length_squared())
-     color = ink.lerp(Color("#817053"),arch*(.57-.27*body.x))
-    if point.distance_to(Vector2(.50,.325))<.036:
-     color = ink
-    for index in strokes.size():
-     var stroke := strokes[index]
-     var paddling := index%3==1
-     var distance := _distance_to_leg(point,stroke[0],stroke[1],stroke[2])
-     var width := .009 if paddling else .007
-     if distance<width+.004:
-      var joint := clampf(1.0-point.distance_to(stroke[1])*11.0,0.0,1.0)
-      var tone := ink.lightened(joint*.12)
-      tone.a = 1.0-smoothstep(width-.004,width+.004,distance)
-      color = color.blend(tone)
-     elif paddling and not in_air and color.a<.1:
-      var ring := absf(point.distance_to(stroke[2])-(.026+.009*pose))
-      color = Color(.52,.72,.72,.46*(1.0-smoothstep(.003,.010,ring)))
-    image.set_pixel(frame*SIZE+x,y,color)
- image.fix_alpha_edges()
- image.generate_mipmaps()
- strider_texture = ImageTexture.create_from_image(image)
- return strider_texture
-
-static func _distance_to_leg(point: Vector2, base: Vector2, elbow: Vector2, tip: Vector2) -> float:
- var a := Geometry2D.get_closest_point_to_segment(point,base,elbow)
- var b := Geometry2D.get_closest_point_to_segment(point,elbow,tip)
- return minf(point.distance_to(a),point.distance_to(b))
 
 static func woodland_wing(luna: bool) -> ImageTexture:
  if woodland_textures.has(luna):

@@ -404,6 +404,9 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
  if woodland and animal_avatar.turtle_touchdowns!=0:animal_avatar.play_turtle_steps(woodland)
+ if woodland and is_physics_processing() and animal_avatar.animal is Wildlife.Strider:
+  var taps: PackedVector3Array = animal_avatar.animal.ripple_points
+  if not taps.is_empty():woodland.water_strider_contact(taps,animal_avatar.animal.global_basis.x.length())
  if woodland and animal_avatar.turtle_surface_touch.is_finite():
   woodland.turtle_surface_ripple(animal_avatar.turtle_surface_touch,metrics.factor)
 
@@ -677,6 +680,7 @@ func _request_jump():
   if action_timer>0. and action_name.begins_with("Wildlife_"):return
   if animal_avatar.controls.x=="burst":
    action_name="Wildlife_Burst";action_timer=.52
+   if animal_avatar.animal is Wildlife.Strider:action_timer=Wildlife.Strider.BURST_TIME
    velocity += forward()*1.68*metrics.factor
    if mode!="SWIM" and is_on_floor():velocity.y=.87*metrics.factor
   else:
@@ -1088,6 +1092,7 @@ func _bite_food() -> void:
  if kind==&"PaintedTurtle":animal_avatar.turtle_swallow = true
  if kind==&"Opossum":animal_avatar.opossum_chewing = true
  if animal_avatar.animal is Wildlife.Retriever:animal_avatar.animal.biscuit_taken = true
+ if animal_avatar.animal is Wildlife.Strider:animal_avatar.animal.fed = true
  if animal_avatar.grazer:animal_avatar.grazer.bite.play()
  meals[kind] = meals.get(kind,0)+1
  event_occurred.emit("food_eaten",{"food":Wildlife.Forage.FOOD[diet],"count":meals[kind]})
@@ -1474,7 +1479,8 @@ func _physics_process(delta):
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
   if _try_climb(climb_intent,m,size):return
  var wildlife_stroke: bool = action_name.begins_with("Wildlife") and animal_avatar!=null and (
-  animal_avatar.imported or grazer or animal_avatar.rodent or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
+  animal_avatar.imported or grazer or animal_avatar.rodent or animal_avatar.animal is Wildlife.Strider
+  or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
  var first_stroke: bool = action_name=="Water_Entry" and (retriever or opossum or aquatic.has("entry_depth"))
  if mode=="SWIM" and (action_timer<=0 or wildlife_stroke or first_stroke):
   _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)

@@ -358,6 +358,12 @@ See [bumble bee landing kinematics](https://pubmed.ncbi.nlm.nih.gov/40019036/),
 [common eastern worker markings](https://mdc.mo.gov/discover-nature/field-guide/common-eastern-bumblebee)
 and [tricolored worker markings](https://mtent.org/projects/Bumble_Bees/bombus_ternarius.html).
 
+The water strider skates on the surface. Its middle legs push together and
+lift on the return while its other four legs support the body. Press **X / Space**
+for a short escape skip, **A / V** to tap the surface, **B / G** to probe with the
+antennae, or **Y / F** to grasp aquatic larvae within reach.
+See [water strider stroke and glide kinematics](https://pmc.ncbi.nlm.nih.gov/articles/PMC11651905/).
+
 The common green darner hovers when flight input is released. Press **Y / F**
 near a flying insect to scoop it with the legs. **A / V** gives a short wing
 whir, and **B / G** turns the head to scan.

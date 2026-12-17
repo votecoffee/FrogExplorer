@@ -6352,12 +6352,17 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Long midlegs and hindlegs spread the insect's weight, and water-repellent hairs keep its feet from breaking the surface. Forelegs grasp prey."
+          "text": "Long midlegs and hindlegs spread the insect's weight, and water-repellent hairs keep its feet from breaking the surface. Forelegs grasp prey. The middle legs sweep back together and lift on the return while the front and rear pairs support the body."
         },
         {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Aquarius_remigis/"
+        },
+        {
+          "type": "link",
+          "title": "Water strider locomotion and surface contact",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11651905/"
         }
       ]
     },
