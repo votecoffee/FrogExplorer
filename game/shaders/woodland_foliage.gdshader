@@ -35,6 +35,7 @@ uniform bool water_stargrass = false;
 uniform bool waterweed_leaf = false;
 uniform bool coontail_leaf = false;
 uniform bool pondweed_leaf = false;
+uniform bool bulrush_surface = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -328,6 +329,33 @@ void fragment() {
    leaf_detail = 0.91;
    transmission = 0.43;
   }
+ } else if (bulrush_surface && UV2.y >= 2.0) {
+  float along = fract(UV2.y);
+  float rib = 1.0 - smoothstep(0.038, 0.15 + fwidth(UV2.x), abs(UV2.x - 0.5));
+  vec2 speckle = vec2(UV2.x * 7.0, along * 11.0);
+  float seed = fract(sin(dot(floor(speckle), vec2(27.3, 53.1))) * 7415.83);
+  vec2 local = fract(speckle) - vec2(0.30 + 0.32 * seed, 0.65 - 0.38 * seed);
+  float mark_radius = length(local * vec2(1.71, 0.78));
+  float mark = (1.0 - smoothstep(0.068, 0.22 + 0.21 * fwidth(mark_radius), mark_radius))
+   * smoothstep(0.20, 0.72, seed);
+  float margin = smoothstep(0.76, 1.0, abs(2.0 * UV2.x - 1.0));
+  tone = mix(tone, vec3(0.67, 0.60, 0.35), 0.19 * rib + 0.18 * margin);
+  tone = mix(tone, vec3(0.39, 0.16, 0.09), 0.48 * mark);
+  transmission = 0.25;
+ } else if (bulrush_surface && abs(UV2.y + 2.42) < 0.004) {
+  // The smaller spikelets use scale seams on the surface of the ovoid core.
+  float rows = UV.y / max(0.001, UV2.x) * 5.1;
+  float shell = UV.x * 5.0 - floor(rows) * 0.43;
+  float sweep = pow(abs(2.0 * fract(shell) - 1.0), 1.7);
+  float seam = abs(fract(rows + 0.35 * sweep + 0.5) - 0.5);
+  float shade = 1.0 - smoothstep(0.032, 0.13 + fwidth(seam), seam);
+  tone *= 1.08 - 0.27 * shade + 0.09 * (1.0 - sweep);
+ } else if (bulrush_surface && (abs(UV2.y + 2.36) < 0.004 || abs(UV2.y + 2.38) < 0.004)) {
+  float streak = 0.5 + 0.5 * sin(UV.x * TAU * 12.0 + 0.20 * sin(UV.y * 18.0));
+  tone = mix(tone, vec3(0.47, 0.61, 0.59), 0.14 + 0.095 * streak);
+ } else if (bulrush_surface && abs(UV2.y + 2.37) < 0.004) {
+  tone = mix(tone, vec3(0.61, 0.44, 0.30), 0.18 * smoothstep(0.44, 1.0, UV2.x));
+  transmission = 0.42;
  } else if (pondweed_leaf && UV2.y >= 0.0) {
   // Longitudinal veins converge at the petiole and tip of both leaf shapes.
   float along = fract(UV2.y);
@@ -765,6 +793,11 @@ void fragment() {
  if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
   ROUGHNESS = 0.63;
   SPECULAR = 0.29;
+ }
+ if (bulrush_surface) {
+  bool nutlet = abs(UV2.y + 2.40) < 0.004;
+  ROUGHNESS = nutlet ? 0.46 : 0.71;
+  SPECULAR = nutlet ? 0.34 : 0.23;
  }
  if (pondweed_leaf && UV2.y >= 2.0) {
   ROUGHNESS = 0.44;

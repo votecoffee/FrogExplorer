@@ -5271,18 +5271,41 @@
           "credit": "Amy MacPherson",
           "license": "CC BY-SA 4.0",
           "url": "https://www.inaturalist.org/observations/315633127",
-          "text": "Foliage of softstem bulrush.",
+          "text": "The slender, round green stems carry little foliage above the base.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Shallow marshes, ponds, and sheltered lake edges."
+          "text": "Creeping underground stems form colonies in shallow marshes, ponds, and sheltered lake edges. In Woodland, softstem bulrush grows among cattails in the dense reed bed."
+        },
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-stand.jpg",
+          "credit": "Aaron Volkening",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Softstem_bulrush,_Appleton_detention_pond.jpg",
+          "text": "A stand of softstem bulrush on a Wisconsin pond margin. The tall round stems rise above the broad leaves of other wetland plants.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Rounded, compressible stems carry a branching cluster of brown spikelets near the tip. Leaf blades are often reduced to short sheaths."
+          "text": "Round, often blue-green stems are soft because their pith contains air spaces. Most leaves form sheaths near the base. A short upright bract continues above the branching cluster, making the brown spikelets look as if they grow from the side of the stem."
+        },
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-pith.jpg",
+          "credit": "John Tann",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_validus_pith_(15381609744).jpg",
+          "text": "A split stem shows the spongy white pith that makes it easy to compress.",
+          "detail": "stem pith"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Each spikelet contains overlapping scales with short pointed tips. The scales often have reddish marks. The small flowers have a style that usually splits in two, and the ripe brown nutlets usually carry six fine, backward-barbed bristles."
         },
         {
           "type": "photo",
@@ -5290,8 +5313,17 @@
           "credit": "Matt Lavin from Bozeman, Montana, USA",
           "license": "CC BY-SA 2.0",
           "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_tabernaemontani_(Scirpus_validus)_(6134149275).jpg",
-          "text": "Flowers or flowering structures of softstem bulrush.",
+          "text": "An upright bract rises above the point where the stalks of the spikelets branch to the side.",
           "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-floret.jpg",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_tabernaemontani_sl20.jpg",
+          "text": "Two views of a floret show the pale forked style and reddish marks on the scale. The bar below measures 3 mm.",
+          "detail": "floret and scale"
         },
         {
           "type": "photo",
@@ -5299,13 +5331,32 @@
           "credit": "Stefan.lefnaer",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_tabernaemontani_sl21.jpg",
-          "text": "Close view of individual bulrush fruits.",
+          "text": "Two views of a developing green nutlet inside its translucent scale.",
           "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "softstem-bulrush-nutlets.jpg",
+          "credit": "John Tann",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Schoenoplectus_validus_nuts_(3439457970).jpg",
+          "text": "Ripe nutlets with fine bristles attached at the base. Each nutlet encloses one seed.",
+          "detail": "ripe fruit"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/schoenoplectus/tabernaemontani/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=242357954"
+        },
+        {
+          "type": "link",
+          "title": "Montana Natural Heritage Program field guide",
+          "url": "https://www.fieldguide.mt.gov/speciesDetail.aspx?elcode=PMCYP0Q1H0"
         }
       ]
     },

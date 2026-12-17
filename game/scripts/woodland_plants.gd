@@ -188,6 +188,14 @@ const PONDWEED_STIPULE_UV := -2.32
 const PONDWEED_FLOWER_UV := -2.33
 const PONDWEED_FRUIT_UV := -2.34
 const PONDWEED_FLOATING_UV := 2.0
+const BULRUSH_CULM_UV := -2.36
+const BULRUSH_SHEATH_UV := -2.37
+const BULRUSH_BRACT_UV := -2.38
+const BULRUSH_FLOWER_UV := -2.39
+const BULRUSH_ACHENE_UV := -2.40
+const BULRUSH_BRISTLE_UV := -2.41
+const BULRUSH_SPIKE_UV := -2.42
+const BULRUSH_SCALE_UV := 2.0
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -372,7 +380,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -411,6 +419,8 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("submerged_stem_depth",PONDWEED_STEM_DEPTH)
    detailed.set_shader_parameter("wind_strength",.029)
    detailed.set_shader_parameter("leaf_gloss",.24)
+  elif species==BULRUSH:
+   detailed.set_shader_parameter("bulrush_surface",true)
   elif species==CARDINAL:
    detailed.set_shader_parameter("cardinal_flower",true)
    detailed.set_shader_parameter("leaf_gloss",.25)
@@ -3972,54 +3982,207 @@ static func _duckweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant:
    Forms.triangle(surface,foot-thickness,foot+thickness,bend,Color("#75754d"))
    Forms.triangle(surface,foot-thickness,bend,root,Color("#858264"))
 
-static func _bulrush(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
- Forms.plant_roots(surface,Vector3.DOWN*.011,.027,.17,6,281+variant,Color("#57543b"))
+static func _bulrush(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var rhizome := Vector3.DOWN*.026
+ Forms.plant_roots(surface,rhizome,.024,.15,6,281+stage,Color("#605740"))
  var phase := rng.randf_range(0.0,TAU)
- for shoot in (4 if variant==0 else 5):
-  var facing := _radial(phase+shoot*2.39996+rng.randf_range(-.19,.19))
-  var foot := facing*rng.randf_range(.026,.112)-Vector3.UP*.012
-  var height := rng.randf_range(.90,1.17) if variant==0 else rng.randf_range(1.02,1.41)
-  var lean := facing*rng.randf_range(.068,.174)
-  var sheath_top := foot+Vector3.UP*height*.22+lean*.043
-  var fork := foot+Vector3.UP*height*.87+lean*.67
-  var tip := foot+Vector3.UP*height+lean
-  var width := rng.randf_range(.0083,.0121)
-  var tone := Color("#496d5a").lerp(Color("#6d815b"),rng.randf_range(.07,.76))
-  tone = tone.lerp(Color("#8e8161"),.27 if variant==2 and shoot%3==1 else 0.0)
-  Forms.tube(surface,[foot,foot.lerp(sheath_top,.61),sheath_top],
-   [width*1.12,width*.98,width*.82],tone.lerp(Color("#716046"),.45),7)
-  Forms.tube(surface,[sheath_top,foot+Vector3.UP*height*.48+lean*.24,fork,tip],
-   [width*.82,width*.73,width*.45,width*.087],tone,7)
-  if variant>0 and shoot!=3:
-   _bulrush_head(surface,fork,facing,rng,variant)
+ for shoot in (4 if stage==0 else 5):
+  var facing := _radial(phase+shoot*2.39996+rng.randf_range(-.21,.21))
+  var foot := facing*rng.randf_range(.028,.115)-Vector3.UP*.011
+  var height := rng.randf_range(.90,1.23) if stage==0 else rng.randf_range(1.05,1.44)
+  var bend := facing*rng.randf_range(.054,.128)
+  var width := rng.randf_range(.0084,.0116)
+  var tone := Color("#4f796b").lerp(Color("#7b9075"),rng.randf_range(.15,.79))
+  var fertile := stage>0 and shoot!=3
+  var top := foot+Vector3.UP*height+bend
+  var shoulder := foot+Vector3.UP*height*.74+bend*.47
+  var middle := foot+Vector3.UP*height*.41+bend*.17
+  Forms.tube(surface,[rhizome,rhizome.lerp(foot,.61)-Vector3.UP*.009,foot],
+   [width*.57,width*.45,width*.34],Color("#735c41"),6)
+  surface.set_uv2(Vector2(.5,BULRUSH_CULM_UV))
+  Forms.tube(surface,[foot,foot.lerp(middle,.42),middle,shoulder,top],
+   [width,width*.94,width*.85,width*.67,width*(.46 if fertile else .065)],tone,10,1.0,.025)
+  surface.set_uv2(Vector2(-1,-1))
+  _bulrush_sheath(surface,foot,foot.lerp(middle,.62),facing,width,.39)
+  _bulrush_sheath(surface,foot,foot.lerp(middle,.39),-facing,width*1.08,.91)
+  if not fertile:
+   continue
+  # The upright bract looks like the end of the culm. The head branches to one side beneath it.
+  var axis := (top-shoulder).normalized()
+  var length := rng.randf_range(.032,.071)
+  var end := top+axis*length-facing*.014
+  surface.set_uv2(Vector2(.5,BULRUSH_BRACT_UV))
+  Forms.tube(surface,[top-axis*.004,top.lerp(end,.45),end],[width*.51,width*.32,width*.044],
+   tone.lightened(.033),8,.84,.018)
+  surface.set_uv2(Vector2(-1,-1))
+  _bulrush_head(surface,top,facing,rng,stage)
 
-static func _bulrush_head(surface: SurfaceTool, fork: Vector3, facing: Vector3,
- rng: RandomNumberGenerator, variant: int) -> void:
- var base := fork+facing*.016+Vector3.UP*.007
- var straw := Color("#766442") if variant==2 else Color("#797444")
- Forms.tube(surface,[fork,base],[.0031,.00195],straw,5)
- for branch in rng.randi_range(3,5):
-  var heading := facing.rotated(Vector3.UP,rng.randf_range(-1.19,1.31))
-  var reach := rng.randf_range(.026,.083)
-  var bend := base+heading*reach*.55+Vector3.UP*rng.randf_range(.021,.041)
-  var tip := base+heading*reach+Vector3.UP*rng.randf_range(-.026,.019)
-  Forms.tube(surface,[base,bend,tip],[.00165,.00117,.00064],straw,4)
-  for spike in (3 if branch==0 else 2):
-   var turn := heading.rotated(Vector3.UP,spike*2.4)
-   var join := bend.lerp(tip,.35+.30*spike)
-   var stalk := join+turn*(.006+.002*spike)+Vector3.UP*rng.randf_range(-.005,.009)
-   Forms.tube(surface,[join,stalk],[.00069,.00037],straw,4)
-   var length := rng.randf_range(.009,.018)
-   var axis := Vector3.UP.lerp(turn,.29+.18*spike).normalized()
-   var center := stalk+axis*length*.48
-   var tone := (Color("#77472b") if variant==2 else Color("#977044")).lightened(rng.randf_range(0.0,.18))
-   Forms.tube(surface,[stalk,center,stalk+axis*length],[length*.12,length*.20,.0007],tone,6)
-   for scale in 8:
-    var side := turn.rotated(Vector3.UP,scale*2.39996)
-    var along := .25+float(scale)*.074
-    var root := stalk+axis*length*along+side*(length*.16)
-    Forms.leaflet(surface,root,root+axis*length*.21+side*length*.073,side.cross(axis),
-     length*.087,length*.043,tone.lightened(.094+.038*sin(scale*2.4)))
+static func _bulrush_sheath(surface: SurfaceTool, foot: Vector3, top: Vector3,
+ facing: Vector3, width: float, dry: float) -> void:
+ var side := facing.cross(Vector3.UP)
+ var before := PackedVector3Array()
+ var tone := Color("#859479").lerp(Color("#8b6048"),dry)
+ for row in 7:
+  var t := row/6.0
+  var radius := width*(1.12-.16*t)
+  var center := foot.lerp(top,t)
+  var ring := PackedVector3Array()
+  for edge in 9:
+   var bank := float(edge)/8.0
+   var angle := lerpf(.08+.75*t*t,TAU-.07-.18*t,bank)
+   var flare := 1.0+.42*pow(t,5.0)*(1.0-bank)
+   var point := center+radius*flare*(facing*cos(angle)+side*sin(angle))
+   point.y += (bank-.46)*.035*t*t*t
+   ring.append(point)
+  if row>0:
+   var shade := tone.lerp(Color("#744c37"),.26*smoothstep(.55,1.0,t))
+   for edge in 8:
+    var uv := Vector2(t,BULRUSH_SHEATH_UV)
+    Forms.leaf_triangle(surface,before[edge],ring[edge],before[edge+1],uv,uv,uv,shade)
+    Forms.leaf_triangle(surface,ring[edge],ring[edge+1],before[edge+1],uv,uv,uv,shade)
+  before = ring
+
+static func _bulrush_head(surface: SurfaceTool, top: Vector3, facing: Vector3,
+ rng: RandomNumberGenerator, stage: int) -> void:
+ var base := top+facing*.012+Vector3.UP*.002
+ var straw := Color("#86754d") if stage==1 else Color("#82634a")
+ Forms.tube(surface,[top,base],[.0030,.0022],straw,6)
+ for ray in 7:
+  var turn := lerpf(-1.36,1.38,ray/6.0)+rng.randf_range(-.17,.17)
+  var heading := facing.rotated(Vector3.UP,turn)
+  var length := rng.randf_range(.05,.124)*(1.12 if ray==1 or ray==5 else .82)
+  var rise := rng.randf_range(.025,.064)
+  var sag := rng.randf_range(-.031,.026)+rise*.61
+  var middle := base+heading*length*.52+Vector3.UP*rise
+  var tip := base+heading*length+Vector3.UP*sag
+  var control := middle*2.0-base.lerp(tip,.5)
+  var path := PackedVector3Array()
+  var radii := PackedFloat32Array()
+  for sample in 6:
+   var t := sample/5.0
+   path.append(base.lerp(control,t).lerp(control.lerp(tip,t),t))
+   radii.append(lerpf(.00151,.00049,t))
+  Forms.tube(surface,path,radii,straw,5)
+  var axis := (Vector3.UP*(.79-.052*ray)+heading*.56).normalized()
+  var size := rng.randf_range(.0108,.0164)
+  var visible := ray==1
+  _bulrush_spikelet(surface,tip,axis,heading,size,stage,visible)
+  # Most tips carry one spikelet. Several rays divide into a loose pair or small group.
+  var spurs := 2 if ray==1 else (0 if ray==3 or ray==5 else 1)
+  for spur in spurs:
+   var side := heading.rotated(Vector3.UP,1.03 if (ray+spur)%2==0 else -1.08)
+   var joint := path[2+spur+(ray%2)]
+   var end := joint+side*rng.randf_range(.012,.030)+Vector3.UP*rng.randf_range(-.008,.020)
+   Forms.tube(surface,[joint,joint.lerp(end,.56)+Vector3.UP*.0037,end],
+    [.00081,.00057,.00032],straw,5)
+   _bulrush_spikelet(surface,end,(axis+side*.49).normalized(),side,size*.80,stage,false)
+
+static func _bulrush_spikelet(surface: SurfaceTool, base: Vector3, axis: Vector3,
+ facing: Vector3, length: float, stage: int, visible: bool) -> void:
+ var radial := (facing-axis*axis.dot(facing)).normalized()
+ var radius := length*.195
+ var tone := Color("#97834e") if stage==1 else Color("#896143")
+ if not visible:
+  surface.set_uv2(Vector2(length,BULRUSH_SPIKE_UV))
+  Forms.tube(surface,[base,base+axis*length*.18,base+axis*length*.52,base+axis*length*.82,base+axis*length],
+   [radius*.22,radius*.74,radius,radius*.59,radius*.11],tone.darkened(.056),8)
+  surface.set_uv2(Vector2(-1,-1))
+  return
+ Forms.tube(surface,[base,base+axis*length*.18,base+axis*length*.52,base+axis*length*.82,base+axis*length],
+  [radius*.22,radius*.60,radius*.75,radius*.51,radius*.080],tone.darkened(.19),7)
+ for scale in 18:
+  var t := float(scale)/18.0
+  var heading := radial.rotated(axis,scale*2.399963)
+  var roundness := .33+.67*sin(PI*pow(t,.77))
+  var center := base+axis*length*(.060+t*.78)+heading*radius*roundness*.69
+  var span := length*lerpf(.29,.175,smoothstep(.56,1.0,t))
+  var exposed := scale==9
+  var lift := 1.70 if exposed else 1.0
+  var tint := tone.lightened(.11*sin(scale*2.13)+.15*(1.0-t))
+  _bulrush_scale(surface,center,axis,heading,span,lift,tint)
+  if exposed:
+   var floret := center+axis*span*.47+heading*span*.30
+   if stage==1:
+    _bulrush_flower(surface,floret,axis,heading)
+   else:
+    _bulrush_achene(surface,floret,axis,heading)
+
+static func _bulrush_scale(surface: SurfaceTool, base: Vector3, axis: Vector3, heading: Vector3,
+ length: float, lift: float, tone: Color) -> void:
+ var side := axis.cross(heading).normalized()
+ var waist := base+axis*length*.25+heading*length*.085*lift
+ var shoulder := base+axis*length*.56+heading*length*.125*lift
+ var neck := base+axis*length*.75+heading*length*.148*lift
+ var peak := base+axis*length*.88+heading*length*.167*lift
+ var rim := side*length*.345
+ var lip := side*length*.161
+ var tip := peak+axis*length*.145+heading*length*.035
+ var low := Vector2(.5,BULRUSH_SCALE_UV)
+ var hub := Vector2(.5,BULRUSH_SCALE_UV+.51)
+ var end := Vector2(.5,BULRUSH_SCALE_UV+.95)
+ for edge: float in [-1.0,1.0]:
+  var lower := waist+rim*edge*.79-heading*length*.055
+  var wing := shoulder+rim*edge-heading*length*.083
+  var midrim := neck+rim*edge*.81-heading*length*.058
+  var upper := peak+lip*edge-heading*length*.014
+  var uv_mid := Vector2(.5,BULRUSH_SCALE_UV+.24)
+  var uv_lower := Vector2(.5+edge*.39,BULRUSH_SCALE_UV+.24)
+  var uv_wing := Vector2(.5+edge*.5,BULRUSH_SCALE_UV+.55)
+  var uv_neck := Vector2(.5,BULRUSH_SCALE_UV+.75)
+  var uv_rim := Vector2(.5+edge*.41,BULRUSH_SCALE_UV+.75)
+  var uv_lip := Vector2(.5+edge*.24,BULRUSH_SCALE_UV+.89)
+  Forms.leaf_triangle(surface,base,waist,lower,low,uv_mid,uv_lower,tone.darkened(.04))
+  Forms.leaf_triangle(surface,waist,shoulder,lower,uv_mid,hub,uv_lower,tone)
+  Forms.leaf_triangle(surface,shoulder,wing,lower,hub,uv_wing,uv_lower,tone)
+  Forms.leaf_triangle(surface,shoulder,neck,wing,hub,uv_neck,uv_wing,tone.lightened(.032))
+  Forms.leaf_triangle(surface,neck,midrim,wing,uv_neck,uv_rim,uv_wing,tone.lightened(.036))
+  Forms.leaf_triangle(surface,neck,peak,midrim,uv_neck,end,uv_rim,tone.lightened(.052))
+  Forms.leaf_triangle(surface,midrim,peak,upper,uv_rim,end,uv_lip,tone)
+  Forms.leaf_triangle(surface,upper,peak,tip,uv_lip,end,Vector2(.5,BULRUSH_SCALE_UV+.99),
+   tone.lightened(.10))
+
+static func _bulrush_flower(surface: SurfaceTool, base: Vector3, axis: Vector3, facing: Vector3) -> void:
+ # Three anthers project past the scale. The style ends in two threadlike branches.
+ var side := axis.cross(facing).normalized()
+ surface.set_uv2(Vector2(.5,BULRUSH_FLOWER_UV))
+ for stamen in 3:
+  var ray := side.rotated(axis,stamen*TAU/3.0+.59)
+  var joint := base+ray*.00033
+  var foot := joint+ray*.00056+axis*.00148
+  var tip := foot+axis*.00156+ray*.00018
+  Forms.tube(surface,[joint,joint.lerp(foot,.57)-ray*.00019,foot],
+   [.00011,.00010,.000067],Color("#b0a26a"),4)
+  Forms.tube(surface,[foot,foot.lerp(tip,.17),foot.lerp(tip,.51),foot.lerp(tip,.83),tip],
+   [.000115,.000229,.00027,.00021,.000087],Color("#bca371").lightened(.059*cos(stamen*2.41)),7,.75)
+ var fork := base+axis*.00208
+ Forms.tube(surface,[base,base.lerp(fork,.51)+facing*.00014,fork],[.000095,.000089,.000058],Color("#baaa82"),6)
+ for half: float in [-1.0,1.0]:
+  var end := fork+side*half*.00069+axis*.00109
+  var elbow := fork+side*half*.00042+axis*.00037+facing*.00024
+  Forms.tube(surface,[fork,elbow,elbow.lerp(end,.57)+facing*.000072,end],
+   [.000074,.000070,.000043,.000014],Color("#d0c6a1"),6)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _bulrush_achene(surface: SurfaceTool, base: Vector3, axis: Vector3, facing: Vector3) -> void:
+ var side := axis.cross(facing).normalized()
+ var tip := base+axis*.00226
+ var tone := Color("#503c32")
+ surface.set_uv2(Vector2(.5,BULRUSH_ACHENE_UV))
+ Forms.tube(surface,[base,base.lerp(tip,.16),base.lerp(tip,.39),base.lerp(tip,.62),base.lerp(tip,.84),tip],
+  [.00021,.00056,.00089,.00102,.00071,.00010],tone,12,.58,.018)
+ surface.set_uv2(Vector2(.5,BULRUSH_BRISTLE_UV))
+ for bristle in 6:
+  var ray := side.rotated(axis,bristle*TAU/6.0)
+  var foot := base+ray*.00026
+  var shoulder := base+ray*.00087+axis*.00108
+  var end := base+ray*(.00062+.00036*absf(sin(bristle*2.1)))+axis*.00233
+  var bend := shoulder.lerp(end,.54)+ray*.000105
+  Forms.tube(surface,[foot,foot.lerp(shoulder,.51)+ray*.00014,shoulder,bend,end],
+   [.000064,.000058,.000049,.000039,.000018],Color("#947457").lightened(.072*sin(bristle)),5)
+  for tooth in 2:
+   var at := shoulder.lerp(end,.23+.31*tooth)
+   Forms.triangle(surface,at,at+ray*.00013-axis*.00015,at-axis*.00013,Color("#9a7f60"))
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _water_plantain(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.030,.14,6,361+variant,Color("#595236"))
