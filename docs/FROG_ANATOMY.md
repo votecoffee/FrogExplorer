@@ -193,3 +193,23 @@ Start with the two revision 5 GLBs from commit `c546edc`.
 ```text
 python scripts/frogs/refine_frog_faces.py CALL_GLB_DIR FACE_GLB_DIR
 ```
+
+## Climbing grip
+
+White’s tree frog flexes the middle joints of the fingers and toes during
+contact, with the terminal pads rotating back slightly as the foot
+releases. The red-eyed tree frog fans its outer digits during the reach
+and arches them into a grip during contact. The center pads keep their
+existing bark-placement paths. Both profiles use the authored diagonal
+step timing and loop at the existing clip duration.
+
+[High-speed study of White’s tree frog hand use on branches](https://pmc.ncbi.nlm.nih.gov/articles/PMC2732040/) ·
+[Tree frog grip on curved surfaces](https://pubmed.ncbi.nlm.nih.gov/29361584/) ·
+[Smithsonian photograph of a red-eyed tree frog clinging to a branch](https://photocontest.smithsonianmag.com/photocontest/detail/red-eyed-tree-frog-on-a-branch/)
+
+Use White’s tree frog and red-eyed tree frog GLBs from commit
+`e8cf629`.
+
+```text
+python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
+```
