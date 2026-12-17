@@ -491,3 +491,19 @@ Start with the tree frog takeoff GLBs from commit `63f34ba`.
 ```text
 python scripts/frogs/refine_frog_flight.py TAKEOFF_GLB_DIR FLIGHT_GLB_DIR
 ```
+
+## Walking wrist and finger motion
+
+During `Slow_Walk`, the forefoot modifier flexes the wrist in the
+first half of the swing and opens it before contact. White’s tree
+frog also draws the outer fingers inward and bends the knuckles as
+the hand passes under the shoulder. The red-eyed tree frog layers
+the wrist motion onto the finger movement in its existing clip.
+
+The timing comes from high-speed recordings of White’s tree frog
+walking on a narrow perch. The level-ground motion gives the
+folded pads extra clearance during the swing and uses the
+original contact positions. Forward, backward, and remote walking
+use the same stride phase to time the motion.
+
+[Manzano et al. high-speed White’s tree frog hand sequence, Figure 5](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/j.1469-7580.2008.00929.x#page=7)
