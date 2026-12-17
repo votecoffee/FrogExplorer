@@ -353,3 +353,23 @@ Start with the tree frog eye-motion GLBs from commit `e2b5d82`.
 ```text
 python scripts/frogs/refine_frog_orbits.py EYE_GLB_DIR ORBIT_GLB_DIR
 ```
+
+## Tree frog brow and snout profiles
+
+White’s tree frog has a broader crown and a fleshy fold that runs back
+from the eye over the eardrum. The fold rises above the ear and tapers
+into the neck. The rounded muzzle, nostrils, and oral pouch share the
+front of the head’s deformation.
+
+The red-eyed tree frog’s shorter snout has a rounder leading edge and
+a gentler slope from its brow. The same deformation shapes the jaw,
+palate, and mouth corners so their edges track the muzzle during gape.
+
+[Australian Green Tree Frog identification and photographs](https://www.mccallwildlifephotography.com/frogs/litoria-caerulea/) ·
+[Área de Conservación Guanacaste field photographs of Agalychnis callidryas](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
+
+Start with the tree frog orbital GLBs from commit `8f5381d`.
+
+```text
+python scripts/frogs/refine_frog_head_profiles.py ORBIT_GLB_DIR HEAD_GLB_DIR
+```
