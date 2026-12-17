@@ -7,6 +7,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
+const Bumblebee = preload("res://scripts/woodland_bumblebee.gd")
 
 var game: Node3D
 var checks := 0
@@ -1983,9 +1984,9 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
  var sites := {&"pond_meadow":0,&"ontario_backshore_meadow":0}
  var on_mint := 0
  for worker: Dictionary in workers:
-  var bee: Node3D = worker.node
+  var bee: Bumblebee = worker.node
   var stops: PackedVector3Array = worker.stops
-  var wing: Node3D = worker.wings[0]
+  var wing := bee.wings[0]
   var region: StringName = bee.get_meta("habitat_id",&"")
   var aster: PackedVector3Array = flowers.get(region,{}).get(Plants.ASTER,PackedVector3Array())
   var uses_mint := stops.size()>=2
@@ -2092,8 +2093,8 @@ func _ridge_pollinators(map: WoodlandWorld) -> void:
  for worker: Dictionary in map.small_fauna.bumblebees:
   if not worker.hanging:
    continue
-  var bee: Node3D = worker.node
-  var wing: Node3D = worker.wings[0]
+  var bee: Bumblebee = worker.node
+  var wing := bee.wings[0]
   var region: StringName = bee.get_meta("habitat_id",&"")
   var blooms: PackedVector3Array = flowers.get(region,{}).get(Plants.BOG_BILBERRY,PackedVector3Array())
   var stops: PackedVector3Array = worker.stops
@@ -2108,10 +2109,10 @@ func _ridge_pollinators(map: WoodlandWorld) -> void:
    var support: Transform3D = map.wildlife_habitats.terrain_at.call(point)
    on_route = on_route and bee.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==region
    on_route = on_route and bee.position.y>=support.origin.y+.009
-   if absf(bee.rotation.z-PI)<.06:
-    var face := bee.to_global(Vector3(0,-.0002,-.0087))
+   if absf(bee.rotation.z-PI)<.06 and bee.proboscis.visible:
+    var mouth := bee.proboscis.to_global(Vector3.FORWARD*Bumblebee.PROBE_LENGTH)
     for stop: Vector3 in stops:
-     if bee.position.y<stop.y and face.distance_to(map.to_global(stop))<.004:
+     if bee.position.y<stop.y and mouth.distance_to(map.small_fauna.to_global(stop))<.0065:
       visited[stop] = true
    flying = flying or (absf(bee.rotation.z)<.2 and absf(wing.rotation.y)<.30)
   if on_route and visited.size()==stops.size() and flying and regions.has(region):
