@@ -8,6 +8,7 @@ const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
 const WoodpeckerMotion := preload("res://scripts/woodland_woodpecker_motion.gd")
 const SmallBirdFlight := preload("res://scripts/woodland_small_bird_flight.gd")
 const GroundBirdMotion := preload("res://scripts/woodland_ground_bird_motion.gd")
+const SoilMotion := preload("res://scripts/woodland_soil_motion.gd")
 const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
 const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
 const GroundhogSkin := preload("res://scripts/woodland_groundhog_skin.gd")
@@ -93,6 +94,7 @@ static func _source_mesh(path: String) -> Mesh:
     if mesh != null:
      var source := path.get_file().get_basename()
      mesh = _clean_downloaded_mesh(mesh,source)
+     if source==SoilMotion.WORM:mesh = SoilMotion.fit_worm(mesh)
      if source=="groundhog":
       mesh = GroundhogSkin.fitted_mesh(mesh)
      if ArthropodGait.FITS.has(source):

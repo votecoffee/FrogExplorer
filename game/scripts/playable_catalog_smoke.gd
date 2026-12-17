@@ -53,6 +53,9 @@ func snapshot(avatar: Wildlife) -> Array:
   if gait.spring!=Vector3.ZERO:
    result.append(gait.coat.get_shader_parameter(&"orthoptera_spring"))
    result.append(gait.coat.get_shader_parameter(&"orthoptera_wings"))
+ if avatar.imported and avatar.imported.soil:
+  var soil := avatar.imported.soil
+  result.append_array([soil.state,soil.graze,soil.feelers,soil.retract])
  if avatar.imported and avatar.imported.fish:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
@@ -152,6 +155,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.beaver:check_beaver_pose(a)
  if a.imported and a.imported.crane:check_crane_pose(a)
  if a.imported and a.imported.owl:check_owl_pose(a,name)
+ if a.imported and a.imported.soil:check_soil_pose(a)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
@@ -726,6 +730,44 @@ func _check_small_bird_hover(avatar: Wildlife, name: String) -> void:
   var hum := avatar.imported.flight_hum
   expect(hum.playing and hum.flight_gain>.97 and hum.stream.loop_mode!=AudioStreamWAV.LOOP_DISABLED,
    name+" plays the continuous wing hum in flight")
+
+
+func check_soil_pose(avatar: Wildlife) -> void:
+ var soil := avatar.imported.soil
+ var anchors := {}
+ for tick in 56:
+  avatar.animate(.016,Vector3.FORWARD*.44,"LAND",false,"",0.)
+  if soil.contact>=0:anchors[soil.contact] = true
+ expect(soil.phase>0. and soil.effort>.96,"Soil crawler motion follows travel")
+ if soil.source==Wildlife.Catalog.Models.SoilMotion.WORM:
+  var bounds := soil.visual.mesh.get_aabb()
+  expect(bounds.size.z>1.85 and bounds.size.x<.21 and anchors.size()==2 and soil.voice.playing,
+   "Earthworm follows the straightened source rings and sounds contacts at both anchors")
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var rasp := 0
+ var reach := 0.
+ for tick in 66:
+  var left: float = float(avatar.controls.feed_time)-tick*.016
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",left)
+  reach = maxf(reach,soil.graze)
+  if soil.contact>=0:
+   rasp += 1
+   expect(soil.voice.playing and soil.voice.global_position.is_equal_approx(soil.visual.to_global(soil.tone_point)),
+    "Garden snail rasps at the lowered mouth")
+ if soil.source==Wildlife.Catalog.Models.SoilMotion.SNAIL:
+  expect(rasp==2 and reach>.90,"Garden snail alternates two rasps while stationary")
+ else:
+  expect(rasp==0 and reach>.92 and not soil.voice.playing,"Earthworm probes the litter with its leading tip")
+ for tick in 29:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",1.18-tick*.016)
+ expect(soil.retract>.95,"Soil crawler contracts from the gesture")
+ if soil.source==Wildlife.Catalog.Models.SoilMotion.SNAIL:
+  expect(soil.feelers.is_equal_approx(Vector2.ONE) and soil.state.w>.95,
+   "Garden snail retracts both stalks before withdrawing its head")
+ for tick in 45:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(is_zero_approx(soil.retract) and is_zero_approx(soil.effort),"Soil crawler returns to its settled pose")
 
 
 func check_owl_pose(avatar: Wildlife, name: String) -> void:

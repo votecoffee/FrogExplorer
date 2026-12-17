@@ -161,6 +161,19 @@ caribou graze during stops and raise their heads before retreating.
 See [Canada's caribou assessment on hoof shape and feeding](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/caribou-2014/chapter-2.html)
 and the [Canadian Wildlife Service account of hoof clicks](https://publications.gc.ca/collections/collection_2018/eccc/cw69-13/CW69-13-1-10-1-eng.pdf#page=13).
 
+The earthworm's original rings and clitellum follow a contraction that
+travels from head to tail. The thinner, lengthening sections alternate
+with thicker sections that pull forward. **Y / F** probes the litter
+with the leading tip, and **B / G** contracts the body. Quiet soil
+contacts alternate between the front and rear anchors. [UF/IFAS earthworm locomotion](https://ask.ifas.ufl.edu/publication/IN946)
+
+The garden snail glides on waves of muscle contraction along its foot.
+**Y / F** lowers the mouth for two short feeding rasps. **B / G** draws
+in the eyestalks before the head and tail pull toward the shell. A
+resident snail pauses and withdraws when approached. [Garden snail
+locomotion study](https://zslpublications.onlinelibrary.wiley.com/doi/10.1111/jzo.12865)
+and [garden snail feeding study](https://pmc.ncbi.nlm.nih.gov/articles/PMC6689628/).
+
 The white-tailed deer slot uses the fitted doe. The antlered buck remains
 a resident. The doe snorts and stamps a forefoot, then uses the separate
 gesture to flag her tail and turn. A cottontail's call is two hind-foot
