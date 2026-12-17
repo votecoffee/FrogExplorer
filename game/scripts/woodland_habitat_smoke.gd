@@ -233,6 +233,7 @@ func _woodland() -> void:
  _waterweed_growth_forms(map)
  _coontail_reproductive_forms(map)
  _pondweed_waterline_forms(map)
+ _bulrush_reproductive_forms(map)
  _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
@@ -590,6 +591,59 @@ func _pondweed_waterline_forms(map: WoodlandWorld) -> void:
    waterline = waterline and material.get_shader_parameter("water_wave_scale")>0.0
  _check(stages,"Large-leaf pondweed has stipules, two leaf forms, flowers and beaked fruit in both water bodies")
  _check(waterline,"Pondweed spikes emerge above the floating leaves while the broad folded blades stay underwater")
+
+func _bulrush_reproductive_forms(map: WoodlandWorld) -> void:
+ var sites := [
+  ^"WoodlandExpansion/AquaticPlants/SmallPond",
+  ^"WoodlandExpansion/AquaticPlants/WoodlandLake",
+  ^"WoodlandExpansion/WoodlandWetlands/OpenMarsh",
+  ^"WoodlandExpansion/WoodlandWetlands/OpenMarsh/DenseReedBed"
+ ]
+ var stages := map.field_guide.has_subject("Softstem bulrush")
+ var stems := true
+ for site: NodePath in sites:
+  var stand := map.get_node(site)
+  for stage in 3:
+   var label := String(Plants.BULRUSH) if stage==0 else "%s_%d"%[Plants.BULRUSH,stage+1]
+   var batch := stand.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    stages = false
+    stems = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var culm := false
+   var sheath := false
+   var bract := false
+   var scales := false
+   var flowers := false
+   var nutlets := false
+   var bristles := false
+   for i in tags.size():
+    var tag := tags[i].y
+    var height := points[i].y
+    if is_equal_approx(tag,Plants.BULRUSH_CULM_UV):
+     culm = true
+    elif is_equal_approx(tag,Plants.BULRUSH_SHEATH_UV):
+     sheath = true
+     stems = stems and height<.43
+    elif is_equal_approx(tag,Plants.BULRUSH_BRACT_UV):
+     bract = true
+     stems = stems and height>.90
+    elif tag>=Plants.BULRUSH_SCALE_UV or is_equal_approx(tag,Plants.BULRUSH_SPIKE_UV):
+     scales = true
+     stems = stems and height>.90
+    flowers = flowers or is_equal_approx(tag,Plants.BULRUSH_FLOWER_UV)
+    nutlets = nutlets or is_equal_approx(tag,Plants.BULRUSH_ACHENE_UV)
+    bristles = bristles or is_equal_approx(tag,Plants.BULRUSH_BRISTLE_UV)
+   stems = stems and culm and sheath and bract==(stage>0)
+   stems = stems and material!=null and material.get_shader_parameter("bulrush_surface")
+   stages = stages and scales==(stage>0) and flowers==(stage==1) and nutlets==(stage==2) and bristles==nutlets
+ _check(stems,"Softstem bulrush grows round stems with low sheaths and short upper bracts throughout its beds")
+ _check(stages,"Marsh and shoreline bulrush beds have overlapping scales, florets and bristled nutlets")
 
 func _aster_flower_and_seed_heads(map: WoodlandWorld) -> void:
  var beds := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
