@@ -762,6 +762,10 @@ func request_action(action):
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
  var kind: StringName = animal_avatar.profile.id if animal_avatar else &""
+ if kind==&"GoldenRetriever" and action_name=="Wildlife_Down" and action in ["silly","jump"]:
+  if action_timer>0. or animal_avatar.animal.down_blend>0.:
+   action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
+   return
  if action=="silly" and kind in [&"PaintedTurtle",&"Opossum"]:
   if action_name=="Wildlife_Play" and action_timer>0.:
    var release := Wildlife.TURTLE_BASK_EXIT if kind==&"PaintedTurtle" else Wildlife.OPOSSUM_FEINT_EXIT
@@ -785,6 +789,9 @@ func request_action(action):
   action_timer=.45
   if action=="silly":
    var gesture := animal_avatar.next_gesture()
+   if gesture[0]=="Wildlife_Down" and (mode!="LAND" or not is_on_floor()):
+    action_name="";action_timer=0.
+    return
    action_name=gesture[0];action_timer=gesture[1]
    event_occurred.emit("silly",{"clip":gesture[2]})
   if action=="croak" and sound.stream:
@@ -1210,6 +1217,7 @@ func _physics_process(delta):
  var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
+ var wants_step: bool = move_command.length()>.035 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1)
  var end_feint: bool = opossum and action_name=="Wildlife_Play" and action_timer>0. and (
   move_command.length()>.05 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1))
  if (action_name=="Wildlife_Sit" and move_command.length()>.15) or end_feint:
@@ -1217,8 +1225,12 @@ func _physics_process(delta):
  # Let the weight return to the feet before accepting a step from a curl.
  if opossum and animal_avatar.opossum_roll>.01:
   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if retriever and mode=="LAND":
+  if action_name=="Wildlife_Down" and wants_step:
+   action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
+  if animal_avatar.animal.down_blend>0.:
+   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if painted_turtle and mode in ["LAND","WADE"]:
-  var wants_step: bool = move_command.length()>.035 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1)
   if action_name=="Wildlife_Play" and wants_step:
    action_timer=minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
   if animal_avatar.turtle_bask>.01:

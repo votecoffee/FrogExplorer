@@ -11,6 +11,8 @@ const BISCUIT_MOUTH := Vector3(-.012,.009,-.247)
 const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
+const DOWN_DURATION := 4.55
+const DOWN_RECOVERY := .88
 const SHAKE_DURATION := .72
 const SHAKE_THROWS := [.105,.221,.335,.450]
 const SHAKE_SOUND := preload("res://assets/audio/retriever_shake.tres")
@@ -73,6 +75,7 @@ var last_yaw := NAN
 var idle_seconds := 0.0
 var sit_blend := 0.0
 var bow_phase := 0.0
+var down_blend := 0.0
 var rising := false
 var rise_from := 1.0
 var first_step := 0.0
@@ -494,6 +497,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   paddle_phase = fposmod(paddle_phase+delta*2.3*paddling,1.)
  if swimming or jumping or jump_sample>0.0:
   bow_phase = 0.
+  down_blend = 0.
  if swimming:
   wet = true
  if not swimming and (jump_sample>0.0 or (jumping and afloat<=0.)):
@@ -550,6 +554,15 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  if sit_blend<=0. or swimming:rising=false
  first_step = 1. if rising else move_toward(first_step,0.,delta*10.)
  if swimming:first_step = 0.
+ var lowering := action=="Wildlife_Down" and remaining>DOWN_RECOVERY and dry_ground and not swimming and (
+  step_speed<.065 and sit_blend<=0. and bow_phase<=0.)
+ var prior_down := down_blend
+ down_blend = move_toward(down_blend,float(lowering),delta/(.86 if lowering else DOWN_RECOVERY))
+ if prior_down<=0. and down_blend>0.:
+  for leg in legs:
+   leg.down_pad = leg.paw.global_position
+ var chest_down := smoothstep(.20,.95,down_blend)
+ var hips_down := smoothstep(.35,1.,down_blend)
  var sit := smoothstep(.04,.98,sit_blend)
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
@@ -604,7 +617,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  sniff *= 1.0-.56*stride if not swimming else 0.0
  # The chest rises during the intake and the jaw eases open on the release.
  var breath_allowed := not swimming and head_float<.03 and shake_remaining<=0. and bow<.08 and (
-  remaining<=0. or action=="Wildlife_Sit")
+  remaining<=0. or action in ["Wildlife_Sit","Wildlife_Down"])
  var pant := _update_pant(delta,breath_allowed)
  var intake := smoothstep(0.,.41,pant_phase)*(1.-smoothstep(.43,.97,pant_phase))
  var breath := (intake-.33)*pant
@@ -636,6 +649,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.rotation.x = lerpf(body.rotation.x,.10+.026*sin(swim_angle*2.0)*paddling,afloat)
  body.rotation.x += .064*wading*(1.-afloat)+.15*maxf(0.,hind_float-fore_float)
  body.rotation.z = lerpf(body.rotation.z,.02*sin(swim_angle)*paddling,afloat)
+ # The forelegs reach before the chest settles, then the hocks fold under the hips.
+ body.position += Vector3(0,-.255*(.72*chest_down+.28*hips_down),-.046*chest_down)
+ body.rotation.x -= .37*(chest_down-hips_down)+.018*hips_down
  var ground_hips := stride*(1.-afloat)
  var swim_hips := paddling*.5*afloat
  loin.rotation = Vector3(
@@ -649,6 +665,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  pelvis.rotation.y -= .16*ground_hips*cos(gait)
  loin.rotation.x += .047*ground_hips
  pelvis.rotation.x += .196*sit+.31*bow
+ loin.rotation.x -= .065*hips_down
+ pelvis.rotation.x += .15*hips_down
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
  neck.position += Vector3(0,-.015,-.035)*bow
  _pose_head(bark,sniff,bow,stride,search)
@@ -679,13 +697,20 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  neck.rotation.x = lerpf(neck.rotation.x,.12+.075*paddling,head_float)
  head.rotation.x = lerpf(head.rotation.x,-.15,head_float)
  jaw.rotation.x = lerpf(jaw.rotation.x,.064,head_float)
+ # Look past the outstretched feet as the shoulders descend.
+ neck.rotation.x += .24*chest_down
+ head.rotation.x -= .15*chest_down
  if aiming_biscuit:_pose_biscuit(search)
  tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
  var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
- _pose_tail(wag,-.09*bark+.055*sniff+.14*paddling-.46*bow,-.083*turn_rate*stride,sit)
+ _pose_tail(wag*(1.-.92*hips_down),-.09*bark+.055*sniff+.14*paddling-.46*bow,
+  -.083*turn_rate*stride,maxf(sit,.89*hips_down))
  if shake_remaining>0.0:
   _pose_shake(prior_shake,shake_age)
  for leg in legs:
+  if down_blend>0. or prior_down>0.:
+   _place_down_paw(leg,chest_down,hips_down,floor_probe)
+   continue
   var weight := smoothstep(0.,1.,hind_float if leg.rear else fore_float)
   if weight>=1. or rising or sit_blend>0. or bow_phase>0.:
    leg.push_off = Vector3.INF
@@ -698,6 +723,27 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
     _sound_paw(leg,was_standing,stride)
  _sync_control_bones()
+
+func _place_down_paw(leg: Dictionary, chest_down: float, hips_down: float, floor_probe: Callable) -> void:
+ var rear: bool = leg.rear
+ var side: float = leg.side
+ var begin := (.29 if rear else .015)+(.11 if side>0. else 0.)
+ var reach := smoothstep(begin,begin+(.47 if rear else .40),down_blend)
+ var tucked := Vector3(side*(.116 if rear else .124),PAW_HEIGHT,
+  (.206 if rear else -.466)+.012*side)
+ if reach>=1. and leg.stance and leg.contact.is_finite():
+  tucked = to_local(leg.contact)
+ var start := to_local(leg.down_pad)
+ var target := start.lerp(tucked,reach)
+ var swing := sin(PI*reach)
+ target.y += (.029 if rear else .042)*swing*swing
+ var flex := 4.2*hips_down if rear else .96*chest_down
+ var planted := reach<=0. or reach>=1.
+ var was_standing: bool = leg.stance
+ leg.push_off = Vector3.INF
+ leg.landing = Vector3.INF
+ _apply_paw_pose(leg,target,.12*swing,planted,1.,floor_probe,flex)
+ if planted:_sound_paw(leg,was_standing,0.)
 
 func _sound_paw(leg: Dictionary, was_standing: bool, strength: float) -> void:
  if was_standing or not leg.contact.is_finite():return
@@ -1074,6 +1120,7 @@ func release_footholds() -> void:
  idle_seconds = 0.0
  sit_blend = 0.0
  bow_phase = 0.0
+ down_blend = 0.0
  rising = false
  first_step = 0.
  exertion = 0.0

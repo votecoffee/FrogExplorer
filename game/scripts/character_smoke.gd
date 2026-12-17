@@ -1831,6 +1831,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  await wait(.22)
  key(KEY_W,false)
  check(pilot.action_name!="Wildlife_Sit" and dog.sit_blend<.8,"Moving interrupts the requested sit")
+ await check_retriever_down(pilot,dog)
  await check_retriever_bound(pilot,dog)
  pilot.reset_position()
  var dry := pilot.position
@@ -1968,6 +1969,47 @@ func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
  check(muzzle_gap>.005,"The retriever keeps its muzzle clear through both crossings (minimum %.3f m)"%muzzle_gap)
  check(started_stroke,"The retriever starts the front paddle while the hindquarters still have support")
  check(held_bank and returned_to_land,"The retriever braces a forepaw on the bank before the hind legs regain support")
+
+
+func check_retriever_down(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ pilot.reset_position()
+ await wait(.23)
+ var origin := pilot.position
+ var upright := dog.body.position.y
+ key(KEY_G);key(KEY_G,false)
+ var sounded := false
+ for tick in 65:
+  await physics_frame
+  for leg in dog.legs:sounded = sounded or leg.footfall.playing
+ check(pilot.action_name=="Wildlife_Down" and dog.down_blend>=.999 and dog.body.position.y<upright-.22
+  and dog.head.global_position.y>dog.body.global_position.y,
+  "The third G lowers the retriever to rest on its chest with its head up")
+ var settled := PackedVector3Array()
+ var folded := true
+ for leg in dog.legs:
+  var paw: Vector3 = leg.paw.position
+  if leg.rear:
+   folded = folded and paw.z<leg.rest.z-.055
+  else:
+   var elbow := dog.limb_skeleton.get_bone_global_pose(leg.bone+1).origin
+   folded = folded and elbow.y<.14 and paw.z<elbow.z-.12
+  settled.append(leg.paw.global_position)
+ check(folded and sounded,"The retriever reaches with low elbows, tucks its hind paws and sounds contact")
+ await wait(1.05)
+ var planted := dog.down_blend>=.999 and pilot.position.distance_to(origin)<.006
+ for index in settled.size():
+  planted = planted and settled[index].distance_to(dog.legs[index].paw.global_position)<.003
+ check(planted,"The retriever holds the rest with all four pads planted")
+ key(KEY_W)
+ var walked := false
+ var dragged := false
+ for tick in 68:
+  await physics_frame
+  if pilot.position.distance_to(origin)>.007:
+   dragged = dragged or dog.down_blend>0.
+   walked = true
+ key(KEY_W,false)
+ check(walked and not dragged and dog.down_blend<=0.,"The retriever stands before taking a step out of the rest")
 
 
 func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:

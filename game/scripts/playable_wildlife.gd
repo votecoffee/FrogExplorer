@@ -90,7 +90,8 @@ const CONTROLS := {
   "x":"bound","swim":"surface","climb":false,"voice":"retriever_bark.tres",
   "feed":"Sniff for dog biscuits","call":"Bark","call_time":Retriever.CALL_DURATION,
   "gestures":[["Wildlife_Play",Retriever.PLAY_DURATION,"Play bow"],
-   ["Wildlife_Sit",Retriever.SIT_DURATION,"Sit"]],
+   ["Wildlife_Sit",Retriever.SIT_DURATION,"Sit"],
+   ["Wildlife_Down",Retriever.DOWN_DURATION,"Lie down"]],
  },
 }
 
