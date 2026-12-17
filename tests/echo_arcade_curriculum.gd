@@ -59,9 +59,77 @@ func _run() -> void:
   _check_story_walk(report,panel.round_questions)
  _check(routes == 5 and panel.journal.fireflies == funds and panel.journal.placement == -1,
   "Practice does not set check placement or grant mastery rewards")
+ _check_dictation_routes()
  print("ECHO_ARCADE_CURRICULUM ",JSON.stringify({"checks":checks,"failures":failures}))
  panel.free()
  quit(0 if failures.is_empty() else 1)
+
+func _check_dictation_routes() -> void:
+ var topics := panel.curriculum.longer_spelling_topics()
+ _check(topics.size() == 5, "Five spelling rounds match the reading strategies")
+ for topic: Dictionary in topics:
+  panel._arcade_levels("dictation")
+  _check("Longer-word spelling" in _labels(), "Spelling menu groups the longer-word sets")
+  _press(topic.title)
+  _check(panel.mode == "longer_dictation" and panel.round_questions.size() == 4, "Four dictation turns")
+  var first: Dictionary = panel.round_questions[0]
+  _check(first.sentence in _labels() and "___" in first.sentence and first.word not in " ".join(_labels()),
+   "The written prompt keeps the answer covered")
+  _check(first.speech.begins_with(first.word + ". ") and first.speech.ends_with(" " + first.word + ".")
+   and "___" not in first.speech and "F6 / Y" in panel.listen.text, "Replay reads the word, completed context and word")
+  var replays: Array[bool] = []
+  var replay_button := panel.listen
+  replay_button.pressed.connect(func() -> void: replays.append(true))
+  var key := InputEventKey.new()
+  key.pressed = true
+  key.physical_keycode = KEY_F6
+  panel._input(key)
+  panel._gamepad(JOY_BUTTON_Y)
+  _check(replays.size() == 2, "F6 and controller Y both replay the prompt")
+
+  _press("Hint")
+  _check(first.hint == panel.feedback.text and first.word not in " ".join(_labels()),
+   "An optional spelling hint keeps the target covered")
+  _submit_dictation(first.word)
+  _check(panel.sort_sentence.text == first.sentence.replace("___",first.word)
+   and first.syllables[0].word in _labels(), "Feedback completes the sentence and shows the two spelling parts")
+  _press("Continue")
+  _submit_dictation("zzz")
+  _press("Show spelling")
+  _press("Continue")
+  _submit_dictation(panel.round_questions[2].word)
+  _press("Continue")
+  _press("Skip")
+
+  var record := panel.journal.record(topic.id)
+  var history: Dictionary = panel.journal.recent_rounds.front()
+  var row := CoursePanel.PracticeExport._total_row("longer_spelling",topic,record)
+  _check(record.dictation_total == 4 and record.dictation_independent == 1
+   and history.topic == topic.id and history.activity == "dictation" and history.correct == 2
+   and row[9] == "4" and row[10] == "1", "Practice, history and CSV distinguish help from first tries")
+ _check(panel.journal.placement == -1 and not "spelling" in panel.lit_crystals(),
+  "Partial dictation does not change placement or light the spelling crystal")
+
+ var first_topic: Dictionary = topics[0]
+ panel._play_arcade("syllables",first_topic.index,true)
+ for turn in 4:
+  _press("Read it · Continue")
+ _press("Spell different words with this pattern")
+ _check(panel.mode == "longer_dictation" and panel.selected == first_topic.index,
+  "A reading result opens the matching fresh spelling set")
+ for turn in 4:
+  _submit_dictation(panel.round_questions[turn].word)
+  _press("Continue")
+ _check("spelling" in panel.lit_crystals() and panel.journal.fireflies == 10,
+  "A complete spelling round counts for the existing crystal and first reward")
+ _press("Choose another spelling set")
+ _check(panel.mode == "arcade_levels" and "Longer-word spelling" in _labels(),
+  "Results return to the Word Dictation sets")
+
+func _submit_dictation(word: String) -> void:
+ panel.dictation_input.entry.text = word
+ panel.dictation_input.entry.text_changed.emit(word)
+ panel.dictation_input.check.pressed.emit()
 
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()

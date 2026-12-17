@@ -168,6 +168,30 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
    result.append(task)
  return result
 
+func longer_spelling_topics() -> Array[Dictionary]:
+ var topics: Array[Dictionary] = []
+ for index in syllable_sets.size():
+  var course: Dictionary = syllable_sets[index]
+  if not course.get("dictation", []).is_empty():
+   topics.append({"id":longer_spelling_id(index), "title":course.title, "index":index})
+ return topics
+
+func longer_spelling_id(index: int) -> String:
+ return "spell-" + str(syllable_sets[index].id).trim_prefix("decode-")
+
+func _longer_dictation_questions(index: int) -> Array[Dictionary]:
+ var result: Array[Dictionary] = []
+ var course: Dictionary = syllable_sets[index]
+ for prompt: Dictionary in course.get("dictation", []):
+  var word := "".join(prompt.parts)
+  var sentence: String = prompt.frame.replace("___", word)
+  var parts: Array[Dictionary] = []
+  for part: String in prompt.parts:
+   parts.append({"word":part})
+  result.append({"kind":"dictation", "word":word, "sentence":prompt.frame, "syllables":parts,
+   "speech":"%s. %s %s." % [word, sentence, word], "hint":course.spelling_cue})
+ return result
+
 func _sort_questions(index: int) -> Array[Dictionary]:
  var course: Dictionary = sort_sets[index]
  if course.has("sentences"):
@@ -243,6 +267,8 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
   return result
  if mode == "syllables":
   return _syllable_questions(index)
+ if mode == "longer_dictation":
+  return _longer_dictation_questions(index)
  if mode == "story":
   var story: Dictionary = stories[index]
   for question: Dictionary in story.questions:
@@ -283,7 +309,8 @@ func questions(mode: String, index: int) -> Array[Dictionary]:
  return result
 
 func topic_groups() -> Dictionary:
- return {"pattern":lessons, "syllable_set":syllable_sets, "story":stories, "sort":sort_sets}
+ return {"pattern":lessons, "syllable_set":syllable_sets, "story":stories, "sort":sort_sets,
+  "longer_spelling":longer_spelling_topics()}
 
 func speech_words(index: int) -> Array[String]:
  var lesson: Dictionary = lessons[index]

@@ -113,7 +113,14 @@
     "title": "Two closed parts in one word",
     "course_lesson": "F089",
     "cue": "Find both vowels. Read each closed part, then join the parts smoothly. The unstressed vowel may sound softer when you say the whole word.",
+    "spelling_cue": "Say both parts slowly. Write the consonants and vowel in each part. Check the written vowel in an unstressed part before you put the parts together.",
     "application_story": "story-signal-at-dusk",
+    "dictation": [
+      {"parts": ["abs", "ent"], "frame": "The station manager was ___, so I left a note."},
+      {"parts": ["tac", "tic"], "frame": "Our first ___ was to wait for the wind to ease."},
+      {"parts": ["gob", "lin"], "frame": "Jules sketched a ___ for the tabletop game."},
+      {"parts": ["cryp", "tic"], "frame": "Someone left a ___ message with no clear meaning."}
+    ],
     "words": [
       [
         {"letters": ["t", "a", "b"], "sounds": "t æ b"},
@@ -138,7 +145,14 @@
     "title": "Try an open or closed first part",
     "course_lesson": "F090",
     "cue": "Try the first vowel at the end of its part or before the next consonant. Blend the whole word and check which reading fits a word you know.",
+    "spelling_cue": "Listen to the first vowel. Try writing it at the end of the first part if it says its name, or before a consonant if you hear a short vowel. Reread the whole word.",
     "application_story": "story-signal-at-dusk",
+    "dictation": [
+      {"parts": ["va", "por"], "frame": "Water ___ rose from the warm ground."},
+      {"parts": ["deb", "it"], "frame": "The ___ appeared on our bank statement."},
+      {"parts": ["mo", "tel"], "frame": "We booked a room at a ___ near the reserve."},
+      {"parts": ["rel", "ish"], "frame": "I put pickle ___ on my sandwich."}
+    ],
     "words": [
       [
         {"letters": ["m", "o"], "sounds": "m oʊ"},
@@ -163,7 +177,14 @@
     "title": "Vowel teams in longer words",
     "course_lesson": "F093",
     "cue": "Look for the vowel team before you divide the word. Keep its letters together as you blend the part.",
+    "spelling_cue": "Say each part and think about its meaning. Spell the familiar word in each part, keeping its vowel team together.",
     "application_story": "story-seawall-survey",
+    "dictation": [
+      {"parts": ["sea", "bird"], "frame": "A ___ skimmed the waves beyond the buoy."},
+      {"parts": ["road", "bed"], "frame": "Gravel was spread on the ___ before paving."},
+      {"parts": ["broom", "stick"], "frame": "The ___ snapped when it got caught under a shelf."},
+      {"parts": ["blue", "bird"], "frame": "An eastern ___ perched on the meadow fence."}
+    ],
     "words": [
       [
         {"letters": ["s", "ea"], "sounds": "s i"},
@@ -188,7 +209,14 @@
     "title": "AR and OR in longer words",
     "course_lesson": "F094",
     "cue": "Find ar or or before dividing the word. Keep the vowel and r together. Say the whole word in your usual accent.",
+    "spelling_cue": "Find the part with ar or or. Keep the vowel and written r together when you spell that part.",
     "application_story": "story-seawall-survey",
+    "dictation": [
+      {"parts": ["gar", "land"], "frame": "A ___ of leaves hung over the doorway."},
+      {"parts": ["fork", "lift"], "frame": "A ___ moved a pallet across the warehouse."},
+      {"parts": ["car", "ton"], "frame": "We kept the spare eggs in a cardboard ___."},
+      {"parts": ["torch", "light"], "frame": "We could just make out the sign by ___."}
+    ],
     "words": [
       [
         {"letters": ["t", "ar"], "sounds": "t ɑɹ"},
@@ -213,7 +241,14 @@
     "title": "Consonant plus LE",
     "course_lesson": "F095",
     "cue": "Start at the end. Take the consonant immediately before le with the ending. Try the first part, then join both parts without stressing the ending.",
+    "spelling_cue": "Say the last part quietly. Write the consonant you hear before the l sound, followed by le. Then spell the first part and read the two parts together.",
     "application_story": "story-cart-repair",
+    "dictation": [
+      {"parts": ["sta", "ple"], "frame": "A single ___ held the pages together."},
+      {"parts": ["ram", "ble"], "frame": "Stick to the main point so your report does not ___."},
+      {"parts": ["stum", "ble"], "frame": "Watch the roots so you do not ___ on the trail."},
+      {"parts": ["kin", "dle"], "frame": "The discovery could ___ an interest in astronomy."}
+    ],
     "words": [
       [
         {"letters": ["r", "u", "m"], "sounds": "ɹ ʌ m"},

@@ -2705,7 +2705,10 @@ func check_csv_export(panel: Control, path: String) -> void:
  var totals_path := folder.path_join(PracticeExport.TOTALS_FILE)
  var totals := read_csv(totals_path)
  var rounds := read_csv(folder.path_join(PracticeExport.ROUNDS_FILE))
- check(totals.size() == 31 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
+ var topic_count := 0
+ for group: Array in panel.curriculum.topic_groups().values():
+  topic_count += group.size()
+ check(totals.size() == topic_count + 1 and totals.all(func(row: PackedStringArray) -> bool: return row.size() == 13),
   "The UTF-8 totals CSV includes every pattern, story and syllable set with a fixed-width schema")
  check(totals.any(func(row: PackedStringArray) -> bool:
   return row.size() == 13 and row[1] == "short-a" and row[3] == "true" and row[12].ends_with("Z")),

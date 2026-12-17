@@ -6,29 +6,32 @@ from scripts import echo_course, echo_word_families
 
 
 class LongerWordArcadeTests(unittest.TestCase):
-    def test_reading_sets_and_field_reports(self):
+    @classmethod
+    def setUpClass(cls):
         data = echo_course.GAME_DATA
-        lessons = {row["id"] for row in echo_course.read_json(data / "course.json")["lessons"]}
-        sets = echo_course.read_json(data.parent / "echo_valley_syllables.json")
-        stories = {row["id"]: row for row in echo_course.read_json(data.parent / "echo_valley_stories.json")}
-        blocked = echo_word_families.protected_words()
-        blocked.update(
+        cls.lessons = {row["id"] for row in echo_course.read_json(data / "course.json")["lessons"]}
+        cls.sets = echo_course.read_json(data.parent / "echo_valley_syllables.json")
+        cls.stories = {row["id"]: row for row in echo_course.read_json(data.parent / "echo_valley_stories.json")}
+        cls.blocked = echo_word_families.protected_words()
+        cls.blocked.update(
             re.sub(r"[\[\]]", "", item)
             for row in echo_course.read_json(data / "spelling_checks.json")
             for form in ("a", "b")
             for item in row[form]
         )
+
+    def test_reading_sets_and_field_reports(self):
         practiced = set()
         linked = set()
-        for group in sets:
+        for group in self.sets:
             if "course_lesson" not in group:
                 continue
             with self.subTest(route=group["id"]):
                 lesson = group["course_lesson"]
-                self.assertIn(lesson, lessons)
+                self.assertIn(lesson, self.lessons)
                 self.assertNotIn(lesson, linked)
                 self.assertTrue(group["cue"].strip())
-                story = stories[group["application_story"]]
+                story = self.stories[group["application_story"]]
                 self.assertEqual(len(story["sentences"]), 4)
                 self.assertTrue(story.get("unit"))
                 words = set()
@@ -37,7 +40,7 @@ class LongerWordArcadeTests(unittest.TestCase):
                     for part in parts:
                         self.assertEqual(len(part["letters"]), len(part["sounds"].split()))
                     word = "".join(letter for part in parts for letter in part["letters"])
-                    self.assertNotIn(word, practiced | words | blocked)
+                    self.assertNotIn(word, practiced | words | self.blocked)
                     self.assertFalse(any(root in word for root in echo_word_families.RESERVED))
                     words.add(word)
                 self.assertEqual(len(words), 4)
@@ -45,3 +48,28 @@ class LongerWordArcadeTests(unittest.TestCase):
                 practiced.update(words)
                 linked.add(lesson)
         self.assertEqual(linked, {"F089", "F090", "F093", "F094", "F095"})
+
+    def test_dictation_uses_fresh_words_and_masked_contexts(self):
+        blocked = self.blocked.copy()
+        blocked.update("".join(letter for part in parts for letter in part["letters"])
+                       for group in self.sets for parts in group["words"])
+        for story in self.stories.values():
+            blocked.update(echo_course.tokens(" ".join(story["sentences"])))
+        frames = {}
+        for group in self.sets:
+            if "course_lesson" not in group:
+                continue
+            with self.subTest(route=group["id"]):
+                self.assertEqual(len(group["dictation"]), 4)
+                self.assertTrue(group["spelling_cue"].strip())
+                for row in group["dictation"]:
+                    self.assertEqual(len(row["parts"]), 2)
+                    self.assertTrue(all(re.fullmatch("[a-z]+", part) for part in row["parts"]))
+                    word = "".join(row["parts"])
+                    self.assertNotIn(word, blocked | frames.keys())
+                    self.assertFalse(any(root in word for root in echo_word_families.RESERVED))
+                    self.assertEqual(row["frame"].count("___"), 1)
+                    frames[word] = row["frame"]
+        self.assertEqual(len(frames), 20)
+        for word, frame in frames.items():
+            self.assertFalse(echo_course.tokens(frame) & frames.keys(), word)
