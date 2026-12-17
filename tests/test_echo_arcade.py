@@ -157,7 +157,20 @@ class LongerWordArcadeTests(unittest.TestCase):
     def test_subject_reports_pair_a_meaning_with_a_supported_line(self):
         reports = [story for story in self.stories.values() if "meaning_term" in story]
         self.assertEqual({row["course_lesson"] for row in reports}, {"F120", "F121", "F122", "F123"})
-        self.assertEqual(len(reports), 4)
+        by_id = {row["id"]: row for row in reports}
+        primary = {row["id"] for row in reports if "follow_up_for" not in row}
+        follow_ups = [row for row in reports if "follow_up_for" in row]
+        self.assertEqual(len(primary), 4)
+        self.assertEqual(len(follow_ups), len(primary))
+        self.assertEqual({row["follow_up_for"] for row in follow_ups}, primary)
+        for extra in follow_ups:
+            original = by_id[extra["follow_up_for"]]
+            with self.subTest(follow_up=extra["id"]):
+                self.assertEqual(extra["course_lesson"], original["course_lesson"])
+                self.assertEqual(extra["meaning_term"], original["meaning_term"])
+                self.assertFalse(set(extra["sentences"]) & set(original["sentences"]))
+                self.assertNotEqual(extra["questions"][0]["evidence"], original["questions"][0]["evidence"])
+                self.assertNotEqual(extra["questions"][0]["answer"], original["questions"][0]["answer"])
         for story in reports:
             with self.subTest(report=story["id"]):
                 self.assertIn(story["course_lesson"], self.lessons)

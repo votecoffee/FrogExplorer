@@ -426,5 +426,125 @@
         }
       }
     ]
+  },
+  {
+    "id": "story-boardwalk-after-flood",
+    "title": "Boardwalk After the Flood",
+    "unit": "Field reports · more practice",
+    "focus": "Use sub and struct to locate a part of a boardwalk",
+    "course_lesson": "F120",
+    "meaning_term": "substructure",
+    "follow_up_for": "story-bridge-substructure",
+    "sentences": [
+      "Several planks on the boardwalk tilted after the flood.",
+      "I photographed the substructure from the creek bank.",
+      "We marked the tilted section with a barrier.",
+      "Below the planks, posts and crossbeams carried the weight of the boardwalk."
+    ],
+    "questions": [
+      {
+        "prompt": "Which part did the inspector photograph?",
+        "choices": ["Planks on top", "Supports below", "Barrier on the path"],
+        "answer": "Supports below",
+        "hint": "Look for the parts that hold the boardwalk up from underneath.",
+        "evidence": 3,
+        "clue": {
+          "prompt": "Which line identifies the parts that carried the load?",
+          "options": [0, 1, 3],
+          "hint": "Find the sentence about the weight of the boardwalk.",
+          "explain": "The posts and crossbeams carried the weight from below. Sub- points to a position below and struct helps you recognize a built support."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-repair-wire",
+    "title": "Wire for a Repair",
+    "unit": "Field reports · more practice",
+    "focus": "Use micro and the reading on a tool to interpret its name",
+    "course_lesson": "F121",
+    "meaning_term": "micrometer",
+    "follow_up_for": "story-thin-rock-samples",
+    "sentences": [
+      "A repair called for a wire less than one millimeter wide.",
+      "I turned the screw of a micrometer until its two faces just touched the wire.",
+      "The reading showed the wire was only half a millimeter across.",
+      "I put that piece in the repair tray."
+    ],
+    "questions": [
+      {
+        "prompt": "What did the tool help the writer find out?",
+        "choices": ["Length of the wire", "Weight of the wire", "Width of the wire"],
+        "answer": "Width of the wire",
+        "hint": "Think about the distance between the two faces that touched the wire.",
+        "evidence": 2,
+        "clue": {
+          "prompt": "Which line gives the result of using the tool?",
+          "options": [0, 2, 3],
+          "hint": "Look for what the writer measured after using the screw.",
+          "explain": "The reading gave the distance across the wire. Micro- points to the small scale of the measurement."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-firing-clay",
+    "title": "Pores in Fired Clay",
+    "unit": "Field reports · more practice",
+    "focus": "Read porous and porosity as related words",
+    "course_lesson": "F122",
+    "meaning_term": "porosity",
+    "follow_up_for": "story-porosity-samples",
+    "sentences": [
+      "Our class compared two pieces of fired clay of the same size.",
+      "A scan showed many tiny air pockets inside one piece and almost none inside the other.",
+      "We logged the porosity beside a drawing of each piece.",
+      "Both pieces held their shape when handled."
+    ],
+    "questions": [
+      {
+        "prompt": "What property was the class comparing?",
+        "choices": ["Fraction of empty space", "Shade of the clay", "Strength of the clay"],
+        "answer": "Fraction of empty space",
+        "hint": "Think about what the scan showed inside the two pieces.",
+        "evidence": 1,
+        "clue": {
+          "prompt": "Which line describes a difference inside the pieces?",
+          "options": [0, 1, 3],
+          "hint": "Find the line that compares what the scan revealed.",
+          "explain": "The scan showed a difference in air pockets. Porous describes something with pores. Porosity names the share of its volume taken up by pores."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-maple-seed-count",
+    "title": "Counting Maple Seeds",
+    "unit": "Field reports · more practice",
+    "focus": "Use the sentence and its context to choose a meaning for astronomical",
+    "course_lesson": "F123",
+    "meaning_term": "astronomical",
+    "follow_up_for": "story-astronomy-log",
+    "sentences": [
+      "We counted how many seeds fell from a group of maple trees.",
+      "We estimated that the whole grove could produce more than a million seeds.",
+      "My partner called the total astronomical in the field log.",
+      "We checked the estimate again the next morning."
+    ],
+    "questions": [
+      {
+        "prompt": "What does astronomical mean here?",
+        "choices": ["About space", "Extremely large", "Checked twice"],
+        "answer": "Extremely large",
+        "hint": "Look at what the word describes here. It describes a total.",
+        "evidence": 1,
+        "clue": {
+          "prompt": "Which line shows why the total stood out?",
+          "options": [0, 1, 3],
+          "hint": "Find the line that gives the estimate for the whole grove.",
+          "explain": "The estimate is over a million seeds. Astronomical can describe things about space, or it can describe an extremely large number."
+        }
+      }
+    ]
   }
 ]

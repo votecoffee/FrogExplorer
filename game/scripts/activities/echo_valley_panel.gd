@@ -1233,7 +1233,8 @@ func _play_arcade(kind: String, index := -1, in_panel := false) -> void:
    "sort":
     index = _next_arcade_topic(curriculum.sort_sets, kind)
    "story":
-    index = _next_arcade_topic(curriculum.stories, kind)
+    var stories := curriculum.stories.filter(func(story: Dictionary) -> bool: return not story.has("follow_up_for"))
+    index = Journal.lesson_index(curriculum.stories, stories[_next_arcade_topic(stories, kind)].id)
    "word_workshop":
     index = _next_arcade_topic(curriculum.workshop_sets, kind)
    "word_choices":
@@ -2041,12 +2042,24 @@ func _checkpoint() -> void:
   }
   _save_progress()
 
+func _story_result_navigation(preferred: Button = null) -> void:
+ var story_id: String = curriculum.stories[selected].id
+ var follow_up := curriculum.stories.find_custom(func(story: Dictionary) -> bool:
+  return story.get("follow_up_for", "") == story_id)
+ if follow_up >= 0:
+  var practice := _button(body, "Try a new report · " + str(curriculum.stories[follow_up].title),
+   _play_arcade.bind("story", follow_up, true))
+  if preferred == null:
+   preferred = practice
+ var next_story := _button(body, "Read next story", _play_arcade.bind("story", -1, true))
+ _button(body, "Choose another story", _arcade_levels.bind("story", true))
+ (preferred if preferred != null else next_story).grab_focus()
+
 func _finish(kind: String) -> void:
  if kind == "story_review":
   _begin_screen(kind)
   _label(body, "Report review complete", 29, GOLD)
-  _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
-  _button(body, "Choose another story", _arcade_levels.bind("story", true))
+  _story_result_navigation()
   return
  if kind == "spelling_check":
   journal.finish_spelling_check(spelling_check_rows)
@@ -2097,15 +2110,13 @@ func _finish(kind: String) -> void:
   journal.finish(story.id, kind, correct, independent, total, _now())
   _label(body, "Story complete", 29, GOLD)
   _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
+  var review: Button
   if not report_review_steps.is_empty():
    var label := "Review the meaning" if report_review_steps.front() == "meaning" else "Review the evidence"
    if report_review_steps.size() > 1:
     label = "Review meaning and evidence"
-   _button(body, label, review_report.bind(story.id, report_review_steps.duplicate())).grab_focus()
-   _button(body, "Read next story", _play_arcade.bind("story", -1, true))
-  else:
-   _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
-  _button(body, "Choose another story", _arcade_levels.bind("story", true))
+   review = _button(body, label, review_report.bind(story.id, report_review_steps.duplicate()))
+  _story_result_navigation(review)
   _button(body, "Read it again", _read_story.bind(selected))
  elif kind == "sort":
   var total := round_questions.size()
@@ -2168,7 +2179,8 @@ func _finish(kind: String) -> void:
  practice_completed.emit()
 
 func _play_subject_report() -> void:
- var reports := curriculum.stories.filter(func(story: Dictionary) -> bool: return story.has("meaning_term"))
+ var reports := curriculum.stories.filter(func(story: Dictionary) -> bool:
+  return story.has("meaning_term") and not story.has("follow_up_for"))
  if not reports.is_empty():
   var next := _next_arcade_topic(reports, "story")
   var index := Journal.lesson_index(curriculum.stories, reports[next].id)

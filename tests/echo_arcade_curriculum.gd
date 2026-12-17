@@ -223,8 +223,10 @@ func _check_word_choices() -> void:
   _check(panel.selected == (index+1)%sets.size(), "Continue advances after all four sentences are solved")
 
 func _check_subject_reports() -> void:
- var reports := panel.curriculum.stories.filter(func(story: Dictionary) -> bool: return story.has("meaning_term"))
- _check(reports.size() == 4, "Four field reports apply subject word study")
+ var reports := panel.curriculum.stories.filter(func(story: Dictionary) -> bool:
+  return story.has("meaning_term") and not story.has("follow_up_for"))
+ var follow_ups := panel.curriculum.stories.filter(func(story: Dictionary) -> bool: return story.has("follow_up_for"))
+ _check(reports.size() == 4 and follow_ups.size() == 4, "Each subject report has a new practice passage")
  var completions: Array[bool] = []
  panel.practice_completed.connect(func() -> void: completions.append(true))
  panel._play_arcade("word_choices",0)
@@ -274,6 +276,16 @@ func _check_subject_reports() -> void:
   _press("Continue")
   _check("Report review complete" in _labels() and panel.journal.recent_rounds == before
    and panel.journal.fireflies == funds, "Review leaves the original result and balance alone")
+  _press("Try a new report")
+  var follow_up: Dictionary = panel.curriculum.stories[panel.selected]
+  _check(follow_up.get("follow_up_for") == report.id and follow_up.course_lesson == report.course_lesson,
+   "Review offers new practice for the exact same course skill")
+  _check("Line 1 · " + str(follow_up.sentences[0]) in _labels() and clue.evidence_text not in _labels(),
+   "The follow-up opens with its new passage and keeps the earlier answer covered")
+  _press("Answer questions")
+  _check(panel.round_questions.size() == 2 and panel.round_questions[1].evidence != clue.evidence,
+   "Follow-up asks for different evidence")
+  _check_story_walk(follow_up, panel.round_questions)
  _check(completions.size() == 1+reports.size(),"Only original reports emit practice completion")
  var report := reports[0] as Dictionary
  var index := CoursePanel.Journal.lesson_index(panel.curriculum.stories, report.id)
@@ -285,6 +297,9 @@ func _check_subject_reports() -> void:
   _press(task.word, true)
   _press("Continue")
  _check(panel.report_review_steps.is_empty(), "Read-aloud alone does not recommend a review")
+ _press("Try a new report")
+ _check(panel.curriculum.stories[panel.selected].get("follow_up_for") == report.id,
+  "The original result also offers same-skill practice")
  panel.simulate_speech = false
  panel._read_story(index)
  _press("Answer questions")
@@ -305,6 +320,22 @@ func _check_subject_reports() -> void:
   "Two-step review moves from meaning to evidence")
  panel._back()
  _check(panel.mode == "arcade_levels", "Back leaves review for the Story Trail list")
+ _check("Field reports · more practice" in _labels(), "Follow-ups appear in their own level group")
+ var extra := follow_ups.back() as Dictionary
+ _press(extra.title, true)
+ _press("Answer questions")
+ _check(panel.round_questions[0].word == "Extremely large", "The new context uses the numerical sense of astronomical")
+ for task: Dictionary in panel.round_questions:
+  _press(task.word, true)
+  _press("Continue")
+ _check(panel.journal.recent_rounds.front().topic == extra.id, "The alternate passage keeps its own result")
+ _press("Read next story")
+ _check(not panel.curriculum.stories[panel.selected].has("follow_up_for"),
+  "Automatic Story Trail rotation keeps the primary progression")
+ panel._play_subject_report()
+ _check(panel.curriculum.stories[panel.selected].has("meaning_term")
+  and not panel.curriculum.stories[panel.selected].has("follow_up_for"),
+  "The Word Choices shortcut continues through the primary subject reports")
 
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()
