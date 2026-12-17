@@ -1900,9 +1900,6 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
  var submerged := Plants.material()
  submerged.set_shader_parameter("underwater_current",true)
  submerged.set_shader_parameter("wind_strength",.077)
- var loose := submerged.duplicate() as ShaderMaterial
- loose.set_shader_parameter("loose_stems",true)
- loose.set_shader_parameter("wind_strength",.057)
  var layout := aquatic_placements(pond_bank,water_at)
  for pool_name: StringName in layout:
   var waterbody := Node3D.new()
@@ -1924,9 +1921,7 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
   floating.set_shader_parameter("free_floating",true)
   for species: StringName in Plants.AQUATIC_SPECIES:
    var material: Material = leaf_material
-   if species==Plants.COONTAIL:
-    material = loose
-   elif species in Plants.SUBMERGED_HEIGHTS:
+   if species in Plants.SUBMERGED_HEIGHTS:
     material = submerged
    elif species==Plants.WATER_MARIGOLD:
     material = marigold

@@ -70,7 +70,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
-const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED]
+const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
@@ -179,6 +179,11 @@ const WATERWEED_ROOT_UV := -2.26
 const WATERWEED_BUD_UV := 2.0
 const WATERWEED_PAIR_UV := 4.0
 const WATERWEED_BLADE_PROFILE := [.19,.58,.86,.99,.92,.67,.18]
+const COONTAIL_DENTICLE_UV := -2.27
+const COONTAIL_ANTHER_UV := -2.28
+const COONTAIL_PISTIL_UV := -2.29
+const COONTAIL_ACHENE_UV := -2.30
+const COONTAIL_SPINE_UV := -2.31
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -363,7 +368,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -390,6 +395,12 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("underwater_current",true)
    detailed.set_shader_parameter("wind_strength",.041)
    detailed.set_shader_parameter("leaf_gloss",.40)
+  elif species==COONTAIL:
+   detailed.set_shader_parameter("coontail_leaf",true)
+   detailed.set_shader_parameter("underwater_current",true)
+   detailed.set_shader_parameter("loose_stems",true)
+   detailed.set_shader_parameter("wind_strength",.051)
+   detailed.set_shader_parameter("leaf_gloss",.36)
   elif species==CARDINAL:
    detailed.set_shader_parameter("cardinal_flower",true)
    detailed.set_shader_parameter("leaf_gloss",.25)
@@ -476,7 +487,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   WATER_MARIGOLD: _water_marigold(surface,rng,variant)
   JACK_IN_PULPIT: _jack_in_the_pulpit(surface,rng,variant)
   WATERWEED: _waterweed(surface,rng,variant)
-  COONTAIL: _coontail(surface,rng)
+  COONTAIL: _coontail(surface,rng,variant)
   BULRUSH: _bulrush(surface,rng,variant)
   WATER_PLANTAIN: _water_plantain(surface,rng,variant)
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
@@ -4607,60 +4618,170 @@ static func _waterweed_node_roots(surface: SurfaceTool, node: Vector3, heading: 
    [.00065,.00042,.00029,.00010],Color("#a09173"),5)
  surface.set_uv2(Vector2(-1,-1))
 
-static func _coontail(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- # Loose stems have no soil roots. Successive whorls crowd toward each growing tip.
+static func _coontail(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var flow := _radial(rng.randf_range(0.0,TAU))
+ # Each stem is suspended independently. The longer shoots lean into the current.
  for stem in 3:
-  var phase := stem*2.399963+rng.randf_range(-.31,.31)
-  var heading := _radial(phase)
-  var height := rng.randf_range(.38,.586)
-  var reach := rng.randf_range(.106,.207)
-  var axis := PackedVector3Array()
-  var radii := PackedFloat32Array()
-  for row in 17:
-   var unit := row/16.0
-   var t := 1.0-pow(1.0-unit,1.64)
-   axis.append(heading*t*t*reach+Vector3.UP*height*t)
-   radii.append(lerpf(.0020,.00074,t))
-  var green := Color("#345432").lerp(Color("#637741"),rng.randf_range(.25,.77))
-  Forms.tube(surface,axis,radii,Color("#6c7142").lerp(green,.46),5)
-  for row in range(1,axis.size()):
-   var node := axis[row]
-   var t := row/16.0
-   var whorl := rng.randi_range(6,8) if row<8 else rng.randi_range(8,10)
-   for leaf in whorl:
-    var out := _radial(leaf*TAU/whorl+row*.68+phase+rng.randf_range(-.103,.103))
-    var taper := lerpf(.75,1.0,smoothstep(.08,.55,t))*(1.0-.39*smoothstep(.87,1.0,t))
-    var length := rng.randf_range(.024,.039)*taper
-    var tint := green.lightened(.122*t+.043*cos(leaf*2.37+row))
-    _coontail_leaf(surface,node,out,length,tint,row>6 and (row+leaf+stem)%4==0)
+  var heading := flow.rotated(Vector3.UP,stem*2.399963+rng.randf_range(-.33,.33))
+  var root := heading*rng.randf_range(.01,.053)
+  var height := rng.randf_range(.39,.55) if stem!=1 else rng.randf_range(.29,.38)
+  var reach := heading*rng.randf_range(.086,.177)+flow*rng.randf_range(.032,.075)
+  var tip := root+reach+Vector3.UP*height
+  var green := Color("#375331").lerp(Color("#697f43"),rng.randf_range(.16,.85))
+  var nodes := _coontail_shoot(surface,rng,root,tip,flow,green)
+  if stem!=1:
+   var joint := nodes[5+stem]
+   var fork := heading.rotated(Vector3.UP,1.29+stem*.57)
+   var side_tip := joint+fork*rng.randf_range(.079,.145)+Vector3.UP*rng.randf_range(.105,.171)
+   _coontail_shoot(surface,rng,joint,side_tip,fork,green.lightened(.046))
+  if stage==1 and stem==0:
+   _coontail_flower(surface,nodes[9],heading,true)
+   _coontail_flower(surface,nodes[8],-heading,false)
+  elif stage==2 and stem==1:
+   _coontail_achene(surface,nodes[6],heading,true)
+   _coontail_achene(surface,nodes[8],-heading,false)
 
-static func _coontail_leaf(surface: SurfaceTool, base: Vector3, facing: Vector3, length: float,
-                           tone: Color, double_fork: bool) -> void:
- var side := facing.cross(Vector3.UP)
- var fork := base+length*(facing*.39+Vector3.UP*.19)
- _coontail_segment(surface,base,fork,side*.0011,tone,0)
- for part: float in [-1.0,1.0]:
-  var end := fork+length*(facing*.47+side*part*.33+Vector3.UP*(.24+.051*part))
-  if double_fork:
-   var split := fork.lerp(end,.55)
-   _coontail_segment(surface,fork,split,side*.00086,tone,1)
-   for tip: float in [-1.0,1.0]:
-    var prong := end+(side*tip*.12+Vector3.UP*.043)*length
-    _coontail_segment(surface,split,prong,side*.00066,tone.lightened(.08),2)
+static func _coontail_shoot(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+ tip: Vector3, flow: Vector3, tone: Color) -> PackedVector3Array:
+ var axis := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ var length := base.distance_to(tip)
+ var nodes := clampi(roundi(length/.032),8,19)
+ for row in nodes+1:
+  var unit := float(row)/nodes
+  var t := 1.0-pow(1.0-unit,1.77)
+  axis.append(base.lerp(tip,t)-flow*length*.14*sin(t*PI))
+  radii.append(lerpf(.00155,.00048,t))
+ Forms.tube(surface,axis,radii,Color("#716d43").lerp(tone,.52),6,1.0,.06)
+ var rotation := rng.randf_range(0.0,TAU)
+ for row in range(1,axis.size()):
+  var t := float(row)/nodes
+  var pole := (axis[mini(row+1,nodes)]-axis[row-1]).normalized()
+  var radial := pole.cross(Vector3.RIGHT).normalized()
+  var count := rng.randi_range(5,8) if t<.52 else rng.randi_range(7,10)
+  rotation += rng.randf_range(.49,.88)
+  for leaf in count:
+   var ray := radial.rotated(pole,rotation+leaf*TAU/count+rng.randf_range(-.12,.12))
+   var span := rng.randf_range(.014,.028)*lerpf(.65,1.0,smoothstep(.0,.43,t))
+   span *= 1.0-.48*smoothstep(.75,1.0,t)
+   var tint := tone.lightened(.127*t+.042*cos(leaf*2.37+row))
+   var forks := 2 if (row+leaf)%3==0 else 1
+   _coontail_leaf(surface,axis[row],ray,pole,span,tint,0 if row==1 else forks)
+ return axis
+
+static func _coontail_leaf(surface: SurfaceTool, base: Vector3, facing: Vector3, pole: Vector3,
+ length: float, tone: Color, forks: int) -> void:
+ var side := facing.cross(pole).normalized()
+ var stem := base+length*(facing*.29+pole*.17)
+ if forks==0:
+  _coontail_segment(surface,base,base+length*.72*(facing+pole*.32),side,.00045,tone,0)
+  return
+ _coontail_segment(surface,base,stem,side,.00059,tone.lerp(Color("#918355"),.25),0,.65)
+ for half: float in [-1.0,1.0]:
+  var direction := (facing+side*half*.42+pole*(.43+.10*half)).normalized()
+  var join := stem-direction*.00039
+  var end := stem+direction*length*.73
+  var width := .00047*(1.0+.12*half)
+  if forks==1:
+   _coontail_segment(surface,join,end,direction.cross(pole).normalized(),width,tone,4)
   else:
-   _coontail_segment(surface,fork,end,side*.00089,tone.lightened(.06),3)
+   var split := stem.lerp(end,.53)
+   _coontail_segment(surface,join,split,direction.cross(pole).normalized(),width,tone,2,.66)
+   for lobe: float in [-1.0,1.0]:
+    var prong := end+length*(side*lobe*.123+pole*lobe*.043)
+    var lobe_axis := (prong-split).normalized()
+    _coontail_segment(surface,split-lobe_axis*.00032,prong,lobe_axis.cross(pole).normalized(),
+     width*.74,tone.lightened(.037),3)
 
 static func _coontail_segment(surface: SurfaceTool, base: Vector3, tip: Vector3, side: Vector3,
-                              tone: Color, teeth: int) -> void:
- var shoulder := base.lerp(tip,.39)
- Forms.triangle(surface,base,shoulder-side,shoulder+side,tone)
- Forms.triangle(surface,shoulder-side,tip,shoulder+side,tone.lightened(.049))
+ width: float, tone: Color, teeth: int, tip_width := 0.0) -> void:
+ var bend := base.lerp(tip,.48)+side*width*.23
+ var left := bend-side*width
+ var right := bend+side*width
+ var foot := side*width*.72
+ var u0 := Vector2(0.0,0.0)
+ var u1 := Vector2(1.0,0.0)
+ var um0 := Vector2(0.0,.48)
+ var um1 := Vector2(1.0,.48)
+ Forms.leaf_triangle(surface,base-foot,left,base+foot,u0,um0,u1,tone)
+ Forms.leaf_triangle(surface,base+foot,left,right,u1,um0,um1,tone)
+ var edge_tip := tip+side*width*tip_width
+ var brighter := tone.lightened(.055)
+ if tip_width>0.0:
+  var far_tip := tip-side*width*tip_width
+  var uv_left := Vector2(0.0,1.0)
+  var uv_right := Vector2(1.0,1.0)
+  Forms.leaf_triangle(surface,left,far_tip,right,um0,uv_left,um1,brighter)
+  Forms.leaf_triangle(surface,right,far_tip,edge_tip,um1,uv_left,uv_right,brighter)
+ else:
+  Forms.leaf_triangle(surface,left,tip,right,um0,Vector2(.5,1.0),um1,brighter)
  for tooth in teeth:
-  var t := (tooth+.52)/(teeth+.36)
-  var point := shoulder.lerp(tip,t)
-  var offset := side*(1.0-t)
-  Forms.triangle(surface,point,point+offset*2.21+(tip-base)*.075,
-   point.lerp(tip,.21),tone.lightened(.15))
+  # Each denticle sweeps toward the lobe tip and projects from one edge.
+  var t := (tooth+.32)/teeth
+  var at := right.lerp(edge_tip,t)
+  var heel := right.lerp(edge_tip,t+.48/teeth)
+  var point := at.lerp(heel,.74)+side*width*(1.20-.52*t)
+  var uv := Vector2(t,COONTAIL_DENTICLE_UV)
+  Forms.leaf_triangle(surface,at,point,heel,uv,uv,uv,tone.lightened(.12))
+
+static func _coontail_flower(surface: SurfaceTool, node: Vector3, heading: Vector3, male: bool) -> void:
+ var axis := (heading+Vector3.UP*.57).normalized()
+ var side := axis.cross(Vector3.UP).normalized()
+ var base := node+axis*.0013
+ var bract := Color("#687545")
+ # The flowers are sessile. A small green crown of bracts encloses each cluster.
+ for blade in 10:
+  var ray := side.rotated(axis,blade*TAU/10.0)
+  var foot := base+ray*.00051
+  var tip := foot+ray*(.00059 if male else .00033)+axis*(.0017+.00037*sin(blade*2.3))
+  _coontail_segment(surface,foot,tip,axis.cross(ray),.00025,bract.lightened(.066*sin(blade)),0)
+ if male:
+  var pollen := Color("#a99a67")
+  Forms.cluster(surface,base+axis*.00086,Vector3(.00088,.00059,.00088),.31,bract,7,3,.20)
+  surface.set_uv2(Vector2(.5,COONTAIL_ANTHER_UV))
+  for stamen in 13:
+   var ray := side.rotated(axis,stamen*2.399963)
+   var spread := .00089*sqrt((stamen+.5)/13.0)
+   var foot := base+ray*spread+axis*(.0018-.00055*stamen/13.0)
+   var head := foot+axis*.00079+ray*.00025
+   var tone := pollen.lightened(.10*sin(stamen*2.12))
+   Forms.tube(surface,[foot,foot.lerp(head,.41),foot.lerp(head,.76),head],
+    [.00008,.00021,.00023,.00011],tone,7)
+   var cross := axis.cross(ray)
+   for edge: float in [-1.0,1.0]:
+    var horn := head+cross*edge*.000076
+    Forms.tube(surface,[horn,horn+axis*.00014+cross*edge*.000019],[.000069,.000012],
+     tone.lightened(.08),4)
+ else:
+  surface.set_uv2(Vector2(.5,COONTAIL_PISTIL_UV))
+  var ovary := base+axis*.00067
+  var bend := base+axis*.00255+Vector3.UP*.00032
+  var tip := base+axis*.00388+Vector3.UP*.00039
+  Forms.tube(surface,[base,ovary,base+axis*.00132,bend,tip],
+   [.00026,.00046,.00025,.00012,.000025],Color("#a3915a"),6)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _coontail_achene(surface: SurfaceTool, node: Vector3, heading: Vector3, mature: bool) -> void:
+ var axis := (heading*.81+Vector3.UP).normalized()
+ var side := axis.cross(Vector3.FORWARD).normalized()
+ var base := node+axis*.00117
+ var tip := base+axis*(.0057 if mature else .0043)
+ var tint := Color("#674239") if mature else Color("#9b6251")
+ surface.set_uv2(Vector2(.5,COONTAIL_ACHENE_UV))
+ Forms.tube(surface,[base,base.lerp(tip,.22),base.lerp(tip,.50),base.lerp(tip,.78),tip],
+  [.00049,.00144,.00180,.00137,.00048],tint,10,.68,.045)
+ surface.set_uv2(Vector2(.5,COONTAIL_SPINE_UV))
+ var hook := tip+axis*(.0044 if mature else .0024)
+ var end := hook+side*.00068
+ Forms.tube(surface,[tip,tip.lerp(hook,.38),tip.lerp(hook,.77)+side*.00017,end],
+  [.00038,.00026,.000122,.000018],tint.lightened(.14),7)
+ for direction: float in [-1.0,1.0]:
+  var origin := base+axis*.0010+side*direction*.00078
+  var length := (.0046 if mature else .0025)*lerpf(.87,1.07,(direction+1.0)*.5)
+  var knee := origin+side*direction*length*.63-axis*length*.24
+  var spine_end := origin+side*direction*length*.85-axis*length*.69
+  Forms.tube(surface,[origin,knee,spine_end],[.00034,.00016,.00002],tint.lightened(.10),6)
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _scouring_rush(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  for stem in 4+variant:

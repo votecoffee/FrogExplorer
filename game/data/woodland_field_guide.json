@@ -1680,18 +1680,41 @@
           "credit": "Patrick Hacker",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/334647234",
-          "text": "Foliage of coontail.",
+          "text": "A close look at one ring of forked leaves. The tiny teeth lie mostly along one edge of each narrow segment.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Still or slow freshwater, often among other submerged vegetation."
+          "text": "Suspended in quiet lakes, ponds, marsh pools and slow streams. Dense beds shelter young fish and aquatic invertebrates."
+        },
+        {
+          "type": "photo",
+          "file": "coontail-underwater.jpg",
+          "credit": "Dariusz Kowalczyk",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Jezioro_Powsinkowskie,_zdj%C4%99cie_podwodne_2.jpg",
+          "text": "A tangle of coontail suspended underwater in Powsinek Lake, Poland.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Forked, toothed leaves form crowded whorls with a bushy tip. It has no true roots and may float loose or lodge in soft sediment."
+          "text": "The stiff leaves usually fork once or twice and circle the stem in whorls. The upper whorls pack together to form a bushy tip. Coontail has no true roots. The stems drift, lodge among other plants or settle into soft mud, and fragments can grow into new shoots."
+        },
+        {
+          "type": "photo",
+          "file": "coontail-fragment.jpg",
+          "credit": "Marilynn Miller",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_200831025.jpg",
+          "text": "A stranded shoot in Minnesota shows long gaps between the lower leaf whorls and the brushlike tips.",
+          "detail": "growth habit"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Tiny male and female flowers grow underwater in the angles between leaves and stems. The one-seeded fruit usually has one spine at its tip and two near its base."
         },
         {
           "type": "photo",
@@ -1699,7 +1722,7 @@
           "credit": "Christian Fischer",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_(inflorescence).jpg",
-          "text": "Flowers or flowering structures of coontail.",
+          "text": "The pale clusters tucked along the stem are male flowers.",
           "detail": "flower"
         },
         {
@@ -1708,13 +1731,23 @@
           "credit": "Stefan.lefnaer",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_s._str._sl100.jpg",
-          "text": "Fruits, seeds or spore structures of coontail.",
+          "text": "The pink young fruit sits in a leaf whorl. The curved tip will persist as the terminal spine.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/ceratophyllum/demersum/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200007091"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR aquatic plant guide",
+          "url": "https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/coontail.html"
         }
       ]
     },

@@ -33,6 +33,7 @@ uniform bool cardinal_flower = false;
 uniform bool spatterdock_leaf = false;
 uniform bool water_stargrass = false;
 uniform bool waterweed_leaf = false;
+uniform bool coontail_leaf = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -326,6 +327,13 @@ void fragment() {
    leaf_detail = 0.91;
    transmission = 0.43;
   }
+ } else if (coontail_leaf && UV2.y >= 0.0) {
+  // Narrow leaf segments catch light along the spine, leaving the margins olive.
+  float width = abs(UV2.x - 0.5);
+  float spine = 1.0 - smoothstep(0.025, 0.25 + fwidth(width), width);
+  tone *= 0.94 + 0.10 * UV2.y + 0.12 * spine;
+  leaf_detail = 0.76;
+  transmission = 0.63;
  } else if (waterweed_leaf && UV2.y >= 0.0) {
   // Up close, backlighting shows the blade's faint midline and tiny marginal teeth.
   float along = fract(UV2.y);
@@ -730,6 +738,15 @@ void fragment() {
  if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
   ROUGHNESS = 0.63;
   SPECULAR = 0.29;
+ }
+ if (coontail_leaf && UV2.y >= -2.294 && UV2.y <= -2.266) {
+  // Fine leaf teeth and the flower parts are softer than the smooth nutlet.
+  ROUGHNESS = 0.63;
+  SPECULAR = 0.28;
+  transmission = 0.42;
+ } else if (coontail_leaf && UV2.y >= -2.314 && UV2.y <= -2.296) {
+  ROUGHNESS = 0.50;
+  SPECULAR = 0.34;
  }
  if (water_stargrass && abs(UV2.y + 2.23) < 0.004) {
   ROUGHNESS = 0.68;
