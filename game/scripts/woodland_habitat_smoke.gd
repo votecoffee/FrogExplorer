@@ -246,6 +246,7 @@ func _woodland() -> void:
  _ridge_ecology(map)
  _summit_plants(map)
  _tree_surfaces(map)
+ _white_oak_forms(map)
  _maple_forms(map)
  _red_maple_leaves(map)
  _sugar_maple_leaves(map)
@@ -1150,6 +1151,41 @@ func _tree_surfaces(map: WoodlandWorld) -> void:
  _check(oak_bark.get_shader_parameter("use_bark_photo")==true and oak_photo!=birch_photo
   and oak_photo!=null and birch_photo!=null and birch_bark.shader==Trees.BIRCH_SHADER,
   "The live trees use species bark photos and retain the peeling birch treatment")
+
+func _white_oak_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/WhiteOak") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.OAK,null,null,false)
+ var bounds := mature.get_aabb().size
+ var bark := mature.surface_get_material(0) as ShaderMaterial
+ var taper: PackedVector2Array = mature.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ var landmark := map.get_node(^"GreatOak")
+ var limb := landmark.get_node(^"OuterBranches") as MeshInstance3D
+ var landmark_bark := limb.material_override as ShaderMaterial
+ _check(maxf(bounds.x,bounds.z)>bounds.y*.70 and bounds.distance_to(distant.get_aabb().size)<1.2
+  and bark.get_shader_parameter("hardwood_bark")==9 and landmark_bark.get_shader_parameter("hardwood_bark")==9
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.OAK)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>.60)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.018),
+  "White oaks keep a broad crown across draw distances and carry ash-gray bark from trunk to twig")
+ var detail := landmark.get_node(^"DetailedTreeShoots") as MeshInstance3D
+ var data := detail.mesh.surface_get_arrays(1)
+ var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+ var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+ var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+ var above := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+ var deep := false
+ var shallow := false
+ var sinus := Vector2(.35153,.3781)
+ for index in tags.size():
+  if tags[index].y<Trees.Shoots.OAK_VEIN_UV or tags[index].y>Trees.Shoots.OAK_VEIN_UV+.41:continue
+  deep = deep or (tags[index].x<1.05 and coords[index].is_equal_approx(sinus))
+  shallow = shallow or tags[index].x>1.05
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/OakLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(deep and shallow and above>normals.size()*.55 and litter.multimesh.instance_count>0
+  and Array(fallen).any(func(point: Vector2) -> bool: return point.is_equal_approx(sinus)),
+  "Great Oak grows deep- and shallow-lobed leaves, and fallen leaves retain the deep rounded sinuses")
 
 func _maple_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees")

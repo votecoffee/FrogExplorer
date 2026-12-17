@@ -156,11 +156,33 @@ void fragment() {
   bool red_maple = hardwood_bark == 6;
   bool sugar_maple = hardwood_bark == 7;
   bool tulip = hardwood_bark == 8;
+  bool white_oak = hardwood_bark == 9;
   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
   // Tube profiles carry their actual taper. Root meshes without a profile use a mature side root.
   float bark_radius = tube_uv ? (UV2.x >= 0.0 ? UV2.x : 0.18) : bole_radius;
   float bark_maturity = 0.0;
-  if (beech) {
+  if (white_oak) {
+   // Thin gray bark gives way to short overlapping plates on older limbs and trunks.
+   bark_maturity = smoothstep(0.06, 0.38, bark_radius);
+   float wash = wrapped_bark_noise(grain_uv * vec2(12.0, 3.7), 12.0);
+   float sway = 0.31 * sin(grain_uv.y * 7.3 + TAU * grain_uv.x * 5.0)
+    + 0.14 * cos(grain_uv.y * 21.0 - TAU * grain_uv.x * 9.0);
+   float lane = grain_uv.x * 18.0 + sway;
+   float strip = bark_hash(vec2(mod(floor(lane), 18.0), 36.0));
+   float edge = fract(lane) - 0.5;
+   float stagger = grain_uv.y * (2.25 + 2.17 * strip) + 7.2 * strip + 0.11 * sin(TAU * edge);
+   float facet = fract(stagger);
+   float age = bark_hash(vec2(mod(floor(lane), 18.0), floor(stagger)));
+   float seam = smoothstep(0.34 + 0.061 * age, 0.49, abs(edge));
+   float split = 1.0 - smoothstep(0.024, 0.16, min(facet, 1.0 - facet));
+   float rim = smoothstep(0.69, 0.94, facet) * (1.0 - seam);
+   vec3 plate = mix(vec3(0.225, 0.223, 0.199), vec3(0.411, 0.407, 0.363), 0.27 + 0.51 * age + 0.14 * wash);
+   plate *= 0.97 - 0.41 * seam - 0.23 * split + 0.16 * rim;
+   vec3 young = vec3(0.338, 0.349, 0.321) * (0.84 + 0.26 * wash);
+   bark = mix(young, plate, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.114 * sign(edge) * seam, 0.132 * rim);
+   grain_depth = mix(0.11, 0.64, bark_maturity);
+  } else if (beech) {
    // Thin gray bark stays smooth. The broad stains and minute pores change color more than height.
    bark_maturity = smoothstep(0.022, 0.205, bark_radius);
    float mottling = 0.69 * wrapped_bark_noise(grain_uv * vec2(7.0, 1.9), 7.0)
@@ -350,7 +372,9 @@ void fragment() {
    sin(UV.x * TAU * 2.0 - photo_uv.y * 0.64));
   vec4 photo = texture(bark_photo, photo_uv);
   float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
-  if (beech) {
+  if (white_oak) {
+   photo_weight *= mix(0.053, 0.69, bark_maturity);
+  } else if (beech) {
    photo_weight *= mix(0.055, 0.28, bark_maturity);
   } else if (hickory) {
    photo_weight *= mix(0.064, 0.68, bark_maturity);

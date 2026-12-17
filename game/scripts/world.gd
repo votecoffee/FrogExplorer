@@ -1123,11 +1123,10 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  var roots := {}
  var soil := func(x: float,z: float) -> float: return expansion.terrain_pose(Vector2(x,z)).origin.y
  var shared_bark := _shared_bark()
- var species_bark := {Trees.OAK:bark}
+ var species_bark := {}
  var species_tubes := {}
  for species: StringName in Trees.SPECIES:
-  if species!=Trees.OAK:
-   species_bark[species] = _species_wood(species,false)
+  species_bark[species] = _species_wood(species,false)
   species_tubes[species] = _species_wood(species,true)
   if species in [Trees.BIRCH,Trees.HICKORY,Trees.SYCAMORE]:
    var flakes := ShaderMaterial.new()
@@ -1288,10 +1287,11 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  trunk.bottom_radius = RADIUS
  trunk.top_radius = RADIUS * TRUNK_TOP_RATIO
  trunk.radial_segments = TRUNK_SIDES
- var stem: MeshInstance3D = mesh_instance(trunk,foreground_bark,Vector3(0,HEIGHT*.5,0),Vector3.ONE,tree)
+ var bark := _species_wood(Trees.OAK,false)
+ var stem: MeshInstance3D = mesh_instance(trunk,bark,Vector3(0,HEIGHT*.5,0),Vector3.ONE,tree)
  _set_wood_profile(stem,trunk,Vector2(1.1,0),false)
  var collider := _add_solid(stem)
- var limbs := _shared_bark()
+ var limbs := bark
  var shoulder := Vector3(1.36,4.5,.10)
  var perch_tip := Vector3(5.6,5.3,.65)
  _branch(tree,limbs,Vector3(.3,4.20,0),shoulder,.59)
@@ -1307,7 +1307,7 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  root_mesh.name = "SurfaceRoots"
  var main_fork := Forms.start()
  Forms.tube(main_fork,[Vector3(.12,5.6,0),Vector3(.64,8.7,-.07),Vector3(1.72,12.1,-.80),Vector3(3.1,15.1,-1.62),Vector3(3.55,17.0,-2.16)],
-  [1.02,.91,.64,.39,.13],Color.WHITE,12)
+  [1.02,.91,.64,.39,.13],Color.WHITE,12,1.0,.047,true)
  var foliage_rng := RandomNumberGenerator.new()
  foliage_rng.seed = 10799
  var shoot_rng := RandomNumberGenerator.new()
@@ -1347,16 +1347,16 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
   var limb := [shoulder_point-outward*.37,shoulder_point,shoulder_point.lerp(bend,.51),
    bend,elbow,elbow.lerp(tip,.63),tip]
   Forms.tube(main_fork,limb,[radius*1.05,radius,radius*.82,radius*.65,radius*.46,radius*.26,.034],
-   Color.WHITE,11,1.0,.045)
+   Color.WHITE,11,1.0,.045,true)
   for side: float in [-1.0,1.0]:
    var fork := bend.lerp(elbow,.64)
    var end: Vector3 = tip+sideways*side*(1.35+.55*sin(index))+Vector3.UP*(.69+.16*side)
    var joint := fork.lerp(end,.61)+sideways*side*.27-Vector3.UP*.19
-   Forms.tube(main_fork,[fork,joint,joint.lerp(end,.67),end],[.182,.136,.073,.019],Color.WHITE,8)
+   Forms.tube(main_fork,[fork,joint,joint.lerp(end,.67),end],[.182,.136,.073,.019],Color.WHITE,8,1.0,.055,true)
    var stem_tip := end+(end-joint).normalized()*.31+Vector3.UP*.24
    var lateral := joint.lerp(end,.66)+sideways*side*.45+Vector3.UP*.48
-   Forms.tube(main_fork,[joint.lerp(end,.57),end,stem_tip],[.056,.031,.008],Color.WHITE,6)
-   Forms.tube(main_fork,[joint.lerp(end,.40),joint.lerp(lateral,.61),lateral],[.043,.022,.008],Color.WHITE,6)
+   Forms.tube(main_fork,[joint.lerp(end,.57),end,stem_tip],[.056,.031,.008],Color.WHITE,6,1.0,.06,true)
+   Forms.tube(main_fork,[joint.lerp(end,.40),joint.lerp(lateral,.61),lateral],[.043,.022,.008],Color.WHITE,6,1.0,.06,true)
    var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
    var foliage := Forms.start()
    Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
@@ -1369,6 +1369,7 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
     var fruit_joint := Trees.Shoots.append(twig_mesh,blade_mesh,contact,heading,Trees.OAK,oak_leaves,shoot_rng)
     if index%2==0 and side==1:
      Trees.Fruit.append(fruit_mesh,Trees.OAK,fruit_joint,heading,fruit_rng)
+    Trees.Shoots.append(twig_mesh,blade_mesh,lateral,lateral-joint,Trees.OAK,oak_leaves,shoot_rng)
  var outer_branches: MeshInstance3D = mesh_instance(Forms.finish(main_fork,null,true),
   _species_wood(Trees.OAK,true),Vector3.ZERO,Vector3.ONE,tree)
  outer_branches.name = "OuterBranches"
@@ -1395,8 +1396,11 @@ func _wood_material(fallback: Material) -> Material:
  var moss_path: String = FLOOR_TEXTURES["moss_texture"]
  if not ResourceLoader.exists(BARK_TEXTURE) or not ResourceLoader.exists(BARK_NORMAL) or not ResourceLoader.exists(moss_path):
   return fallback
- return Trees.bark_material(Trees.OAK,_scenery_texture(BARK_TEXTURE),_scenery_texture(BARK_NORMAL,true),
+ var deadwood := Trees.bark_material(Trees.OAK,_scenery_texture(BARK_TEXTURE),_scenery_texture(BARK_NORMAL,true),
   _scenery_texture(moss_path))
+ if deadwood is ShaderMaterial:
+  deadwood.set_shader_parameter("hardwood_bark",0)
+ return deadwood
 
 func _species_wood(species: StringName, tubes: bool, moss := 0.0) -> Material:
  if not foreground_bark is ShaderMaterial:

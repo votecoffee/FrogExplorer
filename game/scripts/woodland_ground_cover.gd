@@ -105,7 +105,7 @@ func _scatter_litter(sites: Array[Dictionary], placements: Dictionary, tints: Di
 
 func _litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
- if species in [Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE,Trees.COTTONWOOD,Trees.BEECH]:
+ if species in [Trees.OAK,Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE,Trees.COTTONWOOD,Trees.BEECH]:
   Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
  elif species==Trees.BASSWOOD:
   Trees.Shoots.deciduous_litter(surface,species,Vector3.ZERO,Vector3(.04,.048,1.02),Color.WHITE)
@@ -124,7 +124,6 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
  else:
   var edge := [0.0,.19,.32,.29,.24,.16,0.0]
   match species:
-   Trees.OAK: edge = [0.0,.22,.12,.36,.19,.39,.18,.24,0.0]
    Trees.WILLOW: edge = [0.0,.091,.126,.122,.097,.06,0.0]
    Trees.BEECH: edge = [0.0,.12,.23,.21,.32,.28,.34,.29,.28,.19,.18,.08,0.0]
   var prev := Vector3.ZERO

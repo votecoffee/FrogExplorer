@@ -17,6 +17,7 @@ const HICKORY := &"ShagbarkHickory"
 const HICKORY_VEIN_UV := 8.0
 const HICKORY_RACHIS := 1.43
 const OAK := &"WhiteOak"
+const OAK_VEIN_UV := 9.0
 const WILLOW := &"BlackWillow"
 const TULIP := &"TulipTree"
 const TULIP_VEIN_UV := 4.0
@@ -98,6 +99,13 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   var axis := (tip-elbow).normalized()
   Forms.tube(wood,[tip,tip+axis*.0039,tip+axis*.0094,tip+axis*.0148,tip+axis*.0175],
    [.0018,.0042,.0041,.0024,.0004],Color("#9a7c57"),8,.88,.048)
+ elif species==OAK:
+  var axis := (tip-elbow).normalized()
+  for side: float in [-.8,0.0,.85]:
+   var foot := tip-axis*.0035*absf(side)+across*side*.002
+   var bud := (axis+across*side*.42+Vector3.UP*.29).normalized()*(.0068-.0012*absf(side))
+   Forms.tube(wood,[foot,foot+bud*.32,foot+bud*.72,foot+bud],
+    [.00115,.00246,.00192,.00036],Color("#907551").lightened(side*.045),7,.88,.04)
  return tip if species==HEMLOCK else elbow.lerp(tip,.50)
 
 static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
@@ -188,7 +196,7 @@ static func deciduous_litter(surface: SurfaceTool, species: StringName, base: Ve
  var forward := (tip-base).normalized()
  var stem_fraction := .16
  var inset := float(profile.get("blade_base",0.0))
- if species in MAPLES or species==BASSWOOD:
+ if species in MAPLES or species in [BASSWOOD,OAK]:
   stem_fraction = profile.petiole/(profile.petiole+1.0-inset)
  var blade_base := base.lerp(tip,stem_fraction)
  Forms.tube(surface,[base,blade_base],[.009,.005],tone.darkened(.31),4,1.0,0)
@@ -253,6 +261,12 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
      blade_profile = profile.alternate
     var maturity := clampf(shoot_color+rng.randf_range(-.23,.31)+.12*t,0.0,1.0)
     leaf_uv = RED_MAPLE_VEIN_UV+.4*maturity
+   elif species==OAK:
+    var cluster := int(absf(root.x*19.0+root.z*31.0))
+    if (node+cluster)%5>=3:
+     blade_profile = profile.alternate
+    var turning := clampf(.39+.29*sin(root.z*13.0+root.x*6.0+node*1.4)+.08*t,.02,.98)
+    leaf_uv = OAK_VEIN_UV+.4*turning
    var outward := (forward*rng.randf_range(.22,.78)+across*side+Vector3.UP*rng.randf_range(-.31,.28)).normalized()
    var length := float(blade_profile.length)*rng.randf_range(.76,1.16)
    var roll := rng.randf_range(-.55,.55)
@@ -263,7 +277,7 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
      HICKORY_VEIN_UV+turning*.40)
     continue
    var base := joint+outward*length*float(blade_profile.petiole)+Vector3.UP*(.0015 if species==WILLOW else .009)
-   if tulip or opposite:
+   if tulip or opposite or species==OAK:
     Forms.tube(wood,[joint,joint.lerp(base,.54)+Vector3.UP*.006,base],[.0019,.0015,.0010],stalk,5,1.0,0)
    else:
     Forms.tube(wood,[joint,base],[.0018,.0009],stalk,4,1.0,0)
@@ -296,13 +310,15 @@ static func _shape(species: StringName) -> Dictionary:
  var sycamore := species==SYCAMORE
  var basswood := species==BASSWOOD
  var hickory := species==HICKORY
- _triangulate_blade(profile,profile.outline,red or sugar or sycamore or basswood or hickory)
+ var oak := species==OAK
+ _triangulate_blade(profile,profile.outline,red or sugar or sycamore or basswood or hickory or oak)
  profile.red_maple = red
  profile.sugar_maple = sugar
  profile.sycamore = sycamore
  profile.beech = species==BEECH
  profile.basswood = basswood
  profile.hickory = hickory
+ profile.oak = oak
  if sugar or basswood:
   var opposite := {}
   _triangulate_blade(opposite,profile.opposite_outline,true)
@@ -311,9 +327,9 @@ static func _shape(species: StringName) -> Dictionary:
   var shade := profile.duplicate()
   shade.half_width = profile.shade_half_width
   profile.shade = shade
- elif red or sycamore or hickory:
+ elif red or sycamore or hickory or oak:
   var alternate := {"length":profile.length,"petiole":profile.petiole,"half_width":profile.alternate_half_width,
-   "red_maple":red,"sugar_maple":false,"sycamore":sycamore,"hickory":hickory}
+   "red_maple":red,"sugar_maple":false,"sycamore":sycamore,"hickory":hickory,"oak":oak,"shallow_oak":oak}
   _triangulate_blade(alternate,profile.alternate_outline,true)
   profile.alternate = alternate
  _shapes[species] = profile
@@ -363,17 +379,19 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
  var beech: bool = profile.get("beech",false)
  var basswood: bool = profile.get("basswood",false)
  var hickory: bool = profile.get("hickory",false)
- leaves.set_uv(Vector2(1,veins))
+ var oak: bool = profile.get("oak",false)
+ leaves.set_uv(Vector2(1.1 if profile.get("shallow_oak",false) else 1.0,veins))
  for side: float in [1.0,-1.0]:
   var margin: Dictionary = profile.opposite_margin if (sugar or basswood) and side>0.0 else profile
   var points: PackedVector2Array = margin.points
   var indices: PackedInt32Array = margin.triangles
   leaves.set_color(tone.darkened(.075 if side<0.0 else 0.0))
-  var reverse := (side<0.0)!=(red or sugar or beech or sycamore or basswood or hickory)
+  var reverse := (side<0.0)!=(red or sugar or beech or sycamore or basswood or hickory or oak)
   for index in range(0,indices.size(),3):
    for corner in 3:
     var point := points[indices[index+(2-corner if reverse else corner)]]
     var along := point.y-blade_base
+    var spread := point.x
     var camber := sin(PI*point.y)*length*(.092-.085*point.x)-point.y*point.y*length*.055
     if sugar:
      var span := along/(1.0-blade_base)
@@ -395,9 +413,16 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
     elif hickory:
      var fold := point.x*point.x*(.059+.021*sin(along*8.3+side*.9+roll))
      camber = length*(.064*sin(PI*along)*(1.0-.53*point.x)-.101*along*along-fold)
+    elif oak:
+     var curl := .029*sin(along*17.8+side*.6+roll)
+     var fold := point.x*point.x*(.062+curl)
+     camber = length*(.043*sin(PI*along)*(1.0-.36*point.x)-.066*along*along-fold)
+     var offset := side*sin(along*10.8+roll)
+     along += .031*point.x*sin(PI*along)*offset
+     spread *= 1.0+.094*offset
     leaves.set_uv2(Vector2(.5+side*point.x*.49,point.y))
     var sweep := bow*along*along
-    leaves.add_vertex(base+forward*length*along+side_axis*(width*point.x*side+sweep)+normal*camber)
+    leaves.add_vertex(base+forward*length*along+side_axis*(width*spread*side+sweep)+normal*camber)
 
 static func _fascicles(leaves: SurfaceTool, elbow: Vector3, tip: Vector3, forward: Vector3,
                        across: Vector3, tone: Color, rng: RandomNumberGenerator) -> void:

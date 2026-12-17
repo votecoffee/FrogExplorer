@@ -154,6 +154,7 @@ void fragment() {
  bool sycamore_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 6.0 && UV.y < 6.5 && UV2.y >= 0.0;
  bool basswood_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 7.0 && UV.y < 7.5 && UV2.y >= 0.0;
  bool hickory_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 8.0 && UV.y < 8.5 && UV2.y >= 0.0;
+ bool oak_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 9.0 && UV.y < 9.5 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -697,6 +698,32 @@ void fragment() {
   }
   tone = mix(tone, tone * vec3(1.15, 1.19, 1.07) + vec3(0.019, 0.022, 0.008),
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
+  leaf_detail = 0.95;
+  transmission = 0.46;
+ } else if (oak_blade) {
+  vec2 blade = vec2(abs(UV2.x - 0.5) / 0.49, UV2.y);
+  float shallow = step(1.05, UV.x);
+  float mid = leaf_vein(blade, vec2(0.0, 1.0), 0.007);
+  float ribs = leaf_vein(blade - vec2(0.0, mix(0.18, 0.155, shallow)),
+   mix(vec2(0.71, 0.101), vec2(0.54, 0.079), shallow), 0.006);
+  ribs = max(ribs, leaf_vein(blade - vec2(0.0, mix(0.39, 0.29, shallow)),
+   mix(vec2(0.94, 0.122), vec2(0.77, 0.103), shallow), 0.006));
+  ribs = max(ribs, leaf_vein(blade - vec2(0.0, mix(0.62, 0.47, shallow)),
+   mix(vec2(0.87, 0.127), vec2(0.94, 0.104), shallow), 0.005));
+  ribs = max(ribs, shallow * leaf_vein(blade - vec2(0.0, 0.643), vec2(0.83, 0.11), 0.005));
+  float fork = leaf_vein(blade - vec2(0.43, 0.455), vec2(0.31, 0.009), 0.004);
+  fork = max(fork, leaf_vein(blade - vec2(0.39, 0.673), vec2(0.33, 0.02), 0.004));
+  float vein = max(0.66 * mid, max(0.52 * ribs, 0.20 * fork));
+  float wash = sin(dot(UV2, vec2(17.21, 24.8)) + 1.7 * sin(UV2.x * 33.0))
+   * cos(dot(UV2, vec2(-23.78, 31.7)) + 0.8 * cos(UV2.y * 19.0));
+  float age = clamp((UV.y - 9.0) / 0.4, 0.0, 1.0);
+  float color_change = smoothstep(0.47, 0.89, age + 0.048 * wash + 0.087 * blade.x - 0.12 * vein);
+  vec3 autumn = mix(vec3(0.56, 0.41, 0.165), vec3(0.47, 0.226, 0.123), smoothstep(0.59, 0.94, age));
+  tone = mix(tone * vec3(0.77, 0.91, 0.73), autumn, color_change) * (0.98 + 0.033 * wash);
+  if (!FRONT_FACING) {
+   tone = mix(tone, mix(vec3(0.59, 0.65, 0.57), vec3(0.52, 0.387, 0.229), color_change), 0.48);
+  }
+  tone = mix(tone, tone * vec3(1.22, 1.23, 1.09) + vec3(0.025, 0.030, 0.012), vein);
   leaf_detail = 0.95;
   transmission = 0.46;
  } else if (hickory_blade) {

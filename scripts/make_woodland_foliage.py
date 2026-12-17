@@ -21,8 +21,18 @@ COLUMNS, ROWS = 8, 4
 VARIANTS = 2
 
 # Coordinates run from the petiole to the tip, with signed half-width.
-OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
-       (.54, .30), (.63, .76), (.72, .40), (.81, .54), (.91, .34), (1, 0))
+# White oak leaves taper to a wedge at the stalk. Rounded lobes may be deeply or shallowly cut.
+OAK_WIDTH = .298
+OAK_SHALLOW_WIDTH = .328
+OAK = ((0, 0), (.087, .147), (.166, .302), (.232, .594), (.281, .733), (.319, .687),
+       (.345, .475), (.378, .270), (.413, .537), (.463, .852), (.513, .969), (.555, .925),
+       (.577, .656), (.612, .327), (.654, .625), (.706, .844), (.748, .882), (.781, .764),
+       (.807, .540), (.841, .351), (.887, .530), (.933, .450), (.968, .289), (.993, .139), (1, 0))
+OAK_SHALLOW = ((0, 0), (.075, .122), (.137, .245), (.197, .449), (.235, .556), (.274, .492),
+               (.310, .378), (.352, .648), (.393, .802), (.426, .780), (.451, .640),
+               (.486, .518), (.526, .776), (.572, .954), (.607, .956), (.633, .823),
+               (.660, .589), (.709, .803), (.749, .850), (.788, .767), (.818, .586),
+               (.848, .486), (.891, .526), (.936, .460), (.976, .281), (.995, .126), (1, 0))
 # Red maple has triangular lobes separated by sharp sinuses. The second form has basal lobes.
 MAPLE_WIDTH = .548
 MAPLE_FIVE_WIDTH = .574
@@ -158,11 +168,11 @@ LEAF_OUTLINES = {
     "tulip": TULIP, "sycamore": SYCAMORE, "cottonwood": COTTONWOOD, "basswood": BASSWOOD,
 }
 LEAF_DIMENSIONS = {
-    "oak": (31, 13), "maple": (27, 27 * MAPLE_WIDTH), "birch": (20, 10.3), "willow": (30, 3.5),
+    "oak": (31, 31 * OAK_WIDTH), "maple": (27, 27 * MAPLE_WIDTH), "birch": (20, 10.3), "willow": (30, 3.5),
     "sugar_maple": (29, 29 * SUGAR_MAPLE_WIDTH), "beech": (25, 9.8), "hickory": (33, 33 * HICKORY_WIDTH),
     "tulip": (29, 17.5), "sycamore": (30, 18.8), "cottonwood": (23, 14.1), "basswood": (26, 26 * BASSWOOD_WIDTH),
 }
-PETIOLES = {"maple": .65, "sugar_maple": .49, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51,
+PETIOLES = {"oak": .105, "maple": .65, "sugar_maple": .49, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51,
             "basswood": .37, "hickory": .051}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
@@ -214,18 +224,19 @@ def sawtooth_margin(points, half_width, spacing=.069):
     return toothed
 
 
+def oak_margin(anchors):
+    # Keep the tips and sinuses while easing the corners between them.
+    rounded = [anchors[0]]
+    for before, joint, after in zip(anchors, anchors[1:], anchors[2:]):
+        for t in (0, .50, 1):
+            rounded.append(tuple(round(b + .28 * ((1 - t) ** 2 * (a - b) + t * t * (c - b)), 4)
+                                 for a, b, c in zip(before, joint, after)))
+    return rounded + [anchors[-1]]
+
+
 def leaf_outline(species):
     if species == "oak":
-        # Round each lobe and sinus without rounding the petiole or terminal tip.
-        points = OAK
-        rounded = [points[0]]
-        for before, joint, after in zip(points, points[1:], points[2:]):
-            for t in (0, .25, .50, .75, 1):
-                rounded.append(tuple(
-                    (1 - t) ** 2 * (a + b) / 2 + 2 * (1 - t) * t * b + t * t * (b + c) / 2
-                    for a, b, c in zip(before, joint, after)
-                ))
-        return rounded + [points[-1]]
+        return oak_margin(OAK)
     if species == "beech":
         serrated = [(0, 0), (.044, .191)]
         for _, along, width in BEECH_VEINS:
@@ -255,6 +266,7 @@ def leaf_outline(species):
 
 
 OUTLINES = {species: leaf_outline(species) for species in LEAF_OUTLINES}
+OAK_SHALLOW_OUTLINE = oak_margin(OAK_SHALLOW)
 MAPLE_FIVE_OUTLINE = [(round(t, 4), round(w, 4)) for t, w in sawtooth_margin(MAPLE_FIVE, MAPLE_WIDTH)]
 BASSWOOD_OTHER_OUTLINE = [(round(t, 4), round(w, 4))
                          for t, w in sawtooth_margin(BASSWOOD_RIGHT, BASSWOOD_WIDTH, .056)]
@@ -273,6 +285,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
         width *= SUGAR_MAPLE_SHADE_WIDTH / SUGAR_MAPLE_WIDTH
     if species == "maple" and variant:
         width *= MAPLE_FIVE_WIDTH / MAPLE_WIDTH
+    if species == "oak" and variant:
+        width *= OAK_SHALLOW_WIDTH / OAK_WIDTH
 
     def at(t, side=0):
         along = stem + length * (t - blade_base)
@@ -283,6 +297,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
     line(draw, [joint, at(blade_base)], tone - 36, .63)
     shading = rng.uniform(.83, 1.11)
     outline = OUTLINES[species]
+    if variant and species == "oak":
+        outline = OAK_SHALLOW_OUTLINE
     if variant and species == "maple":
         outline = MAPLE_FIVE_OUTLINE
     if variant and species == "sycamore":
@@ -311,6 +327,14 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
                                        (.28, .56, .72), (.48, .75, .43), (.69, .87, .23)):
                 line(draw, [at(foot), at((foot+along)/2, width * .47 * side),
                             at(along, width * side)], base_tone + 22, .35)
+            continue
+        if species == "oak":
+            line(draw, [at(0), at(.54), at(.99)], base_tone + 24, .39)
+            lobes = ((.19,.232,.56),(.32,.393,.77),(.46,.58,.93),(.64,.75,.82)) if variant else (
+                     (.19,.281,.70),(.37,.513,.93),(.58,.748,.85))
+            for base, along, reach in lobes:
+                line(draw, [at(base), at((base+along)*.52,reach*.44*side), at(along,reach*side)],
+                     base_tone + 22, .34)
             continue
         if species == "hickory":
             line(draw, [at(0), at(.49), at(.99)], base_tone + 24, .40)
@@ -577,6 +601,8 @@ def main():
     profiles["AmericanSycamore"]["alternate_half_width"] = .676
     profiles["AmericanBasswood"]["blade_base"] = BASSWOOD_BASE
     profiles["AmericanBasswood"]["opposite_outline"] = BASSWOOD_OTHER_OUTLINE
+    profiles["WhiteOak"]["alternate_outline"] = OAK_SHALLOW_OUTLINE
+    profiles["WhiteOak"]["alternate_half_width"] = OAK_SHALLOW_WIDTH
     profiles["ShagbarkHickory"]["alternate_outline"] = HICKORY_LATERAL_OUTLINE
     profiles["ShagbarkHickory"]["alternate_half_width"] = HICKORY_LATERAL_WIDTH
     # Keep each complete outline on a line so changes to the profiles are easy to compare.
