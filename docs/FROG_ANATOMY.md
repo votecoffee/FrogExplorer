@@ -21,7 +21,7 @@ bones, so it follows the foot during movement.
 ## Rebuild the anatomy candidates
 
 Use Python with NumPy, SciPy, and Pillow. Start with the four GLBs from
-`95fdb96`, which already have the photo-referenced surface pass. The command
+`3e5c3be`, which already have the photo-referenced surface pass. The command
 writes candidates to a separate directory. An optional list of asset stems
 limits the build to selected species.
 
@@ -49,7 +49,7 @@ paired parotoid glands.
 [Illinois Natural History Survey American toad photographs](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/)
 
 Use the output of the first anatomy pass, or start from the four GLBs in
-commit `f66c78f`. The contour pass keeps the animation data and embedded
+commit `e8e53d1`. The contour pass keeps the animation data and embedded
 textures and writes a new directory of GLBs.
 
 ```text
@@ -73,7 +73,7 @@ animation clips, UVs, materials, and embedded maps carry through.
 [North American bullfrog profile and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog) ·
 [Comparative anuran hindlimb anatomy](https://doi.org/10.1111/joa.14122)
 
-Start with the four revision 2 GLBs from commit `9a15dbe`.
+Start with the four revision 2 GLBs from commit `e78d49b`.
 
 ```text
 python scripts/frogs/refine_frog_limbs.py CONTOUR_GLB_DIR LIMB_GLB_DIR
@@ -95,7 +95,7 @@ continuous foot mesh and follow its existing skin weights.
 [Kansas Herpetofaunal Atlas American toad photographs](https://webapps.fhsu.edu/ksherp/account.aspx?o=30&t=1) ·
 [Kentucky Department of Fish & Wildlife American toad identification](https://fw.ky.gov/Wildlife/Pages/True-Toads-and-Spadefoots.aspx)
 
-Start with the two revision 3 GLBs from commit `99f852f`.
+Start with the two revision 3 GLBs from commit `91abdc1`.
 
 ```text
 python scripts/frogs/refine_frog_feet.py LIMB_GLB_DIR FOOT_GLB_DIR
@@ -119,7 +119,7 @@ upper jaw when it opens.
 [Missouri Department of Conservation bullfrog photographs and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog)
 
 Start with the White’s tree frog and bullfrog revision 3 GLBs from commit
-`99f852f`.
+`91abdc1`.
 
 ```text
 python scripts/frogs/refine_frog_muzzles.py LIMB_GLB_DIR MUZZLE_GLB_DIR
@@ -143,7 +143,7 @@ tongue mesh and joint tracks carry through.
 [Georgia Tech high-speed frog feeding footage](https://www.youtube.com/watch?v=QnSf3EPF1XE)
 
 Start with White’s tree frog and bullfrog revision 4 GLBs from commit
-`c1e2b74`.
+`a876194`.
 
 ```text
 python scripts/frogs/refine_frog_mouths.py MUZZLE_GLB_DIR MOUTH_GLB_DIR
@@ -165,7 +165,7 @@ their original throat and jaw tracks.
 [Smithsonian Tropical Research Institute photograph of a calling red-eyed tree frog](https://biogeodb.stri.si.edu/bioinformatics/dfm/metas/view/6116) ·
 [Project Anuran red-eyed tree frog account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27)
 
-Start with the two revision 4 GLBs from commit `ec95c57`.
+Start with the two revision 4 GLBs from commit `3ef186e`.
 
 ```text
 python scripts/frogs/refine_frog_calls.py FOOT_GLB_DIR CALL_GLB_DIR
@@ -188,7 +188,7 @@ muzzle profile through feeding.
 [Duellman’s red-eyed tree frog species description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=118) ·
 [Área de Conservación Guanacaste red-eyed tree frog photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
 
-Start with the two revision 5 GLBs from commit `c546edc`.
+Start with the two revision 5 GLBs from commit `97d4ad9`.
 
 ```text
 python scripts/frogs/refine_frog_faces.py CALL_GLB_DIR FACE_GLB_DIR
@@ -208,7 +208,7 @@ step timing and loop at the existing clip duration.
 [Smithsonian photograph of a red-eyed tree frog clinging to a branch](https://photocontest.smithsonianmag.com/photocontest/detail/red-eyed-tree-frog-on-a-branch/)
 
 Use White’s tree frog and red-eyed tree frog GLBs from commit
-`e8cf629`.
+`ebcf623`.
 
 ```text
 python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
@@ -236,7 +236,7 @@ the idle cycle.
 [Área de Conservación Guanacaste red-eyed tree frog photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas) ·
 [Ecos del Bosque red-eyed tree frog resting photographs](https://ecosdelbosque.com/fauna/agalychnis-callidryas)
 
-Start with the two climbing-grip GLBs from commit `0e71934`.
+Start with the two climbing-grip GLBs from commit `df53b66`.
 
 ```text
 python scripts/frogs/refine_frog_body_profiles.py GRIP_GLB_DIR PROFILE_GLB_DIR
@@ -259,7 +259,7 @@ reaches and the hind leg extends.
 [Manzano et al. high-speed White’s tree frog forelimb sequence](https://onlinelibrary.wiley.com/doi/10.1111/j.1469-7580.2008.00929.x) ·
 [Project Anuran red-eyed tree frog branch photographs](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27)
 
-Start with the tree frog body-profile GLBs from commit `f0fa433`.
+Start with the tree frog body-profile GLBs from commit `2087ce2`.
 
 ```text
 python scripts/frogs/refine_frog_attachments.py PROFILE_GLB_DIR ATTACHMENT_GLB_DIR
@@ -281,7 +281,7 @@ chooses the nearest rotation branch through the bend.
 [EcoRegistros red-eyed tree frog climbing photograph](https://www.ecoregistros.org/site_en/imagen.php?id=590133) ·
 [Comparative anuran pelvic and hindlimb anatomy](https://doi.org/10.1093/icb/icaa043)
 
-Start with the tree frog limb-attachment GLBs from commit `1ce9039`.
+Start with the tree frog limb-attachment GLBs from commit `8e337bf`.
 
 ```text
 python scripts/frogs/refine_frog_heels.py ATTACHMENT_GLB_DIR HEEL_GLB_DIR
@@ -303,7 +303,7 @@ keep their authored paths through the brace.
 [Duellman’s red-eyed tree frog hand description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=121) ·
 [High-speed study of an arboreal frog landing on a branch](https://link.springer.com/article/10.1007/s00359-016-1069-0)
 
-Start with the tree frog heel-profile GLBs from commit `901b12d`.
+Start with the tree frog heel-profile GLBs from commit `7354ab2`.
 
 ```text
 python scripts/frogs/refine_frog_forefeet.py HEEL_GLB_DIR FOREFOOT_GLB_DIR
@@ -326,7 +326,7 @@ pattern based on the appearance of the real membrane.
 [Australian Museum White’s tree frog profile](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
 [High-speed study of eye retraction during leopard frog swallowing](https://doi.org/10.1242/jeb.00885)
 
-Start with the tree frog forefoot GLBs from commit `478f389`.
+Start with the tree frog forefoot GLBs from commit `ae41ec8`.
 
 ```text
 python scripts/frogs/refine_frog_eye_motion.py FOREFOOT_GLB_DIR EYE_GLB_DIR
@@ -348,7 +348,7 @@ existing eye motion.
 [Australian Museum Green Tree Frog photographs](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
 [Hans Hillewaert’s red-eyed tree frog close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg)
 
-Start with the tree frog eye-motion GLBs from commit `e2b5d82`.
+Start with the tree frog eye-motion GLBs from commit `68b73d2`.
 
 ```text
 python scripts/frogs/refine_frog_orbits.py EYE_GLB_DIR ORBIT_GLB_DIR
@@ -368,7 +368,7 @@ palate, and mouth corners so their edges track the muzzle during gape.
 [Australian Green Tree Frog identification and photographs](https://www.mccallwildlifephotography.com/frogs/litoria-caerulea/) ·
 [Área de Conservación Guanacaste field photographs of Agalychnis callidryas](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
 
-Start with the tree frog orbital GLBs from commit `8f5381d`.
+Start with the tree frog orbital GLBs from commit `cec4f7f`.
 
 ```text
 python scripts/frogs/refine_frog_head_profiles.py ORBIT_GLB_DIR HEAD_GLB_DIR
@@ -391,7 +391,7 @@ rest. The inner oral floor sits inside the deeper jaw.
 [White’s tree frog high-speed feeding sequence in Figure 1](https://in.nau.edu/wp-content/uploads/sites/44/2018/08/Mallett-et-al.-2001-ek.pdf#page=2) ·
 [Smithsonian Tropical Research Institute red-eyed tree frog feeding photograph](https://biogeodb.stri.si.edu/bioinformatics/dfm/metas/view/6111)
 
-Start with the tree frog head-profile GLBs from commit `9436c7a`.
+Start with the tree frog head-profile GLBs from commit `66d79ac`.
 
 ```text
 python scripts/frogs/refine_frog_jaws.py HEAD_GLB_DIR JAW_GLB_DIR
@@ -416,7 +416,7 @@ cushioning sequence uses comparative observations of level landings.
 [Bijma et al. high-speed branch landing, supplementary video 5](https://link.springer.com/article/10.1007/s00359-016-1069-0) ·
 [Nauwelaerts and Aerts on take-off and landing forces](https://repository.uantwerpen.be/docman/irua/3d1fd8/4569.pdf)
 
-Start with the tree frog feeding-mechanics GLBs from commit `a354f1b`.
+Start with the tree frog feeding-mechanics GLBs from commit `600a378`.
 
 ```text
 python scripts/frogs/refine_frog_landings.py JAW_GLB_DIR LANDING_GLB_DIR
@@ -439,7 +439,7 @@ endpoints. The front and rear contacts are timed in the same
 [Leopard frog hind-limb flexion during hopping and landing](https://onlinelibrary.wiley.com/doi/abs/10.1002/%28SICI%291097-4687%28199610%29230%3A1%3C1%3A%3AAID-JMOR1%3E3.0.CO%3B2-N) ·
 [Bijma et al. Amazon milk frog branch landing, supplementary video 4](https://link.springer.com/article/10.1007/s00359-016-1069-0)
 
-Start with the tree frog forelimb landing GLBs from commit `3f6a5cd`.
+Start with the tree frog forelimb landing GLBs from commit `788957f`.
 
 ```text
 python scripts/frogs/refine_frog_hind_recovery.py LANDING_GLB_DIR HIND_GLB_DIR
@@ -463,7 +463,7 @@ adapted to White’s broader stance and the game's level surface.
 [Red-eyed tree frog slow-motion takeoff](https://www.youtube.com/watch?v=5SIgsyBBRo0&t=50s) ·
 [Astley et al. high-speed tree frog takeoff sequence, Figure 1](https://blogs.uakron.edu/astleylab/wp-content/uploads/sites/1471/2018/10/Astley-et-al-2015-Robust-jumping-performance-and-elastic-energy-recovery-from-compliant-perches-in-tree-frogs.pdf#page=3)
 
-Start with the tree frog hind-leg recovery GLBs from commit `05d0a73`.
+Start with the tree frog hind-leg recovery GLBs from commit `a4a8ba3`.
 
 ```text
 python scripts/frogs/refine_frog_takeoff.py HIND_GLB_DIR TAKEOFF_GLB_DIR
@@ -486,7 +486,7 @@ limb rotations in `Big_Jump`.
 [Red-eyed tree frog launch footage](https://www.youtube.com/watch?v=5SIgsyBBRo0&t=56s) ·
 [Bijma et al. forward-reaching Amazon milk frog, supplementary video 5](https://link.springer.com/article/10.1007/s00359-016-1069-0)
 
-Start with the tree frog takeoff GLBs from commit `63f34ba`.
+Start with the tree frog takeoff GLBs from commit `b93052c`.
 
 ```text
 python scripts/frogs/refine_frog_flight.py TAKEOFF_GLB_DIR FLIGHT_GLB_DIR

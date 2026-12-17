@@ -20,7 +20,7 @@ each model’s existing source and license.
 
 Use Python with NumPy, SciPy, Pillow, and ModernGL on a machine with an
 OpenGL 3.3 context. Export the four base GLBs from commit
-`943d8e8ef11b611700a0b8b49d0617acf4202d99` into an input directory. The
+`d13959a45671a4fadc8edd89a3262914cc667bd8` into an input directory. The
 authoring command writes a separate candidate directory and accepts an
 optional list of model stems such as `red_eye_original`.
 
