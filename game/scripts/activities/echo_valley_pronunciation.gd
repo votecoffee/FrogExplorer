@@ -48,7 +48,7 @@ func setup_status() -> String:
   return "The analyzer script was not found. Use the source or installed workspace launcher."
  return "No speech model weights were found at the configured locations."
 
-static func practice_cue(expected: PackedStringArray, results: Array, focus := PackedInt32Array()) -> String:
+static func practice_cue(expected: PackedStringArray, results: Array, focus := PackedInt32Array(), include_position := true) -> String:
  var reference := _plain_phones(expected)
  if reference.is_empty():
   return ""
@@ -69,7 +69,7 @@ static func practice_cue(expected: PackedStringArray, results: Array, focus := P
   return ""
  if "".join(reference) == "".join(heard):
   return "The model heard the sounds in this example. Listen back or try the next word."
- if reference.size() == heard.size() and heard.size() > 1:
+ if include_position and reference.size() == heard.size() and heard.size() > 1:
   var differences: Array[int] = []
   for index in reference.size():
    if reference[index] != heard[index]:

@@ -12,6 +12,10 @@ Select Pasketti Phonetic or OpenPronounce and choose **Analyze both takes** to u
 
 Analysis runs on the CPU after setup. When installed, the compact OpenPronounce model starts as the default for a quick result. Pasketti Phonetic and Compare both are still available. The time beside each result includes any model load for that take, and a cold start may take longer. Before decoding, the worker removes microphone offset, checks for a sustained signal and keeps a little of the audio on each side of the detected word. The game passes audio to the recognizer through a local pipe. FrogExplorer keeps the takes and result in memory and clears them when you switch words or leave the Speech Lab.
 
+## Longer words in Decode Trail
+
+The five sets under **Longer-word strategies** offer **Record this word** for all 20 practice words. It opens the Speech Lab on that exact word. Listen to your take, hear the whole-word example, or open **Show syllables** before trying again. The optional local models compare the take with the sounds authored for that word and give a whole-word listening cue. **Return to Decode Trail** takes you back to the same word and keeps your place in the set. Hearing the example in the lab counts once as a reference comparison. Recording and analysis leave reading scores, rewards, and placement alone.
+
 ## Listening pairs
 
 Choose **Try a listening pair** in the Speech Laboratory to compare examples for the lesson's target sound. Then choose **Hear a mystery word** and pick what you heard. A missed choice lets you hear the same word again with **L / Y** or the playback button. This works with the system voice or bundled reference audio, and it keeps your current recording and feedback available. The practice uses the authored sound for the displayed word and contributes no scores.

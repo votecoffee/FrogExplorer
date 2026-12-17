@@ -78,6 +78,7 @@ func _run() -> void:
   "Back returns to the same guided word")
 
  _check_listening_pair(panel)
+ _check_decode_recording(panel)
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
@@ -157,6 +158,56 @@ func _check_listening_pair(panel: ListeningPanel) -> void:
   "Changing the prompt closes the old listening pair")
  AudioServer.set_bus_mute(0, original_mute)
  panel.simulate_listening = false
+
+func _check_decode_recording(panel: ListeningPanel) -> void:
+ var index := panel.Journal.lesson_index(panel.curriculum.syllable_sets, "decode-two-closed-parts")
+ panel._play_arcade("syllables", index, true)
+ var first: Dictionary = panel.round_questions[0]
+ _press(panel, "Record this word")
+ _check(panel.mode == "speech" and panel.analysis_target == first.word and panel.back_button.text == "Decode Trail",
+  "Decode Trail opens a recording on the exact practice word")
+ _check(panel._speech_phones() == PackedStringArray(["t", "æ", "b", "l", "ə", "t"])
+  and "Expected" not in panel.analysis_summary.text and not panel.listening_pair_button.visible,
+  "The lab uses authored sounds without exposing the expected sounds or unrelated pairs before a take")
+ _press(panel, "Show syllables")
+ panel._back()
+ _check(panel.mode == "syllables" and panel.cursor == 0 and panel.decode_compared == 0 and not panel.revealed
+  and panel.from_arcade, "Returning from the lab restores the position, group and navigation without adding a reference")
+ _check(panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "tab"),
+  "The opened syllables remain visible when returning to the word")
+
+ _press(panel, "Record this word")
+ panel._analysis_finished({"heard":"d æ b l ə t", "phones":["d","æ","b","l","ə","t"]})
+ _check("Expected  /t æ b l ə t/" in panel.analysis_summary.text and "whole word" in panel.analysis_summary.text
+  and panel.analysis_practice.visible, "A longer-word result gives whole-word feedback with a direct return action")
+ panel.simulate_listening = true
+ var original_mute := AudioServer.is_bus_mute(0)
+ AudioServer.set_bus_mute(0, true)
+ _press(panel, "Hear example")
+ _check(panel.decode_compared == 0 and not panel.revealed, "An inaudible reference does not increase the comparison count")
+ AudioServer.set_bus_mute(0, false)
+ _press(panel, "Hear example")
+ _press(panel, "Hear example")
+ _check(panel.heard == first.word and panel.decode_compared == 1,
+  "Repeating the lab reference counts once for the original Decode Trail word")
+ _press(panel, "Return to Decode Trail")
+ _check(panel.mode == "syllables" and panel.cursor == 0 and panel.revealed and panel.decode_compared == 1,
+  "The feedback action returns with the opened reference on the same word")
+ _press(panel, "Next word")
+ _check(panel.cursor == 1 and not panel.revealed and panel.decode_compared == 1,
+  "The next word retains the round's previous reference count")
+ _press(panel, "Hear and compare  ·  L / Y")
+ _press(panel, "Record this word")
+ _press(panel, "Hear example")
+ panel._back()
+ _check(panel.mode == "syllables" and panel.cursor == 1 and panel.revealed and panel.decode_compared == 2,
+  "A reference heard before recording stays open and is not counted a second time")
+ panel.simulate_listening = false
+ AudioServer.set_bus_mute(0, original_mute)
+
+ panel._play_arcade("syllables", 0, true)
+ _check(not panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
+  return button.text == "Record this word"), "The earlier syllable and made-up-word rounds keep their existing reference flow")
 
 func _check_models(panel: Control) -> void:
  panel.open_station("speech")
