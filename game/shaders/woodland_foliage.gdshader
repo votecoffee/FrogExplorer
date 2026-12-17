@@ -153,6 +153,7 @@ void fragment() {
  bool beech_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 5.0 && UV.y < 5.5 && UV2.y >= 0.0;
  bool sycamore_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 6.0 && UV.y < 6.5 && UV2.y >= 0.0;
  bool basswood_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 7.0 && UV.y < 7.5 && UV2.y >= 0.0;
+ bool hickory_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 8.0 && UV.y < 8.5 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -698,6 +699,26 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (hickory_blade) {
+  vec2 blade = vec2(abs(UV2.x - 0.5) / 0.49, UV2.y);
+  float mid = leaf_vein(blade, vec2(0.0, 1.0), 0.008);
+  float ribs = leaf_vein(blade - vec2(0.0, 0.12), vec2(0.62, 0.165), 0.004);
+  ribs = max(ribs, leaf_vein(blade - vec2(0.0, 0.265), vec2(0.86, 0.188), 0.004));
+  ribs = max(ribs, leaf_vein(blade - vec2(0.0, 0.43), vec2(0.95, 0.186), 0.004));
+  ribs = max(ribs, leaf_vein(blade - vec2(0.0, 0.60), vec2(0.74, 0.193), 0.004));
+  ribs = max(ribs, leaf_vein(blade - vec2(0.0, 0.74), vec2(0.41, 0.153), 0.003));
+  float vein = max(mid * 0.64, ribs * 0.40);
+  float grain = sin(dot(UV2, vec2(17.0, 24.0)) + 1.4 * cos(UV2.y * 21.0))
+   * sin(dot(UV2, vec2(-29.0, 36.0)) + cos(UV2.x * 29.0));
+  float age = smoothstep(8.18, 8.43, UV.y + 0.021 * grain + 0.068 * blade.x);
+  tone = mix(tone * vec3(0.82, 0.94, 0.71), vec3(0.69, 0.53, 0.16), 0.82 * age);
+  tone *= 0.979 + 0.022 * grain;
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.53, 0.60, 0.41), 0.46);
+  }
+  tone = mix(tone, tone * vec3(1.20, 1.23, 1.07) + vec3(0.020, 0.026, 0.009), vein);
+  leaf_detail = 0.95;
+  transmission = 0.50;
  } else if (basswood_blade) {
   vec2 blade = vec2(abs(UV2.x - 0.5) / 0.49, UV2.y);
   vec2 shoulder = blade - vec2(0.0, 0.117);

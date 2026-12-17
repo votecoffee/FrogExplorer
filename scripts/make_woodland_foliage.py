@@ -119,8 +119,12 @@ def beech_veins():
     return result
 
 BEECH_VEINS = beech_veins()
-HICKORY = ((0, 0), (.11, .24), (.28, .62), (.44, .91), (.56, .95),
-           (.69, .72), (.82, .46), (.93, .20), (1, 0))
+HICKORY_WIDTH = .262
+HICKORY_LATERAL_WIDTH = .234
+HICKORY = ((0, 0), (.080, .21), (.192, .51), (.340, .787), (.490, .94), (.625, 1.0),
+           (.752, .870), (.850, .568), (.930, .225), (1, 0))
+HICKORY_LATERAL = ((0, 0), (.060, .24), (.151, .49), (.292, .773), (.444, .944),
+                   (.569, .984), (.690, .854), (.811, .579), (.926, .214), (1, 0))
 # Broad basal lobes and pointed upper corners enclose a wide, truncated notch.
 TULIP = ((0, 0), (.038, .24), (.117, .48), (.25, .73), (.41, .92), (.517, 1.0),
          (.527, .90), (.493, .67), (.499, .572), (.533, .548), (.591, .585),
@@ -155,11 +159,11 @@ LEAF_OUTLINES = {
 }
 LEAF_DIMENSIONS = {
     "oak": (31, 13), "maple": (27, 27 * MAPLE_WIDTH), "birch": (20, 10.3), "willow": (30, 3.5),
-    "sugar_maple": (29, 29 * SUGAR_MAPLE_WIDTH), "beech": (25, 9.8), "hickory": (36, 5.1),
+    "sugar_maple": (29, 29 * SUGAR_MAPLE_WIDTH), "beech": (25, 9.8), "hickory": (33, 33 * HICKORY_WIDTH),
     "tulip": (29, 17.5), "sycamore": (30, 18.8), "cottonwood": (23, 14.1), "basswood": (26, 26 * BASSWOOD_WIDTH),
 }
 PETIOLES = {"maple": .65, "sugar_maple": .49, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51,
-            "basswood": .37}
+            "basswood": .37, "hickory": .051}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
@@ -168,7 +172,7 @@ TREE_BLADES = {
     "maple": ("RedMaple", .097),
     "sugar_maple": ("SugarMaple", .121),
     "beech": ("AmericanBeech", .094),
-    "hickory": ("ShagbarkHickory", .105),
+    "hickory": ("ShagbarkHickory", .139),
     "tulip": ("TulipTree", .147),
     "sycamore": ("AmericanSycamore", .154),
     "cottonwood": ("EasternCottonwood", .108),
@@ -228,7 +232,7 @@ def leaf_outline(species):
             serrated.extend(((along - .021, width - .074), (along, width),
                              (along + .023, width - .083)))
         return serrated + [(.884, .287), (.932, .158), (.971, .066), (1, 0)]
-    if species in ("birch", "hickory", "cottonwood", "willow"):
+    if species in ("birch", "cottonwood", "willow"):
         # The coarse cottonwood teeth stand out against its triangular blade.
         points = LEAF_OUTLINES[species]
         tooth, notch = {"birch": (.095, .035), "cottonwood": (.075, .040),
@@ -245,6 +249,8 @@ def leaf_outline(species):
         return sawtooth_margin(MAPLE, MAPLE_WIDTH)
     if species == "basswood":
         return sawtooth_margin(BASSWOOD, BASSWOOD_WIDTH, .060)
+    if species == "hickory":
+        return sawtooth_margin(HICKORY, HICKORY_WIDTH, .057)
     return LEAF_OUTLINES[species]
 
 
@@ -252,6 +258,8 @@ OUTLINES = {species: leaf_outline(species) for species in LEAF_OUTLINES}
 MAPLE_FIVE_OUTLINE = [(round(t, 4), round(w, 4)) for t, w in sawtooth_margin(MAPLE_FIVE, MAPLE_WIDTH)]
 BASSWOOD_OTHER_OUTLINE = [(round(t, 4), round(w, 4))
                          for t, w in sawtooth_margin(BASSWOOD_RIGHT, BASSWOOD_WIDTH, .056)]
+HICKORY_LATERAL_OUTLINE = [(round(t, 4), round(w, 4))
+                          for t, w in sawtooth_margin(HICKORY_LATERAL, HICKORY_LATERAL_WIDTH, .052)]
 
 
 def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
@@ -279,6 +287,8 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
         outline = MAPLE_FIVE_OUTLINE
     if variant and species == "sycamore":
         outline = SYCAMORE_FIVE
+    if variant and species == "hickory":
+        outline = HICKORY_LATERAL_OUTLINE
     for side in (-1, 1):
         margin = outline
         if side == 1:
@@ -301,6 +311,12 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
                                        (.28, .56, .72), (.48, .75, .43), (.69, .87, .23)):
                 line(draw, [at(foot), at((foot+along)/2, width * .47 * side),
                             at(along, width * side)], base_tone + 22, .35)
+            continue
+        if species == "hickory":
+            line(draw, [at(0), at(.49), at(.99)], base_tone + 24, .40)
+            for foot, along, width in ((.12,.27,.67),(.26,.46,.90),(.43,.63,.94),(.61,.79,.73),(.75,.875,.48)):
+                line(draw, [at(foot), at((foot+along)*.54,width*.51*side),at(along,width*side)],
+                     base_tone + 18, .28)
             continue
         mid = at(.43, side * (.055 if species == "willow" else .13))
         for blade in range(len(half) - 1):
@@ -344,13 +360,13 @@ def hickory_leaf(draw, joint, angle, length, width, rng):
     def at(t):
         return joint[0] + dx * length * t, joint[1] + dy * length * t
 
-    line(draw, [joint, at(.83)], 162, .76)
-    for distance, size in ((.24, .40), (.52, .51)):
+    line(draw, [joint, at(.70)], 170, .76)
+    for distance, size, reach in ((.255, .282, 1.21), (.525, .417, .74)):
         for side in (-1, 1):
-            spread = .97 - distance * .29 + rng.uniform(-.13, .13)
+            spread = reach + rng.uniform(-.09, .09)
             broad_leaf(draw, "hickory", at(distance), angle + side * spread,
-                       length * size, width * size * 1.67, rng)
-    broad_leaf(draw, "hickory", at(.67), angle, length * .47, width * 1.12, rng)
+                       length * size, width * size * (HICKORY_LATERAL_WIDTH / HICKORY_WIDTH), rng, 1)
+    broad_leaf(draw, "hickory", at(.688), angle, length * .475, width * .475, rng)
 
 
 def broad_spray(draw, species, rng, variant):
@@ -561,6 +577,8 @@ def main():
     profiles["AmericanSycamore"]["alternate_half_width"] = .676
     profiles["AmericanBasswood"]["blade_base"] = BASSWOOD_BASE
     profiles["AmericanBasswood"]["opposite_outline"] = BASSWOOD_OTHER_OUTLINE
+    profiles["ShagbarkHickory"]["alternate_outline"] = HICKORY_LATERAL_OUTLINE
+    profiles["ShagbarkHickory"]["alternate_half_width"] = HICKORY_LATERAL_WIDTH
     # Keep each complete outline on a line so changes to the profiles are easy to compare.
     entries = [f"  {json.dumps(species)}: {json.dumps(profile)}" for species, profile in profiles.items()]
     (root / "game/data/woodland_tree_blades.json").write_text(

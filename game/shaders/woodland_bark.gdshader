@@ -150,6 +150,7 @@ void fragment() {
   float grain_depth = 1.0;
   vec2 grain_normal = vec2(0.0);
   bool beech = hardwood_bark == 1;
+  bool hickory = hardwood_bark == 2;
   bool sycamore = hardwood_bark == 3;
   bool basswood = hardwood_bark == 5;
   bool red_maple = hardwood_bark == 6;
@@ -177,21 +178,26 @@ void fragment() {
    float slender = 1.0 - smoothstep(0.004, 0.018, bark_radius);
    bark = mix(gray, vec3(0.255, 0.196, 0.141) * (0.91 + 0.25 * mottling), slender);
    grain_depth = 0.052;
-  } else if (hardwood_bark == 2) {
-   float plank = grain_uv.x * 17.0 + 0.15 * sin(grain_uv.y * 7.1);
+  } else if (hickory) {
+   bark_maturity = smoothstep(0.052, 0.205, bark_radius);
+   float waviness = 0.18 * sin(TAU * grain_uv.x * 4.0 + grain_uv.y * 5.8)
+    + 0.091 * cos(TAU * grain_uv.x * 8.0 - grain_uv.y * 13.7);
+   float plank = grain_uv.x * 17.0 + waviness;
    float column = mod(floor(plank), 17.0);
    float offset = bark_hash(vec2(column, 53.0));
-   float lengthwise = grain_uv.y * (1.18 + 0.77 * offset) + offset * 9.3;
+   float lengthwise = grain_uv.y * (0.89 + 0.61 * offset) + offset * 9.3;
    float widthwise = abs(fract(plank) - 0.5) * 2.0;
    float plate = fract(lengthwise + 0.071 * cos(plank * TAU));
    float lip = smoothstep(0.78, 0.95, plate) * (1.0 - smoothstep(0.73, 0.99, widthwise));
    float furrow = max(smoothstep(0.76, 0.99, widthwise), 1.0 - smoothstep(0.01, 0.105, plate));
    float fiber = 0.5 + 0.5 * sin(plank * TAU * 4.0 + 0.27 * sin(grain_uv.y * 29.1));
-   vec3 shell = mix(vec3(0.21, 0.19, 0.16), vec3(0.42, 0.39, 0.33), 0.38 + 0.31 * offset + 0.24 * fiber);
-   bark = mix(bark, shell + lip * vec3(0.15, 0.134, 0.10), 0.83);
-   bark *= 1.0 - 0.52 * furrow;
-   grain_normal = vec2(-0.10 * sign(fract(plank) - 0.5) * furrow, lip * 0.22);
-   grain_depth = 0.74;
+   vec3 shell = mix(vec3(0.21, 0.198, 0.18), vec3(0.45, 0.425, 0.386), 0.32 + 0.30 * offset + 0.18 * fiber);
+   vec3 aged = (shell + lip * vec3(0.115, 0.104, 0.087)) * (1.0 - 0.51 * furrow);
+   float wash = wrapped_bark_noise(grain_uv * vec2(9.0, 3.0), 9.0);
+   vec3 young = vec3(0.299, 0.302, 0.261) * (0.86 + 0.24 * wash);
+   bark = mix(young, aged, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.106 * sign(fract(plank) - 0.5) * furrow, lip * 0.19);
+   grain_depth = mix(0.13, 0.71, bark_maturity);
   } else if (sycamore) {
    vec2 plates = sycamore_plates(grain_uv);
    float wash = wrapped_bark_noise(grain_uv * vec2(11.0, 4.7), 11.0);
@@ -346,6 +352,8 @@ void fragment() {
   float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
   if (beech) {
    photo_weight *= mix(0.055, 0.28, bark_maturity);
+  } else if (hickory) {
+   photo_weight *= mix(0.064, 0.68, bark_maturity);
   } else if (sycamore) {
    photo_weight *= mix(0.225, 0.11, bark_maturity);
   } else if (red_maple) {

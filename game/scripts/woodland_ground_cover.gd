@@ -110,14 +110,7 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
  elif species==Trees.BASSWOOD:
   Trees.Shoots.deciduous_litter(surface,species,Vector3.ZERO,Vector3(.04,.048,1.02),Color.WHITE)
  elif species==Trees.HICKORY:
-  var stem := Vector3(.06,.025,.64)
-  Forms.tube(surface,[Vector3.ZERO,stem],[.008,.003],Color.WHITE.darkened(.25),4)
-  for row in 2:
-   var joint := stem*(.32+row*.39)
-   for side: float in [-1.0,1.0]:
-    var heading := Vector3(side*(.29+row*.05),.035,.33+row*.05)
-    Forms.leaflet(surface,joint,joint+heading,heading.cross(Vector3.UP),.064+.015*row,.030,Color.WHITE)
-  Forms.leaflet(surface,stem,Vector3(.095,.067,1.06),Vector3.RIGHT,.09,.033,Color.WHITE)
+  Trees.Shoots.hickory_litter(surface,Vector3.ZERO,Vector3(.095,.067,1.06),Color.WHITE)
  elif species in Trees.CONIFERS:
   for fan in 3:
    var base := Vector3((fan-1)*.24,.005*fan,.22*sin(fan*2.4))

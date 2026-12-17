@@ -251,6 +251,7 @@ func _woodland() -> void:
  _sugar_maple_leaves(map)
  _beech_forms(map)
  _basswood_forms(map)
+ _hickory_forms(map)
  _sycamore_forms(map)
  _tulip_tree_forms(map)
  _peeling_bark(map)
@@ -1326,6 +1327,44 @@ func _basswood_forms(map: WoodlandWorld) -> void:
  _check(leaf_ready and litter.multimesh.instance_count>0 and marks.all(func(mark: Vector2) -> bool:
   return Array(fallen).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark))),
   "Living and fallen basswood leaves share the unequal heart-shaped base and inset leaf stalk")
+
+func _hickory_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/ShagbarkHickory") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.HICKORY,null,null,false)
+ var bounds := mature.get_aabb().size
+ var bark := mature.surface_get_material(0) as ShaderMaterial
+ var taper: PackedVector2Array = mature.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(bounds.y>11.5 and maxf(bounds.x,bounds.z)<bounds.y*.70
+  and bounds.distance_to(distant.get_aabb().size)<1.10
+  and bark.get_shader_parameter("hardwood_bark")==2
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.HICKORY)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>.39)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.013),
+  "The upright hickory holds its crown across draw distances and tapers to young bark on the twigs")
+ var live := false
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.HICKORY:
+   continue
+  var shoots: Mesh = specimen.canopy[2].mesh
+  var data := shoots.surface_get_arrays(1)
+  var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+  var upper := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+  live = upper>normals.size()*.56 and Array(tags).all(func(point: Vector2) -> bool:
+   return point.y>=Trees.Shoots.HICKORY_VEIN_UV and point.y<Trees.Shoots.HICKORY_VEIN_UV+.41)
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/HickoryLeafLitter") as MultiMeshInstance3D
+ var data := litter.multimesh.mesh.surface_get_arrays(0)
+ var texture: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+ var coordinates: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+ var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+ var bases := {}
+ for index in coordinates.size():
+  if is_equal_approx(texture[index].y,Trees.Shoots.HICKORY_VEIN_UV) and coordinates[index].is_equal_approx(Vector2(.5,0)):
+   bases[points[index]] = true
+ _check(live and litter.multimesh.instance_count>0 and bases.size()==5,
+  "Hickory shoots carry marked leaflet veins and fallen compound leaves retain five leaflet attachments")
 
 func _sycamore_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/AmericanSycamore") as MultiMeshInstance3D

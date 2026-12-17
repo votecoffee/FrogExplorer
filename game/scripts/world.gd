@@ -1133,6 +1133,8 @@ func _woodland(expansion: WoodlandExpansion) -> void:
    var flakes := ShaderMaterial.new()
    flakes.shader = BARK_FLAKE_SHADER
    flakes.set_shader_parameter("bark_photo",Trees.bark_photo(species))
+   if species==Trees.HICKORY:
+    flakes.set_shader_parameter("photo_relief",.97)
    bark_plates[species] = flakes
  var positions=[Vector2(3.6,3.4),Vector2(-3.9,2.5),Vector2(4.2,-1.4),Vector2(-3.5,-3.5)]
  var choices := [Trees.OAK,Trees.PINE,Trees.BIRCH,Trees.MAPLE,Trees.HEMLOCK,Trees.CEDAR]
@@ -1175,7 +1177,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
-  var canopy_skin := detailed_broadleaf_canopy if species in Trees.MAPLES or species in [Trees.SYCAMORE,Trees.BASSWOOD] else climbable_canopy_material
+  var canopy_skin := detailed_broadleaf_canopy if species in Trees.MAPLES or species in [Trees.SYCAMORE,Trees.BASSWOOD,Trees.HICKORY] else climbable_canopy_material
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_skin,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES

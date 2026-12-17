@@ -39,16 +39,17 @@ static func hickory(trunk: Vector4, rng: RandomNumberGenerator) -> ArrayMesh:
  var bark := Forms.start()
  var phase := rng.randf_range(0,TAU)
  for lane in 14:
-  var angle := phase+lane*TAU/14.0+rng.randf_range(-.065,.065)
-  var height := rng.randf_range(.33,.68)
+  var angle := phase+lane*TAU/14.0+rng.randf_range(-.098,.098)
+  var height := rng.randf_range(.25,.76)
   while height+.24<trunk.y*.94:
-   var length := minf(rng.randf_range(.24,.63),trunk.y*.94-height)
-   var width := rng.randf_range(.17,.35)
+   var length := minf(rng.randf_range(.34,.96),trunk.y*.94-height)
+   var width := rng.randf_range(.145,.409)
    var lean := rng.randf_range(-.14,.14)
-   var bottom := rng.randf_range(.009,.048)
-   var top := rng.randf_range(.009,.041)
-   _hickory_plate(bark,trunk,Vector2(angle,height),Vector2(width,length),Vector3(lean,bottom,top),rng)
-   height += length+rng.randf_range(.044,.20)
+   var bottom := rng.randf_range(.006,.053)
+   var top := rng.randf_range(.006,.051)
+   var heading := angle+rng.randf_range(-.052,.052)
+   _hickory_plate(bark,trunk,Vector2(heading,height),Vector2(width,length),Vector3(lean,bottom,top),rng)
+   height += length+rng.randf_range(.032,.19)
  return Forms.finish(bark)
 
 static func sycamore(trunk: Vector4, rng: RandomNumberGenerator) -> ArrayMesh:
@@ -94,13 +95,15 @@ static func _hickory_plate(surface: SurfaceTool, trunk: Vector4, root: Vector2,
   var taper := .56+.44*pow(sin(t*PI),.38)
   for col in 5:
    var u := col/4.0
-   var heading := root.x+t*shape.x+(u-.5)*size.x*taper+.019*sin(t*13.0+phase+u*3.0)
+   var fissure := .016*sin(t*13.0+phase+u*3.0)+.006*cos(t*38.0+u*5.0)
+   var twist := shape.x*(t+.12*sin(t*TAU))
+   var heading := root.x+twist+(u-.5)*size.x*taper+fissure
    var chip := (.014*sin(u*16.5+phase)+.007*cos(u*29.0+phase)) * (1.0-pow(sin(PI*t),.27))
    var height := root.y+t*size.y+chip
-   var relief := lift*(.73+.27*sin(u*3.9+phase))+.006*sin(u*PI)+.0017
+   var relief := lift*(.68+.32*sin(u*3.9+phase))+.004*sin(u*PI)+.0017
    outer.append(_on_bole(trunk,heading,height,relief))
    inner.append(_on_bole(trunk,heading,height,relief-.0045))
- var face := Color("#867c69").lightened(rng.randf_range(-.13,.10))
+ var face := Color("#8d877b").lightened(rng.randf_range(-.12,.12))
  var uv_size := Vector2(size.x*trunk.x*2.9,size.y*1.03)
  _shell(surface,outer,inner,5,face,Color("#51483d"),uv_size,phase)
 
