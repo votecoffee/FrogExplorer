@@ -56,6 +56,143 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Every helper route must round-trip through paper without copying a record,
+// a learner response or an answer. Inspect the closures only in this test.
+const returnsBook=()=>{
+ const p={scrollTo:()=>{}};
+ const anchor="Object.assign(window,{returnMenu,";
+ vm.runInNewContext(code.replace(anchor,"window.views=()=>({sheetKeys,sheetTasks,returnFields,returnGuide,returnPlans,returnGate,returnReview,returnToday,returnChoices,exposed,notes,earlyVisits,playVisits,secondary,edgeCards});"+anchor),{document,window:p,console});
+ return p;
+};
+const setupReturn=(p,n=0)=>{
+ const v=p.views(),r=v.returnPlans[n],c=v.returnChoices(r);
+ for(const [k,value] of Object.entries({first:"2024-03-01",taught:"2024-03-02",before:"Repeated prompt",
+     practice:"Prompt or model supplied",material:c.material[0],history:c.history[0]}))p.returnSet(n,k,value);
+ return r;
+};
+{
+ const p=returnsBook(),v=p.views(),routes=new Set();
+ let tasks=0;
+ controls.returnCode={value:"",focus(){}};
+ controls.returnNotice={textContent:""};
+ for(const key of v.sheetKeys){
+  for(const [i,task] of v.sheetTasks(key).entries()){
+   tasks++;
+   for(const f of ["A","B"]){
+    p.returnChoose(key,f,i);
+    for(const [j,part] of v.returnFields(key,task).entries()){
+     const route=[key,f,task,part].join(" / ");
+     assert.ok(!routes.has(route));routes.add(route);
+     controls.returnCode.value="  "+route.toUpperCase().replaceAll(" / ","/")+" ";
+     p.returnFromPaper();see(route);absent("undefined");
+     const r=v.returnPlans.at(-1),n=v.returnPlans.length-1;
+     assert.equal(r.code,route);assert.equal(r.source,undefined);
+     assert.equal(v.returnPlans.length,routes.size);
+     assert.ok(v.returnGuide(r).every(x=>x.length>20));
+     const c=v.returnChoices(r);
+     assert.ok(c.response.length>1);assert.equal(!!c.second,key!=="LM"&&!v.secondary[key]);
+     setupReturn(p,n);
+     assert.equal(v.returnGate(r).ready,f==="A"&&key!=="F001",route);
+     p.returnPrint(n);see(route);see("2024-03-01");see("Observation choices");absent("undefined");
+     if(v.secondary[key])absent(v.secondary[key].forms.B.passage);
+     if(v.edgeCards[key])for(const x of v.edgeCards[key].forms.B)if(x.line)absent(x.line);
+    }
+   }
+  }
+ }
+ assert.deepEqual([v.sheetKeys.length,tasks,routes.size],[38,57,596]);
+ controls.returnCode.value="F043.long / A / Read / Final e";
+ p.returnFromPaper();assert.match(controls.returnNotice.textContent,/Check the full/);
+ for(const args of [["F043.long","C",1,1],["LM","A",12,0],["LM","A",0,-1],["constructor","A",0,0]])p.returnAdd(...args);
+ assert.deepEqual([v.returnPlans.length,v.exposed.size,v.notes.size,v.earlyVisits.length,v.playVisits.length],[596,0,0,0,0]);
+ delete controls.returnNotice;delete controls.returnCode;
+ const another=returnsBook().views();assert.equal(another.returnPlans.length,0);
+ console.log("OK: 596 private teaching routes, 38 cards and 57 tasks, both source forms and print copies");
+}
+{
+ const p=returnsBook(),v=p.views();
+ p.visitMenu("A");see("Teach and revisit");
+ const open=app.innerHTML.match(/onclick="([^"]+)">Teach and revisit</)[1];
+ vm.runInNewContext(open,p);see("Find this route");
+ p.edgeBegin("F043.long","A","spell",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);
+  ["Observed","Changed","Observed"].forEach((m,j)=>p.edgePart(0,j,m));
+  p.earlyMark(0,"target");
+ }
+ p.plan();see("returnChoose('F043.long','A',1,0)");
+ p.returnChoose("F043.long","A",1,0);see("Try focused practice · Final e");
+ p.returnAdd("F043.long","A",0,0,0);assert.equal(v.returnPlans.length,0);
+ p.returnAdd("F043.long","A",1,1,0);see("Target difficulty (Changed)");
+ const r=setupReturn(p);
+ assert.equal(r.first,v.returnToday());assert.equal(v.returnGate(r).ready,false);
+ p.edgePart(0,1,"Observed");p.earlyMark(0,"other");
+ p.returnPrint(0);see("Other feature (Observed)");absent("Try focused practice");
+ p.plan();see("Return plans");
+}
+{
+ const p=returnsBook(),v=p.views();
+ p.returnAdd("F043.long","A",1,1);
+ const r=setupReturn(p);
+ p.returnEdit(0);see("Open Form B with helper");
+ for(const [k,val] of [["first","2024-02-30"],["taught","2099-05-10"],["second","<note>"],["key","F001"],["after","unknown"]]){
+  const old=r[k];p.returnSet(0,k,val);
+  if(k==="first"||k==="taught"){
+   assert.equal(r[k],"");assert.equal(v.returnGate(r).ready,false);p.returnSet(0,k,old);
+  }else assert.equal(r[k],old);
+ }
+ for(const [k,val] of [["first","2024-03-03"],["taught",v.returnToday()],["first",""],["material","Same item"],
+    ["material","Related form or shared base"],["material","Known item in new context"],["history","Already used"],["history","Unsure"]]){
+  const old=r[k];p.returnSet(0,k,val);
+  assert.equal(v.returnGate(r).ready,false);
+  p.returnPreview(0);absent("Open Form B with helper");
+  p.returnSet(0,k,old);
+ }
+ p.returnPreview(0);see("PRIVATE · FORM B · Spell");assert.equal(v.exposed.size,0);
+ p.edgeBegin("F043.long","B","read",true);p.earlyBoard(0);absent("Return plans");
+ p.returnEdit(0);see("already been encountered");absent("Open Form B with helper");
+ p.returnSet(0,"later","2024-03-02");assert.match(v.returnReview(r),/same-day/);
+ p.returnSet(0,"later","2024-03-04");assert.match(v.returnReview(r),/open/);
+ p.returnSet(0,"response","Observed");p.returnSet(0,"after","No added cue");
+ assert.match(v.returnReview(r),/Only one turn/);
+ p.returnSet(0,"second","Unclear");assert.match(v.returnReview(r),/Review assistance/);
+ p.returnSet(0,"second","Changed");assert.match(v.returnReview(r),/turns differ/);
+ p.returnSet(0,"response","Changed");assert.match(v.returnReview(r),/Check the other parts/);
+ p.returnSet(0,"history","Already used");p.returnPrint(0);
+ see("Repeated prompt → No added cue");see("Keep independent transfer open");absent("Open Form B");
+ assert.equal(v.earlyVisits.length,1);
+}
+{
+ const p=returnsBook(),v=p.views();
+ p.returnAdd("F001","A",1,0);const r=setupReturn(p);
+ p.returnEdit(0);see("Check letter history");
+ p.editHistory("read","seven","B");assert.equal(v.returnGate(r).ready,false);
+ p.editHistory("spell","seven","B");assert.equal(v.returnGate(r).ready,true);
+ p.returnPreview(0);see("FORM B");assert.equal(v.earlyVisits.length,0);
+ p.beginLetter("LM","A","name","upper");p.earlyMark(0,"help");p.plan();see("returnChoose('LM','A',10,0)");
+ p.returnAdd("LM","A",10,0);const s=setupReturn(p,1);
+ p.returnPreview(1);
+ assert.deepEqual([v.earlyVisits[1].act,v.earlyVisits[1].casing,v.earlyVisits[1].f],["name","upper","B"]);
+ assert.equal(v.returnGate(s).ready,false);
+}
+{
+ const p=returnsBook(),v=p.views();
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"first","private description");p.plan();see("returnChoose('O05.choose','A',0,0)");
+ p.returnAdd("O05.choose","A",0,0,0);absent("private description");
+ p.returnAdd("O05.choose","A",0,0);const r=setupReturn(p,1);
+ p.returnPreview(1);assert.equal(v.playVisits.length,2);assert.equal(v.returnGate(r).ready,false);
+ p.returnSet(1,"later","2024-03-05");p.returnSet(1,"after","No added cue");p.returnSet(1,"response","Modeled together");
+ assert.match(v.returnReview(r),/Review assistance/);
+ p.pilotNote("F120.port","A",3,"Needed support");p.plan();see("returnChoose('F120.port','A',0,0)");
+ p.returnAdd("F120.port","A",0,3,0);see("Earlier observation · Needed support");
+ p.returnAdd("F120.port","A",0,3);const s=setupReturn(p,3);
+ p.returnPreview(3);see("F120.port / FORM B");
+ p.pilotView("F120.port","B","words");p.returnEdit(3);see("already has a record or an encounter");
+ p.returnSet(3,"second","Independent");assert.equal(s.second,undefined);
+ p.returnSet(3,"later","2024-03-04");p.returnSet(3,"after","No added cue");p.returnSet(3,"response","Skipped");
+ assert.match(v.returnReview(s),/Leave the affected task open/);
+ console.log("OK: later dates, support, corrections, letter history, play, reserved forms and cross-direction encounters");
+}
 // Helpers can rehearse the same fictional response without entering a player
 // record, a form exposure or the review denominator. Inspect the case data only
 // inside this test so the UI must still wait for the final choice.

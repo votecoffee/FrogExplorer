@@ -677,6 +677,9 @@ keeps reading, spelling and individual word parts separate.
 To rehearse first, choose [Practice observing](docs/echo-valley/course.md#practice-observing).
 One or two helpers can try 24 fictional cases and discuss the worked
 labels without changing learner records.
+For a later visit, use [Teach and revisit](docs/echo-valley/course.md#teach-and-revisit)
+to pick one feature, print its teaching guide and reopen the same task from
+paper. Dates and observations stay private to the tab until you print.
 
 For an unscored activity, choose **Word Study Course → Story and sound
 play**. A helper can offer a story, two-line page, picture choice, blank

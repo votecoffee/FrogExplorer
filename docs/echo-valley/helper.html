@@ -106,6 +106,15 @@ li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-rad
 .rehearsalResults p{margin-bottom:5px}.rehearsalResults b{color:var(--pine)}
 #practiceNotice{color:#852812}.spelled{white-space:nowrap}
 @media print{.rehearsalResults{grid-template-columns:1fr 1fr}.rehearsalResults article{padding:9px}}
+.returnPlan input,.returnPlan select{display:block;width:100%;max-width:100%;margin-top:5px;min-width:0}
+.returnSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:5px 12px}
+.returnLine{border-bottom:1px solid #708082;padding-bottom:22px}
+@media print{
+ .returnSheet{font-size:10.5pt;line-height:1.28;padding:0;border:0}
+ .returnSheet h1{font-size:16pt}.returnSheet h3{font-size:12pt}
+ .returnSheet p,.returnSheet h1,.returnSheet h3{margin:8px 0}
+ .returnSheet small{font-size:9pt}.returnSummary{grid-template-columns:1fr 1fr}
+}
 </style>
 <header><div><span class="brand">Echo Valley</span><span class="tag">PHONICS &nbsp; / &nbsp; FIELD BOOK 01</span></div></header>
 <main id="app"><p>Build the offline fieldbook with scripts/echo_course.py and open the resulting HTML file.</p></main>
@@ -121,7 +130,7 @@ const safe=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAl
 const label=x=>safe(x.id+" · "+(x.name||x.title||x.print.toUpperCase()+" / "+x.print));
 const btn=(s,action,go=false)=>'<button class="'+(go?'go':'')+'" onclick="'+action+'">'+s+'</button>';
 const lessonBtn=id=>btn(label(by[id]),"lesson('"+id+"')");
-const topbar=()=>'<nav>'+btn("Start","home()")+btn("Focused checks","focusMenu()")+btn("All lessons","library()")+btn("My plan","plan()")+btn("Print","print()")+'</nav>';
+const topbar=()=>'<nav>'+btn("Start","home()")+btn("Focused checks","focusMenu()")+btn("All lessons","library()")+btn("My plan","plan()")+(returnPlans.length?btn("Return plans","returnMenu()"):"")+btn("Print","print()")+'</nav>';
 const draw=(s,nav=true)=>{app.innerHTML=(nav?topbar():"")+s;window.scrollTo(0,0)};
 let deferred=new Map(), form, streak=0, queue=[], results=[], choices=[], exposed=new Set(), played=new Set(), warned=false;
 // One tab per learner. Play records never enter the marked check queue.
@@ -286,7 +295,7 @@ function playRecord(){
      return '<p><b>'+(i?"Optional second":"First")+'</b> · '+safe(card.forms[v.letter][i].ask)+'</p><p>'+facts.join(" / ")+'</p>';
    }).join("");
    if(rows)s+='<article><small>Card · '+safe(v.key)+'</small><h3>'+playTitle(v.key)+' · '+v.letter+' · visit '+(n+1)+'</h3>'+rows+playAdvice(v)+
-     btn("Review play notes","playTurn("+n+")")+'</article>';
+     btn("Review play notes","playTurn("+n+")")+returnButton(v.key,v.letter,"Play",n)+'</article>';
  }
  return s?'<section><h2>Shared play notes</h2><p>These observations stay in this tab. Print privately and add the date and language used. Leave unasked turns open.</p>'+s+'</section>':"";
 }
@@ -956,7 +965,7 @@ function earlyRecord(){
    ' · Meaning · '+(v.report.meaning||"Open")+'</p>';
   if(v.shown)s+='<p>Practice shown · '+safe(v.shown.join(" / "))+'</p>';
   if(v.transfer)s+='<p>After teaching · '+safe(v.transfer)+'</p>';
-  s+=visitAdvice(v,result)+btn("Resume visit","earlyTurn("+n+")");
+  s+=visitAdvice(v,result)+btn("Resume visit","earlyTurn("+n+")")+returnButton(v.id,v.f,desc,n);
   if(!earlyPicks.has(v.id))s+=btn("Choose this practice","pickEarly('"+v.id+"')");
   s+="</article>";
  }
@@ -990,6 +999,7 @@ function visitMenu(f="A"){
   (f==="B"?'<aside>Later visit only. Check the printed record. Use B after teaching, on a different day, if the examples are still unused.</aside>':"")+
   '<div class="row">'+btn(f==="A"?"Later day · Form B":"Back to Form A","visitMenu('"+(f==="A"?"B":"A")+"')")+
   btn("Check letter history","firstMenu('"+f+"')")+btn("All focused checks","focusMenu()")+
+  btn("Teach and revisit","returnMenu(undefined,'"+f+"')")+
   btn("Practice observing","rehearsalMenu(1,'"+f+"')")+
   btn("Compare two helper sheets","sheetMenu('"+f+"')")+'</div></section>'+
   '<div class="visits">'+visitStarts.map(([band,goal,hint,keys])=>'<article><small>'+band+'</small><h2>'+goal+'</h2><p>'+hint+'</p>'+
@@ -1282,13 +1292,346 @@ function rehearsalHandoff(id){
 }
 Object.assign(window,{rehearsalMenu,rehearse,rehearsalPick,rehearsalFinish,rehearsalHandoff});
 
+// Follow one decision through teaching and a later visit. Keep the portable
+// route free of dates, names, marks and words from the reserved forms.
+const returnPlans=[];
+const returnMoves={
+ "O01.detail":["Story detail","Act out two events with familiar objects. Invite the learner to show just one event, then fade the gesture.","Tell a different short story. Accept an action, gaze or words in a familiar language."],
+ "O05.choose":["Rhyme choice","Name both pictures before asking. Stretch the shared ending together. Keep the response choices equally easy to reach.","Use different familiar pictures. Note whether a choice needed a repetition or clue."],
+ "O09.two":["Blend two sounds","Move one counter for each sound. Bring them together as you say the whole word. Shorten the pause between sounds.","Give two new sounds without the counters. Keep listening separate from print."],
+ F001:["Sounds in order","Check the seven mappings in this direction. Move one counter for each sound and sweep from left to right.","Check the order in a different short word. Record an uncertain mapping separately."],
+ "F014.start":["Opening th","Mark the two opening letters together. Move one counter for their sound and compare a familiar local pronunciation.","Listen for the opening separately from the rest. Check local speech before interpreting a difference."]
+};
+const letterMoves={
+ sound:"Model a sound for the printed letter. Pause, hide the example and invite the sound without supplying a name.",
+ listen:"Say a familiar word. Match its first sound to print together, then try a different word without pointing out the letter.",
+ find:"Name the letter and model a selection. Move the choices before asking again. Accept an agreed gaze.",
+ pair:"Match one uppercase model to its lowercase partner. Reverse the arrangement and try again without a cue.",
+ name:"Name the letter aloud. Invite the name again after another activity. Keep a sound response separate.",
+ form:"Model a formation on an accessible surface. Cover it before trying from memory. Check movement barriers separately."
+};
+const returnParts={
+ "Vowel sound":"Keep the consonants still. Add final e and compare the vowel sounds in the two readings.",
+ "Written vowel":"Leave a space for the middle vowel. Say the whole word and place the vowel before considering final e.",
+ "Final e":"Build a short vowel word. Add final e with a tile, compare the vowel, then cover the model before writing.",
+ "Other sounds":"Match each consonant to its position. Identify the particular sound that changed before choosing practice.",
+ "Other letters":"Check the surrounding letters one at a time. Keep a change there separate from the target feature.",
+ "First word":"Cover the second part. Blend the first part, uncover the whole word and read it again.",
+ "Second word":"Slide a strip over the first part. Blend the second part and then return to the whole word.",
+ "First spelling":"Write the first smaller word from speech and check its letters before adding the second.",
+ "Second spelling":"Build the second smaller word independently. Check its letters before attaching it to the first.",
+ "Join":"Check the two parts on separate strips. Only when both are intact, slide them together to make one compound.",
+ "Strong vowel":"Tap the strong syllable. Compare the stressed vowel with a familiar local example before blending the rest.",
+ "Weak part":"Tap the strong beat once and say the quieter part naturally. Keep both syllables when joining.",
+ "Local vowel":"Compare with a familiar speaker. Accept a local vowel and a local realization of r. Keep this observation descriptive.",
+ "Vowel letter":"Box the vowel in the strong syllable. Ask for the vowel letter separately from written r.",
+ "Written r":"Box the strong syllable. Locate r after the vowel. Cover it and write again without changing the local pronunciation.",
+ "Opening":"Mark the prefix. Say the action again for re or draw two linked groups for inter. Then read the entire word.",
+ "Opening letters":"Build the entire prefix as a unit. Attach it to an intact base and check for an omitted letter at the boundary.",
+ "Rest of word":"Cover the prefix. Read the base, uncover the prefix and read the whole word in a sentence.",
+ "Remaining letters":"Write the base, add the prefix and check that every original letter remains.",
+ "Ending in speech":"Say the related verb, then the noun. Listen for the whole noun ending without forcing a separate t sound.",
+ "Earlier part":"Cover the noun ending and recover the familiar verb. Read the complete noun in a short sentence.",
+ "Added ion":"Build the verb through its final t. Add the three letters ion as a unit while saying the whole noun.",
+ "Verb including final t":"Write the verb first. Mark its final t, attach ion and check that the noun still contains the whole verb.",
+ "Meaning in this text":"Explain the word in its sentence after the first attempt. Ask for a different sentence showing the same idea.",
+ "Family connection":"Show a related word and describe the shared part. Cover the example before asking for another connection.",
+ "Pronunciation":"Compare a familiar local reading. Keep a dialect difference separate from a change to the word.",
+ "Spelling":"Say the term in context with print hidden. After the attempt, map the difficult part and rebuild the spelling.",
+ "Whole-word reading":"Model a blend across the meaningful parts. Return to an unmarked term in a different sentence.",
+ "Meaningful parts":"Box a familiar part and name its contribution. Test that interpretation in a second subject sentence.",
+ "Stress":"Tap the strongest beat in each form. Compare them in natural speech and accept local variants.",
+ "Passage reading":"Model one phrase boundary. Reread for meaning and save a different passage for a later visit.",
+ "Meaning":"Connect the term to a diagram or action. Ask the learner to use the idea in a new explanation.",
+ "Build a related word":"Model a change from a familiar base. Cover the example before asking for a new related form.",
+ "First word stress":"Tap the strongest beat of the first word. Leave stress on the second word as a separate observation.",
+ "Second word stress":"Tap the second word naturally. Check its strongest beat separately from accuracy on the first word.",
+ "First word reading":"Practice the first form alone. Return to the pair and record the second reading separately.",
+ "Second word reading":"Read the second form in parts, blend and then compare it with the first. Keep both records.",
+ "Other word part":"Cover the target span and inspect the remaining letters. Then read the full word again.",
+ "Target letters in reading":"Mark the target letters after the whole attempt. Blend back into the full term and remove the highlight."
+};
+const letterActions=["sound","listen","find","pair","name","form"];
+function returnFields(key,task){
+ if(returnMoves[key])return [returnMoves[key][0]];
+ if(key==="LM")return ["Letter action"];
+ if(secondary[key])return pilotFields(key);
+ const dir=task==="Read"?"read":"spell";
+ const fields=[...pairFields({id:key,dir})];
+ const detail=vowelDetail({id:key,dir});
+ if(detail)fields.push(detail[0]);
+ if(derivationBank.cards[key]){
+  fields.push(wordDetails.interpretation[0],wordDetails.familyLink[0]);
+  if(dir==="read")fields.push(wordDetails.rhythm[0]);
+ }
+ return fields;
+}
+function returnGuide(r){
+ const task=r.task,move=returnMoves[r.key];
+ if(task==="Play")return move.slice(1);
+ if(r.key==="LM")return [letterMoves[letterActions[r.i%6]],"Keep the action and case the same. Form B repeats the letter. A different example does not make that letter new."];
+ const model=move?move[1]:returnParts[r.part];
+ const next=secondary[r.key]?"Use a different subject example. Keep spelling, reading, stress, meaning and related forms separate.":
+   (task==="Spell"?"Dictate privately before showing print. ":"Listen to an unmarked reading before asking about parts. ")+
+   (r.key==="F014.start"&&task==="Spell"?"Check the opening letters separately from the rest. Accept local pronunciation when giving the word.":
+    move?move[2]:"Check the selected part on each turn. Record the first attempt before explanations or help.");
+ return [model,next];
+}
+function returnRoute(key,f,i,j){
+ if(!validSheetTask(f,key,i)||!Number.isInteger(j))return;
+ const task=sheetTasks(key)[i],part=returnFields(key,task)[j];
+ if(part)return {key,f,i,task,part,code:[key,f,task,part].join(" / ")};
+}
+function returnMenu(key=sheetKeys[0],f="A"){
+ if(!sheetKeys.includes(key)||!["A","B"].includes(f))return;
+ const title=k=>(playCards[k]||secondary[k]||early.words[k]||edgeCards[k])?.title||"Letter m";
+ draw('<section class="review"><small>PRIVATE · TEACH AND REVISIT</small><h1>Return plans</h1>'+
+  '<p>Use one plan for one feature. From My plan, choose Teach and revisit beside a visit. Or copy the route from a printed plan. Use one tab per learner. Print before closing or refreshing.</p>'+
+  '<div class="row">'+btn("My plan","plan()")+btn("First visits","visitMenu('"+f+"')")+'</div></section>'+
+  (returnPlans.length?'<section><h2>Plans in this tab</h2><div class="grid">'+returnPlans.map((r,n)=>
+   btn(safe("Plan "+(n+1)+" · "+r.code),"returnEdit("+n+")")).join("")+'</div></section>':"")+
+  '<section class="review"><h2>Continue from paper</h2><label>Route only, without names or notes<input class="response" id="returnCode" autocomplete="off" maxlength="135" placeholder="F043.long / A / Spell / Final e"></label>'+
+  '<p id="returnNotice" role="alert"></p>'+btn("Find this route","returnFromPaper()",true)+
+  '<p>The route restores the task and teaching guide. Copy dates and help from your own sheet. Nothing is imported from the game.</p></section>'+
+  '<section class="review"><h2>Choose a task yourself</h2><label>Activity<select onchange="returnMenu(this.value,\''+f+'\')">'+
+  sheetKeys.map(k=>'<option value="'+k+'" '+(k===key?"selected":"")+'>'+safe(k+" · "+title(k))+'</option>').join("")+
+  '</select></label><p>Earlier form</p><div class="row">'+["A","B"].map(form=>
+   btn("Form "+form,"returnMenu('"+key+"','"+form+"')",f===form)).join("")+'</div><h3>Earlier task</h3><div class="grid">'+
+  sheetTasks(key).map((task,i)=>btn(safe(task),"returnChoose('"+key+"','"+f+"',"+i+")")).join("")+'</div></section>',false);
+}
+function returnFromPaper(){
+ const input=document.getElementById("returnCode"),notice=document.getElementById("returnNotice");
+ if(!input||!notice)return;
+ const normalize=s=>s.trim().toLowerCase().replace(/\s*[/·]\s*/g,x=>x.trim()).replace(/\s+/g," ");
+ const code=normalize(input.value);
+ for(const key of sheetKeys)for(const f of ["A","B"])for(const [i,task] of sheetTasks(key).entries()){
+  const j=returnFields(key,task).findIndex(part=>normalize([key,f,task,part].join(" / "))===code);
+  if(j!==-1){returnAdd(key,f,i,j);return}
+ }
+ notice.textContent="Check the full card key, earlier form, task and feature. Copy all four parts or choose the task below.";
+ input.focus();
+}
+function returnSource(key,f,i,n){
+ if(!Number.isInteger(n)||n<0)return;
+ if(secondary[key])return n===0&&notes.get(key+"/"+f)?.some(x=>x!=="Open")?notes.get(key+"/"+f):null;
+ const v=playCards[key]?playVisits[n]:earlyVisits[n];
+ if(!v)return;
+ if(playCards[key])return v.key===key&&v.letter===f&&v.rows.some(row=>row.first||row.later||row.help||row.mode)?v:null;
+ const task=v.dir?directionName(v.dir):v.task?.title;
+ return v.id===key&&v.f===f&&task===sheetTasks(key)[i]&&v.rows.some(row=>row.mark)?v:null;
+}
+function returnButton(key,f,task,n){
+ if(!sheetKeys.includes(key))return "";
+ const i=sheetTasks(key).indexOf(task);
+ if(i<0||!returnSource(key,f,i,n))return "";
+ return btn("Teach and revisit","returnChoose('"+key+"','"+f+"',"+i+","+n+")");
+}
+function returnChoose(key,f,i,n=-1){
+ if(!validSheetTask(f,key,i))return;
+ const source=returnSource(key,f,i,n);
+ if(n!==-1&&!source)return;
+ const task=sheetTasks(key)[i],parts=returnFields(key,task);
+ const result=source&&source.dir?visitOutcome(source):null;
+ draw('<section class="review"><small>PRIVATE · EARLIER FORM '+f+'</small><h1>'+safe(key+" · "+task)+'</h1>'+
+  '<p>Choose one feature with the learner. A choice is a teaching goal. It never certifies a difficulty or changes a mark.</p>'+
+  (result?'<aside>Current visit · '+safe(result.label)+'</aside>':"")+
+  '<div class="grid">'+parts.map((part,j)=>btn(safe(part),"returnAdd('"+key+"','"+f+"',"+i+","+j+","+n+")",result?.part===part)).join("")+'</div>'+
+  btn("Back to return plans","returnMenu('"+key+"','"+f+"')")+'</section>',false);
+}
+function returnAdd(key,f,i,j,n=-1){
+ const r=returnRoute(key,f,i,j);
+ if(!r||!returnGuide(r).every(Boolean))return;
+ if(n!==-1){
+  if(!returnSource(key,f,i,n))return;
+  r.source=n;
+  r.first=returnToday();
+ }
+ returnEdit(returnPlans.push(r)-1);
+}
+function returnToday(){
+ const d=new Date();
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+function returnEvidence(r){
+ if(!Number.isInteger(r.source))return "From paper or helper choice. Keep the original labels with this plan.";
+ const v=returnSource(r.key,r.f,r.i,r.source);
+ if(!v)return "The earlier record is open. Check the original before returning.";
+ if(secondary[r.key])return "Earlier observation · "+v[pilotFields(r.key).indexOf(r.part)];
+ if(playCards[r.key])return "Earlier invitation support · "+v.rows.map(row=>row.help||"Open").join(" / ");
+ const parts=v.edge?pairFields(v):[],index=parts.indexOf(r.part);
+ const detail=Object.keys(wordDetails).find(k=>wordDetails[k][0]===r.part);
+ const labels=v.rows.map(row=>{
+  if(!row.mark)return "Open";
+  const extra=index>=0?row.parts?.[index]:detail?row[detail]:r.part==="Local vowel"?row.detail:null;
+  return earlyMarks[row.mark]+(index>=0||detail||r.part==="Local vowel"?" ("+(extra||"Open")+")":"");
+ });
+ return "Earlier visit "+(r.source+1)+" · "+visitOutcome(v).label+" · "+labels.join(" / ");
+}
+const returnSupport=["No added cue","Repeated prompt","Prompt or model supplied","Access barrier","Skipped","Unclear"];
+function returnField(r){
+ const fields=sheetSections(r.key,r.task)[0].fields;
+ return fields.find(x=>x.name===r.part)||fields.find(x=>x.name==="Observation"||x.name==="Support or skip");
+}
+function returnChoices(r){
+ const fresh=r.task==="Play"?"New invitation":r.key==="LM"?"Same letter and action":secondary[r.key]?"New subject material":"Different word or pair";
+ const target=returnField(r);
+ return {before:returnSupport,practice:returnSupport,after:returnSupport,
+  material:[fresh,"Same item","Known item in new context","Related form or shared base","Unsure"],
+  history:["History and familiarity checked","Already used","Unfamiliar spoken material","Unsure"],
+  response:target.values,...(sheetSections(r.key,r.task).length===2?{second:target.values}:{})};
+}
+function returnDate(s){
+ if(typeof s!=="string"||s.startsWith("0000")||!/^\d{4}-\d\d-\d\d$/.test(s)||s>returnToday())return false;
+ const d=new Date(s+"T00:00:00Z");
+ return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;
+}
+function returnGate(r){
+ const stop=reason=>({ready:false,message:reason});
+ if(r.f!=="A")return stop("Form B was the earlier form. Use paper for another example. Neither form is automatically fresh.");
+ if(!returnDate(r.first)||!returnDate(r.taught)||r.first>r.taught)
+  return stop("Check the earlier visit and teaching dates. Teaching may follow the first attempt on the same day.");
+ if(r.taught>=returnToday())return stop("Wait until a later day. A retry during teaching stays practice.");
+ if(r.material!==returnChoices(r).material[0])return stop("Confirm what is new. A repeated item, a new context or a related form belongs in a separate practice record.");
+ if(r.history!=="History and familiarity checked")
+  return stop("Check prior use, spoken familiarity and the learner’s paper records. Leave uncertainty open.");
+ if(r.key==="LM"&&earlyVisits.some(v=>v.id===r.key&&v.f==="B"&&v.task?.title===r.task))
+  return stop("This letter invitation was already opened in this tab. Keep another attempt as practice.");
+ if(r.key==="LM")return {ready:true,message:"The letter repeats. Observe the same action and case separately. Form B cannot establish transfer to a new letter."};
+ if(playCards[r.key]){
+  if(playVisits.some(v=>v.key===r.key&&v.letter==="B"))return stop("This invitation has already been opened. Keep it as play.");
+  return {ready:true,message:"Offer one different invitation. Accept a gesture or an agreed response mode. Stay unscored."};
+ }
+ if(secondary[r.key]){
+  const b=secondary[r.key].forms.B;
+  if(notes.has(r.key+"/B")||[b.word,...b.read,b.term].some(w=>shownTerms.has(w)||exposed.has(w)))
+   return stop("This tab already has a record or an encounter for this subject form. Review it separately.");
+  return {ready:true,message:"Check each subject task independently. Prior knowledge of the topic may change the response."};
+ }
+ const dir=r.task==="Read"?"read":"spell";
+ if(r.key==="F001"&&earlyMissing(r.key,"B",dir).length)
+  return stop("Check the missing letter mappings for this direction. Use earlier evidence before updating history.");
+ const pair=r.key==="F001"?earlyPair(r.key,"B",dir):edgeCards[r.key].forms.B;
+ if(pair.some(item=>earlierFamilyWords(item).length))
+  return stop("A return word has already been encountered in this tab. Keep it as practice even in another direction.");
+ if(pair.some(item=>item.link&&exposed.has(item.link)))
+  return stop("A related base appeared in this tab. Record related-word practice separately from a new base.");
+ return {ready:true,message:"Check the private preview against other devices and paper before presenting either item. Use a separate record for this visit."};
+}
+function returnReview(r){
+ if(!r.later&&!r.response&&!r.second&&!r.after)return "";
+ if(!returnDate(r.first)||!returnDate(r.taught)||!returnDate(r.later)||r.first>r.taught||r.taught>=r.later)
+  return "Check the dates. A same-day retry or a missing date cannot establish a later observation.";
+ if(!r.response||!r.after)return "The first response or assistance is open. Keep missing observations separate.";
+ const help=r.before?("Support · "+r.before+" → "+r.after+". "):"Earlier assistance is open. ";
+ if(r.after==="Skipped"||r.after==="Access barrier"||r.response==="Skipped"||r.second==="Skipped")
+  return help+"Leave the affected task open. Respect the pause or change the response method.";
+ if(r.after!=="No added cue"||[r.response,r.second].some(x=>returnField(r).hold.includes(x)||x==="Repeated prompt"))
+  return help+"Review assistance, access and uncertainty before interpreting the affected response.";
+ if(r.history!=="History and familiarity checked"||r.material!==returnChoices(r).material[0])
+  return help+"Describe earlier use or a related form separately. Keep independent transfer open.";
+ if(["Skipped","Access barrier","Unclear"].includes(r.before))return help+"Keep the earlier attempt open. Describe this visit on its own.";
+ if(!secondary[r.key]&&r.key!=="LM"&&!r.second)return help+"Only one turn is recorded. Do not combine it with an earlier visit.";
+ if(r.key==="LM"||r.task==="Play")return help+"Keep this one action separate from other letter or word skills.";
+ if(r.part==="Local vowel"||r.part==="Pronunciation")return help+"Check the local reading with a familiar speaker. Keep speech variation separate from a decoding difficulty.";
+ if(secondary[r.key])return help+"Compare only this subject task. Check whether the topic or passage was already familiar before choosing another example.";
+ if(r.response!==r.second)return help+"The two turns differ. Check the exact words and cues on paper before choosing another example.";
+ if(r.response==="Changed"||r.response==="Target difficulty")return help+"Look for the same change in both attempts. Check the other parts before teaching this feature again.";
+ return help+"Compare this feature in the two records. A change of material or assistance can change the result. Decide together what to practice next.";
+}
+function returnPreview(n){
+ const r=returnPlans[n];
+ if(!r)return;
+ if(!returnGate(r).ready||returnReview(r)){returnEdit(n);return}
+ if(r.key==="LM")beginLetter(r.key,"B",letterActions[r.i%6],r.i<6?"lower":"upper");
+ else if(r.task==="Play")beginPlay(r.key,"B");
+ else if(secondary[r.key])pilot(r.key,"B");
+ else (r.key==="F001"?earlyPreview:edgePreview)(r.key,"B",r.task==="Read"?"read":"spell");
+}
+const returnLabels={first:"Earlier attempt",before:"Help on earlier attempt",taught:"Teaching day",practice:"Help during practice",
+ material:"Material on return",history:"Exposure and familiarity",later:"Return date",after:"Help on return",response:"Observation",second:"Second turn"};
+function returnSet(n,k,value){
+ const r=returnPlans[n];
+ if(!r||!Object.hasOwn(returnLabels,k)||typeof value!=="string")return;
+ if(["first","taught","later"].includes(k)){
+  if(k==="first"&&Number.isInteger(r.source))return;
+  if(value&&!returnDate(value)){
+   const input=document.getElementById("return-"+k);
+   if(input)input.value="";
+   value="";
+  }
+ }else{
+  const choices=returnChoices(r)[k];
+  if(!choices||value&&!choices.includes(value))return;
+ }
+ r[k]=value;
+ const state=document.getElementById("returnState");
+ if(state)state.innerHTML=returnState(n);
+}
+function returnState(n){
+ const r=returnPlans[n],review=returnReview(r);
+ if(review)return '<h3>Review together</h3><p>'+safe(review)+'</p>';
+ const gate=returnGate(r),dir=r.task==="Read"?"read":"spell";
+ return '<h3>Before the return</h3><p>'+safe(gate.message)+'</p>'+
+  (gate.ready?btn("Open Form B with helper","returnPreview("+n+")",true):
+   r.key==="F001"&&r.f==="A"&&earlyMissing(r.key,"B",dir).length?
+    btn("Check letter history","firstMenu('B','"+dir+"')"):"");
+}
+function returnHeading(r){
+ const [model,check]=returnGuide(r);
+ return '<small>PRIVATE · TEACH AND REVISIT</small><h1>'+safe(r.code)+'</h1>'+
+  '<p>'+safe(returnEvidence(r))+'</p><h3>Teach with other material</h3><p>'+safe(model)+'</p>'+
+  '<h3>On a later day</h3><p>'+safe(check)+'</p>';
+}
+function returnEdit(n){
+ const r=returnPlans[n];
+ if(!r)return;
+ const choices=returnChoices(r);
+ const control=k=>{
+  const label=k==="response"?(choices.second?"First turn":"Observation")+" · "+returnField(r).name:returnLabels[k];
+  const attrs=' id="return-'+k+'" onchange="returnSet('+n+',\''+k+'\',this.value)"';
+  return '<label>'+safe(label)+(choices[k]?
+    '<select'+attrs+'><option value="">Open</option>'+choices[k].map(x=>'<option'+(r[k]===x?' selected':'')+'>'+safe(x)+'</option>').join("")+'</select>':
+    '<input type="date" min="0001-01-01" max="'+returnToday()+'" value="'+(r[k]||"")+'"'+attrs+(k==="first"&&Number.isInteger(r.source)?' readonly':'')+'>')+'</label>';
+ };
+ const group=keys=>'<div class="grid">'+keys.map(control).join("")+'</div>';
+ const nav=btn("Return plans","returnMenu()")+btn("Prepare print copy","returnPrint("+n+")",true);
+ draw('<section class="review returnPlan"><div class="row">'+nav+'</div>'+returnHeading(r)+
+  '<h2>Earlier visit and practice</h2><p>Use actual dates. A visit linked in this tab is dated when you make the plan. For an older visit, start from its paper route.</p>'+
+  group(["first","before","taught","practice"])+
+  '<h2>Check before presenting</h2><p>Confirm spoken familiarity and check paper, other devices, teaching examples and both directions. Select history checked only if the return material is unused. For a letter, check prior use of the invitation. The letter itself repeats.</p>'+
+  group(["material","history"])+
+  '<aside id="returnState" aria-live="polite">'+returnState(n)+'</aside>'+
+  '<h2>After the return</h2><p>Record the visit separately, then come back through My plan → Return plans. Copy only this feature. Keep different cues for each turn on paper. If help differed, record the greater help here.</p>'+
+  group(["later","after","response",...(choices.second?["second"]:[])])+
+  '<p>These notes stay in this tab. Print before refreshing. A route contains no dates or responses. Nothing here awards credit or revises an earlier observation.</p><div class="row">'+nav+'</div></section>',false);
+}
+function returnPrint(n){
+ const r=returnPlans[n];
+ if(!r)return;
+ const choices=returnChoices(r),review=returnReview(r);
+ const line=label=>'<p class="returnLine">'+safe(label)+'</p>';
+ const summary=Object.keys(returnLabels).filter(k=>k!=="second"||choices.second).map(k=>
+  '<div><b>'+(k==="response"&&choices.second?"First turn":returnLabels[k])+'</b> · '+safe(r[k]||"___________________")+'</div>').join("");
+ draw('<div class="row noPrint">'+btn("Edit plan","returnEdit("+n+")")+btn("Print this plan","print()",true)+btn("Return plans","returnMenu()")+'</div>'+
+  '<section class="review returnSheet">'+returnHeading(r)+
+  '<h3>Record · '+safe(returnField(r).name)+'</h3><div class="returnSummary">'+summary+'</div>'+
+  '<p><b>Observation choices</b> · '+safe(choices.response.join(" / "))+'</p>'+
+  '<p>'+safe(review||(!r.first&&r.f==="A"?"Check both directions, other devices and paper before using Form B. Keep uncertain history open.":returnGate(r).message))+'</p>'+
+  line("Earlier response and any cues")+line("Practice example, date and help given")+
+  line("Later date, example, prior use and spoken familiarity")+line("First response and any cues")+
+  line(choices.second?"Second response and any cues":"Other observations or access needs")+
+  line("What to try next and when")+
+  '<small>Choose Plan a first visit → Teach and revisit. Enter the full route at the top. Copy the dates and assistance by hand. Keep both records private. Repeated items stay practice.</small></section>',false);
+}
+Object.assign(window,{returnMenu,returnFromPaper,returnChoose,returnAdd,returnPreview,returnEdit,returnSet,returnPrint});
+
 // Two paper records of one presentation. Never inspect or modify a learner log.
 const sheetPairs=[], sheetKeys=[...new Set([...visitStarts.flatMap(start=>start[3]),...Object.keys(b.focus.secondary)])];
 function sheetTasks(key){
  if(playCards[key])return ["Play"];
  if(secondary[key])return ["Subject reading"];
  if(early.letters[key])return ["lowercase","uppercase"].flatMap(casing=>
-  ["sound","listen","find","pair","name","form"].map(act=>actions[act]+" · "+casing));
+  letterActions.map(act=>actions[act]+" · "+casing));
  return ["Read","Spell"];
 }
 function sheetMenu(f="A",key=sheetKeys[0]){
@@ -1761,7 +2104,7 @@ function pilotRecord(){
    const items=[...(recorded(0)?[v.word]:[]),...subjectWords(v,pilotFields(key),entry),...(recorded(4)?[v.term]:[])];
    s+='<article><small>Card · '+safe(key)+'</small><h3>'+safe(r.title)+' · '+f+'</h3>'+
       (items.length?'<p>'+items.map(safe).join(' · ')+'</p>':"")+'<ul>'+
-      pilotFields(key).map((d,i)=>'<li>'+d+' · '+safe(entry[i])+'</li>').join("")+'</ul><div class="row">'+pilotBtn(key,f)+btn("Choose this family","pin('"+key+"')")+'</div></article>';
+      pilotFields(key).map((d,i)=>'<li>'+d+' · '+safe(entry[i])+'</li>').join("")+'</ul><div class="row">'+pilotBtn(key,f)+returnButton(key,f,"Subject reading",0)+btn("Choose this family","pin('"+key+"')")+'</div></article>';
  }
  return s+'</section>';
 }
