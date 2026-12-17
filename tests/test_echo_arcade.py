@@ -154,6 +154,31 @@ class LongerWordArcadeTests(unittest.TestCase):
                 self.assertFalse((exposed - set(item["choices"])) & echo_course.tokens(
                     " ".join(item[key] for key in ("frame", "hint", "explain"))))
 
+    def test_subject_spelling_uses_fresh_exact_words_and_separate_prompts(self):
+        sets = echo_course.read_json(echo_course.GAME_DATA.parent / "echo_valley_subject_spelling.json")
+        lessons = {story["course_lesson"] for story in self.stories.values() if "meaning_term" in story}
+        self.assertEqual({course["course_lesson"] for course in sets}, lessons)
+        self.assertEqual(len({course["id"] for course in sets}), 4)
+        visible = set().union(*(echo_course.tokens(" ".join(story["sentences"])) for story in self.stories.values()))
+        previous = {"".join(item["parts"]) for group in self.sets for item in group.get("dictation", [])}
+        held = self.blocked | visible | previous
+        targets = set()
+        for course in sets:
+            self.assertEqual(len(course["dictation"]), 3)
+            for item in course["dictation"]:
+                word = "".join(item["parts"])
+                with self.subTest(word=word):
+                    self.assertGreaterEqual(len(item["parts"]), 2)
+                    self.assertTrue(all(re.fullmatch("[a-z]+", part) for part in item["parts"]))
+                    self.assertNotIn(word, held | targets)
+                    self.assertFalse(any(root in word for root in echo_word_families.RESERVED))
+                    self.assertEqual(item["frame"].count("___"), 1)
+                    self.assertTrue(item["explain"].strip())
+                    targets.add(word)
+        for course in sets:
+            for item in course["dictation"]:
+                self.assertFalse(targets & echo_course.tokens(item["frame"] + " " + course["spelling_cue"]))
+
     def test_subject_reports_pair_a_meaning_with_a_supported_line(self):
         reports = [story for story in self.stories.values() if "meaning_term" in story]
         self.assertEqual({row["course_lesson"] for row in reports}, {"F120", "F121", "F122", "F123"})

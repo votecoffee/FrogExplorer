@@ -73,12 +73,14 @@ func _run() -> void:
  _check_workshop()
  _check_word_choices()
  _check_subject_reports()
+ _check_subject_spelling()
  print("ECHO_ARCADE_CURRICULUM ",JSON.stringify({"checks":checks,"failures":failures}))
  panel.free()
  quit(0 if failures.is_empty() else 1)
 
 func _check_dictation_routes() -> void:
- var topics := panel.curriculum.longer_spelling_topics()
+ var topics := panel.curriculum.longer_spelling_topics().filter(func(topic: Dictionary) -> bool:
+  return topic.unit == "Longer-word spelling")
  _check(topics.size() == 5, "Five spelling rounds match the reading strategies")
  for topic: Dictionary in topics:
   panel._arcade_levels("dictation")
@@ -336,6 +338,62 @@ func _check_subject_reports() -> void:
  _check(panel.curriculum.stories[panel.selected].has("meaning_term")
   and not panel.curriculum.stories[panel.selected].has("follow_up_for"),
   "The Word Choices shortcut continues through the primary subject reports")
+
+func _check_subject_spelling() -> void:
+ var topics := panel.curriculum.longer_spelling_topics().filter(func(topic: Dictionary) -> bool:
+  return topic.unit == "Subject word families")
+ _check(topics.size() == 4, "Each subject has a three-word dictation set")
+ panel._arcade_levels("dictation")
+ _check("Subject word families" in _labels(), "The new group is available in the ordinary dictation menu")
+ var placed := panel.journal.placement
+ for topic: Dictionary in topics:
+  var course: Dictionary = panel.curriculum.longer_spelling_sets[topic.index]
+  var original := panel.curriculum.stories.find_custom(func(story: Dictionary) -> bool:
+   return not story.has("follow_up_for") and story.get("course_lesson") == course.course_lesson)
+  var story_id: String = panel.curriculum.stories[original].id
+  var start := panel.curriculum.stories.find_custom(func(story: Dictionary) -> bool:
+   return story.get("follow_up_for") == story_id)
+  panel._read_story(start)
+  _press("Answer questions")
+  var review: bool = course.course_lesson == "F122"
+  if review:
+   _press("Hint")
+  for task: Dictionary in panel.round_questions:
+   _press(task.word, true)
+   _press("Continue")
+  if review:
+   _press("Review the meaning", true)
+   _press(panel.round_questions[0].word, true)
+   _press("Continue")
+  _press("Spell related words", true)
+  _check(panel.mode == "longer_dictation" and panel.selected == topic.index and panel.round_questions.size() == 3,
+   "A new field report or its review links to the matching spelling set")
+  var first := panel.round_questions[0]
+  _check(first.sentence in _labels() and first.word not in " ".join(_labels()) and first.explain not in _labels(),
+   "The print and explanation keep the answer covered")
+  panel.simulate_speech = true
+  _press("Hear word and sentence")
+  _check(panel.spoken == first.speech and "___" not in panel.spoken,
+   "The system voice prompt gives the word and its sentence")
+  panel.simulate_speech = false
+  _submit_dictation(first.word)
+  _check(first.explain in _labels() and first.syllables[0].word in _labels(),
+   "Feedback explains the relationship and shows the written parts")
+  _press("Continue")
+  _submit_dictation("zzz")
+  _press("Show spelling")
+  _press("Continue")
+  _press("Hint")
+  _submit_dictation(panel.round_questions[2].word)
+  _press("Continue")
+  var history: Dictionary = panel.journal.recent_rounds.front()
+  var row := CoursePanel.PracticeExport._total_row("longer_spelling", topic, panel.journal.record(topic.id))
+  _check(history.activity == "dictation" and history.topic == topic.id and history.correct == 2
+   and history.first_try == 1 and row[9] == "3" and row[10] == "1",
+   "Subject spelling, hints and reveals have their own practice and export totals")
+  _press("Read a related report", true)
+  _check(panel.curriculum.stories[panel.selected].id == story_id, "The spelling result returns to its own subject")
+ _check(panel.journal.placement == placed, "Subject dictation leaves placement in the assessment system")
 
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()

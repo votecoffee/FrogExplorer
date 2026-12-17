@@ -1184,11 +1184,11 @@ func _arcade_levels(kind: String, in_panel := false) -> void:
     groups[level] = []
    groups[level].append({"kind":"syllables", "index":index, "title":topic.title})
  elif kind == "dictation":
-  var longer: Array[Dictionary] = []
   for topic in curriculum.longer_spelling_topics():
-   longer.append({"kind":"longer_dictation", "index":topic.index, "title":topic.title})
-  if not longer.is_empty():
-   groups["Longer-word spelling"] = longer
+   var unit: String = topic.unit
+   if not groups.has(unit):
+    groups[unit] = []
+   groups[unit].append({"kind":"longer_dictation", "index":topic.index, "title":topic.title})
  var first: Button
  for level: String in groups:
   _label(body, level, 21, GOLD)
@@ -1414,8 +1414,10 @@ func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -
 func _question(kind: String) -> void:
  var task := round_questions[cursor]
  var subtitle: String = TITLES[kind]
- if kind in ["syllables", "longer_dictation"]:
+ if kind == "syllables":
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
+ elif kind == "longer_dictation":
+  subtitle += "  /  " + str(curriculum.longer_spelling_sets[selected].title)
  elif kind == "word_workshop":
   subtitle += "  /  " + str(curriculum.workshop_sets[selected].title)
  elif kind == "word_choices":
@@ -1465,7 +1467,7 @@ func _question(kind: String) -> void:
  elif kind == "word_choices":
   prompt = "Choose the related word that fits the sentence."
  elif task.kind == "dictation":
-  prompt = "Listen, say both parts, then type the whole word." if kind == "longer_dictation" else "Listen, say the word, then spell it."
+  prompt = "Listen to the word. Think about its parts, then spell it." if kind == "longer_dictation" else "Listen, say the word, then spell it."
  elif task.kind == "pairs":
   prompt = "Listen to the word, then choose its spelling."
  elif task.kind == "sort":
@@ -1965,8 +1967,8 @@ func _finish_dictation(solved: bool) -> void:
  if mode == "longer_dictation":
   sort_sentence.text = task.sentence.replace("___", task.word)
   _decode_groups(_row(body), task, false)
-  _label(body, task.hint, 18, MINT)
-  _record_course_print(task.hint)
+  _label(body, task.explain, 18, MINT)
+  _record_course_print(task.explain)
  elif mode == "word_workshop":
   sort_sentence.text = task.sentence.replace("___", task.word)
   _label(body, task.explain, 20, MINT)
@@ -2043,14 +2045,20 @@ func _checkpoint() -> void:
   _save_progress()
 
 func _story_result_navigation(preferred: Button = null) -> void:
- var story_id: String = curriculum.stories[selected].id
- var follow_up := curriculum.stories.find_custom(func(story: Dictionary) -> bool:
-  return story.get("follow_up_for", "") == story_id)
+ var story: Dictionary = curriculum.stories[selected]
+ var story_id: String = story.id
+ var follow_up := curriculum.stories.find_custom(func(candidate: Dictionary) -> bool:
+  return candidate.get("follow_up_for", "") == story_id)
  if follow_up >= 0:
   var practice := _button(body, "Try a new report · " + str(curriculum.stories[follow_up].title),
    _play_arcade.bind("story", follow_up, true))
   if preferred == null:
    preferred = practice
+ if story.has("meaning_term"):
+  var spelling := curriculum.longer_spelling_sets.find_custom(func(course: Dictionary) -> bool:
+   return course.get("course_lesson", "") == story.course_lesson)
+  if spelling >= 0:
+   _button(body, "Spell related words", _play_arcade.bind("longer_dictation", spelling))
  var next_story := _button(body, "Read next story", _play_arcade.bind("story", -1, true))
  _button(body, "Choose another story", _arcade_levels.bind("story", true))
  (preferred if preferred != null else next_story).grab_focus()
@@ -2154,6 +2162,12 @@ func _finish(kind: String) -> void:
   if correct < total:
    _label(body, "You can revisit the pattern and try again.")
   if kind == "longer_dictation":
+   var course: Dictionary = curriculum.longer_spelling_sets[selected]
+   if course.has("course_lesson"):
+    var report := curriculum.stories.find_custom(func(story: Dictionary) -> bool:
+     return story.has("meaning_term") and not story.has("follow_up_for") and story.course_lesson == course.course_lesson)
+    if report >= 0:
+     _button(body, "Read a related report", _play_arcade.bind("story", report, true))
    _button(body, "Choose another spelling set", _arcade_levels.bind("dictation")).grab_focus()
   elif kind in ["word_workshop", "word_choices"]:
    _button(body, "Continue " + str(TITLES[kind]), _play_arcade.bind(kind)).grab_focus()

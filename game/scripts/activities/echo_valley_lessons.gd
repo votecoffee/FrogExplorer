@@ -6,6 +6,7 @@ const IPA_PATH := "res://data/echo_valley_ipa.json"
 const SOUND_CHECK_PATH := "res://data/echo_valley_sound_check.json"
 const DECODE_PATH := "res://data/echo_valley_decode.json"
 const SYLLABLES_PATH := "res://data/echo_valley_syllables.json"
+const SUBJECT_SPELLING_PATH := "res://data/echo_valley_subject_spelling.json"
 const STORIES_PATH := "res://data/echo_valley_stories.json"
 const WORKSHOP_PATH := "res://data/echo_valley_workshop.json"
 const WORD_CHOICES_PATH := "res://data/echo_valley_word_choices.json"
@@ -29,6 +30,7 @@ var pronunciations: Dictionary = {}
 var sound_check_words: Array = []
 var decode_words: Dictionary = {}
 var syllable_sets: Array = []
+var longer_spelling_sets: Array = []
 var stories: Array = []
 var workshop_sets: Array = []
 var word_choice_sets: Array = []
@@ -51,6 +53,10 @@ func _init() -> void:
  var syllables: Variant = JSON.parse_string(FileAccess.get_file_as_string(SYLLABLES_PATH))
  if syllables is Array:
   syllable_sets = syllables
+  longer_spelling_sets = syllable_sets.duplicate()
+ var subject_spelling: Variant = JSON.parse_string(FileAccess.get_file_as_string(SUBJECT_SPELLING_PATH))
+ if subject_spelling is Array:
+  longer_spelling_sets.append_array(subject_spelling)
  var reading: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORIES_PATH))
  if reading is Array:
   stories = reading
@@ -180,18 +186,19 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
 
 func longer_spelling_topics() -> Array[Dictionary]:
  var topics: Array[Dictionary] = []
- for index in syllable_sets.size():
-  var course: Dictionary = syllable_sets[index]
+ for index in longer_spelling_sets.size():
+  var course: Dictionary = longer_spelling_sets[index]
   if not course.get("dictation", []).is_empty():
-   topics.append({"id":longer_spelling_id(index), "title":course.title, "index":index})
+   topics.append({"id":longer_spelling_id(index), "title":course.title, "index":index,
+    "unit":course.get("unit", "Longer-word spelling")})
  return topics
 
 func longer_spelling_id(index: int) -> String:
- return "spell-" + str(syllable_sets[index].id).trim_prefix("decode-")
+ return "spell-" + str(longer_spelling_sets[index].id).trim_prefix("decode-")
 
 func _longer_dictation_questions(index: int) -> Array[Dictionary]:
  var result: Array[Dictionary] = []
- var course: Dictionary = syllable_sets[index]
+ var course: Dictionary = longer_spelling_sets[index]
  for prompt: Dictionary in course.get("dictation", []):
   var word := "".join(prompt.parts)
   var sentence: String = prompt.frame.replace("___", word)
@@ -199,7 +206,8 @@ func _longer_dictation_questions(index: int) -> Array[Dictionary]:
   for part: String in prompt.parts:
    parts.append({"word":part})
   result.append({"kind":"dictation", "word":word, "sentence":prompt.frame, "syllables":parts,
-   "speech":"%s. %s %s." % [word, sentence, word], "hint":course.spelling_cue})
+   "speech":"%s. %s %s." % [word, sentence, word], "hint":course.spelling_cue,
+   "explain":prompt.get("explain", course.spelling_cue)})
  return result
 
 func _workshop_questions(index: int) -> Array[Dictionary]:
