@@ -30,9 +30,15 @@ func stimulus(visit: Dictionary, index: int) -> String:
 func _words(key: String, form: String) -> Array:
  return cards[key].forms[form].map(func(item: Dictionary) -> String: return item.word)
 
+func _encounter_words(pair: Array) -> Array:
+ var words := []
+ for target: String in pair:
+  words.append_array(word_family(target))
+ return words
+
 func seen_words(key: String, form: String, exposures: Dictionary) -> Array:
  var seen := []
- for word: String in _words(key,form):
+ for word: String in _encounter_words(_words(key,form)):
   if exposures.has(word) and word not in seen:
    seen.append(word)
  return seen
@@ -115,7 +121,7 @@ func _restore_details(visit: Dictionary, saved: Dictionary) -> bool:
   return false
  var seen := []
  if saved.get("seen") is Array:
-  for word: String in pair:
+  for word: String in _encounter_words(pair):
    if word in saved.seen and word not in seen:
     seen.append(word)
  var fresh: bool = kind != "context" and saved.get("fresh") is bool and saved.fresh and saved.get("seen") is Array and saved.seen.is_empty()

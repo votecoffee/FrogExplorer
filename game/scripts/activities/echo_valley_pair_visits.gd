@@ -53,13 +53,22 @@ func _new_visit(key: String, form: String) -> Dictionary:
  _next_id += 1
  return visit
 
+func word_family(word: String) -> Array:
+ return [word]
+
+func _seen(word: String, exposures: Dictionary) -> bool:
+ for spelling: String in word_family(word):
+  if exposures.has(spelling):
+   return true
+ return false
+
 func present(visit: Dictionary, course: RefCounted) -> void:
  var row: Dictionary = visit.rows[visit.turn]
  if _opened(row):
   return
  if visit.has("direction"):
   var word: String = visit.pair[visit.turn]
-  row.replay = course.exposures.has(word)
+  row.replay = _seen(word,course.exposures)
   course.record_exposure(stimulus(visit,visit.turn) if visit.direction == "read" else word)
  row.opened = true
  row.day = Time.get_date_string_from_system()
@@ -73,7 +82,7 @@ func outcome(visit: Dictionary, exposures: Dictionary) -> String:
   return "Rehearsal only"
  for i in visit.rows.size():
   var row: Dictionary = visit.rows[i]
-  if row.get("replay",false) or (not _opened(row) and exposures.has(visit.pair[i])):
+  if row.get("replay",false) or (not _opened(row) and _seen(visit.pair[i],exposures)):
    return "Rehearsal only"
  if not complete(visit):
   return "Partial visit"

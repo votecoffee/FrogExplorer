@@ -1,7 +1,4 @@
-extends "res://scripts/activities/echo_valley_feature_visits.gd"
-## A single printed form serves both directions. Pin the reviewed spans and
-## direction policies so an invalid optional card cannot change the decision.
-const MODES_BY_CODE := {"p":"pair","w":"word","x":"context","l":"label","c":"compare"}
+extends "res://scripts/activities/echo_valley_vowel_features.gd"
 const AFTER := {"F044.short":"F044.long","F045.meaning":"F045.switch"}
 const SENTENCES := ["F044.short","F051.says","F054.compare","F062.row"]
 const DETAILS := {
@@ -77,24 +74,11 @@ const FEATURES := {
  "F068.blood":["variant","ww","bl[oo]d fl[oo]d bl[oo]dstream fl[oo]dplain"],
 }
 
-static func protects_families(catalog: RefCounted, entry: Dictionary) -> bool:
- var text := JSON.stringify(entry).to_lower()
- for root: String in catalog.EA_FAMILY_ROOTS:
-  if root in text:
-   return false
- return true
+static func index_bank(catalog: RefCounted, section: Variant) -> void:
+ index_features(catalog,section,FEATURES,FIELDS,AFTER,_valid_item,catalog.vowel_lessons,catalog.vowel_cards)
 
-static func _valid_item(catalog: RefCounted, key: String, item: Variant, index: int) -> bool:
- if not item is Dictionary or not catalog._has_text(item,["word","cue"]):
-  return false
- var span: Variant = item.get("part")
- if not span is Array or span.size() != 3 or not span.all(func(s: Variant) -> bool: return s is String):
-  return false
- if "".join(span) != item.word or "%s[%s]%s" % span != FEATURES[key][2].split(" ")[index]:
-  return false
+static func _valid_item(catalog: RefCounted, key: String, item: Dictionary, index: int) -> bool:
  var task_id: String = FEATURES[key][0]
- if task_id != "label" and item.word not in catalog.tokens(item.cue):
-  return false
  if key in SENTENCES:
   if item.get("line") != item.cue or item.cue.split(" ").size() < 3:
    return false
@@ -124,58 +108,6 @@ static func _valid_item(catalog: RefCounted, key: String, item: Variant, index: 
   allowed.append("base")
  return item.size() == allowed.size()
 
-static func _valid_card(catalog: RefCounted, key: String, card: Variant) -> bool:
- if not card is Dictionary or not catalog._has_text(card,["title","watch"]) or not protects_families(catalog,card):
-  return false
- if card.get("task") != FEATURES[key][0] or card.get("after") != AFTER.get(key) or card.has("after") != AFTER.has(key):
-  return false
- var expected := {}
- var fields := {}
- for i in 2:
-  var code: String = FEATURES[key][1][i]
-  var direction: String = ["read","spell"][i]
-  if code != "-":
-   expected[direction] = MODES_BY_CODE[code]
-   fields[direction] = FIELDS[card.task][direction]
- if card.get("modes") != expected or card.get("fields") != fields or not card.get("forms") is Dictionary:
-  return false
- if card.forms.size() != 2:
-  return false
- var index := 0
- for form: String in ["A","B"]:
-  var pair: Variant = card.forms.get(form)
-  if not pair is Array or pair.size() != 2:
-   return false
-  for item: Variant in pair:
-   if not _valid_item(catalog,key,item,index):
-    return false
-   index += 1
- return true
-
-static func index_bank(catalog: RefCounted, section: Variant) -> void:
- if not section is Dictionary or not section.get("cards") is Dictionary or not section.get("lessons") is Dictionary:
-  return
- for key: String in FEATURES:
-  var id := key.get_slice(".",0)
-  var guide: Variant = section.lessons.get(id)
-  if not catalog.lessons.has(id) or not guide is Dictionary or not catalog._has_text(guide,["title","model","together","repair","line","transfer"]):
-   continue
-  var card: Variant = section.cards.get(key)
-  if not protects_families(catalog,guide) or not _valid_card(catalog,key,card):
-   continue
-  catalog.vowel_lessons[id] = guide
-  catalog.vowel_cards[key] = card
-  var texts := [guide.line]
-  for pair: Array in card.forms.values():
-   for item: Dictionary in pair:
-    texts.append(item.get("line",item.word))
-  for text: String in texts:
-   for word: String in catalog.tokens(text):
-    catalog.probe_words[word] = true
-
-func parts(visit: Dictionary) -> Array:
- return cards[visit.key].fields[visit.direction]
-
 func detail_options(visit: Dictionary) -> Array:
  return DETAILS.get(cards[visit.key].task,[]) if visit.direction == "read" else []
 
@@ -190,8 +122,6 @@ func task(visit: Dictionary) -> Dictionary:
  return prompt
 
 func _changed(visit: Dictionary, labels: Array, changed: int) -> String:
- if labels[changed].begins_with("Other "):
-  return "Check the surrounding letters separately"
  if cards[visit.key].task == "soft" and changed != 0:
   return "Check the vowel separately"
  return super(visit,labels,changed)

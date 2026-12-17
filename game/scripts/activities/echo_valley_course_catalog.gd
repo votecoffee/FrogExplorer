@@ -2,6 +2,7 @@ extends RefCounted
 
 const Play = preload("res://scripts/activities/echo_valley_play.gd")
 const FirstSteps = preload("res://scripts/activities/echo_valley_first_steps.gd")
+const Alternatives = preload("res://scripts/activities/echo_valley_alternatives.gd")
 const Vowels = preload("res://scripts/activities/echo_valley_vowels.gd")
 const Consonants = preload("res://scripts/activities/echo_valley_consonants.gd")
 const ROOT := "res://data/echo_course/"
@@ -33,6 +34,9 @@ var play_cards: Dictionary = {}
 var play_titles: Dictionary = {}
 var first_letters: Dictionary = {}
 var first_words: Dictionary = {}
+var alternative_lessons: Dictionary = {}
+var alternative_cards: Dictionary = {}
+var oi_labels: Dictionary = {}
 var vowel_lessons: Dictionary = {}
 var vowel_cards: Dictionary = {}
 var consonant_lessons: Dictionary = {}
@@ -68,6 +72,9 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  play_titles.clear()
  first_letters.clear()
  first_words.clear()
+ alternative_lessons.clear()
+ alternative_cards.clear()
+ oi_labels.clear()
  vowel_lessons.clear()
  vowel_cards.clear()
  consonant_lessons.clear()
@@ -109,6 +116,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  if chapters.is_empty() or not PILOT_LESSONS.all(func(id: String) -> bool: return checks.has(id)):
   return false
  _index_focused_checks(bank.get("focus"))
+ _index_oi_labels(bank.get("novel"))
  _index_play(course.get("oral"), bank.get("focus"))
  _index_first_steps(course.get("letters"), bank.get("focus"))
  Consonants.index_bank(self,bank.get("focus"))
@@ -290,7 +298,9 @@ func _index_focused_checks(section: Variant) -> void:
  if not section is Dictionary or section.get("version") != 1:
   return
  _index_review_cards(section.get("review_cards"), section.get("review_only"))
- _index_vowel_practice(section.get("vowels"))
+ _index_vowel_practice(section.get("vowels"),"vowels")
+ _index_vowel_practice(section.get("alternatives"),"alternatives")
+ Alternatives.index_bank(self,section.get("alternatives"))
  Vowels.index_bank(self,section.get("vowels"))
  if not section.get("routes") is Dictionary:
   return
@@ -359,7 +369,26 @@ func _index_review_cards(entries: Variant, review_only: Variant) -> void:
   if card is Dictionary and _has_text(card, ["look", "teach", "apply"]):
    review_cards[id] = card
 
-func _index_vowel_practice(section: Variant) -> void:
+func _index_oi_labels(novel: Variant) -> void:
+ if not novel is Dictionary or not novel.get("F069") is Dictionary:
+  return
+ # Only the reviewed labels are eligible. The old B list includes a real word.
+ var allowed := {"A":{"foin":"coin","zoil":"oil"},"B":{"loint":"point"}}
+ for form: String in FORMS:
+  var entries: Variant = novel.F069.get(form)
+  if not entries is Array:
+   continue
+  var accepted := []
+  for item: Variant in entries:
+   if item is Dictionary and _has_text(item,["word","anchor"]) and allowed[form].get(item.word) == item.anchor:
+    var label := {"word":item.word,"anchor":item.anchor}
+    if label not in accepted:
+     accepted.append(label)
+     probe_words[item.word] = true
+  if not accepted.is_empty():
+   oi_labels[form] = accepted
+
+func _index_vowel_practice(section: Variant, source: String) -> void:
  if not section is Dictionary or not section.get("lessons") is Dictionary:
   return
  for id: Variant in section.lessons:
@@ -367,7 +396,7 @@ func _index_vowel_practice(section: Variant) -> void:
   if not id is String or not lessons.has(id) or review_cards.has(id) or not entry is Dictionary:
    continue
   if _has_text(entry, ["title","model","together","repair","line","transfer"]) and Vowels.protects_families(self,entry):
-   review_cards[id] = {"title":entry.title,"line":entry.line,"look":entry.model,
+   review_cards[id] = {"source":source,"title":entry.title,"line":entry.line,"look":entry.model,
     "teach":entry.together,"repair":entry.repair,"apply":entry.transfer}
  # Retain earlier exposure history even if an optional check is unavailable.
  if not section.get("cards") is Dictionary:
