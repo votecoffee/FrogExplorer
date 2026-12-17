@@ -396,3 +396,28 @@ Start with the tree frog head-profile GLBs from commit `9436c7a`.
 ```text
 python scripts/frogs/refine_frog_jaws.py HEAD_GLB_DIR JAW_GLB_DIR
 ```
+
+## Tree frog touchdown and recovery
+
+The sampled `Big_Jump` clip reaches with the forefeet on descent.
+At the gameplay brace phase, the central pair of pads on each
+forefoot holds its position relative to the rig. The elbows flex
+while the shoulders and chest settle, then the forefeet release
+into the recovery pose. The solver retains the existing upper-arm
+and forearm lengths. The red-eye's outer pads receive a small lift
+as the brace releases.
+
+The times and displacements are authored for the game's level
+landing pose. High-speed footage of an Amazon milk frog reaching
+for a branch provides the pad-contact reference. The forelimb
+cushioning sequence uses comparative observations of level landings.
+
+[Manzano et al. forelimb and hand movements in White’s tree frogs](https://doi.org/10.1111/j.1469-7580.2008.00929.x) ·
+[Bijma et al. high-speed branch landing, supplementary video 5](https://link.springer.com/article/10.1007/s00359-016-1069-0) ·
+[Nauwelaerts and Aerts on take-off and landing forces](https://repository.uantwerpen.be/docman/irua/3d1fd8/4569.pdf)
+
+Start with the tree frog feeding-mechanics GLBs from commit `a354f1b`.
+
+```text
+python scripts/frogs/refine_frog_landings.py JAW_GLB_DIR LANDING_GLB_DIR
+```
