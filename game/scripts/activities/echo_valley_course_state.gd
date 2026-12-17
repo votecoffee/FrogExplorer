@@ -36,6 +36,7 @@ const EA_MARKS := {"I":"Independent", "H":"Word needed help", "O":"Different dif
 
 var catalog := Catalog.new()
 var play := Catalog.Play.new(catalog.play_cards)
+var first_steps := Catalog.FirstSteps.new(catalog.first_letters, catalog.first_words)
 var word_families := WordFamilies.new()
 var draft: Dictionary = {}
 var observations: Dictionary = {}
@@ -640,6 +641,7 @@ func snapshot() -> Variant:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
   "play":play.snapshot(),
+  "first_steps":first_steps.snapshot(),
   "family_recent":word_families.recent.duplicate(),
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
   "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
@@ -648,6 +650,7 @@ func snapshot() -> Variant:
 func restore(value: Variant) -> void:
  draft = {}
  play.restore(null)
+ first_steps.restore(null, exposures)
  word_families.restore(null)
  observations.clear()
  focused_visits = {}
@@ -703,6 +706,7 @@ func restore(value: Variant) -> void:
     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
  play.restore(value.get("play"))
+ first_steps.restore(value.get("first_steps"), exposures)
  _restore_secondary(value.get("secondary"))
  _restore_ea(value.get("ea"))
  if value.get("practice_order") is Array:

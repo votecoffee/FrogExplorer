@@ -7,7 +7,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | Source under `checks.focus` | What to implement in the game | First acceptance case |
 | --- | --- | --- |
 | [play_cards](focused-checks.md#shared-play-handoff) | [Available in the game](#story-and-sound-play) for all 12 oral and print lessons. | Resume the second O02.return invitation through the cover. Leave all scoring unchanged. |
-| [first_steps](focused-checks.md#first-steps-handoff) | Separate letter observations and directional history for the first eight word lessons. | A known reading mapping does not establish dictation. |
+| [first_steps](focused-checks.md#first-steps-handoff) | [Available in the game](#letters-and-first-words) for 26 letters and eight first-word lessons. | A known reading mapping does not establish dictation. |
 | [consonants](focused-checks.md#consonant-handoff) | Match one spelling or sound position across two attempts. | Record a dropped component separately from the target consonant. |
 | [vowels](focused-checks.md#vowel-handoff) | Honor prior reading evidence, the permitted direction and protected family. | Recheck F044 before opening its dependent spelling comparison. |
 | [alternatives](focused-checks.md#alternating-vowel-handoff) | Preserve context, local sound, stress and an optional related word. | Resume a repeated spelling by turn index, even when the sentence changes. |
@@ -83,6 +83,47 @@ if ($LASTEXITCODE -ne 0) { throw "Board test failed" }
 ```
 
 Require `PLAY_VISITS`, `PLAY_RESTART` and `PLAY_CARDS` with no failures or engine errors. The first two runs exercise file persistence and interruption. The last uses an in-memory journal for all 128 invitations and a JSON round trip for all 64 visits. Follow with actual device and learner trials, especially for large type, symbol recognition, assistive input and the return cover.
+
+### Letters and first words
+
+Open **Learning Center → Word Study Course → Letters and first words → Open with helper**. Keep this screen private. Start with one relevant question. Older readers can go directly to a word pair. Use a familiar response method and stop whenever needed. See the [lesson decisions](focused-checks.md#letters-and-first-words) for examples.
+
+**One letter at a time.** Choose a form and letter, then one task under lowercase or uppercase. Ask for a sound before supplying the letter name or an example. The six tasks separate sound production, choosing by sound, finding by name, matching cases, naming and forming a letter from memory. The sound tasks use *qu* while naming uses *q*. The extra LX task asks for the final two sounds in order, without showing print. Alternative pronunciations and motor barriers can leave the question open. Form B varies anchors and positions but repeats the letter. No action changes a mapping history.
+
+**One word pair.** Choose **Reading history** or **Spelling history** and select only mappings the learner has used in that direction. **Include first seven** adds m, a, s, t, i, p and n to that list. Select a mapping again to remove it. Choose **Review reading pairs** or **Review spelling pairs**.
+
+| Lesson | Required mappings for the selected pair | Observe |
+| --- | --- | --- |
+| F001 | All seven, even if these words use fewer | Blending or representing three sounds in order |
+| F002–006 | The letters in these two words | The named short vowel across different consonants |
+| F008 | qu | The opening pair only |
+| F010 | y | The initial consonant only |
+
+1. Preview the two words privately. Confirm spoken familiarity and check for earlier teaching, testing or print, including paper and other devices. Choose **Practice or prior exposure** if uncertain. Keep B for a later day. The game blocks a fresh B if this player opened A for this lesson today or on a later recorded date. Confirm the timing yourself when earlier evidence is elsewhere.
+2. For reading, **Show learner card** reveals just one word. For dictation, the private script gives the word, its meaning cue and the word again. Say them aloud and select **Cover screen** before handing over the device. Use paper, tiles or a keyboard. **Back to helper** and controller Back on a learner card both show a neutral cover. Turn the screen away before **Resume with helper**.
+3. Record the first attempt, response method and one observation. **Target difficulty** means an unaided difficulty with the named feature. Use **Other feature**, **With support** or the appropriate open observation otherwise. **Save and pause** leaves a turn unmarked. After one mark, **Continue turn 2** starts the second question. **Pause or finish** leaves unasked words untouched. Return through **Resume visit** or **Visit notes and corrections**. Use **Correct turn** to amend a response without presenting another trial.
+4. Read both observations before choosing instruction. Two independent successes describe this pair only. Two unaided difficulties with the target suggest focused practice. A mix of marks, support, language or access concerns, or a newly discovered unfamiliar word leaves the decision open. An unconfirmed or previously exposed pair stays rehearsal. No result sets placement, awards fireflies or edits the scored course queue.
+5. **Choose this practice** adds a voluntary activity to **My Course Plan → Chosen letter and word practice**. **Model and practice** opens the lesson examples and records possible exposure. For words, model one, work through the guided example, offer the repair if needed and read the short line together. Supply unfamiliar words in the line. Try the transfer suggestion in another setting.
+
+**Privacy and persistence.** The game stores the activity, date, form, case or direction, starting history, ordered words, marks, modes and exposure per player. Typed text stays in memory by default. **Save private text for this turn** copies just that response, up to 160 characters, to the local journal. Clear the field and save again to remove it. A later edit needs its own save. Keep identifying details out of the notes. The cover helps with a shared screen. It does not lock the player journal.
+
+**Developer handoff.** [First steps](../../game/scripts/activities/echo_valley_first_steps.gd) stores histories, visits and choices under `course_v1.first_steps`. The [view](../../game/scripts/activities/echo_valley_first_steps_view.gd) uses separate controls for private and learner screens. Index the first-word targets alongside other course exposure words. Previewing a pair leaves both unused. Opening dictation, showing a reading card or marking a turn records the current word. Reopening that turn keeps its original status. A different activity can make a still-unopened word familiar during a pause. The catalog validates optional cards individually. A saved visit whose card revision no longer matches is retained without fresh advice.
+
+Run the [isolated test](../../tests/echo_first_steps.gd) in the same environment as the play test. The first two runs use a real disposable player journal, a paused copy and a second profile. The inventory uses an in-memory journal.
+
+```powershell
+$FirstTest = (Resolve-Path tests/echo_first_steps.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("first-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $FirstTest -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $FirstTest -- --test-session --verify-first-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit reload failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $FirstTest -- --test-session --all-first-steps | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First steps inventory failed" }
+```
+
+Require `FIRST_VISITS`, `FIRST_RESTART` and `FIRST_INVENTORY` without failures or engine errors. The full run covers 626 letter tasks across cases and forms, including the two oral x prompts, and 32 pairs containing 64 words. Check touch, screen reader announcements, physical controller navigation and actual learner responses separately.
 
 ### Subject reading and observer review
 
