@@ -213,3 +213,31 @@ Use White’s tree frog and red-eyed tree frog GLBs from commit
 ```text
 python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
 ```
+
+## Tree frog body profiles and resting crouches
+
+White’s tree frog has a fuller shoulder mantle, a more continuous
+head-to-back curve, and less abrupt swelling at the elbow. The hindquarters
+round toward the folded haunch. The supplied White’s tree frog photograph
+guided the profile and the compact posture.
+
+The red-eyed tree frog has a shallow arc through the back, a narrower
+waist, a rounded rump, and a tapered thigh that stays fuller near the hip.
+The cross-sections of the two models are sculpted in the bind mesh, so the
+profiles carry through walking, swimming, and jumping.
+
+The Living_Idle clip swivels the elbow and knee bends inward toward the
+crouch. Wrist and ankle rotation is compensated around the existing
+contact line. All four pad targets stay on their authored paths throughout
+the idle cycle.
+
+[Western Australian Museum Green Tree Frog account and photographs](https://museum.wa.gov.au/explore/frogwatch/frogs/green-tree-frog/index.html) ·
+[Australian Museum Green Tree Frog photographs and specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Área de Conservación Guanacaste red-eyed tree frog photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas) ·
+[Ecos del Bosque red-eyed tree frog resting photographs](https://ecosdelbosque.com/fauna/agalychnis-callidryas)
+
+Start with the two climbing-grip GLBs from commit `0e71934`.
+
+```text
+python scripts/frogs/refine_frog_body_profiles.py GRIP_GLB_DIR PROFILE_GLB_DIR
+```
