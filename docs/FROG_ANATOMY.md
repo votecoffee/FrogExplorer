@@ -78,3 +78,25 @@ Start with the four revision 2 GLBs from commit `9a15dbe`.
 ```text
 python scripts/frogs/refine_frog_limbs.py CONTOUR_GLB_DIR LIMB_GLB_DIR
 ```
+
+## Rear-foot membranes and heel tubercles
+
+The red-eyed tree frog has four longer, scalloped membranes between the five
+toes on each hind foot. The free tips and adhesive discs can still bend on
+their original joints. The membrane attachments sample the shape and skin
+weights of the existing toe shafts.
+
+The American toad's existing sole has a longer inner metatarsal tubercle and
+a smaller outer one on each heel. Both shapes are sculpted into the
+continuous foot mesh and follow its existing skin weights.
+
+[Biota de Panamá red-eyed tree frog account](https://panamabiota.org/portal/taxa/index.php?clid=0&taxauthid=1&tid=10678) ·
+[Marine Biological Laboratory red-eyed tree frog photograph](https://www.mbl.edu/news/hop-it-whitman-fellow-studies-frogs-understand-childhood-stress) ·
+[Kansas Herpetofaunal Atlas American toad photographs](https://webapps.fhsu.edu/ksherp/account.aspx?o=30&t=1) ·
+[Kentucky Department of Fish & Wildlife American toad identification](https://fw.ky.gov/Wildlife/Pages/True-Toads-and-Spadefoots.aspx)
+
+Start with the two revision 3 GLBs from commit `99f852f`.
+
+```text
+python scripts/frogs/refine_frog_feet.py LIMB_GLB_DIR FOOT_GLB_DIR
+```
