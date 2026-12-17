@@ -321,6 +321,9 @@ paws take hold on the bank before the rear feet return to walking.
 
 On a trunk, the opossum opens its hind toes during each reach and closes
 them around the bark. Each new grip makes a short scratch where the paw lands.
+On land, **B / G** tips the opossum onto its side. The flank makes a single
+leaf-litter rustle on contact, and the opossum holds still with its jaw
+open. Move or press **B / G** again to brace a forepaw and rise.
 The painted turtle dives and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)

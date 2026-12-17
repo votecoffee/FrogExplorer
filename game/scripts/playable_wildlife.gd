@@ -19,6 +19,10 @@ const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
 const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
+const OPOSSUM_FLANK_SOUND := preload("res://assets/audio/opossum_flank.tres")
+const OPOSSUM_FEINT_TIME := 4.1
+const OPOSSUM_FEINT_EXIT := .44
+const OPOSSUM_FLANK_CONTACT := .78
 const OPOSSUM_FEED_TIME := .90
 const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
@@ -55,7 +59,7 @@ const CONTROLS := {
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
   "feed":"Find berries","feed_time":OPOSSUM_FEED_TIME,"call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
-  "gestures":[["Wildlife_Play",2.5,"Curl and play dead"]],
+  "gestures":[["Wildlife_Play",OPOSSUM_FEINT_TIME,"Curl and play dead"]],
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
@@ -190,6 +194,8 @@ var lily_dip := 0.0
 var opossum_meal := Vector3.INF
 var opossum_chewing := false
 var opossum_roll := 0.0
+var opossum_drop_anchors := PackedVector3Array()
+var opossum_drop_voice: AudioStreamPlayer3D
 var opossum_grip_voices: Array[AudioStreamPlayer3D] = []
 var opossum_recover := 0.0
 var opossum_front_float := 0.0
@@ -369,6 +375,14 @@ func configure(index: int) -> void:
   ground_stride.fit(animal,feet,palms,id==&"PaintedTurtle")
   if id==&"Opossum":
    Land.ImportedOpossum.fit_spine(rig)
+   opossum_drop_voice = AudioStreamPlayer3D.new()
+   opossum_drop_voice.name = "FlankContact"
+   opossum_drop_voice.stream = OPOSSUM_FLANK_SOUND
+   opossum_drop_voice.top_level = true
+   opossum_drop_voice.volume_db = -16.
+   opossum_drop_voice.max_distance = 5.
+   opossum_drop_voice.unit_size = .9
+   animal.add_child(opossum_drop_voice)
    for palm: Node3D in palms:
     var grip_voice := AudioStreamPlayer3D.new()
     grip_voice.name = "BarkGrip"
@@ -499,6 +513,8 @@ func release_footholds() -> void:
  opossum_meal = Vector3.INF
  opossum_chewing = false
  opossum_roll = 0.0
+ opossum_drop_anchors.clear()
+ if opossum_drop_voice:opossum_drop_voice.stop()
  for voice in opossum_grip_voices:voice.stop()
  opossum_recover = 0.0
  opossum_front_float = 0.0
@@ -1106,12 +1122,18 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   if mode=="LAND":
    threat_brace = smoothstep(0.,.063,elapsed)*(1.-smoothstep(.30,.43,elapsed))
    threat_brace *= 1.-smoothstep(.035,.24,speed)
- var prone := action=="Wildlife_Play" and remaining>.42 and effort<.3 and mode=="LAND"
+ var prone := action=="Wildlife_Play" and remaining>OPOSSUM_FEINT_EXIT and effort<.3 and mode=="LAND" and not jumping
+ var previous_roll := opossum_roll
+ if prone and previous_roll==0.:
+  for leg in ground_stride.legs:
+   opossum_drop_anchors.append(leg.palm.global_position if leg.contact.is_finite() else Vector3.INF)
  opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.35))
  # Ease into the brace even if the player interrupts a partial fall.
  opossum_recover = move_toward(opossum_recover,float(not prone),delta*8.5)
  if climbing or swimming or jumping or jump_sample>0.0:opossum_roll = 0.0
- if opossum_roll==0.:opossum_recover = 0.
+ if opossum_roll==0.:
+  opossum_recover = 0.
+  opossum_drop_anchors.clear()
  animal.position.x = 0.0
  animal.position.z = 0.0
  head.position = pivots[head].position
@@ -1141,6 +1163,11 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   tail.rotation = Vector3.ZERO
   Land.pose_opossum_tail(rig,.12)
   _curl_opossum(opossum_roll)
+  if prone and previous_roll<OPOSSUM_FLANK_CONTACT and opossum_roll>=OPOSSUM_FLANK_CONTACT:
+   var contact := ground_mount.to_local(body.global_position)
+   contact.y = .012*animal.scale.y
+   opossum_drop_voice.global_position = ground_mount.to_global(contact)
+   opossum_drop_voice.play()
   return
  if climbing:
   if not ground_stride.prior_origin.is_finite():ground_stride.release()
@@ -1403,7 +1430,8 @@ func _curl_opossum(amount: float) -> void:
   var ear := head.transform*Vector3(-.077,.081,-.028)
   head.position += local_up*maxf(.005-support-ear.dot(local_up),0.)
  rig.jaw.rotation.x = -.43*smoothstep(.37+.23*opossum_recover,.86,amount)
- for leg in ground_stride.legs:
+ for index in ground_stride.legs.size():
+  var leg := ground_stride.legs[index]
   var fold := smoothstep(.0 if leg.side<0 else .16,.66,amount)
   var socket: Node3D = leg.socket
   var target: Vector3 = leg.rest-rest
@@ -1415,6 +1443,13 @@ func _curl_opossum(amount: float) -> void:
   socket.position = leg.base+Vector3(0,-.042,-.030 if leg.hind else .043)*fold
   var hand := Basis(Vector3.RIGHT,(.29 if leg.hind else -1.22)*fold)*Basis(Vector3.UP,.39*leg.side*fold)
   target = target.lerp(tucked,fold)
+  # Leave the lower pads down as the shoulder starts to tip.
+  var brace := 0.
+  if leg.side<0. and index<opossum_drop_anchors.size() and opossum_drop_anchors[index].is_finite():
+   brace = (1.-opossum_recover)*(1.-smoothstep(.16,.40,amount))
+   target = target.lerp(body.to_local(opossum_drop_anchors[index]),brace)
+   hand = hand.slerp(Basis(Vector3.BACK,-roll),brace)
+   fold *= 1.-brace
   # Reach the free forepaw down first. Stabilize the hands on the
   # support plane as the chest rolls up, then draw the hind feet under it.
   if opossum_recover>0.:
@@ -1429,7 +1464,7 @@ func _curl_opossum(amount: float) -> void:
   # During the tip the lower pair bears weight until the ribcage lands.
   var toe := hand*Vector3(0,-.018,-.047)
   var clearance := maxf(leg.height,.006-toe.dot(local_up))
-  target += local_up*maxf(0.,clearance-support-target.dot(local_up))
+  target += local_up*(1.-brace)*maxf(0.,clearance-support-target.dot(local_up))
   GroundStride._solve(leg,target,hand)
   leg.digits.rotation.x = (-.43 if leg.hind else -.66+.12*leg.side)*fold
   leg.knuckles.rotation.x = (-.91 if leg.hind else -1.12)*fold

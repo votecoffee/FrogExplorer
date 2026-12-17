@@ -199,6 +199,26 @@ def save_retriever_pant():
     write_native_stream("retriever_pant.tres", pcm16(duration, sample))
 
 
+def save_opossum_flank():
+    """Synthesize a soft body contact followed by leaf litter settling."""
+    noise = random.Random(823)
+    low = upper = 0.0
+    duration = .19
+    leaves = [(0., .014, .44), (.021, .017, .22), (.049, .019, .13), (.083, .022, .065)]
+
+    def sample(t):
+        nonlocal low, upper
+        white = noise.uniform(-1., 1.)
+        low += .065 * (white - low)
+        upper += .42 * (white - upper)
+        rustle = sum(gain * min(1., (t - start) / .005) * math.exp(-(t - start) / decay)
+                     for start, decay, gain in leaves if t > start)
+        contact = .27 * low * min(1., t / .005) * math.exp(-t / .026)
+        return (contact + (white - upper) * rustle) * min(1., (duration - t) / .024)
+
+    write_native_stream("opossum_flank.tres", pcm16(duration, sample))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -209,6 +229,7 @@ def main():
     mode.add_argument("--retriever-pant", action="store_true", help="Generate only the golden retriever's panting breath.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
     mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
+    mode.add_argument("--opossum-flank", action="store_true", help="Generate only the opossum's landing rustle.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
     if args.retriever_bark:
@@ -226,6 +247,9 @@ def main():
     if args.opossum_bark_step:
         save_opossum_bark_step()
         return
+    if args.opossum_flank:
+        save_opossum_flank()
+        return
     if args.pond_recordings:
         pond_recordings(args.pond_recordings, args.ffmpeg)
         return
@@ -237,6 +261,7 @@ def main():
         save_retriever_pant()
         save_opossum_hiss()
         save_opossum_bark_step()
+        save_opossum_flank()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [
         (0.002, 610, 0.014, 0.36),
         (0.033, 915, 0.013, 0.12),

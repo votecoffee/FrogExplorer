@@ -761,14 +761,15 @@ func request_action(action):
  if paused:return
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
- if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle":
-  if action=="silly":
-   if action_name=="Wildlife_Play" and action_timer>0.:
-    action_timer=minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
-    return
-   if mode!="LAND" or not is_on_floor():return
-  elif action_name=="Wildlife_Play" and action in ["jump","croak","catch_fly"]:
-   action_timer=0.
+ var kind: StringName = animal_avatar.profile.id if animal_avatar else &""
+ if action=="silly" and kind in [&"PaintedTurtle",&"Opossum"]:
+  if action_name=="Wildlife_Play" and action_timer>0.:
+   var release := Wildlife.TURTLE_BASK_EXIT if kind==&"PaintedTurtle" else Wildlife.OPOSSUM_FEINT_EXIT
+   action_timer=minf(action_timer,release)
+   return
+  if mode!="LAND" or not is_on_floor():return
+ elif kind==&"PaintedTurtle" and action_name=="Wildlife_Play" and action in ["jump","croak","catch_fly"]:
+  action_timer=0.
  if action=="jump":
   if can_fly():
    if mode=="FLY":
@@ -1204,12 +1205,12 @@ func _physics_process(delta):
  var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
- var interruptible: bool = action_name=="Wildlife_Sit" or (
-  action_name=="Wildlife_Play" and animal_avatar and animal_avatar.profile.id==&"Opossum")
- if interruptible and move_command.length()>.15:
+ var end_feint: bool = opossum and action_name=="Wildlife_Play" and action_timer>0. and (
+  move_command.length()>.05 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1))
+ if (action_name=="Wildlife_Sit" and move_command.length()>.15) or end_feint:
   action_name="";action_timer=0.0
  # Let the weight return to the feet before accepting a step from a curl.
- if animal_avatar and animal_avatar.opossum_roll>.14:
+ if opossum and animal_avatar.opossum_roll>.01:
   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if painted_turtle and mode in ["LAND","WADE"]:
   var wants_step: bool = move_command.length()>.035 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1)

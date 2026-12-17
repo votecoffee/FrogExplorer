@@ -300,6 +300,10 @@ from the [National University of Singapore biology blog](https://blog.nus.edu.sg
 and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelratte.html).
 The resting cheek and folded toes also reference the
 [side view in WorldAtlas](https://www.worldatlas.com/articles/which-is-the-only-marsupial-found-in-north-america.html).
+The held side pose and open jaw reference
+[Tony Alter's photograph of a Virginia opossum playing dead](https://commons.wikimedia.org/wiki/File:Opossum_playing_dead.jpg)
+and the [Pennsylvania Game Commission's account of the motionless posture](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/opossum).
+Run `python scripts/make_audio.py --opossum-flank` to rebuild the synthesized ground-contact rustle.
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
 The defensive gape draws on [Tree and J. Hensdill's photograph](https://commons.wikimedia.org/wiki/File:Baby_opossum.jpg)
 and the [Pennsylvania Game Commission's description of the crouched display](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/opossum).

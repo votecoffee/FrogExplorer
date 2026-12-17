@@ -1432,10 +1432,21 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.19)
  check(possum.rig.head.rotation.x<-.24,"The opossum lowers its muzzle to forage")
  await wait(.32)
+ var grounded_paw: Node3D = possum.ground_stride.legs[0].palm
+ var first_support := grounded_paw.global_position
+ var drop := CallPlayback.new(possum.opossum_drop_voice)
  key(KEY_G);key(KEY_G,false)
- await wait(.17)
+ var supported_frames := 0
+ var brace_slip := 0.
+ for tick in 11:
+  await physics_frame
+  if possum.opossum_roll>0. and possum.opossum_roll<=.17:
+   var slip := grounded_paw.global_position.distance_to(first_support)
+   brace_slip = maxf(brace_slip,slip)
+   if slip<.008:supported_frames += 1
  check(possum.opossum_roll>.12 and absf(possum.animal.rotation.z)<1.,
   "The opossum folds the lower legs before rolling onto its flank")
+ check(supported_frames>=3,"The opossum leaves its low forepaw planted as the shoulder tips (%.3f m drift)"%brace_slip)
  await wait(.48)
  var body: Node3D = possum.rig.body
  var chin: Vector3 = body.to_local(possum.rig.head.to_global(Vector3(0,-.036,-.14)))
@@ -1447,13 +1458,30 @@ func check_opossum(pilot: FrogPilot) -> void:
  check(folded and chin.z>-.16 and chin.y<-.14 and jaw.rotation.x<-.29
   and possum.rig.spine[0].rotation.x<-.35 and possum.rig.spine[1].rotation.x>.35,
   "Playing dead curls the spine, muzzle and four paws inward with a loose jaw")
+ check(drop.played() and jaw.rotation.x<-.29,"The flank makes a leaf rustle as the opossum settles")
+ var cheek: Vector3 = possum.rig.head.global_position
+ var resting := true
+ for tick in 108:
+  await physics_frame
+  resting = resting and possum.opossum_roll>=.99 and possum.rig.head.global_position.distance_to(cheek)<.003
+ check(resting and not possum.opossum_drop_voice.playing,"The opossum lies still and quiet on its flank")
  key(KEY_W)
  await wait(.19)
  check(possum.opossum_roll>0. and possum.opossum_roll<.9,"The opossum uncoils in stages when interrupted")
  await wait(.30)
  key(KEY_W,false)
  check(absf(possum.animal.rotation.z)<.1,"Movement brings the opossum back onto its feet")
+ pilot.reset_position()
  await wait(.20)
+ var interrupted_drop := CallPlayback.new(possum.opossum_drop_voice)
+ key(KEY_G);key(KEY_G,false)
+ for tick in 10:await physics_frame
+ var began_tipping := possum.opossum_roll>.12 and possum.opossum_roll<.48
+ key(KEY_G);key(KEY_G,false)
+ await wait(.47)
+ var premature_contact := interrupted_drop.played()
+ check(began_tipping and possum.opossum_roll==0. and not premature_contact,
+  "Pressing G again reverses an unfinished drop without a contact sound")
  key(KEY_SPACE);key(KEY_SPACE,false)
  var fore: Node3D = possum.rig.legs[0]
  var tucked := false
