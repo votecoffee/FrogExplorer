@@ -9,7 +9,7 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | [play_cards](focused-checks.md#shared-play-handoff) | [Available in the game](#story-and-sound-play) for all 12 oral and print lessons. | Resume the second O02.return invitation through the cover. Leave all scoring unchanged. |
 | [first_steps](focused-checks.md#first-steps-handoff) | [Available in the game](#letters-and-first-words) for 26 letters and eight first-word lessons. | A known reading mapping does not establish dictation. |
 | [consonants](focused-checks.md#consonant-handoff) | [Available in the game](#consonants-and-spelling-choices) for 20 lessons and 76 features. | Record a dropped component separately from the target consonant. |
-| [vowels](focused-checks.md#vowel-handoff) | Honor prior reading evidence, the permitted direction and protected family. | Recheck F044 before opening its dependent spelling comparison. |
+| [vowels](focused-checks.md#vowel-handoff) | [Available in the game](#long-vowels-and-final-e-checks) for 19 lessons and 49 features. | Check F044.long before the short i reading comparison. Check F045.switch before dictating by meaning. |
 | [alternatives](focused-checks.md#alternating-vowel-handoff) | Preserve context, local sound, stress and an optional related word. | Resume a repeated spelling by turn index, even when the sentence changes. |
 | [syllables](focused-checks.md#longer-word-handoff) | Separate first grouping, repair, report reading and report meaning. | Keep a second showing of the same report as practice. |
 | [endings](focused-checks.md#word-ending-handoff) | Support two or three turns, distinct mixed dictation and familiar contractions. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
@@ -166,6 +166,45 @@ if ($LASTEXITCODE -ne 0) { throw "Fieldbook comparison failed" }
 ```
 
 Require `CONSONANT_VISITS`, `CONSONANT_RESTART`, `CONSONANT_INVENTORY` and `CONSONANT_REFERENCE` without engine errors or failures. Each form has 76 reading and 75 spelling visits. Across both forms, 220 visits compare a feature, 80 record individual words and two compare meaning in context. Check classroom interpretation, screen reader order, touch, physical controls and legibility separately.
+
+### Long vowels and final e checks
+
+Open **Learning Center → Word Study Course → Long vowels and final e checks → Open with helper**. The separate **Long vowels & final e** menu opens practice sentences. To keep a new word available for an independent attempt, start with the check. The [lesson list](focused-checks.md#long-vowels-and-final-e) explains which contrast each card samples.
+
+1. **Choose one feature privately.** Pick reading or spelling and a form. Confirm spoken familiarity and check paper records and other devices. Reading and spelling share the same words. Keep B for a later day. If either word has appeared before, use practice.
+2. **Check earlier reading when asked.** F044.short follows F044.long. F045.meaning follows F045.switch. Both earlier readings must be independent and every sound observed. A helper can verify an earlier record elsewhere or choose guided practice. A learner may point to a clue or need help explaining a correct reading. Record that help separately.
+3. **Show one item at a time.** Reading shows a plain word or sentence. For spelling, keep the screen private, dictate the word, give the meaning cue and repeat the word. Use paper, tiles or the usual response method. Cover the screen before passing it back. Mark each relevant part and the whole attempt separately.
+4. **Review both turns.** A change to final e twice can suggest that feature if the other letters stayed intact. A vowel change on one turn and a missing e on the other leaves the question open. F049.ce and F049.ge separate the vowel from the final consonant. F057 reading leaves written i open. Keep local speech and explanations separate from accuracy.
+5. **Teach after the check.** Open **Model, repair and transfer** for the private examples and any base or explanation. Show the transfer line after teaching. Practice responses and first attempts stay separate. Use **Choose this practice** to add the feature to **My Course Plan → Chosen vowel practice**. The two text fields save only on explicit request. No score or automatic placement changes.
+
+| Try this | Expected record |
+| --- | --- |
+| Read *not* and *note* independently, then choose **Try spelling by meaning**. | The earlier reading visit is identified. A supported second reading requires another verified record or guided practice. The helper alone sees the cue for *rode*. |
+| Spell *meet* and *meat* under F053.choice. | Each spelling and its other letters stay separate. The comparison gives no general placement. |
+| Read the two sentences for *row*. Try a pretend sign under F058. | Keep the two meanings by turn. An invented sign supplies no real-word reading evidence. |
+| Leave an ea family reserved and try F054. | **Review ea reservation** returns to the existing reservation. The two ea readings and mixed dictations leave the reserved examples covered. |
+
+**Implementation.** [Feature visits](../../game/scripts/activities/echo_valley_feature_visits.gd) and [feature screens](../../game/scripts/activities/echo_valley_feature_view.gd) serve consonants and vowels. The [vowel rules](../../game/scripts/activities/echo_valley_vowels.gd) validate the permitted directions, private spans and part names. The [vowel screens](../../game/scripts/activities/echo_valley_vowel_view.gd) link related checks. Store `course_v1.vowels` separately for each player. Recheck the recorded source after corrections and reload. A missing or disqualified source keeps the dependent visit as rehearsal. See the [data contract](focused-checks.md#vowel-handoff).
+
+**Headless checks.** From the repository root with Godot and Node.js on PATH, use a disposable `$RunFolder`. The [panel test](../../tests/echo_vowels.gd) needs a new path for each session except the explicit restart. The [fieldbook comparison](../../tests/echo_consonant_reference.cjs) runs on synthetic examples.
+
+```powershell
+$Test = (Resolve-Path tests/echo_vowels.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("vowels-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-vowel-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel reload failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" vowels
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel comparison failed" }
+```
+
+Require `VOWEL_VISITS`, `VOWEL_RESTART`, `VOWEL_INVENTORY` and `VOWEL_REFERENCE` with no engine errors. Across both forms there are 88 reading and 78 spelling visits. Of these, 36 allow a narrow suggestion, 94 record individual words, 32 compare examples, two use invented labels and two compare meanings in context. Test screen reader order, physical controls, touch, legibility and agreement between observers with the intended readers and devices.
 
 ### Subject reading and observer review
 

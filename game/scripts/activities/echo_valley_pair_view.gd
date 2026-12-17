@@ -155,11 +155,23 @@ func _helper() -> void:
    part.add_item(option)
   part.select(Visits.PART_OPTIONS.find(row.parts[i]) if row.has("parts") else 0)
   panel.body.add_child(part)
+ var detail := records.detail_options(visit)
+ if not detail.is_empty():
+  _label(detail[0] + " · separate observation")
+  var observation := OptionButton.new()
+  observation.name = "Detail"
+  observation.accessibility_name = detail[0]
+  observation.custom_minimum_size.y = 44
+  observation.add_item("Open")
+  for option: String in detail.slice(1):
+   observation.add_item(option)
+  observation.select(maxi(0,detail.find(row.get("detail"))))
+  panel.body.add_child(observation)
  _label("Typed text stays in this session unless saved explicitly. Clear it and save again to remove stored text. Response mode and observations save with the visit.",17)
  _button("Save private text for this turn", _save_text)
  _label("Correct observation" if correcting else "Record one observation",22)
  for mark: String in Visits.MARKS:
-  if mark != "unfamiliar" or visit.has("direction"):
+  if mark != "unfamiliar" or records.allow_unfamiliar(visit):
    _button(Visits.MARKS[mark], _mark.bind(mark))
  _button("Save and pause", _pause)
  (focus if focus != null else entry).grab_focus()
@@ -167,6 +179,12 @@ func _helper() -> void:
 func _collect() -> void:
  var mode: OptionButton = panel.body.get_node("FirstMode")
  records.edit(visit,panel.body.get_node("FirstResponse").text,mode.get_item_text(mode.selected))
+ var detail: OptionButton = panel.body.get_node_or_null("Detail")
+ if detail != null:
+  if detail.selected == 0:
+   visit.rows[visit.turn].erase("detail")
+  else:
+   visit.rows[visit.turn].detail = detail.get_item_text(detail.selected)
  var observed := []
  for i in records.parts(visit).size():
   var part: OptionButton = panel.body.get_node("Part%d" % i)
@@ -272,6 +290,8 @@ func _record(previous: Dictionary) -> void:
   if row.has("parts"):
    for part in parts.size():
     _label(parts[part] + " · " + row.parts[part])
+  if row.has("detail"):
+   _label(records.detail_options(visit)[0] + " · " + row.detail)
   var response := records.note(visit,i)
   if not response.is_empty():
    _label("First response · " + response)

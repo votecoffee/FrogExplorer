@@ -508,7 +508,7 @@ Use `checks.focus.alternatives` alongside the [vowel handoff](#vowel-handoff). T
 
 ### Vowel handoff
 
-Read the optional `checks.focus.vowels` object alongside the other extensions. The fieldbook is the working reference. Godot at `8485d85` indexes the 19 lessons for guided practice and tracks exposures. It still needs the individual assessment screens and player-specific row records.
+The [game checks](game-guide.md#long-vowels-and-final-e-checks) and the fieldbook use `checks.focus.vowels`. In Godot the 19 guided practice lessons and 49 assessment cards share exposure history. Each player has separate observations in `course_v1.vowels`. The fieldbook remains the reference for comparison tests.
 
 1. Link the 19 `lessons` to the 49 `cards` by the prefix before the dot. Preserve full feature IDs. Use only directions present in `modes`. Read has 44 cards and spell has 39. The same pair is shared across directions. Preserve the stored item order within each form.
 2. Extend the [consonant visit](#consonant-handoff) with `task`, `fields[direction]`, a per-row detail and an optional source of prior reading evidence. Show only the word or plain `line` when reading. Keep the dictation surface blank. The three strings in `part` reconstruct the word. The middle string identifies the relevant print span, which can include an intervening consonant. Keep the span, cue, meaning, base and explanation off the learner surface and accessibility labels.
