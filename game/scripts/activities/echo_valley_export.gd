@@ -3,7 +3,8 @@ extends RefCounted
 
 const TOTALS_FILE := "practice-totals.csv"
 const ROUNDS_FILE := "recent-rounds.csv"
-const ROUND_ACTIVITIES := ["lesson", "review", "crossing", "forge", "segment", "dictation", "decode", "story", "sort"]
+const ROUND_ACTIVITIES := ["lesson", "review", "crossing", "forge", "segment", "dictation", "decode", "story", "sort",
+ "word_workshop"]
 
 static func write(root: String, curriculum: RefCounted, journal: RefCounted, now: int) -> Dictionary:
  if FileAccess.file_exists(root):

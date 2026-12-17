@@ -60,6 +60,7 @@ func _run() -> void:
  _check(routes == 5 and panel.journal.fireflies == funds and panel.journal.placement == -1,
   "Practice does not set check placement or grant mastery rewards")
  _check_dictation_routes()
+ _check_workshop()
  print("ECHO_ARCADE_CURRICULUM ",JSON.stringify({"checks":checks,"failures":failures}))
  panel.free()
  quit(0 if failures.is_empty() else 1)
@@ -130,6 +131,40 @@ func _submit_dictation(word: String) -> void:
  panel.dictation_input.entry.text = word
  panel.dictation_input.entry.text_changed.emit(word)
  panel.dictation_input.check.pressed.emit()
+
+func _check_workshop() -> void:
+ var sets := panel.curriculum.workshop_sets
+ _check(sets.size() == 4, "Workshop includes four curriculum skills")
+ for index in sets.size():
+  var section: Dictionary = sets[index]
+  panel._arcade_levels("word_workshop")
+  _press(section.title)
+  _check(panel.mode == "word_workshop" and panel.round_questions.size() == 4, "Open the selected workshop")
+  for turn in panel.round_questions.size():
+   var task: Dictionary = panel.round_questions[turn]
+   _check(task.part_prompt in _labels() and task.sentence in _labels()
+    and task.word not in " ".join(_labels()) and task.word not in task.speech,
+    "Base, affix and sentence are available before the word is shown")
+   if index == 1 and turn == 1:
+    _press("Hint")
+    _submit_dictation("zzz")
+    _press("Show spelling")
+   else:
+    _submit_dictation(task.word)
+   _check(task.explain in _labels() and panel.sort_sentence.text == task.sentence.replace("___",task.word),
+    "Feedback explains the spelling change in context")
+   _press("Continue")
+  var result: Dictionary = panel.journal.recent_rounds.front()
+  var solved := 3 if index == 1 else 4
+  _check(result.topic == section.id and result.activity == "word_workshop"
+   and result.correct == solved and result.first_try == solved,
+   "Workshop history records independent solutions separately from revealed answers")
+  var history: Array[Dictionary] = [result]
+  var rows := CoursePanel.PracticeExport._round_rows(history, {section.id:section.title})
+  _check(rows.size() == 2 and rows[1][2] == section.id, "Workshop practice is included in CSV history")
+  _press("Continue Word Workshop")
+  _check(panel.selected == index if index == 1 else panel.selected == (index+1)%sets.size(),
+   "Continue retries unfinished patterns and advances from solved sets")
 
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()

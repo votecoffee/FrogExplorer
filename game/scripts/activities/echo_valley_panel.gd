@@ -23,7 +23,7 @@ const TITLES := {
  "plan":"Practice Plan", "study":"Word Study Focus", "study_setup":"Choose focus areas",
  "word_check":"Word Study Check", "word_check_results":"Word Study Check Results",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
- "dictation":"Word Dictation", "longer_dictation":"Word Dictation",
+ "dictation":"Word Dictation", "longer_dictation":"Word Dictation", "word_workshop":"Word Workshop",
  "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
  "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
  "arcade":"Practice Arcade", "spelling_bee":"Spelling Bee", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
@@ -34,7 +34,7 @@ const GOLD := Color("#f1c682")
 const ARCADE_GAMES := {
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "pairs":"Sound Pairs", "dictation":"Word Dictation", "sort":"Vowel Team Sort",
- "decode":"Decode Trail", "story":"Story Trail", "speech":"Echo Chamber"
+ "decode":"Decode Trail", "story":"Story Trail", "word_workshop":"Word Workshop", "speech":"Echo Chamber"
 }
 const STUDY_LABELS := {
  "syllables":"Read longer words", "dictation":"Spell from audio", "decode":"Decode made-up words"
@@ -262,7 +262,7 @@ func _input(event: InputEvent) -> void:
  elif event is InputEventKey and event.pressed:
   if mode.begins_with("course_") and get_viewport().gui_get_focus_owner() is LineEdit:
    return
-  var replay_key := KEY_F6 if mode in ["dictation", "longer_dictation", "spelling_check", "bee_prompt",
+  var replay_key := KEY_F6 if mode in ["dictation", "longer_dictation", "word_workshop", "spelling_check", "bee_prompt",
    "bee_sentence_write", "bee_lesson_write", "bee_practice_write"] else KEY_L
   if event.physical_keycode == replay_key:
    get_viewport().set_input_as_handled()
@@ -1153,6 +1153,8 @@ func _arcade_levels(kind: String, in_panel := false) -> void:
   topics = curriculum.stories
  elif kind == "sort":
   topics = curriculum.sort_sets
+ elif kind == "word_workshop":
+  topics = curriculum.workshop_sets
  for index in topics.size():
   var topic: Dictionary = topics[index]
   var level: String = topic.get("unit", "Vowel teams")
@@ -1225,6 +1227,8 @@ func _play_arcade(kind: String, index := -1, in_panel := false) -> void:
     index = _next_arcade_topic(curriculum.sort_sets, kind)
    "story":
     index = _next_arcade_topic(curriculum.stories, kind)
+   "word_workshop":
+    index = _next_arcade_topic(curriculum.workshop_sets, kind)
    "decode":
     _play_next_decode()
     return
@@ -1383,6 +1387,8 @@ func _question(kind: String) -> void:
  var subtitle: String = TITLES[kind]
  if kind in ["syllables", "longer_dictation"]:
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
+ elif kind == "word_workshop":
+  subtitle += "  /  " + str(curriculum.workshop_sets[selected].title)
  elif kind == "story":
   subtitle += "  /  " + str(curriculum.stories[selected].title)
  elif kind == "sort":
@@ -1421,6 +1427,8 @@ func _question(kind: String) -> void:
   prompt = "Build the word you hear."
  elif task.kind == "segment":
   prompt = "Listen, then add one box per sound."
+ elif kind == "word_workshop":
+  prompt = "Join the parts to make a word that fits the sentence."
  elif task.kind == "dictation":
   prompt = "Listen, say both parts, then type the whole word." if kind == "longer_dictation" else "Listen, say the word, then spell it."
  elif task.kind == "pairs":
@@ -1433,10 +1441,15 @@ func _question(kind: String) -> void:
   instruction.name = "SoundPairPrompt"
  var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
  var printed := PackedStringArray()
+ if kind == "word_workshop":
+  _label(body, task.part_prompt, 36, GOLD)
+  printed.append(task.part_prompt)
  if task.has("sentence"):
   sort_sentence = _label(body, task.sentence, 26, GOLD)
   if kind == "longer_dictation":
    replay_label = "Hear word and sentence  ·  F6 / Y"
+  elif kind == "word_workshop":
+   replay_label = "Hear the prompt  ·  F6 / Y"
   else:
    replay_label = "Hear the missing word  ·  L / Y"
   printed.append(task.sentence)
@@ -1484,7 +1497,7 @@ func _question(kind: String) -> void:
    clue = task.get("hint", "Say the word slowly. Do you hear any sounds after %s?" % curriculum.sort_sets[selected].vowel)
   elif kind == "pairs":
    clue = "Listen for the %s sound." % task.position
-  elif kind == "longer_dictation":
+  elif kind in ["longer_dictation", "word_workshop"]:
    clue = task.hint
   else:
    clue = task.get("hint", curriculum.lessons[task.lesson].rule)
@@ -1750,7 +1763,7 @@ func _hint(rule: String) -> void:
  if not revealed:
   feedback.text = rule
   assisted = true
-  if mode == "longer_dictation":
+  if mode in ["longer_dictation", "word_workshop"]:
    _record_course_print(rule)
   _checkpoint()
 
@@ -1771,7 +1784,12 @@ func _grade(is_correct: bool) -> void:
  var task := round_questions[cursor]
  if task.kind == "dictation":
   if not is_correct:
-   feedback.text = "Listen again. Check the spelling of each part, then try the whole word." if mode == "longer_dictation" else "Listen again, then check one sound at a time."
+   if mode == "word_workshop":
+    feedback.text = "Check how the base and affix meet. Keep the parts that stay the same."
+   elif mode == "longer_dictation":
+    feedback.text = "Listen again. Check the spelling of each part, then try the whole word."
+   else:
+    feedback.text = "Listen again, then check one sound at a time."
    assisted = true
    reveal_spelling.show()
    dictation_input.focus_for_retry()
@@ -1881,6 +1899,10 @@ func _finish_dictation(solved: bool) -> void:
   _decode_groups(_row(body), task, false)
   _label(body, task.hint, 18, MINT)
   _record_course_print(task.hint)
+ elif mode == "word_workshop":
+  sort_sentence.text = task.sentence.replace("___", task.word)
+  _label(body, task.explain, 20, MINT)
+  _record_course_print(task.explain)
  else:
   _spellings_for(_row(body), task)
  _button(body, "Continue", _advance).grab_focus()
@@ -2015,6 +2037,8 @@ func _finish(kind: String) -> void:
   if kind == "longer_dictation":
    topic_id = curriculum.longer_spelling_id(selected)
    activity = "dictation"
+  elif kind == "word_workshop":
+   topic_id = curriculum.workshop_sets[selected].id
   else:
    topic_id = curriculum.lessons[selected].id
   var reward := journal.finish(topic_id, activity, correct, independent, total, _now())
@@ -2029,6 +2053,9 @@ func _finish(kind: String) -> void:
    _label(body, "You can revisit the pattern and try again.")
   if kind == "longer_dictation":
    _button(body, "Choose another spelling set", _arcade_levels.bind("dictation")).grab_focus()
+  elif kind == "word_workshop":
+   _button(body, "Continue Word Workshop", _play_arcade.bind(kind)).grab_focus()
+   _button(body, "Choose another word set", _arcade_levels.bind(kind))
   elif from_study_focus:
    _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
   elif kind == "review":
@@ -2134,6 +2161,10 @@ func _progress_screen() -> void:
   if int(recorded.get("dictation_total", 0)) > 0:
    _label(body, "%s · %d of %d spellings first try" % [topic.title, recorded.dictation_independent,
     recorded.dictation_total], 17, MINT)
+ for topic: Dictionary in curriculum.workshop_sets:
+  var recorded := journal.record(topic.id)
+  if int(recorded.get("total", 0)) > 0:
+   _label(body, "%s · %d of %d first try" % [topic.title, recorded.independent, recorded.total], 17, MINT)
  for story: Dictionary in curriculum.stories:
   var practice := journal.record(story.id)
   if int(practice.get("total", 0)) > 0:

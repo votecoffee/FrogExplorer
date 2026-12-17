@@ -73,3 +73,47 @@ class LongerWordArcadeTests(unittest.TestCase):
         self.assertEqual(len(frames), 20)
         for word, frame in frames.items():
             self.assertFalse(echo_course.tokens(frame) & frames.keys(), word)
+
+    def test_workshop_words_follow_their_course_rule(self):
+        sets = echo_course.read_json(echo_course.GAME_DATA.parent / "echo_valley_workshop.json")
+        expected = {"F104": {"double", "keep"}, "F105": {"drop-e", "keep"},
+                    "F106": {"y-to-i", "keep"}, "F110": {"prefix"}}
+        self.assertEqual({row["course_lesson"] for row in sets}, set(expected))
+        self.assertEqual(len({row["id"] for row in sets}), len(sets))
+        previous = {"".join(letter for part in parts for letter in part["letters"])
+                    for group in self.sets for parts in group["words"]}
+        previous.update("".join(item["parts"]) for group in self.sets for item in group.get("dictation", []))
+        targets = set()
+        for row in sets:
+            self.assertIn(row["course_lesson"], self.lessons)
+            self.assertEqual(len(row["items"]), 4)
+            self.assertEqual({item["change"] for item in row["items"]}, expected[row["course_lesson"]])
+            for item in row["items"]:
+                with self.subTest(word=item["word"]):
+                    base, affix, change = (item[key] for key in ("base", "affix", "change"))
+                    self.assertNotIn(base, self.blocked)
+                    self.assertNotIn(item["word"], self.blocked | previous | targets)
+                    self.assertFalse(any(root in item["word"] for root in echo_word_families.RESERVED))
+                    if change == "prefix":
+                        built = affix + base
+                    elif change == "double":
+                        self.assertRegex(base, r"[aeiou][^aeiouwxy]$")
+                        built = base + base[-1] + affix
+                    elif change == "drop-e":
+                        self.assertTrue(base.endswith("e") and affix[0] in "aeiou")
+                        built = base[:-1] + affix
+                    elif change == "y-to-i":
+                        self.assertRegex(base, r"[^aeiou]y$")
+                        self.assertEqual(affix, "ed")
+                        built = base[:-1] + "i" + affix
+                    else:
+                        self.assertEqual(change, "keep")
+                        built = base + affix
+                    self.assertEqual(item["word"], built)
+                    self.assertEqual(item["frame"].count("___"), 1)
+                    self.assertTrue(item["explain"].strip())
+                    targets.add(built)
+        self.assertEqual(len(targets), 16)
+        for row in sets:
+            for item in row["items"]:
+                self.assertFalse(targets & echo_course.tokens(item["frame"] + " " + row["hint"]))
