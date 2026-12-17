@@ -26,7 +26,7 @@ const TITLES := {
  "dictation":"Word Dictation", "longer_dictation":"Word Dictation", "word_workshop":"Word Workshop",
  "word_choices":"Word Choices",
  "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
- "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
+ "story":"Story Trail", "story_review":"Field Report Review", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
  "arcade":"Practice Arcade", "spelling_bee":"Spelling Bee", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
  "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
@@ -110,6 +110,7 @@ var dictation_input: DictationInput
 var reveal_spelling: Button
 var decode_compared := 0
 var story_audio_used := false
+var report_review_steps: Array[String] = []
 var story_lines: Array[Label] = []
 
 func _ready() -> void:
@@ -350,6 +351,8 @@ func _back() -> void:
   _sound_pairs_menu()
  elif mode == "longer_dictation":
   _arcade_levels("dictation")
+ elif mode == "story_review":
+  _arcade_levels("story", true)
  elif from_arcade:
   _arcade()
  elif mode == "pairs":
@@ -1363,6 +1366,18 @@ func _start_round(kind: String, index: int, resume := false, study_focus := fals
  pair_review_indices.clear()
  _begin_round(kind, curriculum.questions(kind, index), resume)
 
+func review_report(story_id: String, steps: Array[String]) -> void:
+ var index := Journal.lesson_index(curriculum.stories, story_id)
+ if index < 0:
+  return
+ var questions := curriculum.questions("story", index)
+ var review := questions.filter(func(task: Dictionary) -> bool: return task.get("report_step", "") in steps)
+ if review.is_empty():
+  return
+ selected = index
+ story_audio_used = false
+ _begin_round("story_review", review)
+
 func _start_pair_position(position: String) -> void:
  selected = Curriculum.MIXED_SOUND_PAIRS
  pair_practice_position = position
@@ -1376,6 +1391,7 @@ func _start_pair_review(indices: Array[int]) -> void:
 func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -> void:
  round_questions = questions
  pairs_to_review.clear()
+ report_review_steps.clear()
  if round_questions.is_empty():
   _hub()
   return
@@ -1403,7 +1419,7 @@ func _question(kind: String) -> void:
   subtitle += "  /  " + str(curriculum.workshop_sets[selected].title)
  elif kind == "word_choices":
   subtitle += "  /  " + str(curriculum.word_choice_sets[selected].title)
- elif kind == "story":
+ elif kind in ["story", "story_review"]:
   subtitle += "  /  " + str(curriculum.stories[selected].title)
  elif kind == "sort":
   subtitle += "  /  " + str(curriculum.sort_sets[selected].title)
@@ -1431,6 +1447,8 @@ func _question(kind: String) -> void:
   _decode_question(task)
   return
  if task.kind == "story":
+  if kind == "story_review":
+   _label(body, "Review a report you already read. Take your time and look for a clue in the text.", 19, MINT)
   _story_question(task)
   return
  if task.kind == "speak":
@@ -1794,6 +1812,7 @@ func _hint(rule: String) -> void:
  if not revealed:
   feedback.text = rule
   assisted = true
+  _remember_report_step()
   if mode in ["longer_dictation", "word_workshop", "word_choices"]:
    _record_course_print(rule)
   _checkpoint()
@@ -1827,7 +1846,9 @@ func _grade(is_correct: bool) -> void:
    return
  if not is_correct:
   if task.kind == "story":
-   _hint("Look back at the story and try again.")
+   _hint(task.hint if task.has("report_step") else "Look back at the story and try again.")
+   if task.has("report_step"):
+    _record_course_print(task.hint)
    return
   if task.kind == "word_choices":
    _hint(task.hint)
@@ -1855,7 +1876,8 @@ func _grade(is_correct: bool) -> void:
   feedback.text = "Listen again and say each sound in order."
  elif task.kind == "story":
   if task.get("report_step") == "meaning":
-   feedback.text = "That meaning fits. Now find the line that supports it."
+   feedback.text = ("That meaning fits. Say what in the report helped you work it out." if mode == "story_review"
+    else "That meaning fits. Now find the line that supports it.")
   else:
    _mark_story_clues(task.evidence)
    if task.get("report_step") == "clue":
@@ -1989,8 +2011,17 @@ func _placement_answer(outcome: String) -> void:
    cursor = next
  _advance()
 
+func _remember_report_step() -> void:
+ if mode != "story":
+  return
+ var step: String = round_questions[cursor].get("report_step", "")
+ if not step.is_empty() and step not in report_review_steps:
+  report_review_steps.append(step)
+
 func _advance() -> void:
  var kind := mode
+ if not revealed:
+  _remember_report_step()
  if kind == "pairs" and (assisted or not revealed):
   var pair_index: int = round_questions[cursor].pair_index
   if pair_index not in pairs_to_review:
@@ -2011,6 +2042,12 @@ func _checkpoint() -> void:
   _save_progress()
 
 func _finish(kind: String) -> void:
+ if kind == "story_review":
+  _begin_screen(kind)
+  _label(body, "Report review complete", 29, GOLD)
+  _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
+  _button(body, "Choose another story", _arcade_levels.bind("story", true))
+  return
  if kind == "spelling_check":
   journal.finish_spelling_check(spelling_check_rows)
   _spelling_check_summary()
@@ -2060,7 +2097,14 @@ func _finish(kind: String) -> void:
   journal.finish(story.id, kind, correct, independent, total, _now())
   _label(body, "Story complete", 29, GOLD)
   _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
-  _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
+  if not report_review_steps.is_empty():
+   var label := "Review the meaning" if report_review_steps.front() == "meaning" else "Review the evidence"
+   if report_review_steps.size() > 1:
+    label = "Review meaning and evidence"
+   _button(body, label, review_report.bind(story.id, report_review_steps.duplicate())).grab_focus()
+   _button(body, "Read next story", _play_arcade.bind("story", -1, true))
+  else:
+   _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
   _button(body, "Choose another story", _arcade_levels.bind("story", true))
   _button(body, "Read it again", _read_story.bind(selected))
  elif kind == "sort":

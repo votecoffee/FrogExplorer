@@ -37,6 +37,7 @@ var clue_signs: Array[int] = []
 var lines_per_post := 1
 var previous_choice := -1
 var assisted := false
+var report_review_steps: Array[String] = []
 var heard_story := false
 var answered := false
 var running := false
@@ -106,6 +107,7 @@ func begin(pilot: FrogPilot, questions: Array[Dictionary], passage: Dictionary) 
  clue_signs.clear()
  assisted = false
  heard_story = false
+ report_review_steps.clear()
  feedback = ""
  running = true
  trail_sign.hide()
@@ -250,6 +252,9 @@ func _answer(index: int) -> void:
  next_sign.show()
 
 func _advance() -> void:
+ var step: String = tasks[cursor].get("report_step", "")
+ if assisted and not step.is_empty():
+  report_review_steps.append(step)
  cursor += 1
  if cursor == tasks.size():
   finished = true

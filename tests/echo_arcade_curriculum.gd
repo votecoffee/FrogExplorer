@@ -263,7 +263,48 @@ func _check_subject_reports() -> void:
   _check(result.topic == report.id and result.correct == 2 and result.first_try == 1,
    "Passage history distinguishes independent meaning from a supported clue")
   _check_story_walk(report,panel.round_questions)
- _check(completions.size() == 1+reports.size(),"Each finished report emits one practice completion")
+  var before := panel.journal.recent_rounds.duplicate(true)
+  var funds := panel.journal.fireflies
+  _press("Review the evidence", true)
+  _check(panel.mode == "story_review" and panel.round_questions.size() == 1
+   and panel.round_questions[0].report_step == "clue", "Evidence review skips the independent meaning step")
+  _check(panel.story_lines[evidence].get_theme_color("font_color") != CoursePanel.GOLD,
+   "A reviewed clue is covered again until the player chooses a line")
+  _press(clue.word, true)
+  _press("Continue")
+  _check("Report review complete" in _labels() and panel.journal.recent_rounds == before
+   and panel.journal.fireflies == funds, "Review leaves the original result and balance alone")
+ _check(completions.size() == 1+reports.size(),"Only original reports emit practice completion")
+ var report := reports[0] as Dictionary
+ var index := CoursePanel.Journal.lesson_index(panel.curriculum.stories, report.id)
+ panel._read_story(index)
+ panel.simulate_speech = true
+ _press("Hear story")
+ _press("Answer questions")
+ for task: Dictionary in panel.round_questions:
+  _press(task.word, true)
+  _press("Continue")
+ _check(panel.report_review_steps.is_empty(), "Read-aloud alone does not recommend a review")
+ panel.simulate_speech = false
+ panel._read_story(index)
+ _press("Answer questions")
+ var meaning := panel.round_questions[0]
+ var wrong: String = meaning.choices[0] if meaning.choices[0] != meaning.word else meaning.choices[1]
+ _press(wrong, true)
+ _check(panel.feedback.text == meaning.hint, "The first miss receives the report's contextual hint")
+ _press(meaning.word, true)
+ _press("Continue")
+ _press("Skip")
+ _press("Review meaning and evidence", true)
+ _check(panel.mode == "story_review" and panel.round_questions.map(
+  func(task: Dictionary) -> String: return task.report_step) == ["meaning", "clue"],
+  "A miss and a skip are revisited in report order")
+ _press(meaning.word, true)
+ _press("Continue")
+ _check(panel.round_questions[panel.cursor].report_step == "clue",
+  "Two-step review moves from meaning to evidence")
+ panel._back()
+ _check(panel.mode == "arcade_levels", "Back leaves review for the Story Trail list")
 
 func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void:
  var trail := StoryWalk.new()
@@ -309,4 +350,9 @@ func _check_story_walk(report: Dictionary, questions: Array[Dictionary]) -> void
   trail._answer(questions[1].choices.find(questions[1].word))
   _check(trail.clue_signs == Array(questions[1].evidence) and trail.feedback == questions[1].evidence_text,
    "Choosing the correct line marks its post and explains the evidence")
+  trail.voice = StoryWalk.Voice.new()
+  trail.add_child(trail.voice)
+  trail._advance()
+  _check(trail.finished and trail.report_review_steps == ["clue"],
+   "Finishing the world trail carries the supported step into review")
  trail.free()
