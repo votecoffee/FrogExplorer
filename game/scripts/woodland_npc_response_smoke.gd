@@ -2,7 +2,7 @@ extends SceneTree
 
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Motion := preload("res://scripts/woodland_woodpecker_motion.gd")
-const CHECK_MODELS := ["garden-snail","honey-bee","red-headed-woodpecker","pileated-woodpecker","river-otter","fox-squirrel"]
+const CHECK_MODELS := ["diamondback-rattlesnake","garden-snail","honey-bee","red-headed-woodpecker","pileated-woodpecker","river-otter","fox-squirrel"]
 const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
 var game: Node3D
 var checks := 0
@@ -116,6 +116,33 @@ func _dive(otter: Node3D) -> void:
   "the otter resurfaces after the disturbance")
 
 
+func _diamondback(stage: Node3D) -> void:
+ var snake := _fixture(stage,"diamondback-rattlesnake",Vector3(12.,0.,0.))
+ snake.ground_at = func(point: Vector3) -> Dictionary:
+  return {"position":Vector3(point.x,0.,point.z),"normal":Vector3.UP}
+ snake.rest = 0.
+ snake.has_target = true
+ snake.target = Vector2(.96,0.)
+ _advance(snake,29)
+ var start: Vector3 = snake.body.global_position
+ _check(snake.activity==&"walking" and snake.diamondback.extent>.8 and snake.diamondback.traveler.visible,
+  "the diamondback walks its supplied route using its extended silhouette")
+ snake.notice(start+Vector3(0.,0.,.12))
+ _advance(snake,18)
+ var driver: RefCounted = snake.diamondback
+ _check(snake.activity==&"alert" and snake.body.global_position.is_equal_approx(start) and
+  driver.extent<.03 and driver.state.w>.90 and driver.tail_voice.playing and
+  driver.tail_at.is_equal_approx(driver.tail_voice.global_position),
+  "the diamondback halts and rattles from the tail without leaving its coil")
+ var elapsed: float = driver.rattle_age
+ snake.notice(start+Vector3(0.,0.,.12))
+ _advance(snake,8)
+ _check(driver.rattle_age>elapsed+.18,"the warning cue fires once during a continuous approach")
+ _advance(snake,104)
+ _check(not driver.tail_voice.playing and snake.body.global_position.distance_to(start)>.10,
+  "the diamondback quiets and resumes its route")
+
+
 func _waterfowl(world: Node3D) -> void:
  var streams := {}
  for index in WATERFOWL.size():
@@ -199,6 +226,7 @@ func _run() -> void:
   _flight(bee)
   _dive(otter)
   _feeding(squirrel)
+  _diamondback(stage)
  else:
   _check(snail.visual==null and not snail.is_physics_processing(),"missing downloads keep response logic inactive")
  var has_waterfowl := true

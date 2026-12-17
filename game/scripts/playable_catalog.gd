@@ -57,6 +57,9 @@ const FLIERS := {
  "white-swan":[1.1,"Hiss","Graze","Arch wings",3.1],
  "wood-duck":[1.03,"Whistle","Skim","Shake feathers",6.5],
 }
+const REPTILES := {
+ "diamondback-rattlesnake":[.68,"Rattle","Swallow","Raise head"],
+}
 const SWIMMERS := {
  "largemouth-bass":[.33,"Splash","Strike","Flick tail"],
  "channel-catfish":[.28,"Rasp","Search bottom","Fan fins"],
@@ -97,7 +100,7 @@ static func _diet(id: String) -> StringName:
   "fox-squirrel","acorn-weevil":return &"BankSquirrel"
   "red-squirrel":return &"Cone"
   "field-mouse","house-sparrow","red-cardinal","blue-jay","quail","black-garden-ant":return &"Chickadee"
-  "wolf","wild-coyote","bobcat","canada-lynx","pine-marten","red-fox","american-mink", \
+  "wolf","wild-coyote","bobcat","canada-lynx","pine-marten","red-fox","american-mink","diamondback-rattlesnake", \
   "american-kestrel","bald-eagle","barn-owl","eastern-screech-owl","peregrine-falcon","flying-red-tailed-hawk":return &"Scraps"
   "north-american-beaver","north-american-porcupine","cicada","aphid","jewel-beetle":return &"Bark"
   "groundhog","elk-bull","bull-moose","caribou","green-grasshopper","green-katydid","garden-snail","house-cricket":return &"Goose"
@@ -110,8 +113,8 @@ static func _diet(id: String) -> StringName:
 
 static func entries() -> Array:
  var result := []
- for group: String in ["Mammal","Bird","Fish","Invertebrate"]:
-  var types: Dictionary = {"Mammal":LAND,"Bird":FLIERS,"Fish":SWIMMERS,"Invertebrate":SMALL}[group]
+ for group: String in ["Mammal","Bird","Fish","Invertebrate","Reptile"]:
+  var types: Dictionary = {"Mammal":LAND,"Bird":FLIERS,"Fish":SWIMMERS,"Invertebrate":SMALL,"Reptile":REPTILES}[group]
   for id: String in types:
    var actions: Array = types[id]
    var source := id
@@ -124,7 +127,8 @@ static func entries() -> Array:
    var dive := fish or id in DIVERS
    var dabble := Dabble.PROFILES.has(id)
    var swimming := "dabble" if dabble else "dive" if dive else "none" if flight else "surface"
-   var primary := "flight" if flight else "burst" if fish else "brace" if group=="Invertebrate" and not profile.has("hop") else "bound"
+   var brace := group=="Reptile" or (group=="Invertebrate" and not profile.has("hop"))
+   var primary := "flight" if flight else "burst" if fish else "brace" if brace else "bound"
    var controls := {"x":primary,"climb":climb,"swim":swimming,"voice":source,"call":actions[1],
     "feed":actions[2],"feed_time":1.52 if profile.motion==Models.NIBBLE else .72,
     "gestures":[["Wildlife_Display",1.18,actions[3]]],
@@ -132,6 +136,7 @@ static func entries() -> Array:
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
+   if id==Models.Diamondback.SOURCE:controls.feed_time = Models.Diamondback.FEED_TIME
    if id==Models.SoilMotion.SNAIL:controls.feed_time = Models.SoilMotion.SNAIL_MEAL
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
@@ -209,6 +214,8 @@ static func voice(source: String) -> AudioStream:
    cue.mix_rate = roundi(cue.mix_rate*float(fish.rate))
   else:
    cue = Birds.synthesize(fish,hash(source))
+ elif source==Models.Diamondback.SOURCE:
+  cue = Models.Diamondback.rattle_sound()
  elif source==Models.CervidMotion.CARIBOU:
   cue = Models.CervidMotion.make_caribou_contact()
  elif Models.WoodpeckerMotion.FITS.has(source):

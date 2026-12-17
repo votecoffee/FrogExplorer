@@ -89,6 +89,7 @@ var last_leaf_step := -1
 var small_contact_time := 0.0
 var aphid_startled := false
 var soil: Models.SoilMotion
+var diamondback: Models.Diamondback
 var web_silk: ShaderMaterial
 var web_state: StringName = &""
 var web_shake := 0.0
@@ -126,6 +127,9 @@ func _ready() -> void:
   set_physics_process(false)
   return
  coat = visual.material_override as ShaderMaterial
+ if species==Models.Diamondback.SOURCE:
+  diamondback = Models.Diamondback.new()
+  diamondback.bind(visual,true)
  raptor_pose = RaptorFlight.FITS.has(species)
  if raptor_pose:RaptorFlight.configure_coat(coat,species)
  if InsectFlight.FITS.has(species):
@@ -398,6 +402,9 @@ func _route(delta: float) -> void:
   _jump(delta)
   return
  rest -= delta
+ if diamondback and reaction_time>0.:
+  activity = &"alert"
+  return
  if profile.has("pounce") and _coyote_foraging(delta):
   return
  if species==Models.SoilMotion.SNAIL and (reaction_time>0.0 or soil.retract>.34):
@@ -715,6 +722,8 @@ func _pose(delta: float) -> void:
  var hop_phase := leap_elapsed/leap_duration if leap_duration>0.0 else 0.0
  var ripple := sin(seconds*3.3)
  match int(profile.motion):
+  Models.SNAKE:
+   diamondback.sample(delta,travel_step,supported,float(reaction_time>0.),INF,-1.,.61*alert_turn)
   Models.SNAIL,Models.WORM:
    var resting := supported and activity==&"resting" and reaction_time<=0.
    var withdrawal := (1. if species==Models.SoilMotion.SNAIL else .41)*float(reaction_time>0.)

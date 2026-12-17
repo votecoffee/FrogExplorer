@@ -64,6 +64,11 @@ uniform vec4 search_patch;
 uniform float search_sweep;
 uniform float weevil_probe;
 uniform float aphid_kick;
+uniform vec4 snake_state;
+uniform vec4 snake_action;
+uniform vec2 snake_shake;
+uniform bool snake_travel;
+uniform float snake_dissolve;
 uniform vec4 worm_fitted;
 uniform vec4 snail_fitted;
 uniform vec2 snail_feelers;
@@ -1371,6 +1376,45 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz, glance);
   TANGENT.xz = rotated(TANGENT.xz, glance);
   BINORMAL.xz = rotated(BINORMAL.xz, glance);
+ } else if (motion == 16) {
+  vec3 rest = source_position;
+  if (snake_travel) {
+   float u = clamp((rest.z+2.3)/4.51,0.0,1.0);
+   float wave = snake_state.x-10.3*u;
+   float front = smoothstep(1.62,2.21,rest.z);
+   float depth = 0.212*snake_state.z*(1.0-0.62*front);
+   VERTEX.x += depth*sin(wave)+front*snake_action.x*0.21;
+   VERTEX.z -= 0.10*snake_state.z*cos(2.0*wave);
+   VERTEX.y += (0.11*snake_action.w-0.067*snake_action.y)*front;
+   float tail = 1.0-smoothstep(-2.49,-2.21,rest.z);
+   VERTEX.xy += tail*snake_shake*vec2(0.080,0.024);
+   float bulge = 1.0-smoothstep(0.10,0.43,abs(rest.z-(2.05-0.67*snake_action.z)));
+   VERTEX.x += rest.x*0.21*bulge*snake_action.z;
+   VERTEX.y += (rest.y-floor_y)*0.17*bulge*snake_action.z;
+   float turn = atan(depth*(-2.28)*cos(wave));
+   NORMAL.xz = rotated(NORMAL.xz,-turn);
+   TANGENT.xz = rotated(TANGENT.xz,-turn);
+   BINORMAL.xz = rotated(BINORMAL.xz,-turn);
+  } else {
+   float neck = smoothstep(0.19,0.43,rest.y)*smoothstep(-0.34,-0.18,rest.x);
+   float nod = neck*(0.59*snake_action.y-0.154*snake_action.w-0.17*snake_action.z);
+   vec2 hinge = vec2(0.275,0.154);
+   VERTEX.yz = rotated(VERTEX.yz-hinge,nod)+hinge;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(-0.024,0.152),-neck*snake_action.x)+vec2(-0.024,0.152);
+   float throat = neck*(1.0-smoothstep(0.36,0.58,rest.y))*
+    (1.0-smoothstep(0.12,0.29,abs(rest.z-0.22+0.24*snake_action.z)));
+   VERTEX.x += rest.x*throat*snake_action.z*0.285;
+   VERTEX.y -= 0.062*throat*snake_action.z;
+   float rattle = smoothstep(0.11,0.49,rest.y)*(1.0-smoothstep(-0.435,-0.349,rest.x));
+   VERTEX.x += rattle*0.080*snake_shake.x;
+   VERTEX.y += rattle*(0.048*snake_action.w+0.024*snake_shake.y);
+   NORMAL.yz = rotated(NORMAL.yz,nod);
+   TANGENT.yz = rotated(TANGENT.yz,nod);
+   BINORMAL.yz = rotated(BINORMAL.yz,nod);
+   NORMAL.xz = rotated(NORMAL.xz,-neck*snake_action.x);
+   TANGENT.xz = rotated(TANGENT.xz,-neck*snake_action.x);
+   BINORMAL.xz = rotated(BINORMAL.xz,-neck*snake_action.x);
+  }
  } else if (motion == 13) {
   vec3 rest = source_position;
   // Rear-to-front waves in the muscular foot, with the sole kept on its surface.
@@ -1442,6 +1486,7 @@ void vertex() {
 
 void fragment() {
  vec3 coat = texture(color_map, UV).rgb;
+ if (motion == 16 && snake_travel) coat = mix(coat,COLOR.rgb,COLOR.a);
  if (cone_feeder) {
   // Preserve the light belly, eye ring and nose of the source texture.
   float russet = smoothstep(0.018, 0.10, coat.r - coat.g);
@@ -1482,6 +1527,20 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (motion == 16) {
+  float pixel = fract(dot(floor(FRAGCOORD.xy),vec2(0.754878,0.569840)));
+  if ((snake_travel && pixel>=snake_dissolve) || (!snake_travel && pixel<snake_dissolve)) discard;
+  ALBEDO *= vec3(0.93,0.87,0.77);
+  SPECULAR = 0.27;
+  ROUGHNESS = 0.81;
+  if (snake_travel && COLOR.a > 0.5) {
+   float row = floor(UV.x*113.0);
+   vec2 edges = abs(fract(vec2(UV.x*113.0,UV.y*26.0+0.5*mod(row,2.0)))-0.5);
+   float scale_rim = smoothstep(0.73,0.96,edges.x+edges.y);
+   ALBEDO *= 1.0-0.14*scale_rim;
+   NORMAL_MAP = vec3(0.5,0.5,1.0);
+  }
+ }
  if (motion == 3) {
   ALBEDO *= vec3(0.89,0.74,0.72);
   ROUGHNESS = 0.71;

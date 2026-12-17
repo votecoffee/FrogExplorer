@@ -6,6 +6,7 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Eastern diamondback rattlesnake<br>`eastern-diamondback-rattlesnake.jpg` | James Lyon / USFWS · [U.S. Fish & Wildlife Service](https://www.fws.gov/media/eastern-diamondback-rattlesnake-0) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
 | Four-toed salamander<br>`four-toed-salamander-moss.jpg` | Peter Paplanus · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-Toed_Salamander_%28Hemidactylium_scutatum%29_%2830634944796%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Four-toed salamander<br>`four-toed-salamander-back.jpg` | Biojoe56 / Jose Lefebvre · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-toed_salamander_dorsal_%28cropped%29.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | Four-toed salamander<br>`four-toed-salamander-belly.jpg` | Biojoe56 / Jose Lefebvre · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-toed_salamander_ventral_%28cropped%29.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
@@ -215,6 +216,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 | Lady beetle<br>`lady-beetle.jpg` | Kaldari · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Coccinella_septempunctata_Kaldari.jpg) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
 | Large-leaf pondweed<br>`large-leaf-pondweed-foliage-7b2061c.jpg` | Joseph Aubert · [iNaturalist](https://www.inaturalist.org/observations/310940933) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Large-leaf pondweed<br>`large-leaf-pondweed-fruit.jpg` | naturalist charlie · [iNaturalist](https://www.inaturalist.org/observations/7825307) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Large-leaf pondweed<br>`large-leaf-pondweed-bed.jpg` | Edward G. Voss / USDA NRCS · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Potamogeton_amplifolius_NRCS-1.jpg) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) · resized |
+| Large-leaf pondweed<br>`large-leaf-pondweed-flower.jpg` | Gabriel Campbell-Martinez · [iNaturalist](https://www.inaturalist.org/observations/302687363) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · resized |
+| Large-leaf pondweed<br>`large-leaf-pondweed-stipule.jpg` | Matt Berger · [iNaturalist](https://www.inaturalist.org/observations/330257206) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · resized |
 | Little bluestem<br>`little-bluestem-flower.jpg` | Judy Gallagher · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Little_Bluestem_-_Schizachyrium_scoparium%2C_Mason_Neck%2C_Virginia%2C_September_9%2C_2019_%2853252974868%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Little bluestem<br>`little-bluestem-foliage.jpg` | Chris Light · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Little_Bluestem_P7280448.JPG) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Little bluestem<br>`little-bluestem-seed.jpg` | U.S. Fish and Wildlife Service Northeast Region · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Little_bluestem_%2811672134614%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |

@@ -34,6 +34,7 @@ uniform bool spatterdock_leaf = false;
 uniform bool water_stargrass = false;
 uniform bool waterweed_leaf = false;
 uniform bool coontail_leaf = false;
+uniform bool pondweed_leaf = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -327,6 +328,32 @@ void fragment() {
    leaf_detail = 0.91;
    transmission = 0.43;
   }
+ } else if (pondweed_leaf && UV2.y >= 0.0) {
+  // Longitudinal veins converge at the petiole and tip of both leaf shapes.
+  float along = fract(UV2.y);
+  bool floating_pondweed = UV2.y >= 2.0;
+  float spread = abs(UV2.x - 0.5) * 2.0;
+  float spacing = (floating_pondweed ? 20.0 : 17.0) * spread
+   + 0.56 * sin(along * PI) * spread * (1.0 - spread);
+  float lines = abs(fract(spacing + 0.5) - 0.5);
+  float detail = 1.0 - smoothstep(0.23, 0.74, fwidth(spacing));
+  float veins = (1.0 - smoothstep(0.046, 0.125 + 0.39 * fwidth(spacing), lines)) * detail;
+  float rib = (1.0 - smoothstep(0.023, 0.065 + fwidth(spread), spread));
+  float grain = sin(along * 21.0 + UV2.x * 17.0) * sin(along * 31.0 - UV2.x * 22.0);
+  tone *= 0.91 + 0.12 * along + 0.065 * grain;
+  tone = mix(tone, tone * vec3(1.25, 1.31, 0.90) + vec3(0.022, 0.031, 0.006),
+   0.61 * rib + (floating_pondweed ? 0.21 : 0.37) * veins);
+  leaf_detail = floating_pondweed ? 0.89 : 0.76;
+  transmission = floating_pondweed ? 0.34 : 0.83;
+ } else if (pondweed_leaf && abs(UV2.y + 1.0) < 0.004) {
+  // Fine rust-colored specks on the stalk break up the green-brown stem.
+  vec2 grid = UV * vec2(7.0, 61.0);
+  float seed = fract(sin(dot(floor(grid), vec2(31.25, 27.73))) * 4673.39);
+  vec2 point = fract(grid) - vec2(0.27 + 0.45 * seed, 0.63 - 0.31 * seed);
+  float edge = length(point);
+  float fleck = (1.0 - smoothstep(0.066, 0.19 + 0.29 * fwidth(edge), edge))
+   * smoothstep(0.29, 0.60, seed);
+  tone = mix(tone, vec3(0.30, 0.20, 0.095), 0.39 * fleck);
  } else if (coontail_leaf && UV2.y >= 0.0) {
   // Narrow leaf segments catch light along the spine, leaving the margins olive.
   float width = abs(UV2.x - 0.5);
@@ -738,6 +765,17 @@ void fragment() {
  if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
   ROUGHNESS = 0.63;
   SPECULAR = 0.29;
+ }
+ if (pondweed_leaf && UV2.y >= 2.0) {
+  ROUGHNESS = 0.44;
+  SPECULAR = 0.36;
+ } else if (pondweed_leaf && UV2.y >= -2.334 && UV2.y <= -2.316) {
+  ROUGHNESS = 0.70;
+  SPECULAR = 0.24;
+  transmission = 0.52;
+ } else if (pondweed_leaf && abs(UV2.y + 2.34) < 0.004) {
+  ROUGHNESS = 0.53;
+  SPECULAR = 0.30;
  }
  if (coontail_leaf && UV2.y >= -2.294 && UV2.y <= -2.266) {
   // Fine leaf teeth and the flower parts are softer than the smooth nutlet.
