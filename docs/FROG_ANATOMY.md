@@ -124,3 +124,27 @@ Start with the White’s tree frog and bullfrog revision 3 GLBs from commit
 ```text
 python scripts/frogs/refine_frog_muzzles.py LIMB_GLB_DIR MUZZLE_GLB_DIR
 ```
+
+## Mouth and calling throat
+
+The oral lining follows the existing jaw and palate rig. The inside of
+the palate and the tongue floor are recessed, with the skin-facing rim
+held in place. White’s tree frog now has a lip crease sculpted into the
+outer skin along the original mouth line.
+
+The calling throat expands through a blend shape in the continuous skin.
+White’s tree frog has a fuller throat expansion, and the bullfrog has a
+shallower pouch under the chin. The blend shape uses the existing call
+timing and returns to zero in breathing, feeding, and idle poses. The
+tongue mesh and joint tracks carry through.
+
+[National Park Service bullfrog vocal pouch description](https://www.nps.gov/chat/learn/nature/bullfrog.htm) ·
+[Missouri Department of Conservation bullfrog footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog) ·
+[Georgia Tech high-speed frog feeding footage](https://www.youtube.com/watch?v=QnSf3EPF1XE)
+
+Start with White’s tree frog and bullfrog revision 4 GLBs from commit
+`c1e2b74`.
+
+```text
+python scripts/frogs/refine_frog_mouths.py MUZZLE_GLB_DIR MOUTH_GLB_DIR
+```
