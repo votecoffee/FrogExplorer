@@ -181,6 +181,8 @@ ear and tail joints.
 The limb placement uses the [Golden Retriever Club of America breed standard](https://grca.org/about-grca/akc-breed-standard/)
 and its [illustrated study guide](https://grca.org/wp-content/uploads/2017/09/GRCA-Study-Guide-2017pdf.pdf).
 The low feeding posture references [Ltshears' photograph of a golden retriever sniffing the ground](https://commons.wikimedia.org/wiki/File:GoldenRetrieverSniffing.jpg).
+The foreleg reach and landing reference [Ron Armstrong's retriever agility photograph](https://commons.wikimedia.org/wiki/File:Golden_Retriever_agility_jump.jpg)
+and [Söhnel et al.'s study of forelimb loading in canine jumps](https://pubmed.ncbi.nlm.nih.gov/32098886/).
 
 ["Realistic Golden Retriever – 3D Dog Model"](https://skfb.ly/pMwpz)
 by EllX6 is licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).
