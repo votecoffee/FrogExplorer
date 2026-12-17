@@ -5,7 +5,7 @@ Run from any directory with: python scripts/make_woodland_foliage.py
 """
 
 import json
-from math import cos, pi, sin
+from math import cos, hypot, pi, sin
 from pathlib import Path
 from random import Random
 
@@ -23,15 +23,18 @@ VARIANTS = 2
 # Coordinates run from the petiole to the tip, with signed half-width.
 OAK = ((0, 0), (.13, .27), (.25, .51), (.35, .29), (.43, .76),
        (.54, .30), (.63, .76), (.72, .40), (.81, .54), (.91, .34), (1, 0))
-MAPLE = ((0, 0), (.055, .30), (.13, .46), (.18, .36), (.30, .77), (.38, .95),
-         (.40, .68), (.50, .59), (.49, .25), (.66, .36), (.78, .23), (1, 0))
+# Red maple has three prominent points, with two much smaller basal lobes on this form.
+MAPLE = ((0, 0), (.055, .22), (.16, .42), (.22, .29), (.36, .69), (.51, .96),
+         (.52, .69), (.49, .30), (.66, .41), (.80, .29), (1, 0))
 BIRCH = ((0, 0), (.08, .31), (.17, .52), (.25, .65), (.33, .68),
          (.46, .54), (.61, .42), (.78, .25), (1, 0))
 WILLOW = ((0, 0), (.11, .56), (.23, .84), (.36, 1), (.48, .89),
           (.65, .66), (.81, .36), (1, 0))
-SUGAR_MAPLE = ((0, 0), (.065, .26), (.17, .61), (.27, .77), (.28, .50), (.32, .47),
-               (.41, .62), (.51, .98), (.54, .81), (.54, .57), (.58, .36),
-               (.62, .29), (.68, .34), (.81, .38), (.84, .23), (1, 0))
+# Five lobes with smooth margins and rounded recesses between them.
+SUGAR_MAPLE = ((0, 0), (.025, .25), (.14, .54), (.21, .68), (.237, .51), (.259, .47),
+               (.297, .49), (.338, .56), (.468, .83), (.555, 1.0), (.56, .76),
+               (.55, .51), (.577, .38), (.615, .317), (.66, .33), (.715, .42),
+               (.797, .48), (.815, .35), (.897, .23), (1, 0))
 BEECH = ((0, 0), (.09, .36), (.21, .68), (.37, .87), (.52, .82),
          (.67, .64), (.80, .41), (.91, .18), (1, 0))
 HICKORY = ((0, 0), (.11, .24), (.28, .62), (.44, .91), (.56, .95),
@@ -110,11 +113,23 @@ def leaf_outline(species):
                              (b, width_b)))
         return serrated
     if species == "maple":
-        points = MAPLE
-        toothed = [points[0]]
-        for (a, width_a), (b, width_b) in zip(points, points[1:]):
-            toothed.append((a + (b - a) * .48, (width_a + width_b) * .5 + .074))
-            toothed.append((b, width_b))
+        toothed = [MAPLE[0]]
+        for (a, width_a), (b, width_b) in zip(MAPLE, MAPLE[1:]):
+            if a == 0:
+                toothed.append((b, width_b))
+                continue
+            along, across = b - a, width_b - width_a
+            edge_length = hypot(along, across)
+            teeth = max(1, round(edge_length / .16))
+            depth = min(.053, .35 * edge_length / teeth)
+            for tooth in range(teeth):
+                peak = (tooth + .61) / teeth
+                end = (tooth + 1) / teeth
+                toothed.extend((
+                    (a + along * peak - across / edge_length * depth,
+                     width_a + across * peak + along / edge_length * depth),
+                    (a + along * end, width_a + across * end),
+                ))
         return toothed
     return LEAF_OUTLINES[species]
 
@@ -144,7 +159,14 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
             t = (.5 + blade) / len(half)
             brightness = base_tone * (1.02 + .09 * sin(t * pi) + .050 * sin(t * 18) + rng.uniform(-.034, .034))
             draw.polygon(pixels([mid, half[blade], half[blade + 1]]), fill=gray(brightness))
-        if species in ("maple", "sugar_maple", "sycamore", "tulip"):
+        if species in ("maple", "sugar_maple"):
+            lower_tip = (.16, .39) if species == "maple" else (.21, .62)
+            upper_tip = (.51, .88) if species == "maple" else (.555, .93)
+            for along, spread in (lower_tip, upper_tip):
+                line(draw, [at(0), at(along * .46, side * spread * .50),
+                            at(along, side * spread)], base_tone + 21, .42)
+            continue
+        if species in ("sycamore", "tulip"):
             line(draw, [at(.02), at(.23, side * .40), at(.46, side * .72)], base_tone + 24, .46)
             line(draw, [at(.04), at(.18, side * .40), at(.26, side * .53)], base_tone + 14, .29)
             continue
@@ -181,6 +203,11 @@ def broad_spray(draw, species, rng, variant):
                  (115, 1, 1.01, 57), (155, 1, .51, 51), (178, -1, .78, 41)]
     leaves = []
     opposite = species in ("maple", "sugar_maple")
+    if opposite:
+        stations = ((31, 62), (79, 71), (133, 55), (177, 40)) if not variant else (
+            (38, 66), (94, 57), (148, 45), (185, 31))
+        forks = [(x, side, rng.uniform(.66, 1.04), length * rng.uniform(.78, 1.13))
+                 for x, length in stations for side in (-1, 1)]
     for i, (x, side, angle, length) in enumerate(forks):
         angle *= side
         y = 135 - x * .035

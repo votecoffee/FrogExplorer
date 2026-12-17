@@ -71,9 +71,12 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
                          tip: Vector3, forward: Vector3, across: Vector3, tone: Color, twig: Color,
                          species: StringName, rng: RandomNumberGenerator) -> void:
  var profile := _shape(species)
- var opposite := species in MAPLES
+ var maple := MAPLES.find(species)
+ var opposite := maple>=0
  var nodes := 3 if opposite or species==HICKORY else 7 if species==WILLOW else 6
  var stalk := twig.lerp(tone,.61)
+ if opposite:
+  stalk = Color("#95534a") if maple==0 else Color("#83804c")
  for node in nodes:
   var t := lerpf(.17,.95,float(node)/(nodes-1))
   if species==OAK:
@@ -92,7 +95,7 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
     continue
    var base := joint+outward*length*float(profile.petiole)+Vector3.UP*(.0015 if species==WILLOW else .009)
    Forms.tube(wood,[joint,base],[.0018,.0009],stalk,4,1.0,0)
-   _blade(leaves,profile,base,outward,length,roll,tint)
+   _blade(leaves,profile,base,outward,length,roll,tint,2.0+maple if opposite else 0.0)
 
 static func _compound_leaf(wood: SurfaceTool, leaves: SurfaceTool, profile: Dictionary, joint: Vector3,
                            forward: Vector3, length: float, roll: float, tone: Color, stalk: Color) -> void:
@@ -127,14 +130,14 @@ static func _shape(species: StringName) -> Dictionary:
  return profile
 
 static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
-                   forward: Vector3, length: float, roll: float, tone: Color) -> void:
+                   forward: Vector3, length: float, roll: float, tone: Color, veins := 0.0) -> void:
  var side_axis := forward.cross(Vector3.UP).normalized().rotated(forward,roll)
  var normal := side_axis.cross(forward)
  var width := float(profile.half_width)*length
  var bow: float = profile.get("bow",0.0)*length
  var points: PackedVector2Array = profile.points
  var indices: PackedInt32Array = profile.triangles
- leaves.set_uv(Vector2(1,0))
+ leaves.set_uv(Vector2(1,veins))
  for side: float in [1.0,-1.0]:
   leaves.set_color(tone.darkened(.075 if side<0.0 else 0.0))
   for index in range(0,indices.size(),3):

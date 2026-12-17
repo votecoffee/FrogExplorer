@@ -34,7 +34,8 @@ static func leaf_triangle(surface: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,
  surface.set_uv2(Vector2(-1,-1))
 
 static func tube(surface: SurfaceTool, points: PackedVector3Array, radii: PackedFloat32Array,
-                 tone: Color, sides: int = 7, oval: float = 1.0, irregularity: float = .08) -> void:
+                 tone: Color, sides: int = 7, oval: float = 1.0, irregularity: float = .08,
+                 bark_radius := false) -> void:
  var rings: Array[PackedVector3Array] = []
  var lengths := PackedFloat32Array([0.0])
  var initial := (points[1]-points[0]).normalized()
@@ -58,7 +59,11 @@ static func tube(surface: SurfaceTool, points: PackedVector3Array, radii: Packed
     Vector2i(row-1,next),Vector2i(row,side),Vector2i(row,next)]:
     surface.set_color(tone)
     surface.set_uv(Vector2(float(sample.y)/sides,lengths[sample.x]))
+    if bark_radius:
+     surface.set_uv2(Vector2(radii[sample.x],-1.0))
     surface.add_vertex(rings[sample.x][sample.y%sides])
+ if bark_radius:
+  surface.set_uv2(Vector2(-1,-1))
 
 static func leaflet(surface: SurfaceTool, base: Vector3, tip: Vector3, side: Vector3,
                     width: float, rise: float, tone: Color) -> void:

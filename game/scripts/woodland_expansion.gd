@@ -593,11 +593,14 @@ func _saplings() -> void:
  bark.roughness = .91
  var young_birch := Trees.bark_material(Trees.BIRCH,bark_color,bark_normal,null,true) as ShaderMaterial
  young_birch.set_shader_parameter("juvenile_bark",true)
+ var skins := {
+  Trees.BIRCH:young_birch, Trees.MAPLE:Trees.bark_material(Trees.MAPLE,bark_color,bark_normal,bark_moss,true)
+ }
  var layout := sapling_placements()
  for species: StringName in Trees.SAPLING_SPECIES:
   for variant in 2:
    var label := species if variant==0 else StringName("%sSaplings"%species)
-   var stem_skin: Material = young_birch if species==Trees.BIRCH else bark
+   var stem_skin: Material = skins.get(species,bark)
    var mesh := Trees.sapling(species,stem_skin,canopy_material,variant)
    var young := _batch(forest,label,mesh,layout[species][variant],species)
    if young:

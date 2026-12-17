@@ -125,6 +125,14 @@ void vertex() {
   dot(breeze, model_z) / max(0.0001, dot(model_z, model_z)));
 }
 
+float leaf_vein(vec2 blade, vec2 tip, float width) {
+ float along = clamp(dot(blade, tip) / dot(tip, tip), 0.0, 1.0);
+ float gap = length(blade - along * tip);
+ float blur = fwidth(gap);
+ return (1.0 - smoothstep(width, width + 0.015 + min(0.080, blur), gap))
+  * (1.0 - smoothstep(0.04, 0.17, blur)) * (1.0 - 0.67 * smoothstep(0.5, 1.0, along));
+}
+
 void fragment() {
  vec3 tone = COLOR.rgb;
  float coverage = 1.0;
@@ -664,6 +672,24 @@ void fragment() {
   tone *= 1.0 - 0.041 * vein + 0.010 * cos(TAU * lane) * smoothstep(0.08, 0.38, tip);
   leaf_detail = 0.55;
   transmission = 0.58;
+ } else if ((attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 2.0 && UV2.y >= 0.0) {
+  // All five strong veins start at the maple petiole and run into separate lobes.
+  bool sugar = UV.y > 2.5;
+  vec2 blade = vec2(abs(UV2.x - 0.5) * 2.0, UV2.y);
+  float mid = leaf_vein(blade, vec2(0.0, 1.0), 0.015);
+  vec2 upper = sugar ? vec2(0.97, 0.555) : vec2(0.93, 0.51);
+  vec2 lower = sugar ? vec2(0.65, 0.21) : vec2(0.40, 0.16);
+  float fan = max(leaf_vein(blade, upper, 0.011), leaf_vein(blade, lower, 0.009));
+  float mottling = sin(blade.x * 18.0 + blade.y * 20.0) * sin(blade.y * 16.0 - blade.x * 11.0);
+  tone *= 0.98 + 0.057 * mottling + 0.049 * blade.y;
+  if (!FRONT_FACING) {
+   vec3 pale = sugar ? vec3(0.47, 0.54, 0.35) : vec3(0.61, 0.65, 0.54);
+   tone = mix(tone, pale, sugar ? 0.28 : 0.47);
+  }
+  tone = mix(tone, tone * vec3(1.21, 1.23, 1.04) + vec3(0.023, 0.028, 0.008),
+   max(mid * 0.70, fan * 0.61));
+  leaf_detail = 0.94;
+  transmission = 0.49;
  } else if (UV2.y >= 0.0) {
   float signed_spread = UV2.x - 0.5;
   float spread = abs(signed_spread);

@@ -245,6 +245,7 @@ func _woodland() -> void:
  _ridge_ecology(map)
  _summit_plants(map)
  _tree_surfaces(map)
+ _maple_forms(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
 
@@ -1141,6 +1142,46 @@ func _tree_surfaces(map: WoodlandWorld) -> void:
  _check(oak_bark.get_shader_parameter("use_bark_photo")==true and oak_photo!=birch_photo
   and oak_photo!=null and birch_photo!=null and birch_bark.shader==Trees.BIRCH_SHADER,
   "The live trees use species bark photos and retain the peeling birch treatment")
+
+func _maple_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees")
+ var saplings := map.get_node(^"WoodlandExpansion/YoungTrees")
+ var crown_widths: Array[float] = []
+ var crown_lods := true
+ var bark_ages := true
+ var leaf_species := {}
+ for species: StringName in Trees.MAPLES:
+  var species_index := Trees.MAPLES.find(species)
+  var batch := grove.get_node(NodePath(species)) as MultiMeshInstance3D
+  var mature: Mesh = batch.multimesh.mesh
+  var distant := Trees.prototype(species,null,null,false)
+  var bounds := mature.get_aabb()
+  crown_widths.append(Vector2(bounds.size.x,bounds.size.z).length())
+  crown_lods = crown_lods and bounds.size.distance_to(distant.get_aabb().size)<1.05
+  var bark := mature.surface_get_material(0) as ShaderMaterial
+  var taper: PackedVector2Array = mature.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  bark_ages = bark_ages and bark.get_shader_parameter("hardwood_bark")==6+species_index
+  bark_ages = bark_ages and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(species)
+  bark_ages = bark_ages and Array(taper).any(func(point: Vector2) -> bool: return point.x>.27)
+  bark_ages = bark_ages and Array(taper).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.016)
+  for tree: Dictionary in map.trees:
+   if tree.species!=species:
+    continue
+   var shoots: Mesh = tree.canopy[2].mesh
+   var blades: PackedVector2Array = shoots.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+   if not blades.is_empty() and Array(blades).all(func(point: Vector2) -> bool: return point.y==2+species_index):
+    leaf_species[species] = true
+ var red_sapling := saplings.get_node(^"RedMaple") as MultiMeshInstance3D
+ var young := red_sapling.multimesh.mesh
+ var young_bark := young.surface_get_material(0) as ShaderMaterial
+ var young_taper: PackedVector2Array = young.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(bark_ages and young_bark.get_shader_parameter("hardwood_bark")==6
+  and not young_taper.is_empty() and Array(young_taper).all(func(point: Vector2) -> bool:
+   return point.x>0.0 and point.x<.047),
+  "Maples use species bark photos and tapered bark relief from the mature bole to young stems")
+ _check(leaf_species.size()==Trees.MAPLES.size(),"Climbable maples carry species-specific veins on the modeled leaves")
+ _check(crown_lods and crown_widths[1]>crown_widths[0]*1.13,
+  "The broad sugar maple and upright red maple retain their crown sizes across draw distances")
 
 func _dune_cottonwoods(map: WoodlandWorld) -> void:
  var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")
