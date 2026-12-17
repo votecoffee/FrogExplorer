@@ -373,3 +373,26 @@ Start with the tree frog orbital GLBs from commit `8f5381d`.
 ```text
 python scripts/frogs/refine_frog_head_profiles.py ORBIT_GLB_DIR HEAD_GLB_DIR
 ```
+
+## Tongue strike and lower-jaw deformation
+
+White’s tree frog rotates its tongue pad forward through the open
+mouth in the three authored strike clips. The tongue shortens during
+projection around its attachment to the front of the mandible. The
+gape provides the direction, and the tongue joint remains the game's
+aimed-tongue anchor.
+
+The red-eyed tree frog’s lower jaw rounds out underneath as it opens.
+The mouth corners flex inward between the jaw and cheek. The
+existing jaw angle drives the shape keys, which return to zero at
+rest. The inner oral floor sits inside the deeper jaw.
+
+[White’s tree frog slow-motion feeding footage](https://www.youtube.com/watch?v=ajSimT9pXW4&t=21s) ·
+[White’s tree frog high-speed feeding sequence in Figure 1](https://in.nau.edu/wp-content/uploads/sites/44/2018/08/Mallett-et-al.-2001-ek.pdf#page=2) ·
+[Smithsonian Tropical Research Institute red-eyed tree frog feeding photograph](https://biogeodb.stri.si.edu/bioinformatics/dfm/metas/view/6111)
+
+Start with the tree frog head-profile GLBs from commit `9436c7a`.
+
+```text
+python scripts/frogs/refine_frog_jaws.py HEAD_GLB_DIR JAW_GLB_DIR
+```
