@@ -281,6 +281,9 @@ func _history() -> void:
 func _outcome() -> String:
  return records.outcome(visit,panel.journal.course.exposures)
 
+func _prior_word(_index: int) -> String:
+ return "Base encountered earlier · Whole word tracked separately"
+
 func _record(previous: Dictionary) -> void:
  visit = previous
  form = visit.form
@@ -298,7 +301,7 @@ func _record(previous: Dictionary) -> void:
   _label(heading + (" · Prior exposure" if row.get("replay",false) else ""),21)
   _label(Visits.MARKS.get(row.get("mark"),"Open") + " · " + row.get("mode","Open"))
   if row.get("knownStem",false):
-   _label("Base encountered earlier · Whole word tracked separately")
+   _label(_prior_word(i))
   var parts := records.parts(visit)
   if row.has("parts"):
    for part in parts.size():

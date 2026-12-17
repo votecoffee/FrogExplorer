@@ -39,6 +39,7 @@ var play := Catalog.Play.new(catalog.play_cards)
 var first_steps := Catalog.FirstSteps.new(catalog.first_letters, catalog.first_words)
 var syllables := Catalog.Syllables.new(catalog)
 var endings := Catalog.Endings.new(catalog)
+var derivation := Catalog.Derivation.new(catalog)
 var alternatives := Catalog.Alternatives.new(catalog.alternative_lessons, catalog.alternative_cards)
 var vowels := Catalog.Vowels.new(catalog.vowel_lessons, catalog.vowel_cards)
 var consonants := Catalog.Consonants.new(catalog.consonant_lessons, catalog.consonant_cards)
@@ -664,6 +665,7 @@ func snapshot() -> Variant:
   "first_steps":first_steps.snapshot(),
   "syllables":syllables.snapshot(),
   "endings":endings.snapshot(),
+  "derivation":derivation.snapshot(),
   "consonants":consonants.snapshot(),"vowels":vowels.snapshot(),"alternatives":alternatives.snapshot(),
   "family_recent":word_families.recent.duplicate(),
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
@@ -679,6 +681,7 @@ func restore(value: Variant) -> void:
  alternatives.restore(null, exposures)
  syllables.restore(null, exposures)
  endings.restore(null, exposures)
+ derivation.restore(null, exposures)
  word_families.restore(null)
  observations.clear()
  focused_visits = {}
@@ -740,6 +743,7 @@ func restore(value: Variant) -> void:
  alternatives.restore(value.get("alternatives"), exposures)
  syllables.restore(value.get("syllables"), exposures)
  endings.restore(value.get("endings"), exposures)
+ derivation.restore(value.get("derivation"), exposures)
  _restore_secondary(value.get("secondary"))
  _restore_ea(value.get("ea"))
  if value.get("practice_order") is Array:

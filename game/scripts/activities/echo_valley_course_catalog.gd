@@ -3,6 +3,7 @@ extends RefCounted
 const Play = preload("res://scripts/activities/echo_valley_play.gd")
 const FirstSteps = preload("res://scripts/activities/echo_valley_first_steps.gd")
 const Endings = preload("res://scripts/activities/echo_valley_endings.gd")
+const Derivation = preload("res://scripts/activities/echo_valley_derivation.gd")
 const Syllables = preload("res://scripts/activities/echo_valley_syllables.gd")
 const Alternatives = preload("res://scripts/activities/echo_valley_alternatives.gd")
 const Vowels = preload("res://scripts/activities/echo_valley_vowels.gd")
@@ -40,7 +41,9 @@ var syllable_lessons: Dictionary = {}
 var syllable_cards: Dictionary = {}
 var syllable_reports: Dictionary = {}
 var ending_lessons: Dictionary = {}
+var derivation_lessons: Dictionary = {}
 var ending_cards: Dictionary = {}
+var derivation_cards: Dictionary = {}
 var alternative_lessons: Dictionary = {}
 var alternative_cards: Dictionary = {}
 var oi_labels: Dictionary = {}
@@ -83,7 +86,9 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  syllable_cards.clear()
  syllable_reports.clear()
  ending_lessons.clear()
+ derivation_lessons.clear()
  ending_cards.clear()
+ derivation_cards.clear()
  alternative_lessons.clear()
  alternative_cards.clear()
  oi_labels.clear()
@@ -314,6 +319,7 @@ func _index_focused_checks(section: Variant) -> void:
  _index_vowel_practice(section.get("alternatives"),"alternatives")
  Syllables.index_bank(self,section.get("syllables"))
  Endings.index_bank(self,section.get("endings"))
+ Derivation.index_bank(self,section.get("derivation"))
  Alternatives.index_bank(self,section.get("alternatives"))
  Vowels.index_bank(self,section.get("vowels"))
  if not section.get("routes") is Dictionary:

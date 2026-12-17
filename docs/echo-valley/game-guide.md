@@ -2,7 +2,7 @@
 
 ## Assessment handoff after the eight curriculum revisions
 
-Every teaching ID has a fieldbook draft. The browser is the reference for the expanded visits. The Godot catalog can read the bundled data. Index the new activities separately from existing scored checks. Keep the legacy course history, adaptive Bee rounds and word-family queues intact.
+The fieldbook and Godot game now offer all eight sections below. Use the fieldbook as a reference for the expanded visits. Keep these observations separate from the original scored checks, adaptive Bee rounds and word-family queues.
 
 | Source under `checks.focus` | What to implement in the game | First acceptance case |
 | --- | --- | --- |
@@ -13,11 +13,11 @@ Every teaching ID has a fieldbook draft. The browser is the reference for the ex
 | [alternatives](focused-checks.md#alternating-vowel-handoff) | [Available in the game](#alternating-vowels-and-r-checks) for nine lessons and 35 features. | Resume *read* by sentence order. Check an optional related spelling before the next family. |
 | [syllables](focused-checks.md#longer-word-handoff) | [Available in the game](#syllables-and-longer-words) for seven lessons, 22 features and 14 reports. | Keep a second showing of the same report as practice. |
 | [endings](focused-checks.md#word-ending-handoff) | [Available in the game](#word-endings-and-contractions) for eight lessons, 29 features and 124 sentences. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
-| [derivation](focused-checks.md#derivation-handoff) | Preserve familiarity, word reading or spelling, meaning and family link separately. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
+| [derivation](focused-checks.md#derivation-handoff) | [Available in the game](#prefixes-and-word-families) for six lessons, 32 features and 24 short reports. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
 
-**Build order.** First export a read-only list from `coverage.lesson_sources` in the [audit](../../scripts/echo_course_audit.py) and compare it with the catalog. Resolve a visit by player, content version, section, full card key, form, direction and turn. Validate the selected card before saving or revealing anything. Keep one lesson entry for O08, LC, LK and LQ, each with both available routes. Match the 163 IDs and reject unknown IDs. Preserve the original 219 focused routes for the 52 Hold lessons.
+**Integration checks.** Export a read-only list from `coverage.lesson_sources` in the [audit](../../scripts/echo_course_audit.py) and compare it with the catalog. Resolve a visit by player, content version, section, full card key, form, direction and turn. Validate the selected card before saving or revealing anything. Keep one lesson entry for O08, LC, LK and LQ, each with both available routes. Match the 163 IDs and reject unknown IDs. Preserve the original 219 focused routes for the 52 Hold lessons.
 
-Use the O02 print tracking visit to check the private handoff. Next build a two-word F097 spelling check and F116.apply reading. Verify the learner screen with text scaling and assistive navigation. Restore a partial visit after restarting with an isolated profile. Confirm a second profile sees no notes. Record the first response, assistance and actual displays separately. Compare those observations with the fieldbook before extending the same controls to the rest of the table.
+Use the O02 print tracking visit to check the private handoff. Try a two-word F097 spelling check and F116.apply reading. Verify the learner screen with text scaling and assistive navigation. Restore a partial visit after restarting with an isolated profile. Confirm a second profile sees no notes. Record the first response, assistance and actual displays separately. Compare the observations with the fieldbook across the table.
 
 Finally exercise every supported direction, prior exposures, mixed turns, skips and missing optional save fields. Verify that the same word cannot produce independent evidence twice. Retain the existing practice choice when no conclusion is available. Require classroom review of comparable forms before adding automatic placement rules. The [release checklist](roadmap.md#release-checks) covers the remaining tests.
 
@@ -313,6 +313,40 @@ if ($LASTEXITCODE -ne 0) { throw "Word ending comparison failed" }
 ```
 
 Require `ENDING_VISITS`, `ENDING_RESTART`, `ENDING_INVENTORY` and `ENDING_REFERENCE` without engine errors. The two forms cover 54 reading and 54 spelling visits. Of these, 64 check a matched feature, 28 compare examples and 16 use contractions in context. The comparison checks 224 prompts and 51,384 simulated judgments. Check physical controls, screen reader order, readability and agreement between helpers with intended users.
+
+### Prefixes and word families
+
+Open **Learning Center → Word Study Course → Prefixes and word families → Open with helper**. Pick a [lesson and feature](focused-checks.md#prefixes-and-word-families). For teaching alone use **Prefix and suffix practice**. Keep the helper’s screen private. An exact search can locate a word on either form without marking it as seen.
+
+1. **Choose a starting point.** For a beginning reader try acting out an action with *un*. For an older reader choose a familiar subject. Under **Find a word or lesson**, try *overwater*, *inject* or F116. A match for a related word leads to the corresponding card. Check the direction, form and both spoken words. Reserve the second form for a different day.
+2. **Take the whole response first.** Show only the sentence or short report for reading. For spelling, say the word, read the text and repeat the word with the display covered. Use the learner’s usual response method. Record the whole attempt and its parts before teaching.
+3. **Ask about meaning and family.** Record **Spoken familiarity**, **Meaning in this text** and **Family connection** separately. Reading also has **Pronunciation**. A gesture or paraphrase can convey meaning. For *injection*, compare *inject* with the added *ion*. For *resin*, accept that the opening letters need no split. Keep an independent reading intact if the learner needs help explaining it.
+4. **Use the evidence for the right question.** Only a fresh matched pair of known spoken words can suggest a repeated difficulty. Look for the same changed part twice with the rest intact. An unfamiliar word or uncertain local pronunciation leaves the decision open. Keep individual spellings and comparisons descriptive. F112.bridge, F119.rhythm and F119.family always stay in context practice.
+5. **Check transfer.** After both turns, use **Model, repair and transfer**. Save the feature with **Choose this practice** and revisit it in **My Course Plan → Chosen prefix and suffix practice**. Each lesson’s **apply** card has two short reports per form. Ask for the subject meaning after the first attempt. A new idea may need teaching even when the reader knows the spelling.
+
+**Example visit.** Search for *overwater* in reading. Open F113.over B. If the learner already knows the spoken word and reads accurately, record an independent reading. If you explain the prefix afterwards, mark the explanation as supported. Pause before *overbook*. A previous encounter with *water* stays separate from the first reading of *overwater*. If *overbook* is unfamiliar, leave the decision open. Later spelling of those same words is rehearsal.
+
+**Implementation.** The [private screens](../../game/scripts/activities/echo_valley_derivation_view.gd) and [family rules](../../game/scripts/activities/echo_valley_derivation.gd) use `course_v1.derivation`. [Sentence handling](../../game/scripts/activities/echo_valley_sentence_visits.gd) validates reviewed spellings, records all words in the presented text and restores opened rows. Keep the related word separate from the spelling span. Follow the [handoff contract](focused-checks.md#derivation-handoff) for exposure, evidence and privacy. Search terms stay out of the save. Typed response notes require explicit saving.
+
+**Headless checks.** Run the [panel test](../../tests/echo_derivation.gd) from the repository root with Godot and Node.js on PATH. Use a disposable directory for `$RunFolder`. Keep the same path for the restart, then use a fresh path for the inventory and the [fieldbook cases](../../tests/echo_consonant_reference.cjs).
+
+```powershell
+$Test = (Resolve-Path tests/echo_derivation.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("derivation-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word family visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-derivation-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word family restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-derivations | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word family inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" derivation
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-derivations | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word family comparison failed" }
+```
+
+Require `DERIVATION_VISITS`, `DERIVATION_RESTART`, `DERIVATION_INVENTORY` and `DERIVATION_REFERENCE` without engine errors. Both forms together give 64 reading visits and 64 spelling visits. Of these, 60 check a matched feature, 52 compare examples, four preserve word-specific judgments and 12 are context practice. The comparison covers 256 prompts and 45,824 simulated judgments. Physical controls, assistive reading and agreement between helpers need field review.
 
 ### Subject reading and observer review
 
