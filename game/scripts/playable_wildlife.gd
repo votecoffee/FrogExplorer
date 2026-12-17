@@ -979,10 +979,14 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var berry := action=="Wildlife_Feed" and remaining>0. and opossum_meal.is_finite() and mode in ["LAND","WADE"]
  var feed := _wildlife_action(remaining,OPOSSUM_FEED_TIME if berry else .45) if action=="Wildlife_Feed" else 0.0
  var gape := 0.
+ var threat_brace := 0.
  if action=="Wildlife_Call" and remaining>0.:
   var elapsed := OPOSSUM_CALL_DURATION-remaining
-  # Open into the breath, keep the teeth exposed, then close as it fades.
-  gape = smoothstep(0.,.055,elapsed)*(1.-smoothstep(.245,.36,elapsed))
+  # Settle into the paws and bare the teeth before the audible exhale.
+  gape = smoothstep(.015,.075,elapsed)*(1.-smoothstep(.285,.393,elapsed))
+  if mode=="LAND":
+   threat_brace = smoothstep(0.,.063,elapsed)*(1.-smoothstep(.30,.43,elapsed))
+   threat_brace *= 1.-smoothstep(.035,.24,speed)
  var prone := action=="Wildlife_Play" and remaining>.42 and effort<.3 and mode=="LAND"
  opossum_roll = move_toward(opossum_roll,float(prone),delta*(2.0 if prone else 2.35))
  # Ease into the brace even if the player interrupts a partial fall.
@@ -1038,8 +1042,8 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   if ground_stride.turn_time>=0.:gaze = Vector3(-.08*curl,.34*lead,0)
   idle_look = idle_look.move_toward(gaze,delta*3.6)
   var chin := .056*ground_stride.trunk_angle()/PI
-  head.rotation = Vector3(-.227+.043*pull+chin,-.13*pull,0)+idle_look
-  jaw.rotation.x = 0
+  head.rotation = Vector3(-.227+.043*pull+chin+.11*gape,-.13*pull,0)+idle_look
+  jaw.rotation.x = -.64*gape
   tail.rotation = Vector3(.056 if rig.has("skeleton") else -.15,-.12*pull,0)
   Land.pose_opossum_tail(rig,.44+.14*pull)
   ground_stride.climb(animal,delta,climb_cycle,floor_probe)
@@ -1075,13 +1079,14 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var listen := smoothstep(5.6,6.1,pause)*(1.0-smoothstep(7.5,8.5,pause))
  var scent := .036*sin(pause*18.0)*investigate
  body.position = body_rest+Vector3(0,(-.007+.004*absf(sway))*foot_effort-.019*feed-.012*investigate-.043*gather-.031*landing,0)
- body.rotation = Vector3(.048*feed+.14*gather-.14*landing,.045*sway*foot_effort,-.08*sway*foot_effort)
- head.rotation = Vector3(lerpf(-.095+.052*sway*foot_effort-.30*feed+.19*gape+.29*shallow,.235+.031*nod,afloat),
+ body.position += Vector3(0,-.022,.012)*threat_brace
+ body.rotation = Vector3(.048*feed+.14*gather-.14*landing-.065*threat_brace,.045*sway*foot_effort,-.08*sway*foot_effort)
+ head.rotation = Vector3(lerpf(-.095+.052*sway*foot_effort-.30*feed+.14*gape+.29*shallow,.235+.031*nod,afloat),
   .058*sway*foot_effort+.12*feed*sin(remaining*18.0),0.)
  var look := Vector3(-.24*investigate+scent+.21*listen,.22*sin(4.1*pause)*investigate-.31*listen,.055*listen)
- idle_look = idle_look.move_toward(look,delta*2.8)
+ idle_look = idle_look.move_toward(look*(1.-gape),delta*2.8)
  head.rotation += idle_look
- jaw.rotation.x = -(.52*gape+.22*feed*pow(maxf(0.0,sin(remaining*29.0)),2.0))
+ jaw.rotation.x = -(.64*gape+.22*feed*pow(maxf(0.0,sin(remaining*29.0)),2.0))
  tail.rotation = Vector3(-.09*afloat,.11*sway*foot_effort-.13*turn,0.)
  var tail_sway := lerpf(sin(phase*TAU-.81),sin(opossum_stroke*TAU-.81),afloat)
  Land.pose_opossum_tail(rig,.12+.22*tail_sway*foot_effort+.14*turn)
