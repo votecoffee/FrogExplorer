@@ -401,6 +401,7 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
     animal_avatar.animal.biscuit_target = patch.to_global(Wildlife.Retriever.BISCUIT_CENTER)
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
+ if woodland and animal_avatar.turtle_touchdowns!=0:animal_avatar.play_turtle_steps(woodland)
 
 func _opossum_bark(point: Vector3) -> Dictionary:
  var tree: Dictionary = woodland.trees[tree_index]

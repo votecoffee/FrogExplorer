@@ -20,6 +20,7 @@ const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_FEED_TIME := .90
 const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
+static var turtle_claw_tap: AudioStreamWAV
 const TURTLE_BEAK := Vector3(0,.003,-.044)
 const DUCKWEED_FROND := Vector3(0,.004,0)
 
@@ -170,6 +171,8 @@ var turtle_bank_pose: Array[Transform3D] = []
 var turtle_fore_joints: Array[Node3D] = []
 var turtle_hind_joints: Array[Node3D] = []
 var turtle_body_joints: Array[Node3D] = []
+var turtle_step_voices: Array[AudioStreamPlayer3D] = []
+var turtle_touchdowns := 0
 var plastron_y := 0.0
 var lily_dip := 0.0
 var opossum_meal := Vector3.INF
@@ -345,9 +348,17 @@ func configure(index: int) -> void:
   ground_stride.fit(animal,feet,palms,id==&"PaintedTurtle")
   if id==&"Opossum":Land.ImportedOpossum.fit_spine(rig)
   if id==&"PaintedTurtle":
+   if not turtle_claw_tap:turtle_claw_tap = PlayerGrazer._footfall(false)
    for leg in ground_stride.legs:
     var joints := turtle_hind_joints if leg.hind else turtle_fore_joints
     joints.append_array([leg.socket,leg.hinge,leg.palm])
+    var step := AudioStreamPlayer3D.new()
+    step.name = "TurtleFootfall"
+    step.top_level = true
+    step.max_distance = 4.
+    step.unit_size = .70
+    leg.palm.add_child(step)
+    turtle_step_voices.append(step)
    turtle_body_joints.append(animal)
    for joint in ["head","skull","jaw","tail"]:
     turtle_body_joints.append(animal.get_meta(joint))
@@ -472,6 +483,8 @@ func release_footholds() -> void:
  turtle_meal = Vector3.INF
  turtle_swallow = false
  turtle_was_shallow = false
+ turtle_touchdowns = 0
+ for step in turtle_step_voices:step.stop()
  turtle_bank_pose.clear()
  if profile.id==&"PaintedTurtle":ground_mount.transform = Transform3D.IDENTITY
  lily_dip = 0.
@@ -633,6 +646,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   var transferring: bool = opossum and (swimming or opossum_rear_float>0.)
   if not transferring and (swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0))):ground_stride.release()
  if painted_turtle:
+  turtle_touchdowns = 0
   turtle_was_shallow = not swimming and not airborne and is_finite(surface_depth) and surface_depth>-.047
   _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,
    surface_depth,buoyancy,swim_forward_intent)
@@ -884,11 +898,33 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  idle_look.y = move_toward(idle_look.y,scan,delta*5.0)
  if fold>.01 or airborne:
   ground_stride.release()
- ground_stride.walk(animal,movement,delta,floor_probe if fold<=.01 and not airborne else Callable())
+ var contacts := ground_stride.walk(animal,movement,delta,floor_probe if fold<=.01 and not airborne else Callable())
+ if not airborne and mode in ["LAND","WADE"] and maxf(tuck,bask)<=.01:
+  turtle_touchdowns = contacts
  var look := idle_look.y*(1.-tuck)+.48*peek
  Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look)
  if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
+
+func play_turtle_steps(woodland: WoodlandWorld) -> void:
+ if turtle_touchdowns==0:return
+ var size := animal.global_basis.x.length()
+ for index in turtle_step_voices.size():
+  if (turtle_touchdowns & (1<<index))==0:continue
+  var leg := ground_stride.legs[index]
+  var pad: Vector3 = leg.palm.global_position
+  # The bank blend can lift a nominal step into a stroke as the turtle floats.
+  if leg.contact.is_finite() and leg.contact.distance_to(pad)>.016*size:continue
+  var sole: Vector3 = pad-leg.normal*(leg.height*size)
+  var depth := woodland.water_level_at(sole.x,sole.z)-sole.y
+  if depth>.044*size:continue
+  var wet := depth>.006*size
+  var step := turtle_step_voices[index]
+  step.global_position = sole+Vector3.UP*(depth if wet else 0.)
+  step.stream = WoodlandWorld.POND_PLIP if wet else turtle_claw_tap
+  step.volume_db = -27. if wet else -24.
+  step.pitch_scale = (1.17 if wet else 1.36)+(.086 if leg.hind else 0.)+(.040 if leg.side>0. else 0.)
+  step.play()
 
 func turtle_beak_position() -> Vector3:
  var skull: Node3D = animal.get_meta("skull")
@@ -940,8 +976,10 @@ func _turtle_shallows(delta: float, speed: float, turn: float, depth: float, buo
  var nodes: Array[Node3D] = []
  var weights: Array[float] = []
  var land: Array[Transform3D] = []
- for leg in ground_stride.legs:
+ for index in ground_stride.legs.size():
+  var leg := ground_stride.legs[index]
   var amount := hind if leg.hind else fore
+  if amount>.75:turtle_touchdowns &= ~(1<<index)
   for node: Node3D in [leg.socket,leg.hinge,leg.palm]:
    nodes.append(node)
    weights.append(amount)
