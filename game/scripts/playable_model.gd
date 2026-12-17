@@ -7,6 +7,7 @@ const Feeding = preload("res://scripts/woodland_feeding.gd")
 const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Dabble = Catalog.Dabble
+const FalconPerch = Catalog.FalconPerch
 const RaptorFlight = preload("res://scripts/woodland_raptor_flight.gd")
 const FishSwim = preload("res://scripts/woodland_fish_swim.gd")
 const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
@@ -44,6 +45,7 @@ var small_bird: Models.SmallBirdFlight
 var ground_bird: Models.GroundBirdMotion
 var flight_hum: Catalog.Birds
 var raptor: RaptorFlight
+var falcon: FalconPerch
 var insect: InsectFlight
 var arthropod: Models.ArthropodGait
 var fish: FishSwim
@@ -175,6 +177,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  elif RaptorFlight.FITS.has(source):
   raptor = RaptorFlight.new()
   raptor.fit_model(root,visual,source,span)
+  if FalconPerch.FITS.has(source):
+   falcon = FalconPerch.new()
+   falcon.bind(visual,source)
  elif not cicada and profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS]:
   _extend_wings()
  return {"node":root,"model":visual}
@@ -552,6 +557,11 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     ground_y = lerpf(-owl.footing().y*root.scale.y,ground_y,airborne)
     pitch = 0.
     yaw = 0.
+   elif falcon:
+    Models.pose(visual,0.)
+    ground_y *= airborne
+    pitch *= airborne
+    yaw = 0.
    elif raptor:
     yaw *= 1.-airborne
     if source==RaptorFlight.HAWK:bank += .37*wave
@@ -562,6 +572,12 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  if raptor:
   var cruise: float = profile.flight.cruise
   raptor.animate(delta,airborne,flight,clampf(speed/cruise,0.,1.),spread,feed)
+  if falcon:
+   var planted := (1.-airborne)*(1.-float(jumping))
+   var at_rest := not flying and not jumping and speed<.24
+   var meal := FalconPerch.FEED_TIME-left if action=="Wildlife_Feed" and left>0. and at_rest else -1.
+   var cue := Catalog.Songs.note_accent(Catalog.Birds.CALLS[source].syllables,sound_duration-left) if action=="Wildlife_Call" else 0.
+   falcon.sample(time,planted,meal,spread,cue,0.,true)
  else:
   _wings(power,spread,delta)
  if flying:

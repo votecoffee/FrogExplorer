@@ -16,6 +16,7 @@ const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
 const MouseMotion := preload("res://scripts/woodland_field_mouse_motion.gd")
 const SquirrelMotion := preload("res://scripts/woodland_squirrel_motion.gd")
+const FalconPerch := preload("res://scripts/woodland_falcon_perch.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -43,11 +44,11 @@ const LAND := {
  "bull-moose":[1.48,"Grunt","Browse","Shake head"],
 }
 const FLIERS := {
- "american-kestrel":[.84,"Klee","Tear food","Mantle",5.6],
+ "american-kestrel":[.84,"Klee","Grip and peck","Mantle",5.6],
  "bald-eagle":[1.1,"Whistle","Tear food","Spread wings",2.6],
  "barn-owl":[.78,"Screech","Take prey","Turn head",3.45],
  "eastern-screech-owl":[.86,"Trill","Tear food","Turn head",4.65],
- "peregrine-falcon":[.95,"Kak","Tear food","Mantle",4.8],
+ "peregrine-falcon":[.95,"Kak","Grip and pluck","Mantle",4.8],
  "flying-red-tailed-hawk":[1.1,"Scream","Tear food","Bank",3.1],
  "barn-swallow":[.82,"Twitter","Snap at insects","Dip",7.7],
  "hovering-hummingbird":[.64,"Hum","Sip nectar","Hover",12.5],
@@ -150,6 +151,7 @@ static func entries() -> Array:
    if id==OrbSpider.SOURCE:controls.feed_time = OrbSpider.FEED_TIME
    if id==CicadaMotion.SOURCE:controls.feed_time = CicadaMotion.FEED_TIME
    if id==MouseMotion.SOURCE:controls.feed_time = MouseMotion.FEED_TIME
+   if FalconPerch.FITS.has(source):controls.feed_time = FalconPerch.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME

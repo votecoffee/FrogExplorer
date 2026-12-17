@@ -2,6 +2,7 @@ extends Node3D
 
 const Profiles := preload("res://scripts/woodland_npc_profiles.gd")
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
+const FalconPerch := preload("res://scripts/woodland_falcon_perch.gd")
 const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
@@ -63,6 +64,7 @@ var owl: OwlMotion
 var crane_meal := -1.
 var forage_until := 0.
 var raptor_pose := false
+var falcon: FalconPerch
 var wing_insect: InsectFlight
 var arthropod: Models.ArthropodGait
 var travel_step := 0.0
@@ -143,6 +145,9 @@ func _ready() -> void:
   diamondback.bind(visual,true)
  raptor_pose = RaptorFlight.FITS.has(species)
  if raptor_pose:RaptorFlight.configure_coat(coat,species)
+ if FalconPerch.FITS.has(species):
+  falcon = FalconPerch.new()
+  falcon.bind(visual,species)
  if InsectFlight.FITS.has(species):
   wing_insect = InsectFlight.new()
   wing_insect.bind(visual,species)
@@ -265,6 +270,7 @@ func _ready() -> void:
    coat.set_shader_parameter(&"lower_call_jaw",call_profile.has("jaw_lead"))
   body.add_child(mammal_voice)
  seconds = random.randf_range(0.0,5.0)
+ if falcon:falcon.next_meal = seconds+random.randf_range(11.,19.)
  observer_delay = random.randf_range(0.0,OBSERVER_INTERVAL)
  stroke_phase = random.randf_range(0.0,TAU)
  rest = random.randf_range(.2,.9)
@@ -400,7 +406,8 @@ func _advance_bird_voice(delta: float) -> void:
  var cruising := activity in [&"flying",&"gliding"]
  var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
  var submerged := is_instance_valid(waterfowl) and waterfowl.submerged
- var feeding_now := is_instance_valid(waterfowl) and waterfowl.active()
+ var feeding_now := (is_instance_valid(waterfowl) and waterfowl.active()) or (
+  falcon!=null and falcon.resident_feeding(seconds) and reaction_time<=0.)
  bird_call_lift = bird_voice.advance(delta,reaction_time>0.0 and not submerged,
   audible and not submerged and not feeding_now,activity==&"resting")
  if bird_voice.profile.has("neck"):
@@ -944,6 +951,13 @@ func _pose(delta: float) -> void:
    if owl:
     owl.sample(delta,0.,false,0.,-1.,-1.,bird_call_lift,alert_turn,true)
     bird_voice.global_position = visual.to_global(owl.mouth)
+   elif falcon:
+    Models.pose(visual,0.)
+    var cue := HoppingBirdCalls.note_accent(bird_voice.profile.syllables,bird_voice.call_age*bird_voice.pitch_scale)
+    var interrupted := reaction_time>0. or not visual.is_visible_in_tree()
+    falcon.resident(seconds,alert_turn,interrupted,bird_voice.playing,cue)
+    if falcon.resident_feeding(seconds):activity = &"feeding"
+    bird_voice.global_position = visual.to_global(falcon.mouth)
    elif raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
 
 

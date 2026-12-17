@@ -129,6 +129,10 @@ uniform vec3 raptor_ankle;
 uniform vec2 raptor_talons;
 uniform vec2 raptor_head;
 uniform vec2 raptor_tail;
+uniform vec4 falcon_face;
+uniform vec4 falcon_pose;
+uniform vec3 falcon_body;
+uniform vec2 falcon_foot;
 uniform float flight_neck;
 uniform float bird_tuck;
 uniform bool canid;
@@ -344,7 +348,7 @@ void vertex() {
   float neck = smoothstep(low, high, source_position.y)
    * smoothstep(0.11, raptor_native_wings ? 0.27 : 0.43, source_position.z);
   neck *= 1.0 - smoothstep(0.18, 0.42, abs(source_position.x));
-  vec2 angle = raptor_head * neck;
+  vec2 angle = raptor_head * neck * (1.0 - falcon_pose.w);
   vec3 joint = vec3(0.0, low + 0.06, 0.26);
   VERTEX.yz = rotated(VERTEX.yz - joint.yz, angle.x) + joint.yz;
   VERTEX.xz = rotated(VERTEX.xz - joint.xz, angle.y) + joint.xz;
@@ -355,6 +359,36 @@ void vertex() {
   BINORMAL.yz = rotated(BINORMAL.yz, angle.x);
   BINORMAL.xz = rotated(BINORMAL.xz, angle.y);
  }
+
+ if (falcon_pose.w > 0.0) {
+  vec2 hinge = falcon_face.xy;
+  // The diagonal base of the neck keeps the shoulder feathers out of the bill turn.
+  float neck = smoothstep(hinge.x + 0.235, hinge.x + 0.47,
+   source_position.y + 0.51 * source_position.z);
+  float breast = smoothstep(-0.46, hinge.x + 0.04, source_position.y);
+  float toe = (1.0 - smoothstep(-0.555, -0.33, source_position.y))
+   * smoothstep(0.02, 0.115, source_position.x) * smoothstep(0.08, 0.27, source_position.z);
+  float jaw = smoothstep(falcon_face.w - 0.15, falcon_face.w - 0.045, source_position.z)
+   * (1.0 - smoothstep(falcon_face.z + 0.005, falcon_face.z + 0.060, source_position.y));
+  VERTEX.y -= jaw * falcon_pose.z;
+  vec2 angle = falcon_pose.xy * neck;
+  VERTEX.xz = rotated(VERTEX.xz - vec2(0.0, hinge.y), angle.y) + vec2(0.0, hinge.y);
+  VERTEX.yz = rotated(VERTEX.yz - hinge, angle.x) + hinge;
+  VERTEX.yz += breast * falcon_body.xy;
+  VERTEX.yz += toe * falcon_foot;
+  float feather = smoothstep(0.48, 0.68, -source_position.z)
+   * (1.0 - smoothstep(0.12, 0.20, abs(source_position.x)));
+  float pump = feather * falcon_body.z;
+  vec2 rump = vec2(-0.45, -0.50);
+  VERTEX.yz = rotated(VERTEX.yz - rump, pump) + rump;
+  NORMAL.xz = rotated(NORMAL.xz, angle.y);
+  TANGENT.xz = rotated(TANGENT.xz, angle.y);
+  BINORMAL.xz = rotated(BINORMAL.xz, angle.y);
+  NORMAL.yz = rotated(NORMAL.yz, angle.x + pump);
+  TANGENT.yz = rotated(TANGENT.yz, angle.x + pump);
+  BINORMAL.yz = rotated(BINORMAL.yz, angle.x + pump);
+ }
+
  if (raptor_tail != vec2(0.0)) {
   float rear = smoothstep(raptor_native_wings ? 0.14 : 0.35,
    raptor_native_wings ? 0.35 : 0.79, -source_position.z);
@@ -376,7 +410,7 @@ void vertex() {
   if (call_muzzle_range.x < call_muzzle_range.y) {
    head *= smoothstep(call_muzzle_range.x, call_muzzle_range.y, VERTEX.z);
   }
-  float pitch = -call_pitch * call_lift * head;
+  float pitch = -call_pitch * call_lift * head * (1.0 - falcon_pose.w);
   vec2 neck = call_neck.xz;
   VERTEX.yz = rotated(VERTEX.yz - neck, pitch) + neck;
   NORMAL.yz = rotated(NORMAL.yz, pitch);
@@ -722,7 +756,7 @@ void vertex() {
  } else if (motion == 5) {
   // A shallow body turn keeps the planted feet in place during a lookout.
   float tilt = amount * smoothstep(-0.37, 0.43, VERTEX.y) +
-   alert_turn * smoothstep(0.25, 0.59, VERTEX.y);
+   alert_turn * smoothstep(0.25, 0.59, VERTEX.y) * (1.0 - falcon_pose.w);
   VERTEX.xz = rotated(VERTEX.xz, tilt);
   NORMAL.xz = rotated(NORMAL.xz, tilt);
   TANGENT.xz = rotated(TANGENT.xz, tilt);

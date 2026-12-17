@@ -83,6 +83,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
+ if avatar.imported and avatar.imported.falcon:
+  var falcon := avatar.imported.falcon
+  result.append_array([falcon.pose,falcon.body,falcon.foot,falcon.morsel.visible])
  if avatar.imported and avatar.imported.owl:
   var owl := avatar.imported.owl
   result.append_array([owl.head,owl.torso,owl.talons.duplicate(),owl.tufts])
@@ -170,6 +173,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.beaver:check_beaver_pose(a)
  if a.imported and a.imported.crane:check_crane_pose(a)
  if a.imported and a.imported.owl:check_owl_pose(a,name)
+ if a.imported and a.imported.falcon:check_falcon_perch(a,name)
  if a.imported and a.imported.soil:check_soil_pose(a)
  if a.imported and a.imported.diamondback:check_diamondback_pose(a)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
@@ -1064,6 +1068,29 @@ func check_owl_pose(avatar: Wildlife, name: String) -> void:
  for tick in 24:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(owl.talons==[Vector3.ZERO,Vector3.ZERO],name+" finishes on its fitted stance")
+
+
+func check_falcon_perch(avatar: Wildlife, name: String) -> void:
+ var falcon := avatar.imported.falcon
+ var contacts := 0
+ var farthest := 0.
+ var start := avatar.imported.root.position
+ for tick in range(130):
+  var left := float(avatar.controls.feed_time)-tick*.01
+  avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Feed",left)
+  if falcon.jaw_hit:
+   contacts += 1
+   farthest = maxf(farthest,falcon.mouth.distance_to(falcon.morsel.position))
+ expect(contacts==2 and farthest<.036 and falcon.foley.playing,name+" uses two fitted bill contacts with close feeding audio")
+ expect(not falcon.morsel.visible and falcon.foot==Vector2.ZERO and avatar.imported.root.position.is_equal_approx(start),
+  name+" releases the morsel and settles on the original footing")
+ var duration := avatar.imported.sound_duration
+ avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.04)
+ var voiced := falcon.pose.z
+ avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.15)
+ expect(voiced>.036 and falcon.pose.z<.001,name+" opens the bill on the note and closes it between notes")
+ avatar.animate(.01,Vector3.ZERO,"FLY",true,"Wildlife_Feed",float(avatar.controls.feed_time)-.49)
+ expect(not falcon.morsel.visible and falcon.foot==Vector2.ZERO,name+" clears its ground meal in flight")
 
 
 func check_raptor_pose(avatar: Wildlife) -> void:

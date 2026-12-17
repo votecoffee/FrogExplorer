@@ -4,7 +4,7 @@ const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const CARDS := ["Northern cardinal","Eastern bluebird","Blue jay","Crow","House sparrow","Quail","Pileated woodpecker",
- "Red-headed woodpecker","American kestrel","Bald eagle"]
+ "Red-headed woodpecker","American kestrel","Peregrine falcon","Bald eagle"]
 var checks := 0
 var failures := PackedStringArray()
 
@@ -135,6 +135,29 @@ func _check_streams(source: String, signatures: Dictionary) -> void:
   signatures[hash(pcm)] = true
 
 
+func _check_falcon(npc: Node3D) -> void:
+ var falcon: RefCounted = npc.falcon
+ var original: Transform3D = npc.body.transform
+ falcon.next_meal = npc.seconds
+ npc.bird_voice.next_call = 60.
+ var meal_contacts := 0
+ for tick in 36:
+  npc._physics_process(.016)
+  if falcon.jaw_hit:meal_contacts += 1
+ _check(npc.activity==&"feeding" and falcon.morsel.visible and meal_contacts==1
+  and npc.body.transform.is_equal_approx(original),npc.species+" feeds with one foot raised on its perch")
+ npc.notice(npc.global_position+Vector3(.06,0.,0.))
+ npc._physics_process(.016)
+ _check(npc.activity==&"alert" and not falcon.morsel.visible and falcon.foot==Vector2.ZERO,
+  npc.species+" interrupts its meal on approach")
+ if npc.species=="peregrine-falcon":
+  for tick in 3:npc._physics_process(.016)
+  _check(npc.bird_voice.playing and falcon.pose.z>.025,npc.species+" moves the bill with its alarm")
+ if npc.species=="american-kestrel":
+  falcon.sample(1.04,1.,-1.,0.,0.,0.)
+  _check(falcon.body.z<-.14,npc.species+" pumps the tail while watching")
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -161,6 +184,13 @@ func _run() -> void:
   _check_ground_bird(quail)
  else:
   _check(not require_models and not is_instance_valid(quail.bird_voice),"quail stays silent with no local model")
+ for source in ["american-kestrel","peregrine-falcon"]:
+  var npc := _create(stage,source)
+  if is_instance_valid(npc.visual):
+   _check(npc.falcon!=null,source+" has a fitted perch driver")
+   if npc.falcon:_check_falcon(npc)
+  else:
+   _check(not require_models,source+" is optional in the offline starter pack")
  _check(signatures.size()==Calls.PROFILES.size()*2,"all hopping-bird calls have distinct audio waveforms")
  for name: String in CARDS:
   var card: Dictionary = guide.get(name,{})
