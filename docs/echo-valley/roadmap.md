@@ -36,6 +36,21 @@ Each row counts library spellings once. The added words are included in both the
 
 Before the next bank update, check P002 with one answer studied, one passed and one submitted. Reopen the record and confirm that only the passed word is offered in Set 1. Hold that word for review, verify Set 2 becomes available, then release it. Try the same sequence with a seven-word pattern, a plural possessive and P126. Confirm that reusing a numbered set and printing a partial sheet leave scores and review dates unchanged. Reopen older records, switch players and try an invalid import. A bad file must leave the current record intact.
 
+### First clue review
+
+The [two-helper review](spelling-bee.md#review-the-clues-with-two-helpers) is ready for all 222 patterns. The first editorial pass changed 15 sentences for nine targets. The words, order, sets and assessment assignments are unchanged. Start with these six packets. Share only the C code and one helper file with each reviewer.
+
+| Pattern | Packet | Prompts | What to check after both copies come back |
+| --- | --- | ---: | --- |
+| P002 | C150 | 15 | The old clues allowed *pot* for *pan*. Check the frying context and familiarity with *vat* and *bran*. |
+| P009 | C145 | 6 | Check depth in *shallow* and the many stems of a *shrub*. Compare meanings of *shuffle* across the pair. |
+| P036 | C072 | 15 | Check the new waking context. Ask about *scale* as a measuring tool and a part of a fish. |
+| P122 | C029 | 6 | Check whether the friendship and polar expedition details narrow the possible owners. Record a misplaced apostrophe separately from a different noun. |
+| P126 | C057 | 3 | Ask whether each contraction sounds natural locally. Accept full forms in discussion. Keep this a single set. |
+| P222 | C058 | 17 | Try alternatives to *canvas*, *assent* and *proceed*. Check subject vocabulary and distinguish an unfamiliar word from a weak clue. |
+
+**Evidence still needed.** Collect two independent responses to each of the 62 prompts. Retain the unedited files, note passes separately and count plausible competing answers even when someone also gave the key. Revise each ambiguous pair, rebuild the edition and repeat the check. Then work through the remaining packets by level. Automated comparisons verify the prompts and hints. People still need to judge meaning, pronunciation and suitability for learners.
+
 ### Next classroom and game checks
 
 1. **Try two visits.** Sample P002, P009, P036, P122 and P222 with beginning and older writers. On a later day use a different set and ask for a new sentence. Record the P number, actual word, type of help, unfamiliar vocabulary and any held words. Compare reading the clue aloud, oral spelling, typing and paper. Keep this practice separate from placement.

@@ -212,6 +212,26 @@ Use a short set after teaching a pattern. In the game, choose **Spelling Bee →
 3. Discuss other plausible answers before comparing letters. Use **Pass** or stop when needed. Try the word in a new sentence, then choose another set or return another day. A pass before seeing the answer leaves that word available for **Continue**.
 4. For paper practice, open a set in the caller and use **Print blank set**. The page includes both sentences, the first letter, length and writing space for each available word. It omits the key, feedback and previous attempts. **Back to teaching plan** or **Back to visits** covers the activity before the helper takes over.
 
+### Review the clues with two helpers
+
+Use **Clue Lab** to check whether both sentences and the hint lead to one plausible spelling. This editorial exercise covers the 1,803 extra practice targets in all 610 sets. The 666 lesson models, 1,332 pattern check targets and 12 quick-only spellings have no entries here. Ordinary words from other activities can still occur in the sentences. Keep the sheets with adults so a learner’s previous exposure stays clear.
+
+Build all three offline copies together from the repository root. Pick a new output folder for each edition.
+
+```powershell
+python -B -X utf8 scripts/echo_clue_review.py .local/clue-lab
+```
+
+1. **Assign a packet.** Open `Echo-Valley-Clues-Compare.html` privately. Choose a P number. Give each helper only their own numbered HTML file and the accompanying C code. Keep pattern titles, levels and the comparison copy private. The helper files contain just the two blank sentences, letter hint and neutral prompt IDs for each packet. Each helper sees a different order.
+2. **Work independently.** Open the assigned C code. Try one spelling per pair and add a competing answer if it fits. Flag awkward wording, an unfamiliar use or a local pronunciation. Note which sentence needs attention. Do not enter anyone’s name. **Pass** means the helper tried without proposing a word. Leave unfinished prompts blank.
+3. **Keep separate copies.** Use **Save responses** for each packet. Check the download before closing. To resume, use **Open responses** in the same numbered helper copy. For paper, print the blank packet and transcribe each response by its full C code and item number. Positions differ between helpers.
+4. **Compare.** In the private copy, open both response files. Imports select the corresponding packet. The comparison waits for both helpers to enter a suggestion or pass on every item. A different edition or malformed file leaves earlier entries intact. Replacing a changed response requires confirmation. Keep the original downloads. Closing or refreshing clears the tab.
+5. **Decide what to revise.** **Only items to discuss** shows passes, differing suggestions, shared alternatives, notes and flags. **Save full comparison** includes every item even while filtered. Record the decision and revision date in that text file. Check competing answers against both sentences, the starting letter, length, apostrophe and local use. If another answer fits, accept it in practice and revise the clue. Repeat the check independently on the next edition.
+
+The count of pairs naming the key uses only items with two suggestions. Case and straight or curly apostrophes are equivalent. Apostrophe position still matters. Discuss a flagged prompt even when both helpers named the key. A match alone cannot establish age fit or fairness. No game scores, player saves, visit history or assessment results are read or changed.
+
+The [exporter](../../scripts/echo_clue_review.py) builds an edition identifier from the complete ordered content. The [offline comparison](clue-review.html) joins submissions by packet and prompt ID. Use the generated copies to run it. The comparison file contains the targets in its source, so the two-helper display rule is a workflow aid. Check the [prompt tests](../../tests/test_echo_clue_review.py) after an edit.
+
 ### Return to a pattern
 
 **Continue** starts at the lowest numbered set with available words whose answers have yet to appear in this activity. The number on the button applies to that set. The total left covers all available sets in this pattern. A submitted spelling or **Study the word** counts once when the answer appears, even after a miss. Reading clues, printing a blank sheet and passing before a reveal leave the count unchanged. A covered retry still works. A revealed answer stays in the history if the learner passes on a retry.
