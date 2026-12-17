@@ -29,6 +29,8 @@ const TURTLE_FEED_TIME := .62
 const TURTLE_BASK_TIME := 4.8
 const TURTLE_BASK_EXIT := .48
 const TURTLE_BASK_STEP_TIME := .24
+const TURTLE_BREATH_TIME := .88
+const TURTLE_NOSTRILS := Vector3(0,.011,-.041)
 static var turtle_claw_tap: AudioStreamWAV
 const TURTLE_BEAK := Vector3(0,.003,-.044)
 const DUCKWEED_FROND := Vector3(0,.004,0)
@@ -177,6 +179,11 @@ var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
 var turtle_bask := 0.0
 var turtle_bask_step_time := 0.0
+var turtle_breath_armed := false
+var turtle_breath_remaining := 0.0
+var turtle_breath_lift := 0.0
+var turtle_nose_clearance := 0.0
+var turtle_surface_touch := Vector3.INF
 var turtle_steer := 0.0
 var turtle_reverse_cycle := 0.0
 var turtle_reverse_swim := 0.0
@@ -528,6 +535,11 @@ func release_footholds() -> void:
  turtle_turn_cycle = 0.
  turtle_bask = 0.
  turtle_bask_step_time = 0.
+ turtle_breath_armed = false
+ turtle_breath_remaining = 0.
+ turtle_breath_lift = 0.
+ turtle_nose_clearance = 0.
+ turtle_surface_touch = Vector3.INF
  turtle_steer = 0.
  turtle_reverse_cycle = 0.
  turtle_reverse_swim = 0.
@@ -862,6 +874,7 @@ func _blend_turtle_bank_pose(delta: float, swimming: bool) -> void:
 func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborne: bool,
                            action: String, remaining: float, stroke: Vector3, floor_probe: Callable,
                            depth: float, buoyancy: float, swim_forward_intent: float) -> void:
+ turtle_surface_touch = Vector3.INF
  var frame := animal.global_basis.orthonormalized()
  var turn := _animal_turn(frame,delta)
  var local := frame.transposed()*movement
@@ -916,7 +929,12 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
    turtle_steer,bite,coast,forward_swim,Vector2(turtle_reverse_cycle,turtle_reverse_swim))
   var neck: Node3D = rig.head
   neck.rotation.x += .19*bank
+  _pose_turtle_surface(delta,depth,movement.y,remaining>0. or lily_dip>.12)
   return
+ turtle_breath_armed = false
+ turtle_breath_remaining = 0.
+ turtle_breath_lift = 0.
+ turtle_nose_clearance = 0.
  lily_dip = 0.
  turtle_steer = 0.
  turtle_reverse_cycle = 0.
@@ -992,6 +1010,44 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look)
  if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
+
+func _pose_turtle_surface(delta: float, depth: float, vertical_speed: float, occupied: bool) -> void:
+ if not is_finite(depth):return
+ var neck: Node3D = rig.head
+ var skull: Node3D = animal.get_meta("skull")
+ var scale_y := global_basis.y.length()
+ var waterline := global_position.y+depth*scale_y
+ var nose := skull.to_global(TURTLE_NOSTRILS)
+ var clearance := (nose.y-waterline)/scale_y
+ if clearance<=-.090:turtle_breath_armed = true
+ turtle_breath_remaining = maxf(0.,turtle_breath_remaining-delta)
+ # Ease back into a dive or a feeding reach without pulling up the head.
+ var interrupted := occupied or vertical_speed<-.055
+ if interrupted:
+  turtle_breath_remaining = minf(turtle_breath_remaining,.16)
+ elif turtle_breath_armed and turtle_breath_remaining<=0. and clearance>-.058 and vertical_speed>.025:
+  turtle_breath_remaining = TURTLE_BREATH_TIME
+ var elapsed := TURTLE_BREATH_TIME-turtle_breath_remaining
+ var target := 0. if interrupted else smoothstep(0.,.23,elapsed)*smoothstep(0.,.39,turtle_breath_remaining)
+ turtle_breath_lift = move_toward(turtle_breath_lift,target,delta*6.0)
+ if turtle_breath_lift>0.:
+  var lift := turtle_breath_lift
+  neck.position += Vector3(0,.006,-.014)*lift
+  neck.rotation.x += .27*lift
+  skull.rotation.x -= .09*lift
+  var throat := animal.get_meta("throat",null) as Node3D
+  if throat:
+   var breath := smoothstep(.18,.37,elapsed)*(1.-smoothstep(.41,.68,elapsed))
+   throat.position.y -= .004*lift*breath
+  nose = skull.to_global(TURTLE_NOSTRILS)
+  clearance = (nose.y-waterline)/scale_y
+ # The neck starts reaching before the nose breaks the surface. Let the
+ # water contact, rather than the animation clock, release the cue.
+ if turtle_breath_armed and turtle_nose_clearance<0. and clearance>=0.:
+  turtle_breath_armed = false
+  if not interrupted and vertical_speed>=0.:
+   turtle_surface_touch = nose
+ turtle_nose_clearance = clearance
 
 func play_turtle_steps(woodland: WoodlandWorld) -> void:
  if turtle_touchdowns==0:return

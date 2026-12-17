@@ -330,7 +330,11 @@ them around the bark. Each new grip makes a short scratch where the paw lands.
 On land, **B / G** tips the opossum onto its side. The flank makes a single
 leaf-litter rustle on contact, and the opossum holds still with its jaw
 open. Move or press **B / G** again to brace a forepaw and rise.
-The painted turtle dives and waterfowl can dabble.
+When the Midland painted turtle comes up from a dive, it extends its neck to
+lift its nostrils through the surface. A small ripple and water sound mark
+that contact before the turtle settles into its regular float.
+[Painted turtle at the surface](https://www.fws.gov/media/painted-turtlejpg).
+Waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 Â· [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)

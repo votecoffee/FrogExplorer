@@ -883,6 +883,15 @@ func wading_footfalls(contacts:PackedVector3Array,size:float)->bool:
  _play_pond_splash(first_wet_contact,scale_at_water,0.0,-7.0)
  return true
 
+func turtle_surface_ripple(nose:Vector3,size:float)->void:
+ if not pond_material:return
+ var surface := water_level_at(nose.x,nose.z)
+ if not is_finite(surface) or nose.y<surface:return
+ var center := to_local(Vector3(nose.x,surface,nose.z))
+ var scale_at_water := clampf(sqrt(size),.5,2.5)
+ _add_pond_ripple(Vector2(center.x,center.z),.56*scale_at_water,.25,.018)
+ _play_pond_splash(center,scale_at_water,0.0,-12.0)
+
 func _emit_pond_splash(at:Vector3,size_scale:float,power:float):
  _play_pond_splash(at,size_scale,power)
  var count=4+roundi(8.0*power)

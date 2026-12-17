@@ -124,10 +124,32 @@ func run() -> void:
  check(pilot.position.y<dive_start-.17 and pilot.swim_phase>cycle_start+.35 and turtle.paddle_effort>.35,
   "The painted turtle dives under depth input and strokes with its legs")
  var bottom := pilot.position.y
+ var water := pilot.woodland
+ var breaths := 0
+ var matched_surface := false
+ var framed_breath := false
  key(KEY_I)
- await wait(1.05)
+ for tick in 63:
+  var voice: int = water.next_pond_splash_voice
+  await physics_frame
+  if not turtle.turtle_surface_touch.is_finite():continue
+  var nose := turtle.turtle_surface_touch
+  var waterline := water.water_level_at(nose.x,nose.z)
+  var jaw: Node3D = turtle.animal.get_meta("jaw")
+  breaths += 1
+  framed_breath = framed_breath or (turtle.animal.global_position.y<waterline-.035 and absf(jaw.rotation.x)<.02)
+  matched_surface = matched_surface or (
+   nose.y>=waterline and nose.y<waterline+.028 and water.next_pond_splash_voice!=voice and
+   water.pond_splash_voices[voice].playing)
  key(KEY_I,false)
  check(pilot.position.y>bottom+.13 and pilot.mode=="SWIM","The painted turtle can swim back toward the surface")
+ check(breaths==1 and framed_breath and matched_surface,
+  "The turtle sounds one water contact as its closed beak clears the pond and its shell stays low")
+ var repeated := false
+ for tick in 55:
+  await physics_frame
+  repeated = repeated or turtle.turtle_surface_touch.is_finite()
+ check(not repeated and turtle.turtle_breath_lift<=.001,"The turtle settles back into its float after surfacing")
  pilot._mount_wildlife(seen[&"Muskrat"]-FrogPilot.SPECIES.size())
  await check_muskrat(pilot)
  for id in [&"Chickadee",&"Duck",&"Goose"]:
