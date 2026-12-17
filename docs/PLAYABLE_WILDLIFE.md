@@ -330,6 +330,10 @@ them around the bark. Each new grip makes a short scratch where the paw lands.
 On land, **B / G** tips the opossum onto its side. The flank makes a single
 leaf-litter rustle on contact, and the opossum holds still with its jaw
 open. Move or press **B / G** again to brace a forepaw and rise.
+The next **B / G** gesture shifts the opossum onto its haunches to groom.
+It brings each front paw to its muzzle and wipes it across that cheek with a
+soft fur brush sound. Move or press **B / G** to set the paw down and resume
+walking. [Opossum grooming description](https://www.wildlifeservices.org/PDFS/TheOpossum.pdf#page=42).
 When the Midland painted turtle comes up from a dive, it extends its neck to
 lift its nostrils through the surface. A small ripple and water sound mark
 that contact before the turtle settles into its regular float.

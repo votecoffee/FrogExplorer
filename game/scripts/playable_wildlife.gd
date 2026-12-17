@@ -30,9 +30,12 @@ const BUMBLEBEE_FLIGHT := {
 const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
 const OPOSSUM_FLANK_SOUND := preload("res://assets/audio/opossum_flank.tres")
+const OPOSSUM_GROOM_SOUND := preload("res://assets/audio/opossum_groom.tres")
 const OPOSSUM_FEINT_TIME := 4.1
 const OPOSSUM_FEINT_EXIT := .44
 const OPOSSUM_FLANK_CONTACT := .78
+const OPOSSUM_GROOM_TIME := 3.16
+const OPOSSUM_GROOM_EXIT := .31
 const OPOSSUM_FEED_TIME := .90
 const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
@@ -71,7 +74,8 @@ const CONTROLS := {
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
   "feed":"Find berries","feed_time":OPOSSUM_FEED_TIME,"call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
-  "gestures":[["Wildlife_Play",OPOSSUM_FEINT_TIME,"Curl and play dead"]],
+  "gestures":[["Wildlife_Play",OPOSSUM_FEINT_TIME,"Curl and play dead"],
+   ["Wildlife_Groom",OPOSSUM_GROOM_TIME,"Groom face"]],
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
@@ -227,6 +231,9 @@ var opossum_drop_anchors := PackedVector3Array()
 var opossum_drop_voice: AudioStreamPlayer3D
 var opossum_grip_voices: Array[AudioStreamPlayer3D] = []
 var opossum_recover := 0.0
+var opossum_groom := 0.0
+var opossum_groom_time := 0.0
+var opossum_groom_voice: AudioStreamPlayer3D
 var opossum_front_float := 0.0
 var opossum_rear_float := 0.0
 var opossum_stroke := 0.0
@@ -419,6 +426,14 @@ func configure(index: int) -> void:
    opossum_drop_voice.max_distance = 5.
    opossum_drop_voice.unit_size = .9
    animal.add_child(opossum_drop_voice)
+   opossum_groom_voice = AudioStreamPlayer3D.new()
+   opossum_groom_voice.name = "GroomingBrush"
+   opossum_groom_voice.stream = OPOSSUM_GROOM_SOUND
+   opossum_groom_voice.top_level = true
+   opossum_groom_voice.volume_db = -18.
+   opossum_groom_voice.max_distance = 3.5
+   opossum_groom_voice.unit_size = .70
+   animal.add_child(opossum_groom_voice)
    for palm: Node3D in palms:
     var grip_voice := AudioStreamPlayer3D.new()
     grip_voice.name = "BarkGrip"
@@ -553,6 +568,9 @@ func release_footholds() -> void:
  if opossum_drop_voice:opossum_drop_voice.stop()
  for voice in opossum_grip_voices:voice.stop()
  opossum_recover = 0.0
+ opossum_groom = 0.
+ opossum_groom_time = 0.
+ if opossum_groom_voice:opossum_groom_voice.stop()
  opossum_front_float = 0.0
  opossum_rear_float = 0.0
  opossum_stroke = 0.0
@@ -1255,6 +1273,14 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  if opossum_roll==0.:
   opossum_recover = 0.
   opossum_drop_anchors.clear()
+ var washing := action=="Wildlife_Groom" and remaining>OPOSSUM_GROOM_EXIT and mode=="LAND" and (
+  not jumping and jump_sample<=0. and speed<.065 and absf(turn)<.18 and opossum_roll<=0.)
+ var prior_groom := opossum_groom_time
+ opossum_groom = move_toward(opossum_groom,float(washing),delta*(3.8 if washing else 3.35))
+ if washing:opossum_groom_time += delta
+ if opossum_groom<=0. or mode!="LAND" or jumping:
+  opossum_groom = 0.
+  opossum_groom_time = 0.
  animal.position.x = 0.0
  animal.position.z = 0.0
  head.position = pivots[head].position
@@ -1370,8 +1396,17 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
    var rise := maxf(0.,clearance-head.to_global(nose).y)
    head.rotation.x += minf(.49,atan2(rise,.105*size))
    animal.position.y += maxf(0.,clearance-head.to_global(nose).y)/size
+  if opossum_groom>0.:
+   # The haunches take weight before either forepaw lifts.
+   body.position += Vector3(0,-.031,.031)*opossum_groom
+   body.rotation.x += .22*opossum_groom
+   rig.spine[0].rotation.x += .09*opossum_groom
+   rig.spine[1].rotation.x -= .21*opossum_groom
+   tail.rotation.x += .24*opossum_groom
+   _support_opossum_tail(tail)
   ground_stride.walk(animal,movement,delta,floor_probe,
    Vector4(opossum_front_float,opossum_rear_float,opossum_stroke,paddle_effort),shallow)
+  if opossum_groom>0.:_pose_opossum_groom(body,head,jaw,prior_groom)
   return
  ground_stride.release()
  for index in feet.size():
@@ -1386,6 +1421,39 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
    .024*tuck-.033*reach_on_descent if fore else -.032*tuck+.017*reach_on_descent)
   socket.rotation = Vector3((.31*tuck-.38*reach_on_descent) if fore else (-.29*tuck+.18*reach_on_descent),0,0)
   Land.pose_opossum_paw(paw,fore,.48*tuck+.78*reach_on_descent,maxf(.4*tuck,.4*reach_on_descent))
+
+func _pose_opossum_groom(body: Node3D, head: Node3D, jaw: Node3D, prior: float) -> void:
+ var right := opossum_groom_time>=1.42
+ var start := 1.43 if right else .19
+ var elapsed := opossum_groom_time-start
+ var side := 1. if right else -1.
+ var lift := smoothstep(0.,.25,elapsed)*(1.-smoothstep(.87,1.18,elapsed))*opossum_groom
+ var wipe := smoothstep(.41,.64,elapsed)*(1.-smoothstep(.67,.86,elapsed))
+ var lick := smoothstep(.23,.29,elapsed)*(1.-smoothstep(.36,.42,elapsed))
+ head.position += Vector3(0,.024,.038)*lift
+ head.rotation = head.rotation.lerp(Vector3(lerpf(-.89,-.55,wipe),-.31*side,.10*side*wipe),lift)
+ jaw.rotation.x -= .10*lick*lift
+ if lift<=0.:return
+ var leg := ground_stride.legs[2 if right else 0]
+ var paw: Node3D = leg.palm
+ var socket: Node3D = leg.socket
+ var muzzle := _opossum_mouth()+Vector3(side*.023,.011,.012)
+ var cheek := Vector3(side*.063,-.015,-.072)
+ var face := head.transform*muzzle.lerp(cheek,wipe)
+ # Bring the wrist up outside the fur with the digits angled inward.
+ var hand := head.basis*Basis(Vector3.FORWARD,-.67*side)*Basis(Vector3.RIGHT,lerpf(.99,1.23,wipe))
+ var fingertips := Vector3(0,-.010,-.041)
+ var target := body.to_local(paw.global_position).lerp(face-hand*fingertips,lift)
+ var floor_hand := body.global_basis.orthonormalized().transposed()*paw.global_basis.orthonormalized()
+ socket.position += Vector3(.012*side,-.008,-.023)*lift
+ GroundStride._solve(leg,target,floor_hand.slerp(hand,lift))
+ leg.digits.rotation.x = -.17*lift
+ leg.knuckles.rotation.x = -.27*lift
+ leg.stance = false
+ if prior<start+.61 and opossum_groom_time>=start+.61:
+  opossum_groom_voice.global_position = paw.to_global(fingertips)
+  opossum_groom_voice.pitch_scale = 1.05 if right else .95
+  opossum_groom_voice.play()
 
 # The tail hangs under gravity high on the trunk. At its base let the
 # tip sweep out over the leaf litter instead of passing through the floor.

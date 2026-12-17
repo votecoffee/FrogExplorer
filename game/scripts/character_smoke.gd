@@ -1506,6 +1506,7 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.30)
  key(KEY_W,false)
  check(absf(possum.animal.rotation.z)<.1,"Movement brings the opossum back onto its feet")
+ await check_opossum_groom(pilot,possum)
  pilot.reset_position()
  await wait(.20)
  var interrupted_drop := CallPlayback.new(possum.opossum_drop_voice)
@@ -1719,6 +1720,41 @@ func check_opossum(pilot: FrogPilot) -> void:
   and possum.paddle_tips().size()==2,"The opossum paddles at the surface with its nose raised")
  await check_opossum_shore(pilot,possum)
  pilot.reset_position()
+
+
+func check_opossum_groom(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
+ pilot.reset_position()
+ await wait(.23)
+ var origin := pilot.position
+ var pads := PackedVector3Array()
+ for leg in possum.ground_stride.legs:pads.append(leg.palm.global_position)
+ key(KEY_G);key(KEY_G,false)
+ var brushes := 0
+ var sounding := false
+ var left := false
+ var right := false
+ var planted := true
+ var gesture := false
+ for tick in 195:
+  await physics_frame
+  gesture = gesture or pilot.action_name=="Wildlife_Groom"
+  var voice := possum.opossum_groom_voice.playing
+  if voice and not sounding:brushes += 1
+  sounding = voice
+  var left_up: bool = possum.ground_stride.legs[0].palm.global_position.y>pads[0].y+.055
+  var right_up: bool = possum.ground_stride.legs[2].palm.global_position.y>pads[2].y+.055
+  left = left or left_up
+  right = right or right_up
+  var support := 0
+  for index in pads.size():
+   var leg := possum.ground_stride.legs[index]
+   if leg.stance and leg.palm.global_position.distance_to(pads[index])<.012:support += 1
+  if left_up or right_up:planted = planted and support>=3
+ check(gesture and left and right and brushes==2 and planted,
+  "The opossum grooms with both forepaws in turn and sounds two face wipes")
+ check(possum.opossum_groom<=.001 and pilot.position.distance_to(origin)<.006 and
+  possum.ground_stride.legs.all(func(leg):return leg.stance),
+  "The opossum settles back onto all four paws after grooming")
 
 
 func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:

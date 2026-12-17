@@ -766,6 +766,10 @@ func request_action(action):
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
  var kind: StringName = animal_avatar.profile.id if animal_avatar else &""
+ if kind==&"Opossum" and action_name=="Wildlife_Groom" and action in ["silly","jump"]:
+  if action_timer>0. or animal_avatar.opossum_groom>0.:
+   action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
+   return
  if kind==&"GoldenRetriever" and action_name=="Wildlife_Down" and action in ["silly","jump"]:
   if action_timer>0. or animal_avatar.animal.down_blend>0.:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
@@ -1256,8 +1260,11 @@ func _physics_process(delta):
  if (action_name=="Wildlife_Sit" and move_command.length()>.15) or end_feint:
   action_name="";action_timer=0.0
  # Let the weight return to the feet before accepting a step from a curl.
- if opossum and animal_avatar.opossum_roll>.01:
-  m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if opossum:
+  if action_name=="Wildlife_Groom" and wants_step:
+   action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
+  if animal_avatar.opossum_roll>.01 or animal_avatar.opossum_groom>0.:
+   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if retriever and mode=="LAND":
   if action_name=="Wildlife_Down" and wants_step:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
