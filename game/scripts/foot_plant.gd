@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
+const LIMB_REACH_MARGIN = .00005
 const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_BODY_CLEARANCE = .016
@@ -30,11 +31,20 @@ const STRIDE_PROFILES = {
  "american_toad":TOAD_STRIDE
 }
 
+class Finger:
+ var palm:int
+ var knuckle:int
+ var fan_axis:Vector3
+ var bend_axis:Vector3
+ var gather:float
+
 class Limb:
  var upper:int
  var joint:int
  var end:int
  var tip:int
+ var joint_skin:=-1
+ var end_skin:=-1
  var phase_offset:float
  var planted=false
  var was_swinging=false
@@ -48,6 +58,11 @@ class Limb:
  var settle_from=Vector3.ZERO
  var bark_home=Vector2.ZERO
  var bark_step=0
+ var wrist_axis=Vector3.ZERO
+ var wrist_flex=0.0
+ var swing_clearance=0.0
+ var swing_fold=0.0
+ var fingers:Array[Finger]=[]
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
@@ -95,14 +110,16 @@ func bind_rig(rig:Skeleton3D,variant:String)->bool:
   var side_index=0 if side==".L" else 1
   var phase=side_index*.5
   var hind_phase=fposmod(phase+hind_lead,1.0)
+  var fore:Limb
   if cycle_distance>0.0:
-   _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","DEF-f_toe"+side],
+   fore=_bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","DEF-f_toe"+side],
     side,phase,profile.fore_lift_m,profile.fore_offset_m,fore_drop[side_index])
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-foot","DEF-r_toe"+side],
     side,hind_phase,profile.hind_lift_m,profile.hind_offset_m,hind_drop[side_index])
   else:
-   _bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
+   fore=_bind_limb(rig,["DEF-upper_arm","DEF-forearm","DEF-hand","Digit_hand_3"+side+"_tip"],side,phase)
    _bind_limb(rig,["DEF-thigh","DEF-shin","DEF-tarsus","Digit_foot_3"+side+"_tip"],side,.5-phase)
+  if fore and variant in ["whites","red_eye_original"]:_bind_hand(rig,fore,side,variant=="whites")
  if bark_root>=0 and limbs.size()==4:
   limbs[0].bark_home=Vector2(-.116,.153)
   limbs[1].bark_home=Vector2(-.105,-.045)
@@ -111,18 +128,56 @@ func bind_rig(rig:Skeleton3D,variant:String)->bool:
  return limbs.size()==4
 
 func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
- lift:float=0.0,offset:float=0.0,drop:float=0.0):
+ lift:float=0.0,offset:float=0.0,drop:float=0.0)->Limb:
  var limb=Limb.new()
  limb.upper=rig.find_bone(names[0]+side)
  limb.joint=rig.find_bone(names[1]+side)
  limb.end=rig.find_bone(names[2]+side)
  limb.tip=rig.find_bone(names[3])
- if mini(mini(limb.upper,limb.joint),mini(limb.end,limb.tip))<0:return
+ if mini(mini(limb.upper,limb.joint),mini(limb.end,limb.tip))<0:return null
+ if bark_root>=0:
+  var hind=names[1]=="DEF-shin"
+  limb.joint_skin=_bind_bend_skin(rig,limb.joint,("DEF-knee_skin" if hind else "DEF-elbow_skin")+side)
+  limb.end_skin=_bind_bend_skin(rig,limb.end,("DEF-ankle_skin" if hind else "DEF-wrist_skin")+side)
  limb.phase_offset=phase
  limb.swing_lift=lift
  limb.rearward_offset=offset
  limb.floor_drop=drop
  limbs.append(limb)
+ return limb
+
+func _bind_hand(rig:Skeleton3D,limb:Limb,side:String,white:bool):
+ var wrist=rig.get_bone_global_rest(limb.end)
+ var reach=rig.get_bone_global_rest(limb.tip).origin-wrist.origin
+ limb.wrist_axis=(wrist.basis.inverse()*reach.cross(Vector3.DOWN)).normalized()
+ limb.wrist_flex=deg_to_rad(16.0 if white else 14.0)
+ limb.swing_clearance=.005 if white else .0018
+ # The red-eye already gathers its fingers in the authored walk.
+ if not white:return
+ var heading=Vector3(reach.x,0.0,reach.z).normalized()
+ var names=["index","middle","ring","pinky"]
+ for i in names.size():
+  var palm=rig.find_bone("DEF-f_palm.%03d%s" % [i+1,side])
+  var knuckle=rig.find_bone("DEF-f_%s.001%s" % [names[i],side])
+  var tip=rig.find_bone("DEF-f_%s.002%s" % [names[i],side])
+  if mini(palm,mini(knuckle,tip))<0:continue
+  var base=rig.get_bone_global_rest(palm)
+  var middle=rig.get_bone_global_rest(knuckle)
+  var tip_position=rig.get_bone_global_rest(tip).origin
+  var ray=tip_position-wrist.origin
+  var fan_angle=heading.signed_angle_to(Vector3(ray.x,0.0,ray.z),Vector3.UP)
+  var finger=Finger.new()
+  finger.palm=palm
+  finger.knuckle=knuckle
+  finger.fan_axis=(base.basis.inverse()*Vector3.UP).normalized()
+  finger.bend_axis=(middle.basis.inverse()*(tip_position-middle.origin).cross(Vector3.DOWN)).normalized()
+  finger.gather=clampf(-.43*fan_angle,-.25,.25)
+  limb.fingers.append(finger)
+
+func _bind_bend_skin(rig:Skeleton3D,driver:int,name:String)->int:
+ var skin=rig.find_bone(name)
+ if skin<0 or rig.get_bone_parent(skin)!=rig.get_bone_parent(driver):return -1
+ return skin
 
 func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
  stride_frame=frame
@@ -144,6 +199,13 @@ func clear(fade_stride:bool=false):
   limb.planted=false
   limb.was_swinging=false
   limb.weight=0.0
+  limb.swing_fold=0.0
+
+func _sample_hand_swing(limb:Limb,step:float):
+ if limb.wrist_flex==0.0:return
+ var progress=step/stance_start
+ # Flex as the hand travels and reopen before the pads reach the ground.
+ limb.swing_fold=smoothstep(.12,.39,progress)*(1.0-smoothstep(.53,.88,progress))
 
 func _stride_target(limb:Limb,step:float)->Vector3:
  var half_stride=cycle_distance*(1.0-stance_start)*.5
@@ -170,6 +232,7 @@ func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:fl
  stride_playing=cycle_distance>0.0
  for limb in limbs:
   var step=fposmod(phase+limb.phase_offset,1.0)
+  _sample_hand_swing(limb,step)
   if stride_playing:limb.stride_target=_stride_target(limb,step)
   if step<stance_start:
    limb.planted=false
@@ -212,7 +275,18 @@ func sample_standing(pilot:CharacterBody3D,world:WoodlandWorld,size:float,delta:
 func _standing_contact_needs_reseat(limb:Limb)->bool:
  if not limb.planted:return true
  var offset=limb.anchor-stride_frame.to_global(limb.home*body_scale)
- return Vector2(offset.x,offset.z).length()>MAX_CORRECTION_M*body_scale
+ if Vector2(offset.x,offset.z).length()>MAX_CORRECTION_M*body_scale:return true
+ # Rigs with a calibrated torso offset solve the legs after moving the torso.
+ if torso>=0:return false
+ var rig=get_skeleton()
+ var upper=rig.get_bone_global_pose(limb.upper).origin
+ var joint=rig.get_bone_global_pose(limb.joint).origin
+ var end=rig.get_bone_global_pose(limb.end).origin
+ var tip=rig.get_bone_global_pose(limb.tip).origin
+ var limits=_limb_reach_limits(upper.distance_to(joint),joint.distance_to(end))
+ # The pad sits beyond the wrist or ankle, where the two-bone solve ends.
+ var reach=upper.distance_to(rig.to_local(limb.anchor)-(tip-end))
+ return reach<limits.x or reach>limits.y
 
 func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,reseat:=false):
  var rig=get_skeleton()
@@ -220,9 +294,12 @@ func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,r
   var neutral=stride_frame.to_global(limb.home*body_scale)
   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
   var was_walking=stride_playing or (not standing and limb.planted)
-  if stride_playing:tip=tip.lerp(_walk_target(limb),stride_blend)
+  var lift=limb.swing_clearance*limb.swing_fold*rig.global_basis.y
+  if stride_playing:tip=tip.lerp(_walk_target(limb)+lift,stride_blend)
   elif standing and limb.planted:tip=_standing_target(limb)
   elif limb.planted:tip=tip.lerp(limb.anchor,_anchor_weight(limb,tip))
+  else:tip+=lift
+  limb.swing_fold=0.0
   limb.settle_from=tip
   if reseat and not _standing_contact_needs_reseat(limb):continue
   # Keep an existing reachable contact when the frog stops between steps.
@@ -255,14 +332,15 @@ func _walk_target(limb:Limb)->Vector3:
  return target.lerp(limb.anchor,_anchor_weight(limb,target)) if limb.planted else target
 
 func sample_remote_stride(phase:float,size:float):
- if cycle_distance<=0.0:return
  if standing:clear(true)
  body_scale=size
- stride_playing=true
+ stride_playing=cycle_distance>0.0
  for limb in limbs:
   limb.planted=false
   limb.weight=0.0
-  limb.stride_target=_stride_target(limb,fposmod(phase+limb.phase_offset,1.0))
+  var step=fposmod(phase+limb.phase_offset,1.0)
+  _sample_hand_swing(limb,step)
+  if stride_playing:limb.stride_target=_stride_target(limb,step)
 
 func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_per_cycle:float,grip:float):
  if bark_root<0:return
@@ -342,16 +420,36 @@ func _process_modification_with_delta(delta:float):
   for limb in limbs:
    if standing and not limb.planted:continue
    var target=_standing_target(limb) if standing else _walk_target(limb)
-   _place_limb(rig,limb,rig.to_local(target),stride_blend)
+   _place_walking_limb(rig,limb,rig.to_local(target),stride_blend)
   return
  for limb in limbs:
-  if not limb.planted or limb.weight<=0.0:continue
-  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
-  _place_limb(rig,limb,rig.to_local(limb.anchor),_anchor_weight(limb,tip))
+  if limb.planted and limb.weight>0.0:
+   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+   _place_limb(rig,limb,rig.to_local(limb.anchor),_anchor_weight(limb,tip))
+  elif limb.swing_fold>0.0:
+   _place_walking_limb(rig,limb,rig.get_bone_global_pose(limb.tip).origin,1.0)
+
+func _place_walking_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float):
+ var turn=Quaternion.IDENTITY
+ var fold=limb.swing_fold
+ if fold>0.0:
+  var hand=rig.get_bone_global_pose(limb.end)
+  turn=Quaternion((hand.basis*limb.wrist_axis).normalized(),limb.wrist_flex*fold)
+  # Give the folded outer pads clearance around the central foot target.
+  target.y+=limb.swing_clearance*fold
+  for finger in limb.fingers:
+   var palm=rig.get_bone_pose_rotation(finger.palm)
+   var knuckle=rig.get_bone_pose_rotation(finger.knuckle)
+   rig.set_bone_pose_rotation(finger.palm,palm*Quaternion(finger.fan_axis,finger.gather*fold*weight))
+   rig.set_bone_pose_rotation(finger.knuckle,knuckle*Quaternion(finger.bend_axis,.18*fold*weight))
+ _place_limb(rig,limb,target,weight,turn)
 
 func _anchor_weight(limb:Limb,tip:Vector3)->float:
  var error=tip.distance_to(limb.anchor)/body_scale
  return limb.weight*(1.0-smoothstep(FULL_CORRECTION_M,MAX_CORRECTION_M,error))
+
+func _limb_reach_limits(first:float,second:float)->Vector2:
+ return Vector2(absf(first-second)+LIMB_REACH_MARGIN,first+second-LIMB_REACH_MARGIN)
 
 func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=Quaternion.IDENTITY):
  if weight<=0.0:return
@@ -371,8 +469,8 @@ func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=
  # Keep the knee or elbow on the animated side of the limb.
  var pole=first-axis*first.dot(axis)
  if pole.length_squared()<.00000001:return
- var distance=clampf(reach.length(),absf(first_length-second_length)+.00005,
-  first_length+second_length-.00005)
+ var limits=_limb_reach_limits(first_length,second_length)
+ var distance=clampf(reach.length(),limits.x,limits.y)
  var along=(first_length*first_length-second_length*second_length+distance*distance)/(2.0*distance)
  var bend=sqrt(maxf(0.0,first_length*first_length-along*along))
  var new_first=axis*along+pole.normalized()*bend
@@ -383,6 +481,28 @@ func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=
  end.origin=joint.origin+new_second
  # Ground contacts keep the authored wrist and ankle orientation.
  end.basis=Basis(pad_rotation)*end.basis
+ var old_joint=rig.get_bone_pose_rotation(limb.joint) if limb.joint_skin>=0 else Quaternion.IDENTITY
+ var old_end=rig.get_bone_pose_rotation(limb.end) if limb.end_skin>=0 else Quaternion.IDENTITY
  rig.set_bone_global_pose(limb.upper,upper)
  rig.set_bone_global_pose(limb.joint,joint)
  rig.set_bone_global_pose(limb.end,end)
+ _update_bend_skin(rig,limb.joint_skin,limb.joint,old_joint)
+ _update_bend_skin(rig,limb.end_skin,limb.end,old_end)
+
+func _update_bend_skin(rig:Skeleton3D,skin:int,driver:int,previous_pose:Quaternion):
+ if skin<0:return
+ var driver_rest=rig.get_bone_rest(driver).basis.orthonormalized().get_rotation_quaternion()
+ var skin_rest=rig.get_bone_rest(skin).basis.orthonormalized().get_rotation_quaternion()
+ var previous=(driver_rest.inverse()*previous_pose).normalized()
+ var solved=(driver_rest.inverse()*rig.get_bone_pose_rotation(driver)).normalized()
+ if previous.w<0.:previous=-previous
+ # Follow the same half-turn branch as the authored joint through the solve.
+ # Slerping both from identity independently can flip the skin at 180 degrees.
+ if previous.dot(solved)<0. or solved.w<-.999999:solved=-solved
+ var authored_half=_half_rotation(previous)
+ var solved_half=_half_rotation(solved)
+ var authored=skin_rest.inverse()*rig.get_bone_pose_rotation(skin)
+ rig.set_bone_pose_rotation(skin,(skin_rest*solved_half*authored_half.inverse()*authored).normalized())
+
+func _half_rotation(turn:Quaternion)->Quaternion:
+ return Quaternion(turn.x,turn.y,turn.z,1.+turn.w).normalized()

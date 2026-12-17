@@ -1,0 +1,518 @@
+# Playable frog anatomy
+
+FrogExplorer uses separate head, trunk, and limb proportions for the four
+species below. The landmarks are artist-authored in model space, with the
+live photographs and identification references guiding the silhouette.
+
+| Species | Sculpt and rig updates | References |
+| --- | --- | --- |
+| White’s tree frog | Blunter face, fuller flanks and shoulders, different elbow and knee positions, and a medial hind toe with an adhesive disc and partial webbing on each foot | User-supplied perched adult photo, [Australian Museum species profile and specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/), [tree frog grasping study](https://doi.org/10.1111/j.1469-7580.2008.00929.x) |
+| Red-eyed tree frog | More tapered rump, revised cheeks and muzzle, slimmer wrist transitions, and revised limb and finger placement | [Project Anuran photographs and species account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27), [Wildlife Conservation Society photograph](https://blog.wcs.org/photo/2020/11/30/living-color-red-eyed-tree-frog-amphbian/) |
+| American bullfrog | Broader, rounder muzzle, fuller hindlimbs, and webbing between five digits, with the long toe extending past the membrane | [Missouri Department of Conservation profile and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog), [USGS identification profile](https://nas.er.usgs.gov/queries/FactSheet.aspx?speciesID=71), [rear-foot photograph](https://www.gt-ibma.eu/wp-content/uploads/2017/08/eee-vol-2-complet-12-10-16-1.pdf#page=154) |
+| American toad | Lower stance, shorter fingers, broader cranial shape, and paired raised parotoid glands separated from the crests | [USFWS eastern American toad portrait](https://www.fws.gov/media/eastern-american-toad), [Illinois Natural History Survey cranial anatomy photos](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/), [Virginia Herpetological Society identification key](https://www.virginiaherpetologicalsociety.com/identification-keys/id-keys-frogs/anaxyrus-bufo.html) |
+
+The geometry pass adjusts mesh positions and normals, joint rest positions,
+inverse bind matrices, and existing animation translations. The existing
+material and image bytes, clip names, key times, rotations, and original skin
+weights carry through. White’s and the bullfrog have four additional bones each
+for the paired toes. Their added webbing blends between the adjacent digit
+bones, so it follows the foot during movement.
+
+## Rebuild the anatomy candidates
+
+Use Python with NumPy, SciPy, and Pillow. Start with the four GLBs from
+`95fdb96`, which already have the photo-referenced surface pass. The command
+writes candidates to a separate directory. An optional list of asset stems
+limits the build to selected species.
+
+```text
+python scripts/frogs/reshape_frogs.py BASE_GLB_DIR CANDIDATE_GLB_DIR
+```
+
+Review the silhouettes and foot contacts in motion. The runtime loader uses
+the existing asset names, and the published checksums are in
+`config/runtime_assets.lock.json`.
+
+## Facial and digit contours
+
+The next geometry pass sculpts White’s shoulder roll and the fold over its
+eardrum. It adds forefinger membranes weighted across the existing digit
+joints. In the bullfrog, the eardrum is flatter against the cheek and the
+raised fold arcs over and around its rear edge. Red-eyed tree frog pads
+are elongated along the digits, with their underside contact height intact.
+The American toad has clearer L-shaped cranial ridges and a dip before the
+paired parotoid glands.
+
+[Australian Museum White’s tree frog profile](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Washington Department of Fish and Wildlife bullfrog profile](https://wdfw.wa.gov/species-habitats/invasive/rana-catesbeiana) ·
+[Project Anuran red-eyed tree frog account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27) ·
+[Illinois Natural History Survey American toad photographs](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/)
+
+Use the output of the first anatomy pass, or start from the four GLBs in
+commit `f66c78f`. The contour pass keeps the animation data and embedded
+textures and writes a new directory of GLBs.
+
+```text
+python scripts/frogs/refine_frog_contours.py ANATOMY_GLB_DIR FINAL_GLB_DIR
+```
+
+## Limb shaping and skinning
+
+The third pass softens the shoulder and hip profiles and spreads skin weights
+over the nearby bones at the elbows, knees, wrists, and ankles. The White’s
+tree frog keeps a full folded thigh. The bullfrog keeps more thigh mass in
+extension, and the red-eyed tree frog keeps narrower limbs. The American toad
+keeps its heavier shoulder and hip contours.
+
+On White’s and the bullfrog, the sculpt also uses sampled jump and swim poses
+to shape the folds that open around the knees and ankles. The resulting
+geometry and weights are baked into the existing meshes. The existing joints,
+animation clips, UVs, materials, and embedded maps carry through.
+
+[White’s tree frog specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[North American bullfrog profile and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog) ·
+[Comparative anuran hindlimb anatomy](https://doi.org/10.1111/joa.14122)
+
+Start with the four revision 2 GLBs from commit `9a15dbe`.
+
+```text
+python scripts/frogs/refine_frog_limbs.py CONTOUR_GLB_DIR LIMB_GLB_DIR
+```
+
+## Rear-foot membranes and heel tubercles
+
+The red-eyed tree frog has four longer, scalloped membranes between the five
+toes on each hind foot. The free tips and adhesive discs can still bend on
+their original joints. The membrane attachments sample the shape and skin
+weights of the existing toe shafts.
+
+The American toad's existing sole has a longer inner metatarsal tubercle and
+a smaller outer one on each heel. Both shapes are sculpted into the
+continuous foot mesh and follow its existing skin weights.
+
+[Biota de Panamá red-eyed tree frog account](https://panamabiota.org/portal/taxa/index.php?clid=0&taxauthid=1&tid=10678) ·
+[Marine Biological Laboratory red-eyed tree frog photograph](https://www.mbl.edu/news/hop-it-whitman-fellow-studies-frogs-understand-childhood-stress) ·
+[Kansas Herpetofaunal Atlas American toad photographs](https://webapps.fhsu.edu/ksherp/account.aspx?o=30&t=1) ·
+[Kentucky Department of Fish & Wildlife American toad identification](https://fw.ky.gov/Wildlife/Pages/True-Toads-and-Spadefoots.aspx)
+
+Start with the two revision 3 GLBs from commit `99f852f`.
+
+```text
+python scripts/frogs/refine_frog_feet.py LIMB_GLB_DIR FOOT_GLB_DIR
+```
+
+## Muzzle and eye sockets
+
+White’s tree frog has a rounded snout and a fuller upper eye fold, guided
+by the supplied perch photograph. The American bullfrog has a low nasal
+bridge and a shallower transition from the eye into the cheek.
+
+The eye globes sit farther inside the sockets. The taper follows the
+existing iris and rear globe across their shared material boundary, and
+the eyelids retain their original joints and blink clips. Both species
+have paired nostril recesses in the snout mesh. Their small inner surfaces
+inherit skin weights from the underlying muzzle, so they follow the
+upper jaw when it opens.
+
+[Australian Museum White’s tree frog profile and specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Litoria caerulea species-group comparison](https://connectsci.au/zo/article/68/1/25/194381/Multiple-trans-Torres-Strait-colonisations-by-tree) ·
+[Missouri Department of Conservation bullfrog photographs and footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog)
+
+Start with the White’s tree frog and bullfrog revision 3 GLBs from commit
+`99f852f`.
+
+```text
+python scripts/frogs/refine_frog_muzzles.py LIMB_GLB_DIR MUZZLE_GLB_DIR
+```
+
+## Mouth and calling throat
+
+The oral lining follows the existing jaw and palate rig. The inside of
+the palate and the tongue floor are recessed, with the skin-facing rim
+held in place. White’s tree frog now has a lip crease sculpted into the
+outer skin along the original mouth line.
+
+The calling throat expands through a blend shape in the continuous skin.
+White’s tree frog has a fuller throat expansion, and the bullfrog has a
+shallower pouch under the chin. The blend shape uses the existing call
+timing and returns to zero in breathing, feeding, and idle poses. The
+tongue mesh and joint tracks carry through.
+
+[National Park Service bullfrog vocal pouch description](https://www.nps.gov/chat/learn/nature/bullfrog.htm) ·
+[Missouri Department of Conservation bullfrog footage](https://mdc.mo.gov/discover-nature/field-guide/north-american-bullfrog) ·
+[Georgia Tech high-speed frog feeding footage](https://www.youtube.com/watch?v=QnSf3EPF1XE)
+
+Start with White’s tree frog and bullfrog revision 4 GLBs from commit
+`c1e2b74`.
+
+```text
+python scripts/frogs/refine_frog_mouths.py MUZZLE_GLB_DIR MOUTH_GLB_DIR
+```
+
+## American toad and red-eyed tree frog calls
+
+The American toad has a round throat sac anchored under the lower jaw.
+It inflates once and holds through the bundled two-second trill. The
+red-eyed tree frog keeps a much smaller, rounded throat expansion. Two
+short pulses follow the timing of the existing playback.
+
+The Croak clips keep their durations. The red-eyed tree frog’s calling
+throat scale and blend shape move together. Feeding and swallowing use
+their original throat and jaw tracks.
+
+[Minnesota DNR American toad account](https://www.dnr.state.mn.us/reptiles_amphibians/frogs_toads/toads/american.html) ·
+[Maryland DNR photograph of a calling eastern American toad](https://dnr.maryland.gov/streams/Documents/HerpKeyForWeb.pdf#page=116) ·
+[Smithsonian Tropical Research Institute photograph of a calling red-eyed tree frog](https://biogeodb.stri.si.edu/bioinformatics/dfm/metas/view/6116) ·
+[Project Anuran red-eyed tree frog account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27)
+
+Start with the two revision 4 GLBs from commit `ec95c57`.
+
+```text
+python scripts/frogs/refine_frog_calls.py FOOT_GLB_DIR CALL_GLB_DIR
+```
+
+## American toad and red-eyed tree frog faces
+
+The American toad has a rounder nose and two small recessed nostrils on
+the upper snout. The visible eyelid fold follows each existing lid bone
+and sweeps across the bronze eye during a blink. The eyes and their
+sockets share the neighbouring brow and cheek contours.
+
+The red-eyed tree frog has a wider, rounded foreface and a shorter
+central tip. The eye and eyelid pivots sit deeper, with the socket and
+cheek wrapping up around them. The palate and lower jaw follow the
+muzzle profile through feeding.
+
+[Illinois Natural History Survey American toad photographs](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/) ·
+[USFWS eastern American toad portrait](https://www.fws.gov/media/eastern-american-toad) ·
+[Duellman’s red-eyed tree frog species description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=118) ·
+[Área de Conservación Guanacaste red-eyed tree frog photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
+
+Start with the two revision 5 GLBs from commit `c546edc`.
+
+```text
+python scripts/frogs/refine_frog_faces.py CALL_GLB_DIR FACE_GLB_DIR
+```
+
+## Climbing grip
+
+White’s tree frog flexes the middle joints of the fingers and toes during
+contact, with the terminal pads rotating back slightly as the foot
+releases. The red-eyed tree frog fans its outer digits during the reach
+and arches them into a grip during contact. The center pads keep their
+existing bark-placement paths. Both profiles use the authored diagonal
+step timing and loop at the existing clip duration.
+
+[High-speed study of White’s tree frog hand use on branches](https://pmc.ncbi.nlm.nih.gov/articles/PMC2732040/) ·
+[Tree frog grip on curved surfaces](https://pubmed.ncbi.nlm.nih.gov/29361584/) ·
+[Smithsonian photograph of a red-eyed tree frog clinging to a branch](https://photocontest.smithsonianmag.com/photocontest/detail/red-eyed-tree-frog-on-a-branch/)
+
+Use White’s tree frog and red-eyed tree frog GLBs from commit
+`e8cf629`.
+
+```text
+python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
+```
+
+## Tree frog body profiles and resting crouches
+
+White’s tree frog has a fuller shoulder mantle, a more continuous
+head-to-back curve, and less abrupt swelling at the elbow. The hindquarters
+round toward the folded haunch. The supplied White’s tree frog photograph
+guided the profile and the compact posture.
+
+The red-eyed tree frog has a shallow arc through the back, a narrower
+waist, a rounded rump, and a tapered thigh that stays fuller near the hip.
+The cross-sections of the two models are sculpted in the bind mesh, so the
+profiles carry through walking, swimming, and jumping.
+
+The Living_Idle clip swivels the elbow and knee bends inward toward the
+crouch. Wrist and ankle rotation is compensated around the existing
+contact line. All four pad targets stay on their authored paths throughout
+the idle cycle.
+
+[Western Australian Museum Green Tree Frog account and photographs](https://museum.wa.gov.au/explore/frogwatch/frogs/green-tree-frog/index.html) ·
+[Australian Museum Green Tree Frog photographs and specimen scan](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Área de Conservación Guanacaste red-eyed tree frog photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas) ·
+[Ecos del Bosque red-eyed tree frog resting photographs](https://ecosdelbosque.com/fauna/agalychnis-callidryas)
+
+Start with the two climbing-grip GLBs from commit `0e71934`.
+
+```text
+python scripts/frogs/refine_frog_body_profiles.py GRIP_GLB_DIR PROFILE_GLB_DIR
+```
+
+## Tree frog shoulder and hip attachments
+
+White’s tree frog uses a shoulder blend shape through its Living_Idle
+crouch. It distributes the compression across the medial shoulder
+crease as the elbow tucks in. The correction is baked from a smoother
+skin-weight field sampled in the crouch and expressed in the existing
+mesh’s bind space. The throat inflation channel retains its animation.
+
+The red-eyed tree frog has a wider transition from the chest to the
+upper arm and from the flank into the upper thigh. The hidden ends of
+the limb meshes sit deeper inside the torso. The local skin weights
+share more of the bend across the overlapping surfaces as the forelimb
+reaches and the hind leg extends.
+
+[Manzano et al. high-speed White’s tree frog forelimb sequence](https://onlinelibrary.wiley.com/doi/10.1111/j.1469-7580.2008.00929.x) ·
+[Project Anuran red-eyed tree frog branch photographs](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27)
+
+Start with the tree frog body-profile GLBs from commit `f0fa433`.
+
+```text
+python scripts/frogs/refine_frog_attachments.py PROFILE_GLB_DIR ATTACHMENT_GLB_DIR
+```
+
+## Tree frog ankles and heels
+
+White’s tree frog has a fuller upper calf that tapers toward the ankle
+and a shallow rounded contour over the proximal foot. The red-eyed
+tree frog has a narrower heel with less bunching where the calf
+transitions into the elongated tarsus.
+
+When the game places the red-eyed tree frog’s pads against bark, the
+skin-support bones follow half of the solved local limb bend. The
+modifier carries the authored correction into the solved pose and
+chooses the nearest rotation branch through the bend.
+
+[Western Australian Museum White’s tree frog profile](https://museum.wa.gov.au/explore/frogwatch/frogs/green-tree-frog/) ·
+[EcoRegistros red-eyed tree frog climbing photograph](https://www.ecoregistros.org/site_en/imagen.php?id=590133) ·
+[Comparative anuran pelvic and hindlimb anatomy](https://doi.org/10.1093/icb/icaa043)
+
+Start with the tree frog limb-attachment GLBs from commit `1ce9039`.
+
+```text
+python scripts/frogs/refine_frog_heels.py ATTACHMENT_GLB_DIR HEEL_GLB_DIR
+```
+
+## Forefoot contours and landing brace
+
+White’s tree frog has a fuller palm where the wrist meets the fan of
+fingers. An oval cushion sits on the underside near the first finger,
+and smaller cushions sit beneath the finger joints. The red-eyed tree
+frog has a smoother wrist-to-palm transition and more discreet rounded
+cushions along the finger shafts.
+
+In Big_Jump the front digits spread as the frog braces on descent and
+relax through recovery. The wrist and the red-eye’s central contact ray
+keep their authored paths through the brace.
+
+[White’s tree frog forelimb and hand anatomy](https://doi.org/10.1111/j.1469-7580.2008.00929.x) ·
+[Duellman’s red-eyed tree frog hand description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=121) ·
+[High-speed study of an arboreal frog landing on a branch](https://link.springer.com/article/10.1007/s00359-016-1069-0)
+
+Start with the tree frog heel-profile GLBs from commit `901b12d`.
+
+```text
+python scripts/frogs/refine_frog_forefeet.py HEEL_GLB_DIR FOREFOOT_GLB_DIR
+```
+
+## Eye retraction and the nictitating membrane
+
+White’s tree frog retracts the eye into its socket as the lid settles.
+The blink uses globe translation with only a small reduction in its
+radius, and the lid follows the inward motion. The opening and
+recovery still follow the authored timing, including during swallowing.
+
+The red-eyed tree frog’s translucent nictitating membrane rises from
+the lower rim. The membrane is fitted to the cornea and follows the eye
+through its motion. Intermediate blend shapes keep it curved as it
+passes over the pupil. Its gold reticulation is an original procedural
+pattern based on the appearance of the real membrane.
+
+[HHMI red-eyed tree frog eye and membrane macrophotographs](https://www.beautifulbiology.org/media-detail/eye-trees) ·
+[Australian Museum White’s tree frog profile](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[High-speed study of eye retraction during leopard frog swallowing](https://doi.org/10.1242/jeb.00885)
+
+Start with the tree frog forefoot GLBs from commit `478f389`.
+
+```text
+python scripts/frogs/refine_frog_eye_motion.py FOREFOOT_GLB_DIR EYE_GLB_DIR
+```
+
+## Orbital contours and the White’s eyelid
+
+White’s original rigid eyelid patch now lines the inside of the orbit.
+A fitted lower lid sweeps over the iris while the globe retracts. Ten
+intermediate shapes preserve its curved surface through the blink.
+The lid starts to rise before the globe pulls inward, using the
+existing eyelid rotation and eye retraction tracks.
+
+The red-eyed tree frog has a narrower orbital collar behind the
+cornea. The upper cheek rises into the collar to soften the step
+visible in profile. The fitted membrane and cornea still follow the
+existing eye motion.
+
+[Australian Museum Green Tree Frog photographs](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Hans Hillewaert’s red-eyed tree frog close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg)
+
+Start with the tree frog eye-motion GLBs from commit `e2b5d82`.
+
+```text
+python scripts/frogs/refine_frog_orbits.py EYE_GLB_DIR ORBIT_GLB_DIR
+```
+
+## Tree frog brow and snout profiles
+
+White’s tree frog has a broader crown and a fleshy fold that runs back
+from the eye over the eardrum. The fold rises above the ear and tapers
+into the neck. The rounded muzzle, nostrils, and oral pouch share the
+front of the head’s deformation.
+
+The red-eyed tree frog’s shorter snout has a rounder leading edge and
+a gentler slope from its brow. The same deformation shapes the jaw,
+palate, and mouth corners so their edges track the muzzle during gape.
+
+[Australian Green Tree Frog identification and photographs](https://www.mccallwildlifephotography.com/frogs/litoria-caerulea/) ·
+[Área de Conservación Guanacaste field photographs of Agalychnis callidryas](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
+
+Start with the tree frog orbital GLBs from commit `8f5381d`.
+
+```text
+python scripts/frogs/refine_frog_head_profiles.py ORBIT_GLB_DIR HEAD_GLB_DIR
+```
+
+## Tongue strike and lower-jaw deformation
+
+White’s tree frog rotates its tongue pad forward through the open
+mouth in the three authored strike clips. The tongue shortens during
+projection around its attachment to the front of the mandible. The
+gape provides the direction, and the tongue joint remains the game's
+aimed-tongue anchor.
+
+The red-eyed tree frog’s lower jaw rounds out underneath as it opens.
+The mouth corners flex inward between the jaw and cheek. The
+existing jaw angle drives the shape keys, which return to zero at
+rest. The inner oral floor sits inside the deeper jaw.
+
+[White’s tree frog slow-motion feeding footage](https://www.youtube.com/watch?v=ajSimT9pXW4&t=21s) ·
+[White’s tree frog high-speed feeding sequence in Figure 1](https://in.nau.edu/wp-content/uploads/sites/44/2018/08/Mallett-et-al.-2001-ek.pdf#page=2) ·
+[Smithsonian Tropical Research Institute red-eyed tree frog feeding photograph](https://biogeodb.stri.si.edu/bioinformatics/dfm/metas/view/6111)
+
+Start with the tree frog head-profile GLBs from commit `9436c7a`.
+
+```text
+python scripts/frogs/refine_frog_jaws.py HEAD_GLB_DIR JAW_GLB_DIR
+```
+
+## Tree frog touchdown and recovery
+
+The sampled `Big_Jump` clip reaches with the forefeet on descent.
+At the gameplay brace phase, the central pair of pads on each
+forefoot holds its position relative to the rig. The elbows flex
+while the shoulders and chest settle, then the forefeet release
+into the recovery pose. The solver retains the existing upper-arm
+and forearm lengths. The red-eye's outer pads receive a small lift
+as the brace releases.
+
+The times and displacements are authored for the game's level
+landing pose. High-speed footage of an Amazon milk frog reaching
+for a branch provides the pad-contact reference. The forelimb
+cushioning sequence uses comparative observations of level landings.
+
+[Manzano et al. forelimb and hand movements in White’s tree frogs](https://doi.org/10.1111/j.1469-7580.2008.00929.x) ·
+[Bijma et al. high-speed branch landing, supplementary video 5](https://link.springer.com/article/10.1007/s00359-016-1069-0) ·
+[Nauwelaerts and Aerts on take-off and landing forces](https://repository.uantwerpen.be/docman/irua/3d1fd8/4569.pdf)
+
+Start with the tree frog feeding-mechanics GLBs from commit `a354f1b`.
+
+```text
+python scripts/frogs/refine_frog_landings.py JAW_GLB_DIR LANDING_GLB_DIR
+```
+
+## Hind-leg tuck and rear pad contact
+
+White’s tree frog carries its rear pads above the level landing
+plane through forefoot touchdown. Its knees have room to finish
+folding as the rear pads come down into the crouch. The red-eyed
+tree frog turns its knees outward through the tightest part of
+the ankle fold, then sets its rear pads into the standing pose
+earlier in the recovery.
+
+The hind-leg solver preserves the upper and lower leg lengths
+and uses the standing positions of the central rear pads as the
+endpoints. The front and rear contacts are timed in the same
+`Big_Jump` clip.
+
+[Leopard frog hind-limb flexion during hopping and landing](https://onlinelibrary.wiley.com/doi/abs/10.1002/%28SICI%291097-4687%28199610%29230%3A1%3C1%3A%3AAID-JMOR1%3E3.0.CO%3B2-N) ·
+[Bijma et al. Amazon milk frog branch landing, supplementary video 4](https://link.springer.com/article/10.1007/s00359-016-1069-0)
+
+Start with the tree frog forelimb landing GLBs from commit `3f6a5cd`.
+
+```text
+python scripts/frogs/refine_frog_hind_recovery.py LANDING_GLB_DIR HIND_GLB_DIR
+```
+
+## Crouch and takeoff
+
+During the loaded part of `Big_Jump`, the forefeet support the
+crouch and then lift as the pelvis rises and travels forward.
+The rear pads stay over their standing contact points until
+the end of push-off. The heels rise during the push and the
+red-eyed tree frog flexes its distal toe joints to keep the
+broad pad faces level. The hind legs release into the airborne
+extension as the clip passes the game's launch pose at 20%.
+
+The red-eyed tree frog footage shows rear pad contact and
+release on a leaf. The White’s tree frog takeoff uses the
+sequence visible in high-speed footage of Cuban tree frogs,
+adapted to White’s broader stance and the game's level surface.
+
+[Red-eyed tree frog slow-motion takeoff](https://www.youtube.com/watch?v=5SIgsyBBRo0&t=50s) ·
+[Astley et al. high-speed tree frog takeoff sequence, Figure 1](https://blogs.uakron.edu/astleylab/wp-content/uploads/sites/1471/2018/10/Astley-et-al-2015-Robust-jumping-performance-and-elastic-energy-recovery-from-compliant-perches-in-tree-frogs.pdf#page=3)
+
+Start with the tree frog hind-leg recovery GLBs from commit `05d0a73`.
+
+```text
+python scripts/frogs/refine_frog_takeoff.py HIND_GLB_DIR TAKEOFF_GLB_DIR
+```
+
+## Forelimb reach and hind-leg tuck in flight
+
+White’s tree frog sweeps its forearms and fingers forward over a
+longer part of the descent. Its compact tuck opens progressively
+into the brace. The red-eyed tree frog reaches forward as the
+knees and long rear feet start to fold after the apex. Its legs
+retain full extension at the apex and rejoin the existing rig
+pose by the time the front pads touch down.
+
+The timing is adapted for the game's level jump from high-speed
+footage of the red-eyed tree frog's launch and the Amazon milk
+frog's forward reach toward a branch. The retiming applies to
+limb rotations in `Big_Jump`.
+
+[Red-eyed tree frog launch footage](https://www.youtube.com/watch?v=5SIgsyBBRo0&t=56s) ·
+[Bijma et al. forward-reaching Amazon milk frog, supplementary video 5](https://link.springer.com/article/10.1007/s00359-016-1069-0)
+
+Start with the tree frog takeoff GLBs from commit `63f34ba`.
+
+```text
+python scripts/frogs/refine_frog_flight.py TAKEOFF_GLB_DIR FLIGHT_GLB_DIR
+```
+
+## Walking wrist and finger motion
+
+During `Slow_Walk`, the forefoot modifier flexes the wrist in the
+first half of the swing and opens it before contact. White’s tree
+frog also draws the outer fingers inward and bends the knuckles as
+the hand passes under the shoulder. The red-eyed tree frog layers
+the wrist motion onto the finger movement in its existing clip.
+
+The timing comes from high-speed recordings of White’s tree frog
+walking on a narrow perch. The level-ground motion gives the
+folded pads extra clearance during the swing and uses the
+original contact positions. Forward, backward, and remote walking
+use the same stride phase to time the motion.
+
+[Manzano et al. high-speed White’s tree frog hand sequence, Figure 5](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/j.1469-7580.2008.00929.x#page=7)
+
+## Standing contacts during resizing
+
+As a standing tree frog changes size, each contact is checked
+against the reach of its own shoulder or hip chain. The check
+includes the offset from the wrist or ankle to the pad. When the
+shrinking limb can no longer reach its old contact, the modifier
+probes the surface beneath its resting foot position and settles
+the pad onto the new contact.

@@ -152,6 +152,9 @@ python scripts/frogs/validate_original_red_eye.py .local/red_eye_original/candid
 ```
 
 The builder starts with an empty Blender scene and opens no source asset.
+Apply the [photo-referenced surface maps](FROG_APPEARANCE.md#rebuild-the-surface-maps)
+and the [anatomy pass](FROG_ANATOMY.md#rebuild-the-anatomy-candidates)
+to the candidate GLB to match the published model.
 Use Blender 5.0.1 and one thread when checking byte-for-byte GLB output.
 A threaded export can round a surface tangent differently.
 It writes a packed editable Blender file, self-contained GLB and a receipt

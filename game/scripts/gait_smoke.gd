@@ -328,7 +328,8 @@ func check_planting():
   "A LAN snapshot reproduces the standing red-eyed tree frog's contacts")
  party.remove_record(replica.key)
  measurements["red_eye_original_standing_resize"]={"flat":standing_flat,"slope":standing_slope,
-  "large_shrink":await check_standing_reseat(board,frog_name)}
+  "large_shrink":await check_standing_reseat(board,frog_name),
+  "large_shrink_downhill":await check_standing_reseat(board,frog_name,-7.0)}
  var original=pilot.foot_plant
  pilot.select_species(0)
  check(pilot.foot_plant!=null and pilot.foot_plant!=original
@@ -410,9 +411,9 @@ func check_standing_resize(board:StaticBody3D,frog_name:String,slope:float)->Dic
   frog_name+" stays grounded in the same spot throughout resizing "+label)
  return {"grow":growth,"shrink":shrink}
 
-func check_standing_reseat(board:StaticBody3D,frog_name:String)->Dictionary:
+func check_standing_reseat(board:StaticBody3D,frog_name:String,slope:=0.0)->Dictionary:
  controls.neutralize()
- board.rotation_degrees.x=0.0
+ board.rotation_degrees.x=slope
  pilot.reset_position(board.position+Vector3.UP*.15)
  pilot.try_resize(2.0)
  await step(45)
@@ -425,9 +426,10 @@ func check_standing_reseat(board:StaticBody3D,frog_name:String)->Dictionary:
  for i in plant.limbs.size():
   if plant.limbs[i].anchor.distance_to(old_contacts[i])>.05:changed+=1
  var held=await sample_contact_frames(24)
+ var surface=" on level ground" if slope==0.0 else " on a %.0f-degree slope" % absf(slope)
  check(shrink.to_size<.39 and plant.standing and changed>=2 and pilot.is_on_floor()
   and held.min_planted_feet==4 and held.max_error_m<.008,
-  frog_name+" reseats its feet within reach during a large standing shrink")
+  frog_name+" reseats its feet within reach during a large standing shrink"+surface)
  return {"shrink":shrink,"feet_reseated":changed,"final_contacts":held}
 
 func check_procedural_stride(species:int):
