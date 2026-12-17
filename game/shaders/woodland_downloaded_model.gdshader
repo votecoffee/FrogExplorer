@@ -537,6 +537,15 @@ void vertex() {
    float trailing_tip = smoothstep(0.24,0.68,-source_position.y);
    wing = max(wing,trailing_tip*rear*smoothstep(0.024,0.123,span)*.88);
    wing *= 1.0-smoothstep(0.44,0.63,source_position.y)*(1.0-smoothstep(0.21,0.39,span));
+   if (insect_profile == 6) {
+    // Trim the long hook at the atlas forewing tip and retain the original wing membrane.
+    float auricle = smoothstep(0.298,0.422,source_position.y) *
+     (1.0-smoothstep(-0.025,0.077,source_position.z)) * (1.0-smoothstep(0.11,0.202,span));
+    wing *= 1.0-auricle;
+    float tip = smoothstep(0.60,0.94,span)*smoothstep(0.112,0.258,source_position.y);
+    VERTEX.x -= side*0.060*tip;
+    VERTEX.y += 0.040*tip - 0.019*rear*wing;
+   }
    stroke = side*mix(pose.x,pose.y,rear)*wing;
    sweep = -side*pose.z*wing;
    feather = pose.w*wing*(smoothstep(0.31,0.85,span)*0.62+trailing_tip*0.53);
@@ -1716,6 +1725,13 @@ void vertex() {
  }
 }
 
+float cecropia_crescent(vec2 point, vec2 center, vec2 radii, float angle) {
+ vec2 uv = rotated(point-center,angle)/radii;
+ float outer = 1.0-smoothstep(0.87,1.04,length(uv));
+ float inner = smoothstep(0.83,0.98,length(uv-vec2(0.17,0.47)));
+ return outer*inner;
+}
+
 void fragment() {
  vec3 coat = texture(color_map, UV).rgb;
  if (motion == 16 && snake_travel) coat = mix(coat,COLOR.rgb,COLOR.a);
@@ -1912,6 +1928,46 @@ void fragment() {
   BACKLIGHT = ALBEDO * clear_membrane * 0.36;
   RIM = clear_membrane * 0.20;
   RIM_TINT = 0.38;
+ }
+
+ if (insect_profile == 6) {
+  // Native cecropia markings in the bind-space XY plane of the local atlas scan.
+  vec2 q = vec2(abs(source_position.x),source_position.y);
+  float scaling = 0.75 + 0.91 * min(0.32,dot(coat,vec3(0.213,0.715,0.072)));
+  float leading = smoothstep(-0.068,0.077,q.y + 0.17*(q.x - 0.36));
+  float fore_dist = q.x - (0.505 + 0.61*q.y - 0.27*q.y*q.y);
+  vec2 polar = (q - vec2(0.282,0.019))/vec2(0.333,0.458);
+  float hind_dist = (length(polar)-0.73)*0.38;
+  float border = mix(hind_dist,fore_dist,leading);
+  float lace = 0.009*sin(q.x*91.0 + q.y*128.0) + 0.004*cos(q.y*141.0-q.x*97.0);
+  float appear = smoothstep(-0.076,-0.047,border);
+  float edge = smoothstep(0.071,0.126,border+lace - 0.043*leading);
+  float outer_lace = smoothstep(0.53,0.90,0.5+0.5*sin((border+lace)*477.0));
+  float warm_root = (1.0-smoothstep(0.104,0.34,q.x))*smoothstep(0.02,0.22,q.y);
+  vec3 brown = mix(vec3(0.104,0.092,0.082),vec3(0.25,0.047,0.039),warm_root);
+  vec3 wing_tone = mix(brown,vec3(0.32,0.093,0.052),appear*(1.0-smoothstep(0.013,0.044,border)));
+  float pale_band = smoothstep(-0.021,-0.008,border+lace*0.21)*(1.0-smoothstep(0.006,0.023,border));
+  wing_tone = mix(wing_tone,vec3(0.63,0.56,0.41),pale_band);
+  wing_tone = mix(wing_tone,vec3(0.30,0.26,0.18),edge*(0.77+0.23*outer_lace));
+  float margin = smoothstep(0.126,0.164,border+lace-0.029*leading);
+  wing_tone = mix(wing_tone,vec3(0.40,0.37,0.29),margin);
+  float fore_crescent = cecropia_crescent(q,vec2(0.432,0.229),vec2(0.084,0.039),0.50);
+  float hind_crescent = cecropia_crescent(q,vec2(0.304,-0.144),vec2(0.082,0.067),-0.57);
+  float crescent = max(fore_crescent*leading,hind_crescent*(1.0-leading));
+  wing_tone = mix(wing_tone,vec3(0.64,0.54,0.38),crescent);
+  float eyelid = length((q-vec2(0.862,0.262))/vec2(0.049,0.042));
+  wing_tone = mix(wing_tone,vec3(0.24,0.123,0.080),1.0-smoothstep(0.65,1.19,eyelid));
+  wing_tone = mix(wing_tone,vec3(0.047,0.038,0.033),1.0-smoothstep(0.41,0.76,eyelid));
+  float abdomen = 1.0-smoothstep(0.09,0.21,q.y);
+  float stripes = smoothstep(0.81,0.995,0.5+0.5*cos(78.0*q.y+0.2)) * abdomen;
+  vec3 body_tone = mix(vec3(0.262,0.045,0.033),vec3(0.53,0.43,0.31),stripes);
+  float feeler = smoothstep(0.296,0.361,q.y)*(1.0-smoothstep(-0.107,-0.036,source_position.z));
+  body_tone = mix(body_tone,vec3(0.19,0.109,0.051),feeler);
+  ALBEDO = mix(body_tone,wing_tone,insect_membrane)*scaling;
+  ROUGHNESS = 0.91;
+  SPECULAR = 0.16;
+  BACKLIGHT = ALBEDO * 0.078 * insect_membrane;
+  RIM = 0.032 * insect_membrane;
  }
  if (arthropod_kind == 2 || arthropod_kind == 3) {
   float shell = smoothstep(-0.17,0.045,source_position.y) *

@@ -47,6 +47,7 @@ var flight_hum: Catalog.Birds
 var raptor: RaptorFlight
 var falcon: FalconPerch
 var insect: InsectFlight
+var insect_foley: Catalog.Insects
 var arthropod: Models.ArthropodGait
 var fish: FishSwim
 var waterfowl: Models.WaterfowlStroke
@@ -174,6 +175,12 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if InsectFlight.FITS.has(source):
   insect = InsectFlight.new()
   insect.bind(visual,source)
+  if insect.cecropia:
+   foot_y = -insect.cecropia.footing().y
+   insect_foley = Catalog.Insects.new()
+   insect_foley.name = "CecropiaWingContact"
+   insect_foley.configure(source,hash(source))
+   visual.add_child(insect_foley)
  elif RaptorFlight.FITS.has(source):
   raptor = RaptorFlight.new()
   raptor.fit_model(root,visual,source,span)
@@ -310,6 +317,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  drive = move_toward(drive,pace,delta*8.)
  airborne = move_toward(airborne,float(flying),delta*6.)
  var cadence := float(insect.fit.cadence) if insect else float(profile.get("flight",{}).get("beat",2.))
+ var prior_beat := beat
  beat = fposmod(beat+TAU*delta*cadence*lerpf(.74,1.1,flight.z),TAU)
  var power := airborne*(.10+.77*flight.z)
  var pitch := -.10*feed+.065*accent-.15*brace
@@ -447,7 +455,14 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var display_wings := maxf(display,.40*accent)
     if source==InsectFlight.MOTH:display_wings = maxf(display_wings,.60*feed)
     var walk := Vector2(step,drive*(1.-airborne)) if mode in ["LAND","WADE"] else Vector2.ZERO
-    insect.sample(delta,beat,lift,flight.w,turn,feed,display_wings,walk)
+    var warm := feed if mode in ["LAND","CLIMB"] and not jumping and speed<.12 else 0.
+    insect.sample(delta,beat,lift,flight.w,turn,feed,display_wings,walk,warm)
+    if insect_foley:
+     var downstroke := beat>=PI and (prior_beat<PI or beat<prior_beat)
+     var audible := root.is_visible_in_tree() and action!="Wildlife_Call"
+     var gain := maxf(.17,maxf(lift,.41*insect.cecropia.warmth))
+     insect_foley.advance_event(delta,audible and (flying or warm>.26),
+      (flying and downstroke) or insect.warm_tick,gain)
     pitch += insect.pose.x
     bank += insect.pose.y
     if source==InsectFlight.BEE:yaw += (1.-airborne)*wave*.43

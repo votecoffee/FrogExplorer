@@ -3,6 +3,8 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Motion := preload("res://scripts/woodland_woodpecker_motion.gd")
 const CHECK_MODELS := ["diamondback-rattlesnake","garden-snail","honey-bee","red-headed-woodpecker","pileated-woodpecker","river-otter","fox-squirrel"]
+const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
+const Guide := preload("res://scripts/woodland_field_guide.gd")
 const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
 var game: Node3D
 var checks := 0
@@ -182,6 +184,47 @@ func _waterfowl(world: Node3D) -> void:
  _check(streams.size()==WATERFOWL.size(),"the three waterfowl use distinct synthesized waveforms")
 
 
+func _cecropia(stage: Node3D, require_models: bool) -> void:
+ var moth: Node3D = NPC.instantiate()
+ moth.species = InsectFlight.CECROPIA
+ moth.rest_landing = true
+ moth.flower_landing = true
+ stage.add_child(moth)
+ moth.set_physics_process(false)
+ if moth.visual==null:
+  _check(not require_models and moth.wing_insect==null,"Cecropia remains optional without the Downloads model")
+  moth.free()
+  return
+ var flight: InsectFlight = moth.wing_insect
+ moth.seconds = 0.
+ moth.body.position = Vector3.UP*float(moth.landing_height)
+ moth.wing_drive = 0.
+ var origin: Vector3 = moth.body.position
+ var warmed := false
+ var rustled := false
+ for tick in 14:
+  moth._physics_process(.021)
+  warmed = warmed or (moth.activity==&"perched" and flight.cecropia.warmth>.61)
+  rustled = rustled or moth.insect_voice.playing
+ _check(warmed and rustled and origin.is_equal_approx(moth.body.position) and flight.cecropia.grip>.99,
+  "Cecropia warms its wings and grips its rest perch")
+ moth.notice(moth.body.global_position+Vector3(.047,0.,0.))
+ var ascended := false
+ var phase_before := flight.phase
+ for tick in 13:
+  moth._physics_process(.024)
+  ascended = ascended or moth.body.position.y>origin.y+.035
+ _check(ascended and not is_equal_approx(phase_before,flight.phase) and flight.drive>.83
+  and flight.cecropia.grip<.20 and moth.activity==&"darting","Cecropia tucks its tarsi and flies away on approach")
+ var field_subject: Dictionary = moth.field_subject()
+ var card: Dictionary = Guide.read_catalog(Guide.CATALOG).get(field_subject.name,{})
+ var photo := false
+ for item: Dictionary in card.get("content",[]):
+  if item.type=="photo" and Guide.photo_texture(item.file,false)!=null:photo = true
+ _check(photo and card.scientific_name=="Hyalophora cecropia","Cecropia has its own offline identification card")
+ moth.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -241,5 +284,8 @@ func _run() -> void:
   if duck.visual==null:
    _check(duck.bird_voice==null,"a missing mallard model produces no call emitter")
   duck.queue_free()
+ var moth_stage := Node3D.new()
+ root.add_child(moth_stage)
+ _cecropia(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

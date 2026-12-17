@@ -11,6 +11,7 @@ const PROFILES := {
  "american-kestrel": ["American kestrel",.32,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,.047,.39)}],
  "american-mink": ["American mink",.58,Behavior.WALK,Models.WALK,.68,2.2],
  "aphid": ["Aphid",.018,Behavior.HOST,Models.CRAWL,0,0,{"anchor":Vector3(.5,0,.46)}],
+ "atlas-moth": ["Cecropia moth",.145,Behavior.FLIGHT,Models.WINGS,1.18,.94,{"anchor":Vector3(.5,.5,.5),"rotation":Models.DORSAL_FRONT}],
  "bald-eagle": ["Bald eagle",.83,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,0,.29)}],
  "barn-owl": ["Barn owl",.38,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,.221,.317)}],
  "barn-swallow": ["Barn swallow",.34,Behavior.FLIGHT,Models.AERIAL,.85,6.0],

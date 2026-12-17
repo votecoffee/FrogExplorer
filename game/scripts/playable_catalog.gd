@@ -115,14 +115,15 @@ static func _diet(id: String) -> StringName:
   "hovering-hummingbird","honey-bee","swallowtail-butterfly","aedes-dengue-mosquito":return &"Nectar"
   "black-bear","raccoon","black-crow","common-housefly":return &"Opossum"
   "common-earthworm":return &"Litter"
-  "luna-moth":return &""
+  "luna-moth",InsectFlight.CECROPIA:return &""
  return &"Grubs"
 
 static func entries() -> Array:
  var result := []
  # Keep optional additions after previous roster slots for saved players and LAN peers.
  var groups := [["Mammal",LAND],["Bird",FLIERS],["Fish",SWIMMERS],["Invertebrate",SMALL],
-  ["Reptile",REPTILES],["Bird",{"robin":[.91,"Sing","Pull earthworm","Look for worms",7.3]}]]
+  ["Reptile",REPTILES],["Bird",{"robin":[.91,"Sing","Pull earthworm","Look for worms",7.3]}],
+  ["Invertebrate",{InsectFlight.CECROPIA:[.57,"Wing rustle","Warm flight muscles","Fan wings",7.55]}]]
  for category: Array in groups:
   var group: String = category[0]
   var types: Dictionary = category[1]
@@ -146,6 +147,7 @@ static func entries() -> Array:
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
+   if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
    if id==Models.Diamondback.SOURCE:controls.feed_time = Models.Diamondback.FEED_TIME
    if id==Models.SoilMotion.SNAIL:controls.feed_time = Models.SoilMotion.SNAIL_MEAL
@@ -165,7 +167,8 @@ static func entries() -> Array:
    var scale_factor := clampf(span,.16,.88)/span
    var size := span*scale_factor
    controls.reach = clampf(size*.40,.076,.44)
-   var entry := {"id":StringName(id),"source":source,"title":profile.title,"speed":actions[0],
+   var kind := &"cecropia-moth" if id==InsectFlight.CECROPIA else StringName(id)
+   var entry := {"id":kind,"source":source,"title":profile.title,"speed":actions[0],
     "group":group,"scale":scale_factor,"climbs":climb,"controls":controls,"aquatic":{}}
    if swimming!="none":
     var draft := clampf(size*.20,.04,.14)

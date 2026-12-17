@@ -72,6 +72,7 @@ const ANIMAL_NAMES := {
  "WoodFrog":"Wood frog", "WoodFrogSpawn":"Wood frog"
 }
 const OPTIONAL_ANIMAL_NAMES := {
+ "cecropia-moth":"Cecropia moth",
  "robin":"American robin",
  "diamondback-rattlesnake":"Eastern diamondback rattlesnake",
  "AmericanRedSquirrel":"American red squirrel",

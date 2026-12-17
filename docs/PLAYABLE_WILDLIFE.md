@@ -202,7 +202,7 @@ cone and times the quiet gnaws to each contact. **B / G** flicks the
 tail or checks behind. **A / V** chatters as the fox squirrel or trills
 as the red squirrel. Residents keep their perch while feeding and can
 twitch the tail when disturbed.
-[Fox squirrel landing study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11993264/) · [SUNY ESF on red squirrel movement and calls](https://www.esf.edu/aec/adks/mammals/redsquirrel.php)
+[Fox squirrel landing study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11993264/) Â· [SUNY ESF on red squirrel movement and calls](https://www.esf.edu/aec/adks/mammals/redsquirrel.php)
 
 The field mouse uses a fitted four-paw stance for walking and bounding.
 Its original Downloads pose returns when it sits to look around or feed.
@@ -245,11 +245,11 @@ and [SUNY ESF on cottontail communication](https://www.esf.edu/aec/adks/mammals/
 When the doe reaches deeper water, her forelegs start paddling before the
 hind legs leave the bottom. She extends her neck low across the surface
 and takes weight on the forelegs first when leaving the pond. The swimming
-posture follows [Ray Hennessy’s field photograph](https://www.rayhennessy.com/blog/2020/07/28/whitetail-out-for-a-swim).
+posture follows [Ray Hennessyâ€™s field photograph](https://www.rayhennessy.com/blog/2020/07/28/whitetail-out-for-a-swim).
 
 The eastern cottontail can swim when necessary. Its shorter steps in the
 shallows give way to paddling as the feet lose the bottom. On the return
-to land, the forepaws follow the bank’s slope before the hind paws resume
+to land, the forepaws follow the bankâ€™s slope before the hind paws resume
 hopping. [Pennsylvania Game Commission species account](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/cottontail-rabbit)
 
 These two characters use the same skins and joints as the residents. The player
@@ -327,7 +327,7 @@ open. Move or press **B / G** again to brace a forepaw and rise.
 The painted turtle dives and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
-· [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)
+Â· [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)
 
 For a new frog or toad, check the full shared motion library, call sound,
 and applicable movement before enabling the entry in [the frog pilot](../game/scripts/frog.gd).
@@ -335,8 +335,10 @@ The startup smoke test verifies the existing frog motion libraries.
 
 ## Woodland Pond feeding
 
-Each playable species has one food to find. The game uses a representative
-food for each animal. For the wild species, references include the Missouri
+The game uses representative foods for wildlife that feeds. Adult Cecropia
+and luna moths use **Y / F** to warm their wings.
+
+For the wild species, references include the Missouri
 Department of Conservation on [opossum fruit](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)
 and the Cornell Lab on [chickadee seeds](https://www.allaboutbirds.org/guide/Black-capped_Chickadee/lifehistory),
 [mallard aquatic plants](https://www.allaboutbirds.org/guide/Mallard/lifehistory)

@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 72 types.
+## Run after importing the local model pack. --require-models asserts all 73 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -1182,6 +1182,33 @@ func check_meal(pilot: FrogPilot) -> void:
  var kind: StringName = a.profile.id
  var diet: StringName = a.controls.get("diet",kind)
  var forage := pilot.woodland.forage
+ if diet==&"" and kind==&"cecropia-moth":
+  var timers := forage.timers.duplicate()
+  action(pilot,KEY_F,JOY_BUTTON_Y)
+  var driver := a.imported.insect
+  var faces: PackedVector3Array = a.rig.model.mesh.get_faces()
+  var closed := 0
+  for side in [-1.,1.]:
+   var top := Vector3(side*.305,-.078,.19)
+   var bottom := Vector3(side*.305,-.078,.04)
+   for i in range(0,faces.size(),3):
+    if Geometry3D.segment_intersects_triangle(top,bottom,faces[i],faces[i+1],faces[i+2])!=null:
+     closed += 1
+     break
+  expect(closed==2,"Opaque Cecropia scales cover both source wing windows")
+  var least := INF
+  var most := -INF
+  var rustle := false
+  for tick in 38:
+   a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer-.016*tick)
+   least = minf(least,driver.wing_pose.x)
+   most = maxf(most,driver.wing_pose.x)
+   rustle = rustle or a.imported.insect_foley.playing
+  expect(driver.cecropia.warmth>.78 and driver.cecropia.grip>.99 and most-least>.19 and rustle,
+   "Cecropia vibrates its wings and sounds the warm-up over planted tarsi")
+  expect(driver.cecropia.legs.size()==6 and driver.cecropia.antennae.size()==2 and pilot.food_target()==-1
+   and pilot.meals.get(kind,0)==0 and forage.timers==timers,"Cecropia has six legs and warms up without consuming food")
+  return
  if diet==&"" and kind==&"BeltedKingfisher":
   var timers := forage.timers.duplicate()
   action(pilot,KEY_F,JOY_BUTTON_Y)
@@ -1345,7 +1372,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==72),"complete roster")
+ expect(checked>=6 and (not all_models or checked==73),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

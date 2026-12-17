@@ -8,6 +8,8 @@ const BEE := "honey-bee"
 const FLY := "common-housefly"
 const MOSQUITO := "aedes-dengue-mosquito"
 const MOTH := "luna-moth"
+const CECROPIA := "atlas-moth"
+const CecropiaMotion := preload("res://scripts/woodland_cecropia_motion.gd")
 const BUTTERFLY := "swallowtail-butterfly"
 const FITS := {
  BEE:{
@@ -30,6 +32,11 @@ const FITS := {
   "stroke":.72,"mid":.04,"rest":-.015,"spread":.06,"park":.08,"twist":.28,
   "tint":Vector3(.92,1.00,.77),"accel":3.75,"sink":.21,"cruise":1.42,
  },
+ CECROPIA:{
+  "kind":6,"hinge":Vector3(.086,.134,.127),"span":Vector2(.077,.237),"cadence":7.55,
+  "stroke":.82,"mid":.083,"rest":.044,"spread":.054,"park":.042,"twist":.28,
+  "tint":Vector3.ONE,"accel":3.52,"sink":.245,"cruise":1.34,
+ },
  BUTTERFLY:{
   "kind":5,"hinge":Vector3(.071,.170,.071),"span":Vector2(.041,.167),"cadence":10.9,
   "stroke":.96,"mid":.29,"rest":1.21,"spread":.045,"park":.085,"twist":.27,
@@ -45,6 +52,10 @@ var phase := 0.
 var drive := 0.
 var contact := 0.
 var pose := Vector2.ZERO
+var cecropia: CecropiaMotion
+var warm_phase := 0.
+var warm_tick := false
+var wing_pose := Vector2.ZERO
 
 func bind(visual: MeshInstance3D, id: String) -> void:
  source = id
@@ -54,14 +65,24 @@ func bind(visual: MeshInstance3D, id: String) -> void:
  coat.set_shader_parameter("insect_hinge",fit.hinge)
  coat.set_shader_parameter("insect_wing_span",fit.span)
  coat.set_shader_parameter("insect_wing_tint",fit.tint)
+ if source==CECROPIA:
+  cecropia = CecropiaMotion.new()
+  cecropia.bind(visual)
  sample(0.,0.,0.,0.,0.,0.,0.)
 
 func sample(delta: float, cycle: float, lift: float, landing: float, turn: float,
-  inspect: float, display: float, walk := Vector2.ZERO) -> void:
+  inspect: float, display: float, walk := Vector2.ZERO, warm := 0.) -> void:
  seconds += delta
  phase = cycle
  drive = clampf(lift,0.,1.)
  contact = clampf(landing,0.,1.)*drive
+ var shiver := 0.
+ if cecropia:
+  var previous := warm_phase
+  warm_phase = fposmod(warm_phase+TAU*delta*CecropiaMotion.WARM_RATE,TAU)
+  cecropia.sample(seconds,drive,landing,warm,walk)
+  shiver = .117*cecropia.warmth*sin(warm_phase)
+  warm_tick = cecropia.warmth>.26 and warm_phase>=PI and (previous<PI or warm_phase<previous)
  var flutter := .42 + .58 * smoothstep(.10,.72,.50+.50*sin(seconds*TAU*2.17))
  var airborne := drive
  if source==BUTTERFLY:airborne *= flutter
@@ -72,18 +93,20 @@ func sample(delta: float, cycle: float, lift: float, landing: float, turn: float
   # together during a short clap before the stronger downstroke.
   middle = lerpf(middle,middle+.35,contact)
   middle -= .62*display*(1.-drive)
+ if cecropia:middle += .31*contact-.24*display*(1.-drive)
  var sweep := lerpf(float(fit.park),float(fit.spread),drive)
  for side: float in [-1.,1.]:
   var cycle_bias := .16*side*turn
   var wave := sin(cycle+cycle_bias)
   if source==BUTTERFLY:wave = 0.78*wave+.22*(wave*wave*wave)
   var amplitude := range_scale*(1.+side*.19*turn)
-  var fore := middle+amplitude*wave
-  var hind := middle+amplitude*sin(cycle+cycle_bias-.49)
+  var fore := middle+amplitude*wave+shiver
+  var hind := middle+amplitude*sin(cycle+cycle_bias-.49)+.77*shiver
   var feather := float(fit.twist)*cos(cycle+cycle_bias)*airborne
   if source==MOSQUITO:feather = float(fit.twist)*tanh(2.*cos(cycle+cycle_bias))*airborne
   var stroke := Vector4(fore,hind,sweep+.22*side*turn+.095*airborne*cos(cycle),feather)
   coat.set_shader_parameter("insect_left" if side<0. else "insect_right",stroke)
+  if side>0.:wing_pose = Vector2(fore,hind)
  var restless := sin(seconds*12.4)
  var antenna := inspect*(.53+.15*restless)+display*.11*sin(seconds*18.)
  coat.set_shader_parameter("insect_limbs",Vector4(drive,contact,antenna,display*restless))
@@ -108,6 +131,9 @@ func route(t: float) -> Vector3:
   MOTH:
    clock += .15*sin(t*1.7)
    height = .51+.40*sin(t*1.25)
+  CECROPIA:
+   clock += .24*sin(t*1.81)
+   height = .44+.32*sin(t*1.41)+.13*sin(t*4.12)
   BUTTERFLY:
    clock += .21*sin(t*2.65)
    height = .51+.38*sin(t*1.70)+.10*sin(t*5.3)

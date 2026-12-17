@@ -117,7 +117,7 @@ static func _source_mesh(path: String) -> Mesh:
  return null
 
 static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
- if source not in ["american-kestrel","barn-owl","peregrine-falcon","north-american-beaver","house-cricket",GroundBirdMotion.BLUEBIRD] or mesh.get_surface_count()!=1:
+ if source not in ["american-kestrel","atlas-moth","barn-owl","peregrine-falcon","north-american-beaver","house-cricket",GroundBirdMotion.BLUEBIRD] or mesh.get_surface_count()!=1:
   return mesh
  var arrays := mesh.surface_get_arrays(0)
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -130,6 +130,9 @@ static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
  for index in vertices.size():
   var point := vertices[index]
   match source:
+   "atlas-moth":
+    # Replace the stock antenna tips with fitted combs. The head and roots keep their original mesh.
+    clipped[index] = int(point.y>.300 and point.z<.033 and absf(point.x)<.193)
    "american-kestrel":
     if point.y<-.641:
      vertices[index] += Vector3(0,.238,.092)
@@ -183,10 +186,40 @@ static func _clean_downloaded_mesh(mesh: Mesh, source: String) -> Mesh:
    result.add_vertex(vertices[index])
  if source=="house-cricket":
   _join_cricket_antennae(result,vertices,uvs)
+ if source=="atlas-moth":
+  _close_atlas_windows(result,vertices,uvs)
  result.index()
  result.generate_tangents()
  result.set_material(mesh.surface_get_material(0))
  return result.commit()
+
+
+# Atlas moths have open triangular windows in the downloaded scan. Cecropia
+# moths have opaque scales here. Span each hindwing aperture inside its rim.
+static func _close_atlas_windows(surface: SurfaceTool, vertices: PackedVector3Array, uvs: PackedVector2Array) -> void:
+ const RIM := [Vector2(.306,-.004),Vector2(.260,-.083),Vector2(.261,-.109),
+  Vector2(.351,-.110),Vector2(.352,-.093),Vector2(.320,-.020)]
+ const CENTER := Vector2(.305,-.078)
+ for side in [-1.,1.]:
+  for face in [-1.,1.]:
+   var z := .101 if face>0. else .079
+   var normal := Vector3(0.,0.,face)
+   var texture_point := Vector3(side*.355,-.113,z)
+   var uv := Vector2.ZERO
+   var closest := INF
+   for i in vertices.size():
+    var distance := vertices[i].distance_squared_to(texture_point)
+    if distance<closest:
+     closest = distance
+     uv = uvs[i]
+   for index in RIM.size():
+    var a: Vector2 = RIM[index]
+    var b: Vector2 = RIM[(index+1)%RIM.size()]
+    var corners := [CENTER,b,a] if side*face>0. else [CENTER,a,b]
+    for point: Vector2 in corners:
+     surface.set_normal(normal)
+     surface.set_uv(uv+(point-CENTER)*.026)
+     surface.add_vertex(Vector3(side*point.x,point.y,z))
 
 
 static func _join_cricket_antennae(surface: SurfaceTool, vertices: PackedVector3Array, uvs: PackedVector2Array) -> void:

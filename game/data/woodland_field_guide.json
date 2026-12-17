@@ -7601,6 +7601,45 @@
         }
       ]
     },
+    "Cecropia moth": {
+      "scientific_name": "Hyalophora cecropia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "cecropia-moth.jpg",
+          "text": "Cecropia moth resting on bark with its wings spread.",
+          "credit": "U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://www.fws.gov/media/cecropia-moth-1",
+          "detail": "portrait"
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a large brown silk moth with pale crescent marks on all four wings, pale and rusty bands, and a red abdomen ringed with pale stripes."
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Cecropia moths live in woodlands and nearby areas. Their caterpillars eat leaves of trees and shrubs such as maples, cherries, and willows."
+        },
+        {
+          "type": "text",
+          "title": "Adult behavior",
+          "text": "Adults fly mostly at night and live on energy stored as caterpillars. Their reduced mouthparts cannot take nectar."
+        },
+        {
+          "type": "link",
+          "title": "University of Florida IFAS · Cecropia moth",
+          "url": "https://ask.ifas.ufl.edu/publication/IN861"
+        },
+        {
+          "type": "link",
+          "title": "UNC Charlotte Urban Institute · Adult cecropia moths",
+          "url": "https://ui.charlotte.edu/story/north-americae28099s-largest-moth/"
+        }
+      ]
+    },
     "Cicada": {
       "scientific_name": "Cicadidae",
       "content": [

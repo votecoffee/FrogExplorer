@@ -15,6 +15,7 @@ const PROFILES := {
  "common-housefly":{"volume":-31.0,"reach":3.5,"unit_size":.51,"wing_hz":180.0,"buzz":Vector3(.21,.19,.094),"warble":.096},
  "aedes-dengue-mosquito":{"volume":-39.0,"reach":1.9,"unit_size":.24,"wing_hz":435.0,"buzz":Vector3(.31,.062,.019),"warble":.026},
  "swallowtail-butterfly":{"volume":-37.0,"reach":1.45,"unit_size":.26,"event":&"wing","duration":.053},
+ "atlas-moth":{"volume":-38.0,"reach":1.55,"unit_size":.27,"event":&"wing","duration":.077},
  "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
  "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":SPIDER_SCRAPE},
  "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
@@ -156,6 +157,12 @@ static func _synthesize(source: String) -> AudioStreamWAV:
    amplitude = (tone.x*sin(phase)+tone.y*sin(2.0*phase)+tone.z*sin(3.0*phase))*(.82+.18*cos(TAU*3.0*time))
   else:
    match source:
+    "atlas-moth":
+     var grain := random.randf_range(-1.0,1.0)
+     air = lerpf(air,grain,.12)
+     var end := float(settings.duration)
+     var envelope := smoothstep(.0,.009,time)*(1.0-smoothstep(.035,end,time))
+     amplitude = envelope*(.63*air+.12*(grain-air)+.084*sin(TAU*(112.0*time-235.0*time*time)))
     "swallowtail-butterfly","luna-moth":
      var grain := random.randf_range(-1.0,1.0)
      var luna := source=="luna-moth"
