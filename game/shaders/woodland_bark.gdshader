@@ -151,6 +151,7 @@ void fragment() {
   vec2 grain_normal = vec2(0.0);
   bool beech = hardwood_bark == 1;
   bool sycamore = hardwood_bark == 3;
+  bool basswood = hardwood_bark == 5;
   bool red_maple = hardwood_bark == 6;
   bool sugar_maple = hardwood_bark == 7;
   bool tulip = hardwood_bark == 8;
@@ -290,8 +291,8 @@ void fragment() {
    grain_normal = bark_maturity * vec2(-0.107 * sign(edge) * primary - 0.06 * sign(branch_edge) * secondary,
     0.040 * fork * secondary);
    grain_depth = mix(0.19, 0.65, bark_maturity);
-  } else if (hardwood_bark == 5) {
-   float mature = tube_uv ? smoothstep(0.72, 1.0, COLOR.r) : 1.0;
+  } else if (basswood) {
+   bark_maturity = smoothstep(0.053, 0.295, bark_radius);
    float fork = sin(grain_uv.y * 5.3 + TAU * grain_uv.x * 3.0);
    float seam = grain_uv.x * 16.0 + 0.22 * fork + 0.12 * sin(grain_uv.y * 13.1 + TAU * grain_uv.x * 5.0);
    float edge = fract(seam) - 0.5;
@@ -303,12 +304,12 @@ void fragment() {
    float furrow = smoothstep(0.67 + 0.13 * plate, 0.97, band + 0.08 * split_ridge) * (0.44 + 0.56 * broken);
    float grain = dot(texture(bark_color, displaced * vec2(1.8, 1.2)).rgb, vec3(0.29, 0.57, 0.14));
    vec3 gray = mix(vec3(0.23, 0.221, 0.198), vec3(0.40, 0.38, 0.33), 0.31 + 0.47 * plate + 0.22 * grain);
-   vec3 young = vec3(0.24, 0.247, 0.19) * (0.78 + 0.48 * grain);
+   vec3 young = vec3(0.305, 0.331, 0.276) * (0.86 + 0.31 * grain);
    vec3 ridged = mix(gray * (0.82 + 0.35 * grain), bark, 0.24);
    ridged *= 1.0 - 0.42 * furrow - 0.092 * split_ridge;
-   bark = mix(young, ridged, mature);
-   grain_normal = vec2(-sign(edge) * furrow * 0.12, split_ridge * 0.05) * mature;
-   grain_depth = mix(0.19, 0.57, mature);
+   bark = mix(young, ridged, bark_maturity);
+   grain_normal = vec2(-sign(edge) * furrow * 0.12, split_ridge * 0.05) * bark_maturity;
+   grain_depth = mix(0.19, 0.57, bark_maturity);
  } else if (hardwood_bark == 4) {
    // Narrow grooves divide the heavy ash-gray ridges. The upper stems stay pale.
    float twist = 0.28 * sin(grain_uv.y * 2.3) + 0.13 * sin(grain_uv.y * 8.1 + grain_uv.x * TAU * 2.0);
@@ -353,26 +354,9 @@ void fragment() {
    photo_weight *= mix(0.065, 0.76, bark_maturity);
   } else if (tulip) {
    photo_weight *= mix(0.075, 0.67, bark_maturity);
-  } else if (hardwood_bark == 5) {
-   float mature = tube_uv ? smoothstep(0.72, 1.0, COLOR.r) : 1.0;
-   float fork = sin(grain_uv.y * 5.3 + TAU * grain_uv.x * 3.0);
-   float seam = grain_uv.x * 16.0 + 0.22 * fork + 0.12 * sin(grain_uv.y * 13.1 + TAU * grain_uv.x * 5.0);
-   float edge = fract(seam) - 0.5;
-   float band = abs(edge) * 2.0;
-   float plate = bark_hash(vec2(mod(floor(seam), 16.0), 34.0));
-   float offset = 0.19 * sin(TAU * grain_uv.x * 9.0);
-   float split_ridge = smoothstep(0.79, 0.995, sin(grain_uv.y * (5.9 + 1.5 * plate) + offset + 8.3 * plate));
-   float broken = smoothstep(-0.68, 0.62, sin(grain_uv.y * (3.1 + 2.0 * plate) + 11.1 * plate));
-   float furrow = smoothstep(0.67 + 0.13 * plate, 0.97, band + 0.08 * split_ridge) * (0.44 + 0.56 * broken);
-   float grain = dot(texture(bark_color, displaced * vec2(1.8, 1.2)).rgb, vec3(0.29, 0.57, 0.14));
-   vec3 gray = mix(vec3(0.23, 0.221, 0.198), vec3(0.40, 0.38, 0.33), 0.31 + 0.47 * plate + 0.22 * grain);
-   vec3 young = vec3(0.24, 0.247, 0.19) * (0.78 + 0.48 * grain);
-   vec3 ridged = mix(gray * (0.82 + 0.35 * grain), bark, 0.24);
-   ridged *= 1.0 - 0.42 * furrow - 0.092 * split_ridge;
-   bark = mix(young, ridged, mature);
-   grain_normal = vec2(-sign(edge) * furrow * 0.12, split_ridge * 0.05) * mature;
-   grain_depth = mix(0.19, 0.57, mature);
- } else if (hardwood_bark == 4) {
+  } else if (basswood) {
+   photo_weight *= mix(0.065, 0.72, bark_maturity);
+  } else if (hardwood_bark == 4) {
    photo_weight *= cottonwood_sapling ? 0.10 : mix(0.18, 1.0, 1.0 - smoothstep(3.2, 7.6, region_height));
   }
   bark = mix(bark, photo.rgb, photo_weight);

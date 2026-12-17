@@ -249,6 +249,7 @@ func _woodland() -> void:
  _red_maple_leaves(map)
  _sugar_maple_leaves(map)
  _beech_forms(map)
+ _basswood_forms(map)
  _sycamore_forms(map)
  _tulip_tree_forms(map)
  _peeling_bark(map)
@@ -1096,7 +1097,7 @@ func _close_tree_shoots(map: WoodlandWorld) -> void:
  _check(perch.get_child(0) is StaticBody3D and oak_shoots.mesh.get_aabb().end.x>5.9,
   "Modeled leaf shoots reach the end of Great Oak's climbable perch")
  _check(fruiting_species.size()==Trees.Fruit.SPECIES.size(),
-  "Eight climbable tree species carry their late-season fruit or cones in the close-up mesh")
+  "The climbable fruiting species carry their nutlets, seeds or cones in the close-up mesh")
  var oak_fruit: PackedVector3Array = PackedVector3Array()
  if oak_shoots.mesh.get_surface_count()==3:
   oak_fruit = oak_shoots.mesh.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
@@ -1287,6 +1288,43 @@ func _beech_forms(map: WoodlandWorld) -> void:
   and Array(uvs).all(func(point: Vector2) -> bool:
    return point.y>=Trees.Shoots.BEECH_VEIN_UV and point.y<Trees.Shoots.BEECH_VEIN_UV+.41),
   "Beech saplings use modeled leaves with upward faces, and fallen leaves preserve all twelve vein tips")
+
+func _basswood_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/AmericanBasswood") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.BASSWOOD,null,null,false)
+ var bounds := mature.get_aabb().size
+ var bark := mature.surface_get_material(0) as ShaderMaterial
+ var radii: PackedVector2Array = mature.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(bounds.y>10.0 and maxf(bounds.x,bounds.z)>bounds.y*.66
+  and bounds.distance_to(distant.get_aabb().size)<1.10 and mature.get_surface_count()==3
+  and bark.get_shader_parameter("hardwood_bark")==5
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.BASSWOOD)
+  and Array(radii).any(func(point: Vector2) -> bool: return point.x>.42)
+  and Array(radii).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.012),
+  "Basswood carries a broad crown, bracts and a taper from ridged trunk to smooth twigs")
+ var leaf_ready := false
+ var marks := [Vector2(.5,.117),Vector2(.3138,.012),Vector2(.91503,.362)]
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.BASSWOOD:
+   continue
+  var shoots: Mesh = specimen.canopy[2].mesh
+  var leaves := shoots.surface_get_arrays(1)
+  var coords: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV2]
+  var tags: PackedVector2Array = leaves[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = leaves[Mesh.ARRAY_NORMAL]
+  var upper := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+  leaf_ready = shoots.get_surface_count()==3 and upper>normals.size()*.55
+  leaf_ready = leaf_ready and Array(tags).all(func(point: Vector2) -> bool:
+   return point.y>=Trees.Shoots.BASSWOOD_VEIN_UV and point.y<Trees.Shoots.BASSWOOD_VEIN_UV+.41)
+  leaf_ready = leaf_ready and marks.all(func(mark: Vector2) -> bool:
+   return Array(coords).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark)))
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/BasswoodLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(leaf_ready and litter.multimesh.instance_count>0 and marks.all(func(mark: Vector2) -> bool:
+  return Array(fallen).any(func(point: Vector2) -> bool: return point.is_equal_approx(mark))),
+  "Living and fallen basswood leaves share the unequal heart-shaped base and inset leaf stalk")
 
 func _sycamore_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/AmericanSycamore") as MultiMeshInstance3D

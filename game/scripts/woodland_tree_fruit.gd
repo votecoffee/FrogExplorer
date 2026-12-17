@@ -2,7 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const SPECIES := [&"WhiteOak",&"EasternWhitePine",&"EasternHemlock",&"SugarMaple",
- &"PaperBirch",&"AmericanSycamore",&"ShagbarkHickory",&"AmericanBeech"]
+ &"PaperBirch",&"AmericanSycamore",&"ShagbarkHickory",&"AmericanBeech",&"AmericanBasswood"]
 const STEM := Color("#80704b")
 
 static func append(surface: SurfaceTool, species: StringName, anchor: Vector3,
@@ -37,6 +37,39 @@ static func append(surface: SurfaceTool, species: StringName, anchor: Vector3,
   &"AmericanBeech":
    var base := _stalk(surface,anchor,forward*.012+Vector3.DOWN*.015,.0018)
    _bristled_head(surface,base+Vector3.DOWN*.009*size,.0095*size,Color("#8c7749"),49,.46)
+  &"AmericanBasswood":
+   _basswood(surface,anchor,forward,across,size,rng)
+
+static func _basswood(surface: SurfaceTool, anchor: Vector3, forward: Vector3, across: Vector3,
+                      size: float, rng: RandomNumberGenerator) -> void:
+ var base := _stalk(surface,anchor,(forward*.024+Vector3.DOWN*.040)*size,.00125*size)
+ var rib := PackedVector3Array()
+ var edges: Array[PackedVector3Array] = [PackedVector3Array(),PackedVector3Array()]
+ for station in 7:
+  var t := station/6.0
+  var point := base+(forward*.103*t+across*.014*t*t+Vector3.DOWN*(.026*t+.017*t*t))*size
+  var half_width := (.0006+.0096*pow(sin(PI*t),.64))*size
+  rib.append(point)
+  edges[0].append(point-across*half_width-Vector3.UP*.18*half_width)
+  edges[1].append(point+across*half_width*.88-Vector3.UP*.21*half_width)
+ var green := Color("#bab77d").lerp(Color("#a7ae6b"),rng.randf())
+ for index in 6:
+  var tone := green.lightened(.05*sin(index*.94))
+  Forms.triangle(surface,rib[index],edges[0][index],edges[0][index+1],tone)
+  Forms.triangle(surface,rib[index],edges[0][index+1],rib[index+1],tone)
+  Forms.triangle(surface,rib[index],rib[index+1],edges[1][index+1],tone.lightened(.065))
+  Forms.triangle(surface,rib[index],edges[1][index+1],edges[1][index],tone.lightened(.065))
+ Forms.tube(surface,rib,[.00095,.00082,.00072,.00061,.00055,.00045,.00027],green.lightened(.08),5,1.0,0)
+ # The fruit stalk separates from the middle of the bract into short, uneven branches.
+ var fork := _stalk(surface,rib[3],(forward*.010+Vector3.DOWN*.027)*size,.00105*size)
+ var phase := rng.randf_range(0,TAU)
+ for nutlet in rng.randi_range(4,6):
+  var ray := forward.rotated(Vector3.UP,phase+nutlet*2.399963)
+  var limb := (ray*rng.randf_range(.008,.023)+Vector3.DOWN*rng.randf_range(.015,.036))*size
+  var tip := _stalk(surface,fork,limb,.00077*size)
+  var radius := rng.randf_range(.0029,.0040)*size
+  var brown := Color("#80775e").lerp(Color("#a09771"),rng.randf_range(.07,.68))
+  Forms.cluster(surface,tip+Vector3.DOWN*radius*.84,Vector3(radius,radius*1.09,radius),phase+nutlet,brown,9,6,.25)
 
 static func _stalk(surface: SurfaceTool, anchor: Vector3, offset: Vector3, thickness: float) -> Vector3:
  var tip := anchor+offset

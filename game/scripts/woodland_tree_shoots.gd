@@ -9,6 +9,8 @@ const SPRUCE := &"RedSpruce"
 const CEDAR := &"NorthernWhiteCedar"
 const BEECH := &"AmericanBeech"
 const BEECH_VEIN_UV := 5.0
+const BASSWOOD := &"AmericanBasswood"
+const BASSWOOD_VEIN_UV := 7.0
 const SYCAMORE := &"AmericanSycamore"
 const SYCAMORE_VEIN_UV := 6.0
 const HICKORY := &"ShagbarkHickory"
@@ -39,7 +41,7 @@ static func sugar_maple_tissue() -> Texture2D:
 static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
                    species: StringName, base_tone: Color, rng: RandomNumberGenerator,
                    shoot_scale := 1.0) -> Vector3:
- if species==BEECH or species==SYCAMORE:
+ if species in [BEECH,SYCAMORE,BASSWOOD]:
   return _zigzag_shoot(wood,leaves,root,heading,species,base_tone,rng,shoot_scale)
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
@@ -91,20 +93,25 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
 static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
                           species: StringName, tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
  var sycamore := species==SYCAMORE
+ var basswood := species==BASSWOOD
  var forward := heading.normalized()
- var reference := Vector3.UP if absf(forward.y)<.86 or not sycamore else Vector3.RIGHT
+ var reference := Vector3.UP if absf(forward.y)<.86 or species==BEECH else Vector3.RIGHT
  var across := forward.cross(reference).normalized()
  var reach := (rng.randf_range(.32,.46) if sycamore else rng.randf_range(.265,.383))*scale
+ if basswood:
+  reach *= 1.13
  var stem := PackedVector3Array([root])
  var thickness := .0092 if sycamore else .0053
  var radii := PackedFloat32Array([thickness*scale])
  var profile := _shape(species)
  var twig := Color("#966c49") if sycamore else Color("#8b7057")
+ if basswood:
+  twig = Color("#788057")
  var season := rng.randf_range(.09,.69)
  for node in range(1,8):
   var station := node/7.0
   var side := 1.0 if node%2==0 else -1.0
-  var offset := (.045 if sycamore else .020)-.006*station
+  var offset := (.045 if sycamore or basswood else .020)-.006*station
   var point := root+forward*reach*station+across*side*reach*offset
   point += Vector3.UP*(sin(station*PI)*.018-.036*station*station)*scale
   stem.append(point)
@@ -126,17 +133,27 @@ static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
    var seam := (point-stem[-2]).normalized()*.0015
    Forms.tube(wood,[point-seam,point+seam],[twig_radius+.00052,twig_radius+.00042],
     twig.lightened(.13),6,1.0,.0,true)
+  elif basswood:
+   Forms.tube(wood,[point,point.lerp(base,.52)+Vector3.UP*.003,base],
+    [.00165,.00118,.00085],Color("#8d945a"),5,1.0,.0,true)
   else:
    Forms.tube(wood,[point,base],[.00124,.00068],Color("#92934e"),5,1.0,.0,true)
   var leaf_tone := tone.lightened(rng.randf_range(.045,.20)).darkened(rng.randf_range(.0,.10))
   var age := clampf(season+rng.randf_range(-.25,.23),0.0,1.0)
   var tag := SYCAMORE_VEIN_UV if sycamore else BEECH_VEIN_UV
+  if basswood:
+   tag = BASSWOOD_VEIN_UV
   _blade(leaves,blade,base,outward,length,rng.randf_range(-.49,.49),leaf_tone,tag+.40*age)
-  if node==5 and not sycamore:
+  if node==5 and species==BEECH:
    _beech_bud(wood,point,(forward+across*side*.73+Vector3.UP*.36).normalized(),.72)
  Forms.tube(wood,stem,radii,twig,6,1.0,.022,true)
- if not sycamore:
+ if species==BEECH:
   _beech_bud(wood,stem[-1],(stem[-1]-stem[-2]+Vector3.UP*.012).normalized(),1.0)
+ elif basswood:
+  var last := stem[-1]
+  var axis := (forward+Vector3.UP*.18).normalized()*scale
+  Forms.tube(wood,[last,last+axis*.0032-across*.0006*scale,last+axis*.0067,last+axis*.0089],
+   [.0013*scale,.0031*scale,.0025*scale,.0007*scale],Color("#837150"),7,.87,.028)
  return stem[3]
 
 static func _beech_bud(wood: SurfaceTool, origin: Vector3, heading: Vector3, scale: float) -> void:
@@ -161,7 +178,7 @@ static func deciduous_litter(surface: SurfaceTool, species: StringName, base: Ve
  var forward := (tip-base).normalized()
  var stem_fraction := .16
  var inset := float(profile.get("blade_base",0.0))
- if species in MAPLES:
+ if species in MAPLES or species==BASSWOOD:
   stem_fraction = profile.petiole/(profile.petiole+1.0-inset)
  var blade_base := base.lerp(tip,stem_fraction)
  Forms.tube(surface,[base,blade_base],[.009,.005],tone.darkened(.31),4,1.0,0)
@@ -254,15 +271,18 @@ static func _shape(species: StringName) -> Dictionary:
  var red := species==RED_MAPLE
  var sugar := species==SUGAR_MAPLE
  var sycamore := species==SYCAMORE
- _triangulate_blade(profile,profile.outline,red or sugar or sycamore)
+ var basswood := species==BASSWOOD
+ _triangulate_blade(profile,profile.outline,red or sugar or sycamore or basswood)
  profile.red_maple = red
  profile.sugar_maple = sugar
  profile.sycamore = sycamore
  profile.beech = species==BEECH
- if sugar:
+ profile.basswood = basswood
+ if sugar or basswood:
   var opposite := {}
   _triangulate_blade(opposite,profile.opposite_outline,true)
   profile.opposite_margin = opposite
+ if sugar:
   var shade := profile.duplicate()
   shade.half_width = profile.shade_half_width
   profile.shade = shade
@@ -316,13 +336,14 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
  var sugar: bool = profile.sugar_maple
  var sycamore: bool = profile.sycamore
  var beech: bool = profile.get("beech",false)
+ var basswood: bool = profile.get("basswood",false)
  leaves.set_uv(Vector2(1,veins))
  for side: float in [1.0,-1.0]:
-  var margin: Dictionary = profile.opposite_margin if sugar and side>0.0 else profile
+  var margin: Dictionary = profile.opposite_margin if (sugar or basswood) and side>0.0 else profile
   var points: PackedVector2Array = margin.points
   var indices: PackedInt32Array = margin.triangles
   leaves.set_color(tone.darkened(.075 if side<0.0 else 0.0))
-  var reverse := (side<0.0)!=(red or sugar or beech or sycamore)
+  var reverse := (side<0.0)!=(red or sugar or beech or sycamore or basswood)
   for index in range(0,indices.size(),3):
    for corner in 3:
     var point := points[indices[index+(2-corner if reverse else corner)]]
@@ -341,6 +362,10 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
     elif beech:
      var rib := cos(TAU*(point.y-.117*point.x-.047)/.068)
      camber = length*(.061*sin(PI*point.y)*(1.0-.57*point.x)-.080*point.y*point.y+.0068*rib*point.x)
+    elif basswood:
+     var span := along/(1.0-blade_base)
+     var lip := point.x*point.x*(.055+.028*sin(point.y*8.6+side*.7+roll))
+     camber = length*(.067*sin(PI*span)*(1.0-.41*point.x)-.105*span*span-lip)
     leaves.set_uv2(Vector2(.5+side*point.x*.49,point.y))
     var sweep := bow*along*along
     leaves.add_vertex(base+forward*length*along+side_axis*(width*point.x*side+sweep)+normal*camber)

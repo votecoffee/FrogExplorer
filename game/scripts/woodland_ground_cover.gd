@@ -108,7 +108,7 @@ func _litter_mesh(species: StringName) -> ArrayMesh:
  if species in [Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE,Trees.COTTONWOOD,Trees.BEECH]:
   Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
  elif species==Trees.BASSWOOD:
-  Trees.basswood_leaf(surface,Vector3.ZERO,Vector3(.04,.048,1.02),Vector3.RIGHT,Color.WHITE)
+  Trees.Shoots.deciduous_litter(surface,species,Vector3.ZERO,Vector3(.04,.048,1.02),Color.WHITE)
  elif species==Trees.HICKORY:
   var stem := Vector3(.06,.025,.64)
   Forms.tube(surface,[Vector3.ZERO,stem],[.008,.003],Color.WHITE.darkened(.25),4)

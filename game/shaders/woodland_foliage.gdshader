@@ -152,6 +152,7 @@ void fragment() {
  bool sugar_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 3.0 && UV.y < 3.5 && UV2.y >= 0.0;
  bool beech_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 5.0 && UV.y < 5.5 && UV2.y >= 0.0;
  bool sycamore_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 6.0 && UV.y < 6.5 && UV2.y >= 0.0;
+ bool basswood_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 7.0 && UV.y < 7.5 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -697,6 +698,29 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (basswood_blade) {
+  vec2 blade = vec2(abs(UV2.x - 0.5) / 0.49, UV2.y);
+  vec2 shoulder = blade - vec2(0.0, 0.117);
+  float mid = leaf_vein(shoulder, vec2(0.0, 0.88), 0.009);
+  float basal = max(leaf_vein(shoulder, vec2(0.73, 0.056), 0.006),
+   leaf_vein(shoulder, vec2(0.89, 0.252), 0.008));
+  float lateral = leaf_vein(blade - vec2(0.0, 0.28), vec2(0.74, 0.27), 0.007);
+  lateral = max(lateral, leaf_vein(blade - vec2(0.0, 0.48), vec2(0.43, 0.27), 0.006));
+  lateral = max(lateral, leaf_vein(blade - vec2(0.0, 0.69), vec2(0.21, 0.17), 0.004));
+  float fork = leaf_vein(blade - vec2(0.47, 0.25), vec2(0.33, 0.004), 0.005);
+  fork = max(fork, leaf_vein(blade - vec2(0.37, 0.415), vec2(0.29, 0.13), 0.003));
+  float veins = max(0.69 * mid, max(0.62 * basal, max(0.51 * lateral, 0.28 * fork)));
+  float wash = sin(dot(UV2, vec2(21.0, 28.0)) + cos(UV2.x * 51.0))
+   * cos(dot(UV2, vec2(-37.0, 42.0)) + sin(UV2.y * 17.0));
+  float age = smoothstep(7.21, 7.43, UV.y + 0.053 * wash + 0.044 * blade.x - 0.047 * veins);
+  tone = mix(tone * vec3(0.78, 0.92, 0.73), vec3(0.52, 0.49, 0.16), age * 0.78)
+   * (0.98 + 0.045 * wash);
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.52, 0.62, 0.43), 0.48);
+  }
+  tone = mix(tone, tone * vec3(1.17, 1.22, 1.09) + vec3(0.025, 0.03, 0.011), veins);
+  leaf_detail = 0.94;
+  transmission = 0.53;
  } else if (sycamore_blade) {
   // Coarse side veins branch from the palmately veined base and run into the teeth.
   vec2 blade = vec2(abs(UV2.x - 0.5) * 2.0, UV2.y);
