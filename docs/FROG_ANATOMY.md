@@ -444,3 +444,27 @@ Start with the tree frog forelimb landing GLBs from commit `3f6a5cd`.
 ```text
 python scripts/frogs/refine_frog_hind_recovery.py LANDING_GLB_DIR HIND_GLB_DIR
 ```
+
+## Crouch and takeoff
+
+During the loaded part of `Big_Jump`, the forefeet support the
+crouch and then lift as the pelvis rises and travels forward.
+The rear pads stay over their standing contact points until
+the end of push-off. The heels rise during the push and the
+red-eyed tree frog flexes its distal toe joints to keep the
+broad pad faces level. The hind legs release into the airborne
+extension as the clip passes the game's launch pose at 20%.
+
+The red-eyed tree frog footage shows rear pad contact and
+release on a leaf. The White’s tree frog takeoff uses the
+sequence visible in high-speed footage of Cuban tree frogs,
+adapted to White’s broader stance and the game's level surface.
+
+[Red-eyed tree frog slow-motion takeoff](https://www.youtube.com/watch?v=5SIgsyBBRo0&t=50s) ·
+[Astley et al. high-speed tree frog takeoff sequence, Figure 1](https://blogs.uakron.edu/astleylab/wp-content/uploads/sites/1471/2018/10/Astley-et-al-2015-Robust-jumping-performance-and-elastic-energy-recovery-from-compliant-perches-in-tree-frogs.pdf#page=3)
+
+Start with the tree frog hind-leg recovery GLBs from commit `05d0a73`.
+
+```text
+python scripts/frogs/refine_frog_takeoff.py HIND_GLB_DIR TAKEOFF_GLB_DIR
+```
