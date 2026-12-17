@@ -58,6 +58,20 @@ In the game open **Learning Center → Word Study Course → Plan a first visit 
 
 **Later.** For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
 
+### Teach and revisit
+
+Use this private fieldbook tool for one feature at a time. It covers the 38 first-visit and subject cards available on the observer sheets. The 57 tasks offer 298 choices of task and feature. Either earlier form can start a plan. Use one tab per learner.
+
+1. **Choose together.** In **My plan**, open **Teach and revisit** beside a recorded activity. Choose the exact feature, such as **Final e** under **Spell**. If you correct an earlier mark, reopen the plan to see the revised labels. The feature stays as chosen. For an older visit, use **Plan a first visit → Teach and revisit** and choose the earlier form, task and feature yourself.
+2. **Teach with other material.** Record the original attempt, date and help on paper. A plan linked to a live visit uses the date you create it. Show the selected feature on a different example. Let the learner try with assistance, then put the model away. Record the teaching date and assistance separately. Keep the return examples out of practice.
+3. **Keep the route.** Choose **Prepare print copy** and print before reloading or closing. Later, type the heading into **Continue from paper**. For example, `F043.long / A / Spell / Final e` restores the spelling guide with A as the earlier form. It carries no names, dates, answers or scores. Copy dates and support from your records. You can also select the activity manually.
+4. **Check the material.** On a day after teaching, check both directions, practice, other devices, the original sheet and spoken familiarity. Open Form B privately only if its material is still available. Verify the actual items again before showing or saying them. For F001, confirm all seven mappings in this direction from prior observations. For LM the letter repeats, even with another invitation. After Form B, use a separate example on paper. Keep familiar items in new contexts, related forms and uncertain histories separate from new examples.
+5. **Record the return.** Keep a separate visit record. In **My plan → Return plans**, reopen the plan and copy the selected observation for each turn. For a subject card copy only that task. Note the actual support on each turn on paper and select the greater help in the summary if they differ. Respect a request to stop. Leave an unobserved response open. Print the updated copy and decide on one next step together.
+
+For example, if the earlier spellings both omit final e, check that the vowel and other letters were intact. Teach the contrast with tiles on another word. On a later day, if only one spelling keeps the final e, record **Observed** and **Changed** in order. Inspect what differed, including cues and familiarity. Keep the two responses separate. A correct reading of one of these words would also be a repeat encounter.
+
+**Limits.** Opening a plan does not present a test. Starting a real activity follows the usual exposure rules. The link to Form B checks calendar dates and available tab history. The helper still verifies earlier use outside this tab. Closing or refreshing clears the plans. Nothing syncs to the game or changes placement.
+
 ### Practice observing
 
 Open **Start → Plan a first visit → Practice observing** in the offline fieldbook. Choose **One helper** to practice alone or **Two helpers** to work independently on the same screen. The 24 fictional cases cover the 14 starting activities. Each case asks about a few decisions from the actual observation sheets. Keep these examples for helper training only.
