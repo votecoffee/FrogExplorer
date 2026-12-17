@@ -331,3 +331,25 @@ Start with the tree frog forefoot GLBs from commit `478f389`.
 ```text
 python scripts/frogs/refine_frog_eye_motion.py FOREFOOT_GLB_DIR EYE_GLB_DIR
 ```
+
+## Orbital contours and the White’s eyelid
+
+White’s original rigid eyelid patch now lines the inside of the orbit.
+A fitted lower lid sweeps over the iris while the globe retracts. Ten
+intermediate shapes preserve its curved surface through the blink.
+The lid starts to rise before the globe pulls inward, using the
+existing eyelid rotation and eye retraction tracks.
+
+The red-eyed tree frog has a narrower orbital collar behind the
+cornea. The upper cheek rises into the collar to soften the step
+visible in profile. The fitted membrane and cornea still follow the
+existing eye motion.
+
+[Australian Museum Green Tree Frog photographs](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Hans Hillewaert’s red-eyed tree frog close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg)
+
+Start with the tree frog eye-motion GLBs from commit `e2b5d82`.
+
+```text
+python scripts/frogs/refine_frog_orbits.py EYE_GLB_DIR ORBIT_GLB_DIR
+```
