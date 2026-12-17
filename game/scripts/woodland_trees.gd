@@ -58,7 +58,7 @@ const LEAF_TONES := {
  BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
  MAPLE:Color("#738641"), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
  SUGAR_MAPLE:Color("#779452"), BEECH:Color("#637d41"), HICKORY:Color(.51,.53,.19),
- TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27), COTTONWOOD:Color(.36,.50,.25),
+ TULIP:Color(.36,.52,.25), SYCAMORE:Color("#6c8b43"), FIR:Color(.23,.36,.27), COTTONWOOD:Color(.36,.50,.25),
  SPRUCE:Color(.28,.38,.19), BASSWOOD:Color(.32,.48,.21)
 }
 const BARK_STRUCTURE := {
@@ -132,8 +132,9 @@ const HARDWOOD_GROWTH := {
  TULIP:{"height":13.4,"lean":Vector2(.105,.09),"leaf_pack":Vector3(.98,.81,.89),"starter_spread":.82,
   "tiers":[Vector3(.56,1.55,.86),Vector3(.61,2.15,1.04),Vector3(.66,2.49,1.14),
    Vector3(.73,2.22,1.24),Vector3(.80,1.75,1.20),Vector3(.88,1.09,.97),Vector3(.94,.60,.69)]},
- SYCAMORE:{"height":10.4,"lean":Vector2(.89,-.44),"leaf_pack":Vector3(1.22,.77,1.02),"starter_spread":1.43,
-  "tiers":[Vector3(.29,2.91,1.13),Vector3(.43,3.14,1.27),Vector3(.51,2.78,1.62),Vector3(.66,2.38,1.08),Vector3(.79,1.35,1.20)]},
+ SYCAMORE:{"height":11.8,"lean":Vector2(.87,-.53),"leaf_pack":Vector3(1.25,.69,1.11),"starter_spread":1.47,
+  "tiers":[Vector3(.31,2.98,1.72),Vector3(.42,3.76,1.31),Vector3(.53,3.67,1.59),
+   Vector3(.65,2.92,1.51),Vector3(.77,2.11,1.32),Vector3(.88,1.21,1.13)]},
  COTTONWOOD:{"height":12.6,"lean":Vector2(.80,.38),"leaf_pack":Vector3(1.21,.94,1.05),"starter_spread":1.32,
   "tiers":[Vector3(.35,2.65,2.12),Vector3(.44,3.29,2.23),Vector3(.57,3.18,1.94),Vector3(.70,2.61,1.62),Vector3(.82,1.49,1.29)]},
  BASSWOOD:{"height":10.2,"lean":Vector2(.36,.23),"leaf_pack":Vector3(1.22,.63,1.08),"starter_spread":1.43,
@@ -326,7 +327,8 @@ static func starter_crown(species: StringName, height: float, radius: float, see
  var maple := species in MAPLES
  var sugar := species==SUGAR_MAPLE
  var tulip := species==TULIP
- var age_bark := maple or tulip or species==BEECH
+ var sycamore := species==SYCAMORE
+ var age_bark := maple or tulip or species==BEECH or sycamore
  var direction := Vector3(cos(seed),0,sin(seed))
  var crown := Vector3.UP*height
  var leader_lean := .05 if tulip else .075 if conifer or species==SUGAR_MAPLE else .15
@@ -364,6 +366,9 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   elif tulip:
    attach = .74+branch*.032
    spread *= lerpf(1.08,.68,branch/6.0)
+  elif sycamore:
+   attach = .53+branch*.056
+   spread *= lerpf(1.21,.86,branch/6.0)
   var fork := Vector3.UP*(height*attach+rng.randf_range(-.13,.14))
   var side := outward.cross(Vector3.UP)
   var rise := rng.randf_range(.12,.34) if conifer else rng.randf_range(.37,.78)
@@ -373,6 +378,8 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    rise *= 1.58
   elif species==MAPLE:
    rise *= 1.26
+  elif sycamore:
+   rise *= 1.16 if branch%3==0 else .86
   var shoulder := fork+outward*spread*.27+Vector3.UP*rise*.63
   var bend := fork+outward*spread*.62+side*rng.randf_range(-.14,.14)+Vector3.UP*rise*.79
   var tip := fork+outward*spread+side*rng.randf_range(-.22,.22)+Vector3.UP*rise
@@ -398,7 +405,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    var fruit_joint := Shoots.append(shoot_wood,shoot_leaves,contact,heading,species,shoot_tone,shoot_rng)
    if fruit!=null and branch%3==0:
     Fruit.append(fruit,species,fruit_joint,heading,fruit_rng)
-  if sugar:
+  if sugar or sycamore:
    # Inner shoots carry modeled leaves between the tips where the nearby atlas fades.
    var attachment := curved[2].lerp(curved[3],.42)
    var bearing := (curved[3]-curved[2]).normalized()+side*(.90 if branch%2==0 else -.86)
@@ -625,7 +632,8 @@ static func _regional_hardwood(wood: SurfaceTool, leaves: SurfaceTool, rng: Rand
  var maple := species in MAPLES
  var tulip := species==TULIP
  var beech := species==BEECH
- var stable_limbs := maple or tulip or beech
+ var sycamore := species==SYCAMORE
+ var stable_limbs := maple or tulip or beech or sycamore
  var leaf_rng := rng
  if stable_limbs:
   # Foliage detail can vary by LOD while limb shape stays seeded the same way.
@@ -646,7 +654,7 @@ static func _regional_hardwood(wood: SurfaceTool, leaves: SurfaceTool, rng: Rand
  for tier in tiers.size():
   var limb: Vector3 = tiers[tier]
   var branch_count := 2 if stable_limbs or detailed or tier%2==0 else 1
-  if tulip and tier in [0,tiers.size()-1]:
+  if (tulip or sycamore) and tier in [0,tiers.size()-1]:
    branch_count = 1
   for branch in branch_count:
    var azimuth := turn+(tier*2+branch)*2.399963+rng.randf_range(-.28,.28)
@@ -664,7 +672,10 @@ static func _regional_hardwood(wood: SurfaceTool, leaves: SurfaceTool, rng: Rand
     tip.y -= .26 if tier<3 else .14
    elif beech and tier<3:
     tip.y -= .21+tier*.035
-   var thickness := radius*(.72-.088*tier)*(.87 if branch==1 else 1.0)
+   elif sycamore:
+    tip += side*spread*(.14 if branch==0 else -.18)
+   var taper := .78-.084*tier if sycamore else .72-.088*tier
+   var thickness := radius*taper*(.87 if branch==1 else 1.0)
    Forms.tube(wood,[joint,shoulder,elbow,tip],[thickness,thickness*.69,thickness*.37,.009],
     branch_tint,6,1.0,.08,stable_limbs)
    var extent := shape*(1.0-tier*.052)
@@ -705,6 +716,19 @@ static func _regional_hardwood(wood: SurfaceTool, leaves: SurfaceTool, rng: Rand
   Forms.tube(wood,[shoulder,shoulder.lerp(fork,.54),fork],[radius*.20,.041,.008],Color.WHITE,5)
   leaf_bough(leaves,tip,shape*.95,rng,detailed,species,tip-shoulder)
   leaf_bough(leaves,fork,shape*.77,rng,detailed,species,fork-shoulder)
+ elif sycamore:
+  # A second heavy stem splits low and opens away from the main crown.
+  var split: Vector3 = shaft.call(.36)
+  var dir := Vector3(cos(turn+1.47),0,sin(turn+1.47))
+  var side := dir.cross(Vector3.UP)
+  var elbow := split+dir*1.03+Vector3.UP*1.60
+  var shoulder := split+dir*2.08+side*.31+Vector3.UP*3.82
+  var tip := split+dir*2.83-side*.36+Vector3.UP*6.10
+  Forms.tube(wood,[split,elbow,shoulder,tip],[radius*.66,radius*.48,radius*.27,.018],Color.WHITE,9,1.0,.066,true)
+  var outside := shoulder+dir*1.33+side*.83+Vector3.UP*1.03
+  Forms.tube(wood,[shoulder,shoulder.lerp(outside,.68),outside],[radius*.17,.044,.007],Color.WHITE,6,1.0,.08,true)
+  leaf_bough(leaves,tip,shape*.80,leaf_rng,detailed,species,tip-shoulder)
+  leaf_bough(leaves,outside,shape*.66,leaf_rng,false,species,outside-shoulder)
  elif detailed and species==BASSWOOD:
   _basswood_shoots(wood,leaves,radius,rng,3)
 
@@ -876,15 +900,12 @@ static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, ac
 
 static func lobed_leaf(surface: SurfaceTool, species: StringName, base: Vector3, tip: Vector3,
                        across: Vector3, tone: Color) -> void:
- if species==TULIP or species==SUGAR_MAPLE or species==BEECH:
+ if species==TULIP or species==SUGAR_MAPLE or species==BEECH or species==SYCAMORE:
   Shoots.deciduous_litter(surface,species,base,tip,tone)
   return
  var outline := [Vector2(0,0),Vector2(.19,.17),Vector2(.35,.34),Vector2(.185,.39),
   Vector2(.43,.67),Vector2(.13,.60),Vector2(.20,.80),Vector2(0,1)]
  match species:
-  SYCAMORE:
-   outline = [Vector2(0,0),Vector2(.28,.13),Vector2(.42,.23),Vector2(.35,.33),
-    Vector2(.54,.44),Vector2(.27,.56),Vector2(.21,.74),Vector2(0,1)]
   COTTONWOOD:
    outline = [Vector2(0,0),Vector2(.32,.06),Vector2(.46,.16),Vector2(.42,.20),
     Vector2(.46,.25),Vector2(.37,.31),Vector2(.40,.36),Vector2(.31,.43),

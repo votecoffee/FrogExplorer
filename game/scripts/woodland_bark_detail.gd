@@ -51,6 +51,38 @@ static func hickory(trunk: Vector4, rng: RandomNumberGenerator) -> ArrayMesh:
    height += length+rng.randf_range(.044,.20)
  return Forms.finish(bark)
 
+static func sycamore(trunk: Vector4, rng: RandomNumberGenerator) -> ArrayMesh:
+ var bark := Forms.start()
+ var turn := rng.randf_range(0,TAU)
+ var colors := [Color("#a59070"),Color("#858776"),Color("#746a5d")]
+ for index in 19:
+  var station := (index+rng.randf_range(.16,.81))/19.0
+  var height := trunk.y*lerpf(.24,.87,station)
+  var angle := turn+index*2.399963+rng.randf_range(-.27,.27)
+  var width := rng.randf_range(.057,.162)
+  var length := rng.randf_range(.073,.224)
+  var phase := rng.randf_range(0,TAU)
+  var curl := rng.randf_range(.011,.025)
+  var side := -1.0 if index%2==0 else 1.0
+  var outer := PackedVector3Array()
+  var inner := PackedVector3Array()
+  for row in 7:
+   var t := row/6.0
+   var span := .45+.55*pow(sin(PI*t),.57)
+   for column in 6:
+    var u := column/5.0
+    var edge := .5+side*(u-.5)
+    var skew := .18*sin(PI*t+phase)+.055*sin(19.0*t+phase+u*3.0)
+    var y := height+length*(t-.5+.066*sin(u*9.2+phase))
+    var heading := angle+width*((u-.5)*span+skew)/_bole_radius(trunk,y)
+    var lift := .0014+curl*pow(edge,2.45)*(.30+.70*sin(PI*t))+.005*sin(PI*u)*t*t
+    outer.append(_on_bole(trunk,heading,y,lift))
+    inner.append(_on_bole(trunk,heading,y,lift-.0019))
+  var tone: Color = colors[index%colors.size()]
+  var sample := tone.lightened(rng.randf_range(-.06,.10))
+  _shell(bark,outer,inner,6,sample,Color("#b29373"),Vector2(width,length)*1.7,phase)
+ return Forms.finish(bark)
+
 static func _hickory_plate(surface: SurfaceTool, trunk: Vector4, root: Vector2,
                            size: Vector2, shape: Vector3, rng: RandomNumberGenerator) -> void:
  var outer := PackedVector3Array()

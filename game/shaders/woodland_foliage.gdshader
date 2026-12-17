@@ -151,6 +151,7 @@ void fragment() {
  bool tulip_blade = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 4.0) < 0.01 && UV2.y >= 0.0;
  bool sugar_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 3.0 && UV.y < 3.5 && UV2.y >= 0.0;
  bool beech_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 5.0 && UV.y < 5.5 && UV2.y >= 0.0;
+ bool sycamore_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 6.0 && UV.y < 6.5 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -696,6 +697,29 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (sycamore_blade) {
+  // Coarse side veins branch from the palmately veined base and run into the teeth.
+  vec2 blade = vec2(abs(UV2.x - 0.5) * 2.0, UV2.y);
+  float mid = leaf_vein(blade, vec2(0.0, 1.0), 0.012);
+  float outer = leaf_vein(blade, vec2(0.96, 0.415), 0.010);
+  float base = leaf_vein(blade, vec2(0.80, 0.16), 0.007);
+  float branch = leaf_vein(blade - vec2(0.0, 0.37), vec2(0.55, 0.29), 0.008)
+   * smoothstep(0.35, 0.42, blade.y);
+  float tertiary = leaf_vein(blade - vec2(0.46, 0.156), vec2(0.35, 0.16), 0.006)
+   * smoothstep(0.45, 0.57, blade.x);
+  float veins = max(max(mid * 0.70, outer * 0.59), max(base * 0.40, max(branch * 0.47, tertiary * 0.30)));
+  vec2 surface = UV2 + vec2(UV.y - 6.0);
+  float tissue = (sin(dot(surface, vec2(17.6, 23.8)) + 1.4 * sin(surface.y * 12.3))
+   + 0.39 * cos(dot(surface, vec2(-47.3, 37.7)) + 2.1 * cos(surface.x * 19.5))) / 1.39;
+  float aging = smoothstep(6.18, 6.49, UV.y + 0.035 * tissue + 0.048 * blade.x);
+  tone = mix(tone * vec3(0.85, 0.97, 0.72), vec3(0.57, 0.43, 0.128), 0.72 * aging);
+  tone *= 0.98 + 0.028 * tissue;
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.49, 0.55, 0.354), 0.37);
+  }
+  tone = mix(tone, tone * vec3(1.22, 1.23, 1.08) + vec3(0.018, 0.023, 0.008), veins);
+  leaf_detail = 0.92;
+  transmission = 0.47;
  } else if (beech_blade) {
   // The leaf mesh and crown atlas use the same slant and spacing for twelve pairs of veins.
   float along = UV2.y;

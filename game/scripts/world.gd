@@ -1078,8 +1078,8 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  canopy_material = Plants.canopy_material(Plants.crown_texture())
  climbable_canopy_material = canopy_material.duplicate() as ShaderMaterial
  climbable_canopy_material.set_shader_parameter("fade_close_atlas",true)
- var sugar_maple_canopy := climbable_canopy_material.duplicate() as ShaderMaterial
- sugar_maple_canopy.set_shader_parameter("crown_card_fade",Vector2(1.13,1.79))
+ var detailed_broadleaf_canopy := climbable_canopy_material.duplicate() as ShaderMaterial
+ detailed_broadleaf_canopy.set_shader_parameter("crown_card_fade",Vector2(1.13,1.79))
  twig_material = StandardMaterial3D.new()
  twig_material.vertex_color_use_as_albedo = true
  twig_material.roughness = .87
@@ -1101,7 +1101,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   if species!=Trees.OAK:
    species_bark[species] = _species_wood(species,false)
   species_tubes[species] = _species_wood(species,true)
-  if species in [Trees.BIRCH,Trees.HICKORY]:
+  if species in [Trees.BIRCH,Trees.HICKORY,Trees.SYCAMORE]:
    var flakes := ShaderMaterial.new()
    flakes.shader = BARK_FLAKE_SHADER
    flakes.set_shader_parameter("bark_photo",Trees.bark_photo(species))
@@ -1147,7 +1147,7 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
-  var canopy_skin := sugar_maple_canopy if species==Trees.SUGAR_MAPLE else climbable_canopy_material
+  var canopy_skin := detailed_broadleaf_canopy if species in [Trees.SUGAR_MAPLE,Trees.SYCAMORE] else climbable_canopy_material
   var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_skin,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES
@@ -1173,7 +1173,11 @@ func _add_trunk_bark_detail(trunk: MeshInstance3D, cylinder: CylinderMesh, speci
  var profile := Vector4(cylinder.bottom_radius,cylinder.height,TRUNK_TOP_RATIO,PI/TRUNK_SIDES)
  var rng := RandomNumberGenerator.new()
  rng.seed = seed
- var surface := BarkDetail.birch(profile,rng) if species==Trees.BIRCH else BarkDetail.hickory(profile,rng)
+ var surface: ArrayMesh
+ match species:
+  Trees.BIRCH: surface = BarkDetail.birch(profile,rng)
+  Trees.SYCAMORE: surface = BarkDetail.sycamore(profile,rng)
+  _: surface = BarkDetail.hickory(profile,rng)
  var detail: MeshInstance3D = mesh_instance(surface,material,Vector3.DOWN*cylinder.height*.5,Vector3.ONE,trunk)
  detail.name = "BarkDetail"
  detail.visibility_range_end = 16.0

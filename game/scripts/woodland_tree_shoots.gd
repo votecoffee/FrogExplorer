@@ -9,6 +9,8 @@ const SPRUCE := &"RedSpruce"
 const CEDAR := &"NorthernWhiteCedar"
 const BEECH := &"AmericanBeech"
 const BEECH_VEIN_UV := 5.0
+const SYCAMORE := &"AmericanSycamore"
+const SYCAMORE_VEIN_UV := 6.0
 const HICKORY := &"ShagbarkHickory"
 const OAK := &"WhiteOak"
 const WILLOW := &"BlackWillow"
@@ -35,8 +37,8 @@ static func sugar_maple_tissue() -> Texture2D:
 static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
                    species: StringName, base_tone: Color, rng: RandomNumberGenerator,
                    shoot_scale := 1.0) -> Vector3:
- if species==BEECH:
-  return _beech_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
+ if species==BEECH or species==SYCAMORE:
+  return _zigzag_shoot(wood,leaves,root,heading,species,base_tone,rng,shoot_scale)
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
  var across := direction.cross(reference).normalized()
@@ -80,36 +82,55 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   _tulip_bud(wood,tip,(tip-elbow).normalized(),across)
  return tip if species==HEMLOCK else elbow.lerp(tip,.50)
 
-static func _beech_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
-                          tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
+static func _zigzag_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
+                          species: StringName, tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
+ var sycamore := species==SYCAMORE
  var forward := heading.normalized()
- var across := forward.cross(Vector3.UP).normalized()
- var reach := rng.randf_range(.265,.383)*scale
+ var reference := Vector3.UP if absf(forward.y)<.86 or not sycamore else Vector3.RIGHT
+ var across := forward.cross(reference).normalized()
+ var reach := (rng.randf_range(.32,.46) if sycamore else rng.randf_range(.265,.383))*scale
  var stem := PackedVector3Array([root])
- var radii := PackedFloat32Array([.0053*scale])
- var profile := _shape(BEECH)
- var twig := Color("#8b7057")
+ var thickness := .0092 if sycamore else .0053
+ var radii := PackedFloat32Array([thickness*scale])
+ var profile := _shape(species)
+ var twig := Color("#966c49") if sycamore else Color("#8b7057")
  var season := rng.randf_range(.09,.69)
  for node in range(1,8):
   var station := node/7.0
   var side := 1.0 if node%2==0 else -1.0
-  var point := root+forward*reach*station+across*side*reach*(.020-.006*station)
+  var offset := (.045 if sycamore else .020)-.006*station
+  var point := root+forward*reach*station+across*side*reach*offset
   point += Vector3.UP*(sin(station*PI)*.018-.036*station*station)*scale
   stem.append(point)
-  radii.append(lerpf(.0053,.0009,station)*scale)
+  var twig_radius := lerpf(thickness,.0016 if sycamore else .0009,station)*scale
+  radii.append(twig_radius)
   if node==7:
    continue
   var outward := (forward*rng.randf_range(.29,.71)+across*side+Vector3.UP*rng.randf_range(-.22,.20)).normalized()
-  var length := float(profile.length)*lerpf(.83,1.0,scale)*rng.randf_range(.81,1.25)
-  var base := point+outward*length*float(profile.petiole)+Vector3.UP*.0028
-  Forms.tube(wood,[point,base],[.00124,.00068],Color("#92934e"),5,1.0,.0,true)
+  var blade: Dictionary = profile
+  if sycamore and (node==2 or node==5 or rng.randf()<.32):
+   blade = profile.shade
+  var length := float(blade.length)*lerpf(.83,1.0,scale)*rng.randf_range(.81,1.25)
+  var base := point+outward*length*float(blade.petiole)+Vector3.UP*.0028
+  if sycamore:
+   # The swollen petiole base encloses the bud. A fine stipule scar rings each node.
+   var swell := point.lerp(base,.16)
+   Forms.tube(wood,[point,swell,point.lerp(base,.63)+Vector3.UP*.009,base],
+    [.78*twig_radius,.0026,.0019,.0014],Color("#969652"),6,1.0,.015,true)
+   var seam := (point-stem[-2]).normalized()*.0015
+   Forms.tube(wood,[point-seam,point+seam],[twig_radius+.00052,twig_radius+.00042],
+    twig.lightened(.13),6,1.0,.0,true)
+  else:
+   Forms.tube(wood,[point,base],[.00124,.00068],Color("#92934e"),5,1.0,.0,true)
   var leaf_tone := tone.lightened(rng.randf_range(.045,.20)).darkened(rng.randf_range(.0,.10))
   var age := clampf(season+rng.randf_range(-.25,.23),0.0,1.0)
-  _blade(leaves,profile,base,outward,length,rng.randf_range(-.49,.49),leaf_tone,BEECH_VEIN_UV+.40*age)
-  if node==5:
+  var tag := SYCAMORE_VEIN_UV if sycamore else BEECH_VEIN_UV
+  _blade(leaves,blade,base,outward,length,rng.randf_range(-.49,.49),leaf_tone,tag+.40*age)
+  if node==5 and not sycamore:
    _beech_bud(wood,point,(forward+across*side*.73+Vector3.UP*.36).normalized(),.72)
  Forms.tube(wood,stem,radii,twig,6,1.0,.022,true)
- _beech_bud(wood,stem[-1],(stem[-1]-stem[-2]+Vector3.UP*.012).normalized(),1.0)
+ if not sycamore:
+  _beech_bud(wood,stem[-1],(stem[-1]-stem[-2]+Vector3.UP*.012).normalized(),1.0)
  return stem[3]
 
 static func _beech_bud(wood: SurfaceTool, origin: Vector3, heading: Vector3, scale: float) -> void:
@@ -212,16 +233,22 @@ static func _shape(species: StringName) -> Dictionary:
   return _shapes[species]
  var profile: Dictionary = BLADES.data[species].duplicate()
  var sugar := species==SUGAR_MAPLE
- _triangulate_blade(profile,profile.outline,sugar)
+ var sycamore := species==SYCAMORE
+ _triangulate_blade(profile,profile.outline,sugar or sycamore)
+ profile.sugar_maple = sugar
+ profile.sycamore = sycamore
  profile.beech = species==BEECH
- if sugar:
-  var shade := {"length":profile.length,"petiole":profile.petiole,"half_width":profile.shade_half_width}
-  _triangulate_blade(shade,profile.shade_outline,true)
-  profile.shade = shade
+ if sugar or sycamore:
+  var width: float = profile.shade_half_width if sugar else profile.alternate_half_width
+  var outline: Array = profile.shade_outline if sugar else profile.alternate_outline
+  var alternate := {"length":profile.length,"petiole":profile.petiole,"half_width":width,
+   "sugar_maple":sugar,"sycamore":sycamore}
+  _triangulate_blade(alternate,outline,true)
+  profile.shade = alternate
  _shapes[species] = profile
  return profile
 
-static func _triangulate_blade(profile: Dictionary, outline: Array, sugar: bool) -> void:
+static func _triangulate_blade(profile: Dictionary, outline: Array, lobed: bool) -> void:
  var points := PackedVector2Array()
  for coordinate: Array in outline:
   var point := Vector2(float(coordinate[1]),float(coordinate[0]))
@@ -232,7 +259,7 @@ static func _triangulate_blade(profile: Dictionary, outline: Array, sugar: bool)
  points.append(Vector2(0,.43))
  points.append(Vector2(0,.18))
  var triangles := Geometry2D.triangulate_polygon(points)
- if sugar:
+ if lobed:
   # Interior vertices let the blade cup between the midrib and lobe edges.
   for sample: Vector2 in [Vector2(.24,.155),Vector2(.57,.233),Vector2(.36,.361),Vector2(.65,.468),
    Vector2(.18,.55),Vector2(.25,.734),Vector2(.101,.877)]:
@@ -251,7 +278,6 @@ static func _triangulate_blade(profile: Dictionary, outline: Array, sugar: bool)
      break
  profile.points = points
  profile.triangles = triangles
- profile.sugar_maple = sugar
 
 static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
                    forward: Vector3, length: float, roll: float, tone: Color, veins := 0.0) -> void:
@@ -262,11 +288,12 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
  var points: PackedVector2Array = profile.points
  var indices: PackedInt32Array = profile.triangles
  var sugar: bool = profile.sugar_maple
+ var sycamore: bool = profile.sycamore
  var beech: bool = profile.get("beech",false)
  leaves.set_uv(Vector2(1,veins))
  for side: float in [1.0,-1.0]:
   leaves.set_color(tone.darkened(.075 if side<0.0 else 0.0))
-  var reverse := (side<0.0)!=(sugar or beech)
+  var reverse := (side<0.0)!=(sugar or beech or sycamore)
   for index in range(0,indices.size(),3):
    for corner in 3:
     var point := points[indices[index+(2-corner if reverse else corner)]]
@@ -274,6 +301,9 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
     if sugar:
      var curl := .026*point.x*point.x*sin(point.y*7.5+roll*2.7+side*.76)
      camber = length*(.051*sin(PI*point.y)*(1.0-.68*point.x*point.x)-.066*point.y*point.y+curl)
+    elif sycamore:
+     var fold := point.x*point.x*(.076+.026*sin(point.y*6.7+roll+side*.4))
+     camber = length*(.082*sin(PI*point.y)*(1.0-.58*point.x)-.079*point.y*point.y-fold)
     elif beech:
      var rib := cos(TAU*(point.y-.117*point.x-.047)/.068)
      camber = length*(.061*sin(PI*point.y)*(1.0-.57*point.x)-.080*point.y*point.y+.0068*rib*point.x)

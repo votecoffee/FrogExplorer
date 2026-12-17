@@ -248,6 +248,7 @@ func _woodland() -> void:
  _maple_forms(map)
  _sugar_maple_leaves(map)
  _beech_forms(map)
+ _sycamore_forms(map)
  _tulip_tree_forms(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -1034,7 +1035,7 @@ func _peeling_bark(map: WoodlandWorld) -> void:
  var species_with_relief := {}
  var on_trunk := true
  for tree: Dictionary in map.trees:
-  if tree.species not in [Trees.BIRCH,Trees.HICKORY]:
+  if tree.species not in [Trees.BIRCH,Trees.HICKORY,Trees.SYCAMORE]:
    continue
   var trunk: MeshInstance3D = tree.collider.get_parent()
   var detail := trunk.get_node_or_null("BarkDetail") as MeshInstance3D
@@ -1055,8 +1056,8 @@ func _peeling_bark(map: WoodlandWorld) -> void:
   species_with_relief[tree.species] = true
   on_trunk = on_trunk and deepest<.007 and deepest>-.009 and lifted>.012 and lifted<.065
   on_trunk = on_trunk and detail.get_child_count()==0 and is_equal_approx(detail.position.y,-tree.bark_height*.5)
- _check(species_with_relief.size()==2 and on_trunk,
-  "Birch paper and hickory plates stay anchored to their climbable trunks and lift away from the surface")
+ _check(species_with_relief.size()==3 and on_trunk,
+  "Birch paper, hickory strips and sycamore scales stay anchored while lifting from the bark")
 
 func _close_tree_shoots(map: WoodlandWorld) -> void:
  var modeled_species := {}
@@ -1254,6 +1255,43 @@ func _beech_forms(map: WoodlandWorld) -> void:
   and Array(uvs).all(func(point: Vector2) -> bool:
    return point.y>=Trees.Shoots.BEECH_VEIN_UV and point.y<Trees.Shoots.BEECH_VEIN_UV+.41),
   "Beech saplings use modeled leaves with upward faces, and fallen leaves preserve all twelve vein tips")
+
+func _sycamore_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/AmericanSycamore") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.SYCAMORE,null,null,false)
+ var bounds := mature.get_aabb().size
+ var bark := mature.surface_get_material(0) as ShaderMaterial
+ var radii: PackedVector2Array = mature.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(bounds.y>11.0 and maxf(bounds.x,bounds.z)>bounds.y*.70
+  and bounds.distance_to(distant.get_aabb().size)<1.10
+  and bark.get_shader_parameter("hardwood_bark")==3
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.SYCAMORE)
+  and Array(radii).any(func(point: Vector2) -> bool: return point.x>.52)
+  and Array(radii).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.019),
+  "Sycamore keeps its spreading crown across draw distances and tapers from scaled trunk to smooth twigs")
+ var modeled := false
+ var three_lobes := Vector2(.99,.403)
+ var five_lobes := Vector2(.99,.427)
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.SYCAMORE:
+   continue
+  var shoot: Mesh = specimen.canopy[2].mesh
+  var data := shoot.surface_get_arrays(1)
+  var blades: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+  var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+  var upper := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+  modeled = upper>normals.size()*.56 and Array(tags).all(func(point: Vector2) -> bool:
+   return point.y>=Trees.Shoots.SYCAMORE_VEIN_UV and point.y<Trees.Shoots.SYCAMORE_VEIN_UV+.41)
+  modeled = modeled and Array(blades).any(func(point: Vector2) -> bool: return point.is_equal_approx(three_lobes))
+  modeled = modeled and Array(blades).any(func(point: Vector2) -> bool: return point.is_equal_approx(five_lobes))
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/SycamoreLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(modeled and litter.multimesh.instance_count>0 and Array(fallen).any(func(point: Vector2) -> bool:
+  return point.is_equal_approx(three_lobes)),
+  "Three- and five-lobed sycamore leaves grow on the live shoots, and the modeled blade carries into leaf litter")
 
 func _tulip_tree_forms(map: WoodlandWorld) -> void:
  var batch := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/TulipTree") as MultiMeshInstance3D

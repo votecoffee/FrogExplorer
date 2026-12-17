@@ -74,10 +74,11 @@ float wrapped_bark_noise(vec2 uv, float circumference) {
 
 vec2 sycamore_plates(vec2 uv) {
  // Wrap the scale pattern at the cylindrical seam.
- vec2 point = uv * vec2(10.0, 3.45);
- point += vec2(0.24 * sin(uv.y * 10.3 + uv.x * TAU * 5.0),
-  0.29 * cos(uv.y * 7.1 - uv.x * TAU * 7.0));
- point += 0.054 * vec2(sin(uv.x * TAU * 33.0 + uv.y * 39.0),sin(uv.x * TAU * 26.0 - uv.y * 43.0));
+ vec2 point = uv * vec2(8.0, 2.85);
+ point += vec2(0.32 * sin(uv.y * 7.1 + uv.x * TAU * 4.0),
+  0.29 * cos(uv.y * 5.2 - uv.x * TAU * 6.0));
+ point += 0.106 * vec2(sin(uv.x * TAU * 15.0 + uv.y * 19.0), sin(uv.x * TAU * 12.0 - uv.y * 20.1));
+ point += 0.037 * vec2(sin(uv.x * TAU * 31.0 - uv.y * 32.0), sin(uv.x * TAU * 25.0 + uv.y * 27.4));
  vec2 cell = floor(point);
  vec2 local = fract(point);
  float nearest_distance = 9.0;
@@ -87,7 +88,7 @@ vec2 sycamore_plates(vec2 uv) {
   for (int x = -1; x <= 1; x++) {
    vec2 offset = vec2(float(x), float(y));
    vec2 id = cell + offset;
-   id.x = mod(id.x, 10.0);
+   id.x = mod(id.x, 8.0);
    float pattern = bark_hash(id);
    vec2 feature = vec2(pattern, bark_hash(id + 31.3)) * 0.79 + 0.10;
    vec2 delta = offset + feature - local;
@@ -149,6 +150,7 @@ void fragment() {
   float grain_depth = 1.0;
   vec2 grain_normal = vec2(0.0);
   bool beech = hardwood_bark == 1;
+  bool sycamore = hardwood_bark == 3;
   bool maple = hardwood_bark == 6 || hardwood_bark == 7;
   bool tulip = hardwood_bark == 8;
   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
@@ -188,17 +190,33 @@ void fragment() {
    bark *= 1.0 - 0.52 * furrow;
    grain_normal = vec2(-0.10 * sign(fract(plank) - 0.5) * furrow, lip * 0.22);
    grain_depth = 0.74;
-  } else if (hardwood_bark == 3) {
+  } else if (sycamore) {
    vec2 plates = sycamore_plates(grain_uv);
-   float old_bark = 1.0 - smoothstep(0.40, 3.1, region_height);
-   float shell = smoothstep(0.34 - 0.23 * old_bark, 0.67 - 0.23 * old_bark, plates.x);
-   vec3 ivory = mix(vec3(0.52, 0.55, 0.45), vec3(0.75, 0.75, 0.67), smoothstep(0.04, 0.42, plates.x));
-   vec3 scale = mix(vec3(0.47, 0.46, 0.37), vec3(0.32, 0.30, 0.23), shell);
-   float grain = dot(texture(bark_color, displaced * 2.9).rgb, vec3(0.25, 0.55, 0.20));
-   bark = mix(ivory, scale, shell);
-   bark *= (1.0 - 0.32 * old_bark) * (0.91 + 0.15 * grain);
-   bark *= 0.86 + 0.14 * smoothstep(0.0, 0.055, plates.y);
-   grain_depth = 0.27;
+   float wash = wrapped_bark_noise(grain_uv * vec2(11.0, 4.7), 11.0);
+   // Rough gray-brown bark persists at the foot. Higher wood splits into overlapping sheets.
+   float height_blend = 1.0 - smoothstep(0.44, 3.67, region_height + 0.87 * wash);
+   bark_maturity = height_blend * smoothstep(0.18, 0.36, bark_radius);
+   float shade = plates.x;
+   vec3 cream = vec3(0.680, 0.675, 0.602);
+   vec3 olive = vec3(0.464, 0.502, 0.379);
+   vec3 tan = vec3(0.479, 0.385, 0.267);
+   vec3 crust = vec3(0.287, 0.282, 0.254);
+   vec3 patch = mix(cream, olive, smoothstep(0.29, 0.42, shade));
+   patch = mix(patch, tan, smoothstep(0.58, 0.68, shade));
+   patch = mix(patch, crust, smoothstep(0.78, 0.91, shade));
+   float shallow_rim = smoothstep(0.012, 0.063, plates.y);
+   float retained = smoothstep(0.28, 0.83, shade);
+   patch *= (0.90 + 0.17 * wash) * (1.0 - 0.21 * retained * (1.0 - shallow_rim));
+   float ribs = grain_uv.x * 15.0 + 0.27 * sin(grain_uv.y * 4.1 + TAU * grain_uv.x * 3.0);
+   float edge = fract(ribs) - 0.50;
+   float seam = smoothstep(0.35, 0.50, abs(edge));
+   float cracks = smoothstep(0.76, 0.99, sin(grain_uv.y * 9.5 + 3.1 * shade + ribs * 0.67));
+   vec3 base = mix(crust, vec3(0.326, 0.280, 0.214), wash) * (0.93 + 0.14 * retained)
+    * (1.0 - 0.31 * seam - 0.13 * cracks);
+   float twig = 1.0 - smoothstep(0.018, 0.068, bark_radius);
+   bark = mix(mix(patch, base, bark_maturity), vec3(0.367, 0.310, 0.225), twig);
+   grain_normal = bark_maturity * vec2(-0.111 * sign(edge) * seam, 0.039 * cracks);
+   grain_depth = mix(0.21, 0.79, bark_maturity);
   } else if (maple) {
    bool sugar = hardwood_bark == 7;
    bark_maturity = smoothstep(0.047, sugar ? 0.25 : 0.22, bark_radius);
@@ -302,8 +320,8 @@ void fragment() {
   float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
   if (beech) {
    photo_weight *= mix(0.055, 0.28, bark_maturity);
-  } else if (hardwood_bark == 3) {
-   photo_weight *= mix(0.33, 0.72, smoothstep(0.48, 3.6, region_height));
+  } else if (sycamore) {
+   photo_weight *= mix(0.225, 0.11, bark_maturity);
   } else if (maple) {
    photo_weight *= mix(0.065, 0.76, bark_maturity);
   } else if (tulip) {

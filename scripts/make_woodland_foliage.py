@@ -88,8 +88,17 @@ TULIP = ((0, 0), (.038, .24), (.117, .48), (.25, .73), (.41, .92), (.517, 1.0),
          (.527, .90), (.493, .67), (.499, .572), (.533, .548), (.591, .585),
          (.707, .70), (.86, .772), (1.0, .758), (.944, .592), (.871, .386),
          (.812, .202), (.781, 0))
-SYCAMORE = ((0, 0), (.04, .31), (.13, .64), (.14, .89), (.29, .75), (.36, 1),
-            (.48, .70), (.53, .46), (.64, .48), (.82, .34), (.78, .24), (1, 0))
+# Broad, shallow clefts with scattered teeth rather than a uniformly serrated margin.
+SYCAMORE = ((0, 0), (.008, .30), (.047, .57), (.117, .76), (.180, .88),
+            (.213, .81), (.284, .910), (.310, .86), (.403, 1), (.436, .864),
+            (.476, .772), (.506, .723), (.544, .68), (.577, .629), (.621, .607),
+            (.668, .655), (.702, .53), (.758, .49), (.795, .385), (.851, .34),
+            (.877, .239), (.947, .131), (1, 0))
+SYCAMORE_FIVE = ((0, 0), (.011, .29), (.047, .53), (.115, .731), (.155, .855),
+                 (.184, .731), (.212, .665), (.252, .684), (.301, .799), (.327, .765),
+                 (.427, 1), (.457, .859), (.507, .779), (.543, .715), (.587, .636),
+                 (.620, .610), (.670, .666), (.705, .52), (.750, .47), (.798, .367),
+                 (.842, .315), (.876, .23), (.945, .126), (1, 0))
 COTTONWOOD = ((0, 0), (.045, .38), (.10, .74), (.16, .91), (.24, .95),
               (.36, .81), (.48, .66), (.61, .46), (.75, .26), (.86, .14), (1, 0))
 BASSWOOD = ((0, 0), (-.106, .34), (-.092, .63), (.037, .86), (.21, .93),
@@ -102,9 +111,9 @@ LEAF_OUTLINES = {
 LEAF_DIMENSIONS = {
     "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
     "sugar_maple": (29, 15.9), "beech": (25, 9.8), "hickory": (36, 5.1),
-    "tulip": (29, 17.5), "sycamore": (32, 19), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
+    "tulip": (29, 17.5), "sycamore": (30, 18.8), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
-PETIOLES = {"maple": .38, "sugar_maple": .53, "beech": .089, "tulip": .53, "sycamore": .27, "cottonwood": .51}
+PETIOLES = {"maple": .38, "sugar_maple": .53, "beech": .089, "tulip": .53, "sycamore": .47, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
@@ -203,7 +212,11 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
     tone = rng.randint(146, 225)
     line(draw, [joint, at(0)], tone - 36, .63)
     shading = rng.uniform(.83, 1.11)
-    outline = SUGAR_MAPLE_SHADE if species == "sugar_maple" and variant else OUTLINES[species]
+    outline = OUTLINES[species]
+    if variant and species == "sugar_maple":
+        outline = SUGAR_MAPLE_SHADE
+    if variant and species == "sycamore":
+        outline = SYCAMORE_FIVE
     for side in (-1, 1):
         half = [at(t, w * side) for t, w in outline]
         base_tone = tone * (shading if side == 1 else .93)
@@ -234,8 +247,10 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
             line(draw, [at(.14, side * .32), at(.27, side * .51), at(.36, side * .79)], base_tone + 13, .24)
             continue
         if species == "sycamore":
-            line(draw, [at(.02), at(.23, side * .40), at(.46, side * .72)], base_tone + 24, .46)
-            line(draw, [at(.04), at(.18, side * .40), at(.26, side * .53)], base_tone + 14, .29)
+            line(draw, [at(0), at(.16, side * .47), at(.417, side * .95)], base_tone + 22, .43)
+            line(draw, [at(0), at(.056, side * .40), at(.165, side * .81)], base_tone + 14, .29)
+            line(draw, [at(.37), at(.51, side * .29), at(.66, side * .547)], base_tone + 15, .31)
+            line(draw, [at(.158, side * .46), at(.266, side * .62), at(.316, side * .81)], base_tone + 12, .27)
             continue
         if species == "cottonwood":
             line(draw, [at(0), at(.16, side * .48), at(.23, side * .78)], base_tone + 24, .42)
@@ -463,6 +478,8 @@ def main():
     }
     profiles["SugarMaple"]["shade_outline"] = SUGAR_MAPLE_SHADE
     profiles["SugarMaple"]["shade_half_width"] = .612
+    profiles["AmericanSycamore"]["alternate_outline"] = SYCAMORE_FIVE
+    profiles["AmericanSycamore"]["alternate_half_width"] = .676
     # Keep each complete outline on a line so changes to the profiles are easy to compare.
     entries = [f"  {json.dumps(species)}: {json.dumps(profile)}" for species, profile in profiles.items()]
     (root / "game/data/woodland_tree_blades.json").write_text(
