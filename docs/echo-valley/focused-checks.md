@@ -43,7 +43,7 @@ Open **Shared play** in the fieldbook or **Word Study Course → Story and sound
 
 ## Letters and first words
 
-Choose **First words**. For an older learner, start with a word relevant to the current difficulty. Use the learner’s preferred way to respond. Limit a visit to one question or a short pair. Use a neutral slip of paper for a word or letter when a device adds difficulty. Stop at any point. Print the plan privately before reloading.
+Choose **First words** in the fieldbook or [Letters and first words](game-guide.md#letters-and-first-words) in the game. For an older learner, start with a word relevant to the current difficulty. Use the learner’s preferred way to respond. Limit a visit to one question or a short pair. Use a neutral slip of paper for a word or letter when a device adds difficulty. Stop at any point. Print the fieldbook plan privately before reloading. In the game, save any private text you want to keep before closing.
 
 ### Check a single letter
 
@@ -533,7 +533,7 @@ The fieldbook is the working reference. Read the optional `checks.focus.consonan
 
 ### First steps handoff
 
-The offline fieldbook implements this flow. Godot can read the enlarged bank. The new helper screens and save records still need game integration. Keep the existing IDs, spelling and reading records, LQ.qu and earlier letter and word checks intact. Add a separate menu when `checks.focus.first_steps` exists.
+The [game](game-guide.md#letters-and-first-words) and offline fieldbook use the same `checks.focus.first_steps` cards. The game keeps the new player records in `course_v1.first_steps`. The existing spelling and reading records, LQ.qu and earlier letter and word checks retain their own IDs. Keep these boundaries when adding later checks.
 
 1. Read `letters[lesson]` by stable ID. Each card has `anchors` in A/B order, two `foils`, `model`, `apply`, `lower` and `upper`. Mirror `letterTask` in the helper for the action, case, anchor position and choices. In particular, use the sound-specific alternatives for c, k, g, j, z and s. Show qu for sound work and q alone for naming. Never generate a scored letter result from a single choice, typing or motor performance.
 2. Keep two player-specific lists of familiar mappings. Require explicit confirmation in the chosen direction. F001 needs all seven mappings. F002–006 need the letters in the current pair. F008 and F010 target only qu and y respectively. Unfamiliar endings, meanings and language differences still require helper judgment. Never copy a history automatically across directions, players or devices.

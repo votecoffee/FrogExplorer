@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Play = preload("res://scripts/activities/echo_valley_play.gd")
+const FirstSteps = preload("res://scripts/activities/echo_valley_first_steps.gd")
 const ROOT := "res://data/echo_course/"
 const PILOT_LESSONS := ["F050", "F089"]
 const FORMS := ["A", "B"]
@@ -28,6 +29,8 @@ var mixed_visits: Dictionary = {}
 var secondary_cards: Dictionary = {}
 var play_cards: Dictionary = {}
 var play_titles: Dictionary = {}
+var first_letters: Dictionary = {}
+var first_words: Dictionary = {}
 var review_cards: Dictionary = {}
 var observation_lessons: Dictionary = {}
 var ea_families: Dictionary = {}
@@ -57,6 +60,8 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  secondary_cards.clear()
  play_cards.clear()
  play_titles.clear()
+ first_letters.clear()
+ first_words.clear()
  review_cards.clear()
  observation_lessons.clear()
  ea_families.clear()
@@ -95,8 +100,64 @@ func load_pair(course: Variant, bank: Variant) -> bool:
   return false
  _index_focused_checks(bank.get("focus"))
  _index_play(course.get("oral"), bank.get("focus"))
+ _index_first_steps(course.get("letters"), bank.get("focus"))
  error = ""
  return true
+
+func _index_first_steps(alphabet: Variant, focus: Variant) -> void:
+ if not focus is Dictionary or focus.get("version") != 1 or not focus.get("first_steps") is Dictionary:
+  return
+ var steps: Dictionary = focus.first_steps
+ if alphabet is Array and steps.get("letters") is Dictionary:
+  for i in alphabet.size():
+   var entry: Variant = alphabet[i]
+   if not entry is Dictionary or not entry.get("id") is String:
+    continue
+   var key: String = entry.id
+   var card: Variant = steps.letters.get(key)
+   if FirstSteps.valid_letter(key,card) and entry.get("print") == FirstSteps.mapping(key):
+    first_letters[key] = card.duplicate()
+    first_letters[key].order = i
+ if not steps.get("words") is Dictionary:
+  return
+ var reserved := {}
+ for key: Variant in steps.words:
+  if not key is String or not lessons.has(key):
+   continue
+  var card: Variant = steps.words[key]
+  var items := _first_targets(key,card)
+  if items.size() == 8 and not items.any(func(word: String) -> bool: return reserved.has(word)):
+   first_words[key] = card
+   for word: String in items:
+    reserved[word] = true
+    probe_words[word] = true
+
+func _first_targets(key: String, card: Variant) -> Array:
+ if not card is Dictionary or not _has_text(card, ["title","watch","model","together","repair","line","transfer"]) or not card.get("forms") is Dictionary:
+  return []
+ var items := []
+ for form: String in FORMS:
+  var prompts: Variant = card.forms.get(form)
+  if not prompts is Dictionary:
+   return []
+  for direction: String in DIRECTIONS:
+   var pair: Variant = prompts.get(direction)
+   if not pair is Array or pair.size() != 2:
+    return []
+   for item: Variant in pair:
+    var word: Variant = item
+    if direction == "spell":
+     if not item is Dictionary or not _has_text(item,["word","cue"]) or item.word not in tokens(item.cue):
+      return []
+     word = item.word
+    if not word is String or not FirstSteps.valid_word(key,word,direction) or word in items:
+     return []
+    items.append(word)
+   var a: String = items[-2]
+   var b: String = items[-1]
+   if (key == "F001" and a[1] == b[1]) or (key in FirstSteps.VOWELS and a.erase(1,1) == b.erase(1,1)):
+    return []
+ return items
 
 func _index_play(oral: Variant, focus: Variant) -> void:
  if not oral is Array or not focus is Dictionary or focus.get("version") != 1 or not focus.get("play_cards") is Dictionary:
