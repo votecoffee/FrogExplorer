@@ -308,3 +308,26 @@ Start with the tree frog heel-profile GLBs from commit `901b12d`.
 ```text
 python scripts/frogs/refine_frog_forefeet.py HEEL_GLB_DIR FOREFOOT_GLB_DIR
 ```
+
+## Eye retraction and the nictitating membrane
+
+White’s tree frog retracts the eye into its socket as the lid settles.
+The blink uses globe translation with only a small reduction in its
+radius, and the lid follows the inward motion. The opening and
+recovery still follow the authored timing, including during swallowing.
+
+The red-eyed tree frog’s translucent nictitating membrane rises from
+the lower rim. The membrane is fitted to the cornea and follows the eye
+through its motion. Intermediate blend shapes keep it curved as it
+passes over the pupil. Its gold reticulation is an original procedural
+pattern based on the appearance of the real membrane.
+
+[HHMI red-eyed tree frog eye and membrane macrophotographs](https://www.beautifulbiology.org/media-detail/eye-trees) ·
+[Australian Museum White’s tree frog profile](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[High-speed study of eye retraction during leopard frog swallowing](https://doi.org/10.1242/jeb.00885)
+
+Start with the tree frog forefoot GLBs from commit `478f389`.
+
+```text
+python scripts/frogs/refine_frog_eye_motion.py FOREFOOT_GLB_DIR EYE_GLB_DIR
+```
