@@ -4,6 +4,9 @@ render_mode cull_disabled;
 uniform int wake_count = 0;
 uniform vec4 rock_wakes[9];
 uniform vec4 spring_impacts = vec4(0.0);
+// Across-stream offset, downstream position and two radii, in channel coordinates.
+uniform vec4 plunge = vec4(0.0);
+uniform float whitewater_gain = 1.0;
 uniform bool seep_film = false;
 varying vec3 channel;
 varying vec2 current;
@@ -113,9 +116,17 @@ void fragment() {
  float lattice = smoothstep(0.45, 0.77, 0.68 * lacing + 0.32 * pores);
  float crest_line = smoothstep(0.51, 0.97, short_wave + 0.23 * stretch);
  float shallows = 1.0 - smoothstep(0.27, 0.88, channel.x);
- float whitewater = riffles * crest_line * (0.27 + 0.38 * shallows);
+ float whitewater = riffles * crest_line * (0.27 + 0.38 * shallows) * whitewater_gain;
  float eddy_flecks = wake.y * smoothstep(0.22, 0.78, wake.w) * 0.39;
  float foam = clamp((whitewater + 0.94 * wake.x + eddy_flecks) * lattice, 0.0, 1.0) * open_water;
+ if (plunge.w > 0.0) {
+  vec2 delta = UV - plunge.xy;
+  float downstream = mix(delta.y * 1.90, delta.y, smoothstep(-0.3, 0.8, delta.y));
+  float impact = length(vec2(delta.x, downstream) / plunge.zw);
+  float turbulence = noise(vec2(flow.x * 6.9, phase * 3.3));
+  float boil = 1.0 - smoothstep(0.20, 1.0, impact + (turbulence - 0.5) * 0.37);
+  foam = max(foam, boil * mix(0.30, 1.0, smoothstep(0.21, 0.76, turbulence)) * open_water);
+ }
 
  float absorption = 1.0 - exp(-1.79 * channel.x);
  vec3 water = mix(vec3(0.22, 0.30, 0.21), vec3(0.082, 0.171, 0.139), absorption);

@@ -1,46 +1,68 @@
 extends RefCounted
-## A compressed Genesee River reach with riffles, gravel shelves and wooded rims.
+## A compressed Genesee River reach with a plunge waterfall and stepped rapids.
 const Forms = preload("res://scripts/woodland_forms.gd")
 const REGION := &"genesee_gorge"
 const AREA := Rect2(24.0,-119.0,53.0,77.0)
 const HEAD := -114.0
 const MOUTH := -43.0
+const FALLS_LIP := -92.0
+const FALLS_HEIGHT := 13.4
+const FALLS_TOE := -90.6
+const POOL_START := -91.55
 const OVERLOOK := Vector2(41.6,-68.0)
-const PATH := [Vector2(29.0,-37.0),Vector2(37.0,-47.0),Vector2(36.5,-55.0),Vector2(37.8,-62.5),OVERLOOK]
-const PATH_GRADES := [.12,5.2,5.8,6.5,7.1]
-const RIFFLES := [-103.0,-88.0,-70.0,-56.0]
+const FALLS_OVERLOOK := Vector2(48.0,-80.4)
+const PATH := [Vector2(29.0,-37.0),Vector2(37.0,-47.0),Vector2(36.5,-55.0),Vector2(37.8,-62.5),
+ OVERLOOK,Vector2(43.2,-73.0),Vector2(45.2,-77.2),FALLS_OVERLOOK]
+const PATH_GRADES := [.12,5.2,5.8,6.5,7.1,8.6,10.1,11.45]
+# Downstream coordinate, half-length and drop of each submerged rock step.
+const RAPIDS := [Vector3(-103.0,.84,.24),Vector3(-81.8,1.30,.52),Vector3(-70.0,1.72,.54),
+ Vector3(-64.4,1.14,.37),Vector3(-55.8,1.22,.38)]
 
 static func center(z: float) -> float:
  var t := clampf((z-HEAD)/(MOUTH-HEAD),0.0,1.0)
  return lerpf(50.0,62.5,t)+4.5*sin(t*TAU*1.21)-2.0*sin(t*TAU*2.03)
 
 static func width(z: float) -> float:
- return 3.05+.52*sin((z-HEAD)*.27)+1.55*smoothstep(-51.0,MOUTH,z)
+ var neck := exp(-pow((z-FALLS_LIP+1.35)/1.62,2.0))
+ return 3.05+.52*sin((z-HEAD)*.27)+1.55*smoothstep(-51.0,MOUTH,z)+2.43*pool(z)-.57*neck
 
 static func grade(z: float) -> float:
- var rise := .038*maxf(0.0,-50.0-z)
- for sill: float in RIFFLES:
-  rise += .17*(1.0-smoothstep(sill-.74,sill+.84,z))
+ return lower_grade(z)+(FALLS_HEIGHT if z<=FALLS_LIP else 0.0)
+
+static func lower_grade(z: float) -> float:
+ var rise := .033*maxf(0.0,-50.0-z)
+ for ledge: Vector3 in RAPIDS:
+  rise += ledge.z*(1.0-smoothstep(ledge.x-ledge.y,ledge.x+ledge.y*.71,z))
  return rise
+
+static func pool(z: float) -> float:
+ return smoothstep(FALLS_LIP-.15,FALLS_LIP+2.25,z)*(1.0-smoothstep(-85.8,-82.35,z))
+
+static func _headwall_lip(offset: float) -> float:
+ # The headwall recedes behind the curtain and curves forward at the sides.
+ return FALLS_LIP+minf(3.9,.054*offset*offset)+.12*sin(offset*.86)
 
 static func bank_point(z: float, across: float) -> Vector2:
  return Vector2(center(z)+across*width(z),z)
 
 static func contains(point: Vector2) -> bool:
- return AREA.has_point(point) and point.y>=HEAD and point.y< -46.0 and absf(point.x-center(point.y))<13.8
+ return AREA.has_point(point) and point.y>=HEAD and point.y< -46.0 \
+  and absf(point.x-center(point.y))<13.8+2.2*pool(point.y)
 
 static func water_possible(point: Vector2) -> bool:
- return AREA.has_point(point) and point.y>HEAD+.4 and point.y<MOUTH and absf(point.x-center(point.y))<width(point.y)*1.21
+ var z := point.y
+ return AREA.has_point(point) and z>HEAD+.4 and z<MOUTH and (z<=FALLS_LIP or z>=POOL_START) \
+  and absf(point.x-center(z))<width(z)*1.19
 
 static func riffle(z: float) -> float:
  var strength := 0.0
- for sill: float in RIFFLES:
-  strength = maxf(strength,1.0-smoothstep(.28,1.25,absf(z-sill)))
+ for ledge: Vector3 in RAPIDS:
+  strength = maxf(strength,1.0-smoothstep(ledge.y*.18,ledge.y*1.35,absf(z-ledge.x)))
  return strength
 
 static func path_pose(point: Vector2) -> Vector2:
  var best := Vector2(INF,0.0)
- if not Rect2(25,-73,23,41).has_point(point):
+ if not Rect2(25,-84,27,52).has_point(point):
   return best
  for index in range(1,PATH.size()):
   var a: Vector2 = PATH[index-1]
@@ -60,55 +82,79 @@ static func terrain_height(point: Vector2, base: float) -> float:
  if not AREA.has_point(point):
   return lerpf(base,walk.y,trail)
  var z := point.y
- var distance := absf(point.x-center(z))
- var across := distance/width(z)
+ var offset := point.x-center(z)
+ var distance := absf(offset)
+ var span := width(z)
+ var across := distance/span
+ var basin := pool(z)
+ var grade_below := lower_grade(z)
+ var lip := _headwall_lip(offset)
+ var headwall := 1.0-smoothstep(lip-.46,lip+.60,z)
  var edge := smoothstep(HEAD-4.0,HEAD+2.8,z)*(1.0-smoothstep(-49.0,MOUTH,z))
- var floor := grade(z)-.96+.51*riffle(z)+.11*sin(z*.82+point.x*.83)
- var shelf := grade(z)+.27+.11*sin(z*.63+point.x*.93)
- var profile := lerpf(floor,shelf,smoothstep(.65,1.16,across))
- var wall := smoothstep(1.45,2.75,across)
- var steps := .72*smoothstep(1.56,1.76,across)+.89*smoothstep(2.03,2.21,across)
- var relief := 4.8+1.13*sin(z*.184)+.80*cos(z*.38)
- profile += wall*relief+steps+.22*wall*sin(point.x*2.7+z*.85)
- var height := lerpf(base,profile,edge*(1.0-smoothstep(10.7,16.3,distance)))
+ var shelves := .10*sin(z*.63+point.x*.93)
+ var bed := grade_below-.96-1.21*basin+.51*riffle(z)+.11*sin(z*.82+point.x*.83)
+ var bank := grade_below+.28+shelves
+ var floor := lerpf(bed,bank,smoothstep(.62,1.15,across))+FALLS_HEIGHT*headwall
+ var shoulder := span*1.28+.39*sin(z*.32)+(0.36 if offset<0.0 else -.21)
+ var wall_depth := distance-shoulder
+ var wall := smoothstep(.4,lerpf(4.15,2.32,basin),wall_depth)
+ var shelves_in_rock := .51*smoothstep(.27,.63,wall_depth)+.75*smoothstep(1.71,2.08,wall_depth)
+ var rim := 5.44+1.10*sin(z*.184)+.78*cos(z*.38)
+ var bowl_rim := 8.8*exp(-pow((z+88.4)/12.5,2.0))*(1.0-headwall)
+ var fractures := .26*sin(z*1.86+offset*2.27)+.19*cos(z*.94-offset*1.43)
+ var profile := floor+wall*(rim+bowl_rim+fractures)+shelves_in_rock
+ var height := lerpf(base,profile,edge*(1.0-smoothstep(11.5+2.35*basin,17.8+2.70*basin,distance)))
  return lerpf(height,walk.y,trail)
 
 static func sediment(point: Vector2, elevation: float) -> Vector2:
  if not contains(point):
   return Vector2.ZERO
- var across := absf(point.x-center(point.y))/width(point.y)
+ var offset := point.x-center(point.y)
+ var lip := _headwall_lip(offset)
+ var face := (1.0-smoothstep(.55,1.62,absf(point.y-lip)))*smoothstep(.4,1.8,elevation-lower_grade(point.y))
+ var across := absf(offset)/width(point.y)
+ var wall := smoothstep(1.09,1.51,across)*(1.0-smoothstep(2.32+pool(point.y)*.19,3.41,across))
+ var exposed := maxf(face,wall*smoothstep(.36,1.92,elevation-grade(point.y)))
+ if exposed>.035:
+  return Vector2(-exposed,-exposed*.45)
  if across<1.46:
   return Vector2(1.0-smoothstep(1.15,1.46,across),.44+.34*riffle(point.y)+.19*sin(point.y*.86+point.x))
- var wall := smoothstep(1.58,1.91,across)*(1.0-smoothstep(2.74,3.31,across))
- var exposed := wall*smoothstep(.7,2.0,elevation-grade(point.y))
- return Vector2(-exposed,-exposed*.56)
+ return Vector2.ZERO
 
 static func water_mesh(terrain_at: Callable) -> ArrayMesh:
- const ROWS := 168
- const COLS := 12
  var surface := Forms.start()
+ _water_strip(surface,terrain_at,HEAD,FALLS_LIP,78)
+ _water_strip(surface,terrain_at,POOL_START,MOUTH,144)
+ return Forms.finish(surface,null,true)
+
+static func _water_strip(surface: SurfaceTool, terrain_at: Callable, start: float, finish: float, rows: int) -> void:
+ const COLS := 12
  var points := PackedVector3Array()
  var colors := PackedColorArray()
  var uv := PackedVector2Array()
  var travel := PackedVector2Array()
  var elapsed := 0.0
- for row in ROWS+1:
-  var t := row/float(ROWS)
-  var z := lerpf(HEAD,MOUTH,t)
+ for row in rows+1:
+  var t := row/float(rows)
+  var z := lerpf(start,finish,t)
   var level := grade(z)
   var rapid := riffle(z)
-  var speed := .45+.69*rapid
-  elapsed += (MOUTH-HEAD)/ROWS/speed
+  var speed := (.47+1.23*rapid)*(1.0-.41*pool(z)*(1.0-rapid))
+  elapsed += (finish-start)/rows/speed
+  if row==0:
+   elapsed = 0.0
   var fade := smoothstep(HEAD+.2,HEAD+2.0,z)*(1.0-smoothstep(-46.1,MOUTH,z))
   for column in COLS+1:
    var offset := lerpf(-1.19,1.19,column/float(COLS))
+   if finish==FALLS_LIP:
+    offset *= lerpf(1.0,.71,smoothstep(FALLS_LIP-2.6,FALLS_LIP,z))
    var point := bank_point(z,offset)
    var bed: Transform3D = terrain_at.call(point)
    points.append(Vector3(point.x,level+.012,z))
    colors.append(Color(clampf((level-bed.origin.y)*1.4,0.0,1.0),fade,rapid))
    uv.append(Vector2(point.x-center(z),z-HEAD))
    travel.append(Vector2(elapsed,speed))
- for row in ROWS:
+ for row in rows:
   for column in COLS:
    var a := row*(COLS+1)+column
    var b := a+COLS+1
@@ -117,4 +163,30 @@ static func water_mesh(terrain_at: Callable) -> ArrayMesh:
     surface.set_uv(uv[index])
     surface.set_uv2(travel[index])
     surface.add_vertex(points[index])
- return Forms.finish(surface,null,true)
+
+static func falls_mesh() -> ArrayMesh:
+ const ROWS := 36
+ const COLS := 14
+ var water := Forms.start()
+ var points := PackedVector3Array()
+ var coords := PackedVector2Array()
+ var crest := grade(FALLS_LIP)+.018
+ var foot := lower_grade(FALLS_TOE)+.055
+ for row in ROWS+1:
+  var t := row/float(ROWS)
+  var z := lerpf(FALLS_LIP-.13,FALLS_TOE,1.0-pow(1.0-t,2.65))
+  var y := lerpf(crest,foot,pow(t,1.38))
+  var span := width(FALLS_LIP)*(.71-.13*sin(t*PI)+.17*pow(t,3.0))
+  for column in COLS+1:
+   var across := lerpf(-1.0,1.0,column/float(COLS))
+   var ripple := sin(across*24.4+t*5.74)*sin(PI*t)*.092
+   points.append(Vector3(center(z)+across*span,y,z+ripple+.05*across*across*t))
+   coords.append(Vector2(across,t))
+ for row in ROWS:
+  for column in COLS:
+   var a := row*(COLS+1)+column
+   var b := a+COLS+1
+   for index: int in [a,b,a+1,a+1,b,b+1]:
+    water.set_uv(coords[index])
+    water.add_vertex(points[index])
+ return Forms.finish(water,null,true)

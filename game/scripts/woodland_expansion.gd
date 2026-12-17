@@ -998,8 +998,8 @@ func _gorge_grove(forest: Node3D, meshes: Dictionary, roots: Dictionary[StringNa
   Trees.SUGAR_MAPLE:[Gorge.bank_point(-98.0,-2.96),Gorge.bank_point(-91.3,3.15),
    Gorge.bank_point(-76.8,-3.32),Gorge.bank_point(-65.8,3.12),Gorge.bank_point(-58.6,-3.19)],
   Trees.BASSWOOD:[Gorge.bank_point(-105.6,-2.9),Gorge.bank_point(-87.2,3.12),Gorge.bank_point(-73.4,3.25)],
-  Trees.WILLOW:[Gorge.bank_point(-96.6,1.30),Gorge.bank_point(-84.2,-1.28),Gorge.bank_point(-58.3,1.33)],
-  Trees.SYCAMORE:[Gorge.bank_point(-92.7,-1.39),Gorge.bank_point(-76.1,1.29),Gorge.bank_point(-64.5,1.39)]
+  Trees.WILLOW:[Gorge.bank_point(-96.6,1.30),Gorge.bank_point(-86.1,-1.43),Gorge.bank_point(-58.3,1.33)],
+  Trees.SYCAMORE:[Gorge.bank_point(-84.1,1.50),Gorge.bank_point(-76.1,1.29),Gorge.bank_point(-64.5,1.39)]
  },roots)
  rng.state = state
 
@@ -1012,10 +1012,95 @@ func _river_gorge() -> void:
  river.mesh = Gorge.water_mesh(terrain_pose)
  var material := ShaderMaterial.new()
  material.shader = preload("res://shaders/woodland_creek.gdshader")
+ material.set_shader_parameter("whitewater_gain",2.75)
+ material.set_shader_parameter("plunge",Vector4(0,Gorge.FALLS_TOE-Gorge.HEAD,2.38,3.65))
  river.material_override = material
  river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  gorge.add_child(river)
- _add_sign(Gorge.OVERLOOK+Vector2(.2,.88),"Genesee Gorge Overlook\nHemlock rim and river shelves")
+ _gorge_rapid_rocks(gorge,material)
+ var falls := MeshInstance3D.new()
+ falls.name = "WaterfallCurtain"
+ falls.mesh = Gorge.falls_mesh()
+ var curtain := ShaderMaterial.new()
+ curtain.shader = preload("res://shaders/woodland_waterfall.gdshader")
+ curtain.render_priority = 1
+ falls.material_override = curtain
+ falls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ gorge.add_child(falls)
+ _gorge_falls_mist(gorge)
+ _add_sign(Gorge.OVERLOOK+Vector2(.2,.88),"Genesee River Gorge\nFollow rim trail to Gorge Falls")
+ _add_sign(Gorge.FALLS_OVERLOOK+Vector2(.1,.88),"Gorge Falls Overlook\nPlunge pool and rapids below")
+
+func _gorge_rapid_rocks(gorge: Node3D, water: ShaderMaterial) -> void:
+ var sites := [Vector4(-103.4,.78,.52,.47),Vector4(-82.4,-.68,.74,.59),Vector4(-81.1,.73,.65,.50),
+  Vector4(-70.6,.68,.83,.54),Vector4(-69.6,-.75,.71,.42),Vector4(-64.8,.71,.64,.56),
+  Vector4(-56.1,-.76,.71,.48)]
+ var wakes := PackedVector4Array()
+ for index in sites.size():
+  var site: Vector4 = sites[index]
+  var point := Gorge.bank_point(site.x,site.y)
+  var level := Gorge.grade(point.y)
+  var bed := terrain_pose(point).origin.y
+  var axes := Vector3(site.z,maxf(.51,level-bed+.17),site.w)
+  var kind := index%2
+  var stone := MeshInstance3D.new()
+  stone.name = "RapidBoulder_%02d"%index
+  stone.mesh = Stone.rock_mesh(kind,48.7+index*2.93)
+  stone.material_override = Stone.material(kind,.21,global_position.y+bed,global_position.y+level)
+  var basis := Basis(Vector3.UP,.34*sin(index*2.4)).scaled_local(axes)
+  var base := level+.105-stone.get_aabb().end.y*axes.y
+  stone.transform = Transform3D(basis,Vector3(point.x,base,point.y))
+  gorge.add_child(stone)
+  stone.create_convex_collision()
+  wakes.append(Vector4(point.x-Gorge.center(point.y),point.y-Gorge.HEAD,axes.x*.82,axes.z*.82))
+ water.set_shader_parameter("wake_count",wakes.size())
+ wakes.resize(9)
+ water.set_shader_parameter("rock_wakes",wakes)
+
+func _gorge_falls_mist(gorge: Node3D) -> void:
+ var fade := Gradient.new()
+ fade.offsets = PackedFloat32Array([0.0,.23,1.0])
+ fade.colors = PackedColorArray([Color(1,1,1,0),Color(1,1,1,.30),Color(1,1,1,0)])
+ var lifetime := GradientTexture1D.new()
+ lifetime.gradient = fade
+ var process := ParticleProcessMaterial.new()
+ process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+ process.emission_box_extents = Vector3(1.18,.09,.20)
+ process.direction = Vector3(0,.68,.73)
+ process.spread = 56.0
+ process.initial_velocity_min = .64
+ process.initial_velocity_max = 2.1
+ process.gravity = Vector3(.07,.17,.11)
+ process.scale_min = .55
+ process.scale_max = 1.72
+ process.color_ramp = lifetime
+ var feather := Gradient.new()
+ feather.colors = PackedColorArray([Color(.89,.94,.95,.74),Color(.89,.94,.95,0)])
+ var soft := GradientTexture2D.new()
+ soft.gradient = feather
+ soft.fill = GradientTexture2D.FILL_RADIAL
+ soft.fill_from = Vector2(.50,.50)
+ soft.fill_to = Vector2(1.0,.50)
+ var mist_skin := StandardMaterial3D.new()
+ mist_skin.albedo_texture = soft
+ mist_skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ mist_skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mist_skin.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+ mist_skin.vertex_color_use_as_albedo = true
+ var cloud := QuadMesh.new()
+ cloud.size = Vector2(1.34,.82)
+ cloud.material = mist_skin
+ var mist := GPUParticles3D.new()
+ mist.name = "ImpactMist"
+ mist.amount = 52
+ mist.lifetime = 2.25
+ mist.preprocess = 2.25
+ mist.visibility_aabb = AABB(Vector3(-5,-1,-3),Vector3(10,9,12))
+ mist.process_material = process
+ mist.draw_pass_1 = cloud
+ mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ mist.position = Vector3(Gorge.center(Gorge.FALLS_TOE),Gorge.lower_grade(Gorge.FALLS_TOE)+.18,Gorge.FALLS_TOE)
+ gorge.add_child(mist)
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
  species: StringName = &"", custom := PackedColorArray(), tints := PackedColorArray()) -> MultiMeshInstance3D:

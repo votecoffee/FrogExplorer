@@ -2451,6 +2451,8 @@ func _river_gorge(map: WoodlandWorld) -> void:
  var continuous := true
  for step in 124:
   var z := lerpf(Gorge.HEAD+1.8,-43.8,step/123.0)
+  if z>Gorge.FALLS_LIP and z<Gorge.POOL_START:
+   continue
   var point := Gorge.bank_point(z,0.0)
   var level: float = map.wildlife_habitats.water_at.call(point)
   var bed := expansion.terrain_pose(point)
@@ -2460,7 +2462,26 @@ func _river_gorge(map: WoodlandWorld) -> void:
  var rim := expansion.terrain_pose(Gorge.bank_point(-77.5,3.0)).origin.y
  _check(continuous and channel.mesh.get_surface_count()==1 and rim-channel_floor>5.0
   and map.wildlife_habitats.region_at(Gorge.bank_point(-44.0,0.0))==&"woodland_lakeshore",
-  "The Genesee Gorge cuts a continuous downhill channel through high walls into Woodland Lake")
+  "The upper and lower river carry water through high walls into Woodland Lake")
+ var lip: float = map.wildlife_habitats.water_at.call(Gorge.bank_point(Gorge.FALLS_LIP-.4,0.0))
+ var pool_point := Gorge.bank_point(Gorge.FALLS_TOE+1.3,0.0)
+ var pool: float = map.wildlife_habitats.water_at.call(pool_point)
+ var pool_bed := expansion.terrain_pose(pool_point).origin.y
+ var falls := expansion.get_node(^"GeneseeRiverGorge/WaterfallCurtain") as MeshInstance3D
+ var bounds := falls.get_aabb()
+ var gap: float = map.wildlife_habitats.water_at.call(Gorge.bank_point(lerpf(Gorge.FALLS_LIP,Gorge.POOL_START,.5),0.0))
+ _check(is_finite(lip) and is_finite(pool) and lip-pool>12.0 and pool-pool_bed>1.70
+  and is_equal_approx(bounds.end.y,Gorge.grade(Gorge.FALLS_LIP)+.018)
+  and absf(bounds.position.y-pool)<.25 and not is_finite(gap),
+  "The waterfall joins two distinct water levels above a deep plunge pool")
+ var rapid_steps := true
+ for ledge: Vector3 in Gorge.RAPIDS:
+  rapid_steps = rapid_steps and Gorge.riffle(ledge.x)>.95 and (
+   Gorge.grade(ledge.x-ledge.y)-Gorge.grade(ledge.x+ledge.y)>ledge.z)
+ var river_material := channel.material_override as ShaderMaterial
+ _check(rapid_steps and river_material.get_shader_parameter("wake_count")==7
+  and expansion.has_node(^"GeneseeRiverGorge/ImpactMist"),
+  "Bedrock steps drop through boulder wakes and the plunge pool has impact spray")
  var walk := true
  for index in range(1,Gorge.PATH.size()):
   var from: Vector2 = Gorge.PATH[index-1]
@@ -2469,7 +2490,14 @@ func _river_gorge(map: WoodlandWorld) -> void:
    var point := from.lerp(to,step/11.0)
    var ground := expansion.terrain_pose(point)
    walk = walk and ground.basis.y.y>.80 and not is_finite(map.wildlife_habitats.water_at.call(point))
- _check(walk and Gorge.trail_cover(Gorge.OVERLOOK)>.95,"The gorge overlook is reachable on the signed dry approach")
+ _check(walk and Gorge.trail_cover(Gorge.FALLS_OVERLOOK)>.95
+  and map.wildlife_habitats.region_at(Gorge.FALLS_OVERLOOK)==Gorge.REGION,
+  "The falls overlook is reachable on the signed dry gorge rim trail")
+ var viewer := expansion.to_global(expansion.terrain_pose(Gorge.FALLS_OVERLOOK).origin+Vector3.UP*.72)
+ var target := expansion.to_global(Vector3(bounds.get_center().x,bounds.get_center().y,Gorge.FALLS_TOE))
+ var sightline := PhysicsRayQueryParameters3D.create(viewer,target)
+ _check(map.get_world_3d().direct_space_state.intersect_ray(sightline).is_empty(),
+  "The overlook has a clear view of the waterfall across the plunge pool")
  var sites := map.habitat_population.animal_sites
  var perch: Dictionary = sites.get(&"gorge_perch",{})
  var strike: Dictionary = sites.get(&"gorge_strike",{})

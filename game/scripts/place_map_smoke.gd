@@ -256,6 +256,10 @@ func _run() -> void:
  _check(map.large_map.landmarks.get(Vector2.ZERO)=="Vernal Pond"
   and map.large_map.landmarks.values().has("Woodland Lake")
   and map.large_map.landmarks.values().has("Lake Ontario Shore"),"The full map names the three water features separately")
+ var falls_pin := WoodlandWorld.WoodlandExpansion.Gorge.FALLS_OVERLOOK
+ var falls_label: Rect2 = map.large_map.landmark_tags.get(falls_pin,Rect2())
+ _check(map.large_map.landmarks.get(falls_pin)=="Gorge Falls" and falls_label.has_area(),
+  "Gorge Falls has its own visible landmark on the full map")
  var initial_names: Array = map.habitat_overlay.habitat_ids.map(func(id: StringName) -> String: return map.HabitatOverlay.title_for(id))
  _check(_label_names(map.large_map).has_all(initial_names),
   "Every habitat is named on first open, while boundaries can still be drawing")

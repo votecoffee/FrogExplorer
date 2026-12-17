@@ -19,6 +19,7 @@ const WOODLAND_LANDMARKS := {
  Expansion.LAKE_CENTER:"Woodland Lake",
  Landforms.OVERLOOK:"Adirondack Ledges",
  Expansion.Gorge.OVERLOOK:"Genesee River Gorge",
+ Expansion.Gorge.FALLS_OVERLOOK:"Gorge Falls",
  Landforms.BARRIER_BEACH:"Barrier Beach",
  Landforms.BAY_CENTER:"Barrier Bay",
  Vector2(154,-92):"Lake Ontario Shore",
