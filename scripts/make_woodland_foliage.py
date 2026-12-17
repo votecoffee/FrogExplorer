@@ -30,11 +30,37 @@ BIRCH = ((0, 0), (.08, .31), (.17, .52), (.25, .65), (.33, .68),
          (.46, .54), (.61, .42), (.78, .25), (1, 0))
 WILLOW = ((0, 0), (.11, .56), (.23, .84), (.36, 1), (.48, .89),
           (.65, .66), (.81, .36), (1, 0))
-# Five lobes with smooth margins and rounded recesses between them.
-SUGAR_MAPLE = ((0, 0), (.025, .25), (.14, .54), (.21, .68), (.237, .51), (.259, .47),
-               (.297, .49), (.338, .56), (.468, .83), (.555, 1.0), (.56, .76),
-               (.55, .51), (.577, .38), (.615, .317), (.66, .33), (.715, .42),
-               (.797, .48), (.815, .35), (.897, .23), (1, 0))
+# Each form has smaller basal lobes, broad shoulders and a rounded floor in each sinus.
+SUGAR_MAPLE = ((0, 0), (.005, .19), (.017, .36), (.063, .54), (.143, .71),
+               (.252, .815), (.254, .726), (.279, .639), (.318, .596), (.354, .608),
+               (.395, .668), (.443, .783), (.491, .934), (.533, 1), (.535, .877),
+               (.557, .789), (.581, .753), (.581, .649), (.599, .512), (.626, .414),
+               (.663, .373), (.702, .388), (.743, .453), (.779, .483), (.790, .401),
+               (.823, .331), (.861, .276), (.910, .204), (.961, .120), (1, 0))
+SUGAR_MAPLE_SHADE = ((0, 0), (.001, .23), (.020, .42), (.072, .60), (.150, .753),
+                     (.261, .86), (.271, .758), (.299, .689), (.333, .663),
+                     (.368, .685), (.415, .765), (.481, .915), (.523, 1), (.547, .860),
+                     (.581, .783), (.592, .683), (.609, .558), (.639, .459),
+                     (.671, .427), (.708, .445), (.752, .506), (.775, .533), (.792, .449),
+                     (.828, .373), (.871, .303), (.926, .199), (.97, .091), (1, 0))
+# Lateral veins, their branches and finer forks, in (along, half-width) coordinates.
+SUGAR_VEINS = (
+    (.87, .0068, ((.0, .0), (.10, .23), (.20, .425), (.30, .633), (.422, .82), (.526, .985))),
+    (.72, .0055, ((.0, .0), (.065, .28), (.142, .530), (.253, .813))),
+    (.53, .0036, ((.18, .382), (.14, .49), (.124, .632))),
+    (.57, .0036, ((.318, .660), (.290, .751), (.265, .810))),
+    (.56, .0039, ((.265, .581), (.308, .637), (.373, .674), (.445, .746), (.555, .771))),
+    (.59, .0040, ((.136, .0), (.191, .089), (.288, .158), (.380, .270), (.513, .423))),
+    (.59, .0041, ((.318, .0), (.397, .103), (.501, .168), (.614, .284), (.765, .463))),
+    (.56, .0037, ((.527, .0), (.608, .08), (.699, .151), (.790, .262), (.830, .327))),
+    (.51, .0035, ((.716, .0), (.792, .067), (.860, .123), (.914, .19))),
+    (.38, .0025, ((.243, .131), (.270, .228), (.324, .331))),
+    (.38, .0025, ((.447, .136), (.472, .241), (.547, .311))),
+    (.37, .0024, ((.640, .110), (.668, .209), (.709, .276))),
+    (.37, .0022, ((.289, .615), (.345, .698), (.408, .722))),
+    (.31, .0021, ((.381, .769), (.398, .848), (.439, .889))),
+    (.32, .0020, ((.140, .521), (.116, .580), (.105, .665))),
+)
 BEECH = ((0, 0), (.09, .36), (.21, .68), (.37, .87), (.52, .82),
          (.67, .64), (.80, .41), (.91, .18), (1, 0))
 HICKORY = ((0, 0), (.11, .24), (.28, .62), (.44, .91), (.56, .95),
@@ -57,17 +83,17 @@ LEAF_OUTLINES = {
 }
 LEAF_DIMENSIONS = {
     "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
-    "sugar_maple": (29, 17), "beech": (25, 9.8), "hickory": (36, 5.1),
+    "sugar_maple": (29, 15.9), "beech": (25, 9.8), "hickory": (36, 5.1),
     "tulip": (29, 17.5), "sycamore": (32, 19), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
-PETIOLES = {"maple": .38, "sugar_maple": .39, "tulip": .53, "sycamore": .27, "cottonwood": .51}
+PETIOLES = {"maple": .38, "sugar_maple": .53, "tulip": .53, "sycamore": .27, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
     "birch": ("PaperBirch", .067),
     "willow": ("BlackWillow", .103),
     "maple": ("RedMaple", .097),
-    "sugar_maple": ("SugarMaple", .116),
+    "sugar_maple": ("SugarMaple", .121),
     "beech": ("AmericanBeech", .094),
     "hickory": ("ShagbarkHickory", .105),
     "tulip": ("TulipTree", .147),
@@ -140,7 +166,7 @@ def leaf_outline(species):
 OUTLINES = {species: leaf_outline(species) for species in LEAF_OUTLINES}
 
 
-def broad_leaf(draw, species, joint, angle, length, width, rng):
+def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
     origin_x, origin_y = joint
     dx, dy = cos(angle), sin(angle)
     stem = length * PETIOLES.get(species, .15)
@@ -153,19 +179,23 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
     tone = rng.randint(146, 225)
     line(draw, [joint, at(0)], tone - 36, .63)
     shading = rng.uniform(.83, 1.11)
+    outline = SUGAR_MAPLE_SHADE if species == "sugar_maple" and variant else OUTLINES[species]
     for side in (-1, 1):
-        half = [at(t, w * side) for t, w in OUTLINES[species]]
+        half = [at(t, w * side) for t, w in outline]
         base_tone = tone * (shading if side == 1 else .93)
         draw.polygon(pixels(half + [at(.52), at(0)]), fill=gray(base_tone * .92))
+        if species == "sugar_maple":
+            for strength, _, path in SUGAR_VEINS:
+                if strength >= .5:
+                    line(draw, [at(t, w * side) for t, w in path], base_tone + 26 * strength, .38)
+            continue
         mid = at(.43, side * (.055 if species == "willow" else .13))
         for blade in range(len(half) - 1):
             t = (.5 + blade) / len(half)
             brightness = base_tone * (1.02 + .09 * sin(t * pi) + .050 * sin(t * 18) + rng.uniform(-.034, .034))
             draw.polygon(pixels([mid, half[blade], half[blade + 1]]), fill=gray(brightness))
-        if species in ("maple", "sugar_maple"):
-            lower_tip = (.16, .39) if species == "maple" else (.21, .62)
-            upper_tip = (.51, .88) if species == "maple" else (.555, .93)
-            for along, spread in (lower_tip, upper_tip):
+        if species == "maple":
+            for along, spread in ((.16, .39), (.51, .88)):
                 line(draw, [at(0), at(along * .46, side * spread * .50),
                             at(along, side * spread)], base_tone + 21, .42)
             continue
@@ -239,7 +269,7 @@ def broad_spray(draw, species, rng, variant):
         if species == "hickory":
             hickory_leaf(draw, joint, angle, length, width, rng)
         else:
-            broad_leaf(draw, species, joint, angle, length, width, rng)
+            broad_leaf(draw, species, joint, angle, length, width, rng, variant)
 
 
 def needle(draw, joint, angle, reach, width, curve, tone, blunt=False):
@@ -342,6 +372,38 @@ def conifer_spray(draw, species, rng, variant):
                            1.04, side * .39, rng.randint(167, 221), True)
 
 
+def sugar_maple_tissue():
+    """Pack vein intensity, fall-color variation and fine surface grain into RGB."""
+    size = 384
+    raster_size = size * 2
+    veins = Image.new("L", (raster_size, raster_size))
+    draw = ImageDraw.Draw(veins)
+
+    def stroke(path, strength, width):
+        coords = [(round(x * (raster_size - 1)), round(y * (raster_size - 1))) for x, y in path]
+        for i, (a, b) in enumerate(zip(coords, coords[1:])):
+            progress = i / (len(coords) - 1)
+            draw.line((a, b), fill=round(255 * strength * (1 - .36 * progress)),
+                      width=max(1, round(raster_size * width * (1 - .52 * progress))))
+
+    # Draw the fine veins first so the main ribs remain continuous at the forks.
+    for strength, width, path in reversed(SUGAR_VEINS):
+        for side in (-1, 1):
+            stroke([(.5 + side * .49 * across, along + .013 * side * across)
+                    for along, across in path], strength, width)
+    stroke([(.5 + .005 * sin(t * pi), t) for t in (0, .15, .35, .59, .8, .94, .998)], .96, .008)
+    rng = Random(50912)
+
+    def noise(grid):
+        image = Image.new("L", (grid, grid))
+        image.putdata([rng.randrange(256) for _ in range(grid * grid)])
+        return image.resize((size, size), Image.Resampling.BICUBIC)
+
+    fall = Image.blend(noise(11), noise(33), .35)
+    skin = Image.blend(noise(62), noise(173), .46)
+    return Image.merge("RGB", (veins.resize((size, size), Image.Resampling.LANCZOS), fall, skin))
+
+
 def main():
     atlas = Image.new("RGBA", (COLUMNS * TILE, ROWS * TILE))
     for index, species in enumerate(SPECIES):
@@ -360,6 +422,7 @@ def main():
             atlas.paste(tile, (TILE * (slot % COLUMNS) + margin, TILE * (slot // COLUMNS) + margin))
     root = Path(__file__).resolve().parents[1]
     atlas.save(root / "game/assets/woodland/branch_sprays.png", optimize=True)
+    sugar_maple_tissue().save(root / "game/assets/woodland/sugar_maple_tissue.png", optimize=True)
     profiles = {
         species: {
             "length": length,
@@ -369,6 +432,8 @@ def main():
         }
         for name, (species, length) in TREE_BLADES.items()
     }
+    profiles["SugarMaple"]["shade_outline"] = SUGAR_MAPLE_SHADE
+    profiles["SugarMaple"]["shade_half_width"] = .612
     # Keep each complete outline on a line so changes to the profiles are easy to compare.
     entries = [f"  {json.dumps(species)}: {json.dumps(profile)}" for species, profile in profiles.items()]
     (root / "game/data/woodland_tree_blades.json").write_text(

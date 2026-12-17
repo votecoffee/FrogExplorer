@@ -246,6 +246,7 @@ func _woodland() -> void:
  _summit_plants(map)
  _tree_surfaces(map)
  _maple_forms(map)
+ _sugar_maple_leaves(map)
  _tulip_tree_forms(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -1170,7 +1171,10 @@ func _maple_forms(map: WoodlandWorld) -> void:
     continue
    var shoots: Mesh = tree.canopy[2].mesh
    var blades: PackedVector2Array = shoots.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
-   if not blades.is_empty() and Array(blades).all(func(point: Vector2) -> bool: return point.y==2+species_index):
+   var vein_uv := float(2+species_index)
+   var age_range := .401 if species==Trees.SUGAR_MAPLE else 0.0
+   if not blades.is_empty() and Array(blades).all(func(point: Vector2) -> bool:
+    return point.y>=vein_uv and point.y<=vein_uv+age_range):
     leaf_species[species] = true
  var red_sapling := saplings.get_node(^"RedMaple") as MultiMeshInstance3D
  var young := red_sapling.multimesh.mesh
@@ -1183,6 +1187,37 @@ func _maple_forms(map: WoodlandWorld) -> void:
  _check(leaf_species.size()==Trees.MAPLES.size(),"Climbable maples carry species-specific veins on the modeled leaves")
  _check(crown_lods and crown_widths[1]>crown_widths[0]*1.13,
   "The broad sugar maple and upright red maple retain their crown sizes across draw distances")
+
+func _sugar_maple_leaves(map: WoodlandWorld) -> void:
+ var attachment := false
+ var forms := false
+ for tree: Dictionary in map.trees:
+  if tree.species!=Trees.SUGAR_MAPLE:
+   continue
+  var shoots: Mesh = tree.canopy[2].mesh
+  var material := shoots.surface_get_material(1) as ShaderMaterial
+  var data := shoots.surface_get_arrays(1)
+  var coords: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+  var ages: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+  var vein_uv := Trees.Shoots.SUGAR_MAPLE_VEIN_UV
+  var upper_faces := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+  attachment = material.get_shader_parameter("sugar_maple_tissue")==Trees.Shoots.sugar_maple_tissue()
+  var atlas := tree.canopy[0].material_override as ShaderMaterial
+  var atlas_fade: Vector2 = atlas.get_shader_parameter("crown_card_fade")
+  attachment = attachment and atlas_fade.x>1.0 and atlas_fade.y>atlas_fade.x
+  attachment = attachment and upper_faces>normals.size()*.60
+  attachment = attachment and Array(ages).any(func(point: Vector2) -> bool: return point.y<vein_uv+.13)
+  attachment = attachment and Array(ages).any(func(point: Vector2) -> bool: return point.y>vein_uv+.27)
+  forms = Array(coords).any(func(point: Vector2) -> bool: return point.is_equal_approx(Vector2(.99,.533)))
+  forms = forms and Array(coords).any(func(point: Vector2) -> bool:
+   return point.is_equal_approx(Vector2(.99,.523)))
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/SugarMapleLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(attachment,"Sugar maple shoots have upward-facing green and turning blades with their own vein texture")
+ _check(forms and litter.multimesh.instance_count>0 and Array(fallen).any(func(point: Vector2) -> bool:
+  return point.is_equal_approx(Vector2(.99,.533))),"Two sugar maple outlines appear on shoots and carry into the leaf litter")
 
 func _tulip_tree_forms(map: WoodlandWorld) -> void:
  var batch := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/TulipTree") as MultiMeshInstance3D

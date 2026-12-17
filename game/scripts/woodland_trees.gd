@@ -57,7 +57,7 @@ const LEAF_TONES := {
  OAK:Color(.29,.40,.16), PINE:Color(.23,.37,.28),
  BIRCH:Color(.44,.54,.21), WILLOW:Color(.34,.47,.25),
  MAPLE:Color("#738641"), HEMLOCK:Color(.20,.34,.24), CEDAR:Color(.32,.43,.21),
- SUGAR_MAPLE:Color("#84934a"), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
+ SUGAR_MAPLE:Color("#779452"), BEECH:Color(.39,.47,.20), HICKORY:Color(.51,.53,.19),
  TULIP:Color(.36,.52,.25), SYCAMORE:Color(.42,.48,.24), FIR:Color(.23,.36,.27), COTTONWOOD:Color(.36,.50,.25),
  SPRUCE:Color(.28,.38,.19), BASSWOOD:Color(.32,.48,.21)
 }
@@ -311,6 +311,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
  var shoot_tone: Color = LEAF_TONES[species]
  var conifer := species in CONIFERS
  var maple := species in MAPLES
+ var sugar := species==SUGAR_MAPLE
  var tulip := species==TULIP
  var age_bark := maple or tulip
  var direction := Vector3(cos(seed),0,sin(seed))
@@ -323,6 +324,10 @@ static func starter_crown(species: StringName, height: float, radius: float, see
   [radius*(trunk_top_ratio-.04),radius*(trunk_top_ratio+.009),radius*.53,radius*.27,.014],
   Color.WHITE,12,1.0,.009,age_bark)
  leaf_bough(leaves,leader,Vector3(.57,.54,.53),rng,true,species,direction)
+ if sugar:
+  for side: float in [-1.0,1.0]:
+   var heading := direction.rotated(Vector3.UP,side*1.09)+Vector3.UP*.39
+   Shoots.append(shoot_wood,shoot_leaves,crown.lerp(leader,.70),heading,species,shoot_tone,shoot_rng)
  var slender := species==BIRCH
  var woodland_profile: Dictionary = HARDWOOD_GROWTH.get(species,{})
  var branch_tint := Color(.84,.89,.76) if species==BASSWOOD else Color.WHITE
@@ -380,6 +385,11 @@ static func starter_crown(species: StringName, height: float, radius: float, see
    var fruit_joint := Shoots.append(shoot_wood,shoot_leaves,contact,heading,species,shoot_tone,shoot_rng)
    if fruit!=null and branch%3==0:
     Fruit.append(fruit,species,fruit_joint,heading,fruit_rng)
+  if sugar:
+   # Inner shoots carry modeled leaves between the tips where the nearby atlas fades.
+   var attachment := curved[2].lerp(curved[3],.42)
+   var bearing := (curved[3]-curved[2]).normalized()+side*(.90 if branch%2==0 else -.86)
+   Shoots.append(shoot_wood,shoot_leaves,attachment,bearing,species,shoot_tone,shoot_rng)
   if not conifer or tier<2:
    var lateral := (outward+side*rng.randf_range(-1.2,1.2)).normalized()
    var joint := curved[3]
@@ -848,15 +858,12 @@ static func _branch_spray(surface: SurfaceTool, base: Vector3, axis: Vector3, ac
 
 static func lobed_leaf(surface: SurfaceTool, species: StringName, base: Vector3, tip: Vector3,
                        across: Vector3, tone: Color) -> void:
- if species==TULIP:
-  Shoots.tulip_litter(surface,base,tip,tone)
+ if species==TULIP or species==SUGAR_MAPLE:
+  Shoots.deciduous_litter(surface,species,base,tip,tone)
   return
  var outline := [Vector2(0,0),Vector2(.19,.17),Vector2(.35,.34),Vector2(.185,.39),
   Vector2(.43,.67),Vector2(.13,.60),Vector2(.20,.80),Vector2(0,1)]
  match species:
-  SUGAR_MAPLE:
-   outline = [Vector2(0,0),Vector2(.29,.19),Vector2(.36,.29),Vector2(.185,.37),
-    Vector2(.47,.56),Vector2(.15,.65),Vector2(.21,.79),Vector2(0,1)]
   SYCAMORE:
    outline = [Vector2(0,0),Vector2(.28,.13),Vector2(.42,.23),Vector2(.35,.33),
     Vector2(.54,.44),Vector2(.27,.56),Vector2(.21,.74),Vector2(0,1)]

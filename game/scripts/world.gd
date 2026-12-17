@@ -1078,11 +1078,14 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  canopy_material = Plants.canopy_material(Plants.crown_texture())
  climbable_canopy_material = canopy_material.duplicate() as ShaderMaterial
  climbable_canopy_material.set_shader_parameter("fade_close_atlas",true)
+ var sugar_maple_canopy := climbable_canopy_material.duplicate() as ShaderMaterial
+ sugar_maple_canopy.set_shader_parameter("crown_card_fade",Vector2(1.13,1.79))
  twig_material = StandardMaterial3D.new()
  twig_material.vertex_color_use_as_albedo = true
  twig_material.roughness = .87
  shoot_material = Plants.material()
  shoot_material.set_shader_parameter("attached_leaf",true)
+ shoot_material.set_shader_parameter("sugar_maple_tissue",Trees.Shoots.sugar_maple_tissue())
  shoot_material.set_shader_parameter("wind_strength",.069)
  tree_fruit_material = StandardMaterial3D.new()
  tree_fruit_material.vertex_color_use_as_albedo = true
@@ -1144,7 +1147,8 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
-  var canopy: MeshInstance3D = mesh_instance(crown[1],climbable_canopy_material,Vector3.ZERO,Vector3.ONE,tree)
+  var canopy_skin := sugar_maple_canopy if species==Trees.SUGAR_MAPLE else climbable_canopy_material
+  var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_skin,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES
   var shoots := _close_tree_shoots(tree,crown[2])
