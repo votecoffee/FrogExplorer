@@ -1585,6 +1585,8 @@ func check_retriever(pilot: FrogPilot) -> void:
  var previous_paws := PackedVector3Array()
  for leg in dog.legs:previous_paws.append(leg.paw.global_position)
  var previous_position := pilot.global_position
+ var step_cues: Array[CallPlayback] = []
+ for leg in dog.legs:step_cues.append(CallPlayback.new(leg.footfall))
  key(KEY_W)
  for tick in 48:
   await physics_frame
@@ -1600,6 +1602,10 @@ func check_retriever(pilot: FrogPilot) -> void:
    previous_paws[index]=paw
   previous_position = pilot.global_position
  key(KEY_W,false)
+ var sounded_steps := 0
+ for i in step_cues.size():
+  if step_cues[i].played():sounded_steps += 1
+ check(sounded_steps>=2,"The retriever sounds footfalls on more than one paw during a walk")
  check(pilot.position.distance_to(start)>.13 and not is_equal_approx(dog.gait,initial_gait),
   "The retriever moves and cycles its gait with the normal movement controls")
  check(holds_foot,"A retriever paw holds its world position while the body moves through stance")
@@ -1761,6 +1767,12 @@ func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
 
 
 func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ var start := Vector3(0.,0.,5.4)
+ start.y = pilot.woodland.ground_height(start.x,start.z)+.025
+ pilot.reset_position(start)
+ pilot.heading = PI
+ pilot.visual_root.basis = Basis(Vector3.UP,PI)
+ await wait(.22)
  var ground := pilot.global_position.y
  var height := 0.0
  var standing_launch_speed := 0.0
@@ -1771,6 +1783,11 @@ func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
  var fore_first := false
  var absorbed := false
  var max_stretch := 0.0
+ var contacts: Array[int] = [-1,-1,-1,-1]
+ var sounded := 0
+ var silent_in_flight := true
+ var landing_audio: Array[CallPlayback] = []
+ for leg in dog.legs:landing_audio.append(CallPlayback.new(leg.footfall))
  var skeleton := dog.limb_skeleton
  key(KEY_SPACE);key(KEY_SPACE,false)
  for tick in 68:
@@ -1788,6 +1805,7 @@ func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
    FrogPilot.JumpPhase.CROUCH:
     loaded = loaded or (dog.body.position.y<.474 and fore.contact.is_finite() and hind.contact.is_finite())
    FrogPilot.JumpPhase.FLIGHT:
+    silent_in_flight = silent_in_flight and not landing_audio.any(func(cue):return cue.observed())
     if standing_launch_speed==0.0:standing_launch_speed=Vector2(pilot.velocity.x,pilot.velocity.z).length()
     launched = launched or (dog.body.rotation.x>.19 and hind.paw.position.z>hind.rest.z+.063)
     tucked = tucked or (absf(pilot.velocity.y)<.48 and fore.paw.position.y>fore.rest.y+.145)
@@ -1796,13 +1814,29 @@ func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
    FrogPilot.JumpPhase.LANDING:
     fore_first = fore_first or (fore.contact.is_finite() and not hind.stance)
     absorbed = absorbed or (dog.body.position.y<.48 and fore.contact.is_finite())
+    for index in dog.legs.size():
+     var leg: Dictionary = dog.legs[index]
+     if contacts[index]<0 and leg.contact.is_finite():
+      contacts[index] = tick
+      if leg.footfall.global_position.is_equal_approx(leg.contact) and landing_audio[index].observed():
+       sounded += 1
  check(max_stretch<.001,"The retriever keeps all leg segments at bind length through the jump and landing")
  check(loaded and launched,"The retriever loads its planted paws and pushes off with its hind legs")
  check(height>.19 and height<.38 and tucked and reached,
   "The retriever follows a low bound, tucks near the apex and reaches on descent")
  check(fore_first and absorbed and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
   "The forepaws make contact first and the shoulders settle before the retriever resumes its gait")
- pilot.reset_position()
+ var fore_gap := absi(contacts[0]-contacts[1])
+ check(contacts.min()>=0 and fore_gap>=2 and fore_gap<=5 and
+  maxi(contacts[0],contacts[1])<mini(contacts[2],contacts[3]) and contacts[2]!=contacts[3],
+  "The retriever lands one forepaw at a time, then steps through with its hind paws")
+ var all_landed := true
+ for cue in landing_audio:all_landed = cue.played() and all_landed
+ check(silent_in_flight and sounded==4 and all_landed,
+  "The retriever's four landing sounds start at the corresponding paw contacts")
+ pilot.reset_position(start)
+ pilot.heading = PI
+ pilot.visual_root.basis = Basis(Vector3.UP,PI)
  await wait(.17)
  key(KEY_W)
  await wait(.87)

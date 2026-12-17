@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 
 const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
+const FootAudio := preload("res://scripts/playable_grazer.gd")
 const CALL_DURATION := .45
 const BISCUIT_DURATION := .90
 const BISCUIT_CENTER := Vector3(0,.022,0)
@@ -40,6 +41,7 @@ enum { TORSO, LOIN, PELVIS, NECK, SKULL, JAW, LEFT_EAR, RIGHT_EAR, TAIL_BASE, TA
 const TAIL_LINKS := TAIL_TIP-TAIL_BASE+1
 
 static var skinned_coat: ArrayMesh
+static var paw_sample: AudioStreamWAV
 
 var head: Node3D
 var neck: Node3D
@@ -77,6 +79,8 @@ var exertion := 0.0
 var tail_lift := 0.0
 var biscuit_target := Vector3.INF
 var biscuit_taken := false
+var bound_sample := 0.
+var bound_leading_side := -1.
 
 func build_model() -> void:
  name = "GoldenRetriever"
@@ -120,6 +124,7 @@ func _bind_control(parent: Node3D, label: String, at: Vector3, parent_index: int
  return control
 
 func _build_legs() -> void:
+ if not paw_sample:paw_sample = FootAudio._footfall(false)
  for index in LANDMARKS.size():
   var rest := PackedVector3Array(LANDMARKS[index])
   var rear := index>=2
@@ -127,13 +132,20 @@ func _build_legs() -> void:
   var foot := _pivot(self,rest[3])
   var prefix := "Left" if side<0.0 else "Right"
   foot.name = prefix+("HindFootControl" if rear else "ForeFootControl")
+  var footfall := AudioStreamPlayer3D.new()
+  footfall.name = "Footfall"
+  footfall.stream = paw_sample
+  footfall.max_distance = 8.
+  footfall.unit_size = 1.4
+  footfall.top_level = true
+  foot.add_child(footfall)
   var girdle := PELVIS if rear else LEFT_SCAPULA+index
   var upper := rest[1]-rest[0]
   var lower := rest[2]-rest[1]
   var leg := {
    "rear":rear,"side":side,"girdle":girdle,"socket":rest[0]-(PELVIS_AT if rear else BLADE_AT[index]),
    "rest":rest[3],"paw":foot,"contact":Vector3.INF,"normal":Vector3.UP,"stance":true,"last_pad":Vector3.INF,
-   "push_off":Vector3.INF,"landing":Vector3.INF,
+   "push_off":Vector3.INF,"landing":Vector3.INF,"footfall":footfall,
    "bone":limb_skeleton.get_bone_count(),"ankle_offset":rest[2]-rest[3],
    "bend_normal":upper.cross(lower).normalized(),"lengths":Vector2(upper.length(),lower.length()),
    "bend_axes":[(upper.normalized()+lower.normalized()).normalized(),
@@ -437,8 +449,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   first_step = 0.0
   shake_remaining = 0.0
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
-  _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,floor_probe)
+  _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,dry_ground,floor_probe)
   return
+ bound_sample = 0.
  var horizontal := Vector3(movement.x,0.0,movement.z)
  # The distance covered by the feet includes the rise along the bank.
  var travel := horizontal
@@ -609,8 +622,19 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   if weight>=1.:
    _apply_paw_pose(leg,leg.rest,0.,false,0.,floor_probe,0.,0.,weight,wading,delta)
   else:
+   var was_standing: bool = leg.stance
    _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta,weight,wading)
+   if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
+    _sound_paw(leg,was_standing,stride)
  _sync_control_bones()
+
+func _sound_paw(leg: Dictionary, was_standing: bool, strength: float) -> void:
+ if was_standing or not leg.contact.is_finite():return
+ var footfall: AudioStreamPlayer3D = leg.footfall
+ footfall.global_position = leg.contact
+ footfall.volume_db = lerpf(-28.,-15.,strength)
+ footfall.pitch_scale = (1.04 if leg.rear else .92)+(.045 if leg.side>0. else 0.)
+ footfall.play()
 
 func biscuit_mouth_position() -> Vector3:
  return head.to_global(BISCUIT_MOUTH)
@@ -659,18 +683,22 @@ func _pose_shake(elapsed: float) -> void:
  for ear in ears:
   ear.rotation.z += .25*sin(wave-.36)*amount
 
-func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
+func _pose_bound(sample: float, airborne: bool, dry_ground: bool, floor_probe: Callable) -> void:
+ # Follow the reach of the forelegs as they leave the gait and keep the
+ # same leading foreleg through flight and the first part of recovery.
+ if bound_sample==0. or (sample<.20 and bound_sample>=.20):
+  bound_leading_side = -1. if legs[0].paw.position.z<=legs[1].paw.position.z else 1.
+ bound_sample = sample
  # Pose time follows the pilot's crouch, vertical velocity and collision-driven landing.
  var gather := smoothstep(0.0,.12,sample)*(1.0-smoothstep(.12,.22,sample))
  var push := smoothstep(.12,.21,sample)*(1.0-smoothstep(.22,.37,sample))
  var tuck := smoothstep(.23,.46,sample)*(1.0-smoothstep(.50,.79,sample))
  var reach := smoothstep(.51,TOUCHDOWN_POSE,sample)*(1.0-smoothstep(.87,1.0,sample))
  var compression := smoothstep(TOUCHDOWN_POSE,.89,sample)*(1.0-smoothstep(.89,1.0,sample))
- var hind_settle := smoothstep(.87,.97,sample)
  body.position.y = .53-.099*gather+.021*push-.074*compression
  body.position.z = .12+.041*gather-.027*push-.032*compression
  body.rotation.x = .092*gather+.31*push+.075*tuck-.19*reach-.072*compression
- body.rotation.z = 0.0
+ body.rotation.z = -.055*bound_leading_side*(reach+.5*compression)
  loin.rotation = Vector3(.14*gather-.13*push+.20*tuck-.047*reach+.11*compression,0,0)
  pelvis.rotation = Vector3(.07*gather-.11*push+.11*tuck-.05*reach+.04*compression,0,0)
  neck.position = NECK_AT-TORSO_AT
@@ -683,22 +711,31 @@ func _pose_bound(sample: float, airborne: bool, floor_probe: Callable) -> void:
   ear.rotate_object_local(Vector3.RIGHT,.22*push+.14*tuck-.17*compression)
  for leg in legs:
   var rear: bool = leg.rear
+  var leads: bool = leg.side==bound_leading_side
+  var was_standing: bool = leg.stance
   leg.push_off = Vector3.INF
   leg.landing = Vector3.INF
   var target: Vector3 = leg.rest
   var pitch := 0.0
+  # As the leading forepaw takes the weight, the other is still reaching.
+  # The hind feet come back under the pelvis in sequence.
+  var touch := TOUCHDOWN_POSE if leads else .875
   if rear:
-   target.y += -.020*push+.141*tuck+.093*reach*(1.0-hind_settle)
-   target.z += .136*push-.053*tuck+.095*reach*(1.0-hind_settle)
-   pitch = .47*push-.52*tuck+.26*reach*(1.0-hind_settle)
+   touch = .950 if leads else .922
+   var retrieve := 1.-smoothstep(.857,touch,sample)
+   target.y += -.020*push+.141*tuck+.093*reach*retrieve
+   target.z += .136*push-.053*tuck+.095*reach*retrieve
+   pitch = .47*push-.52*tuck+.26*reach*retrieve
   else:
-   var lead := .014 if leg.side>0.0 else -.008
-   target.y += .077*push+.184*tuck-.018*reach+lead*reach
-   target.z += .026*push+.105*tuck-(.127-lead)*reach
-   pitch = -.31*push-.68*tuck+.13*reach
-  var supports := not airborne and (sample<.20 or (sample>=TOUCHDOWN_POSE and (not rear or sample>=.91)))
-  var grip := smoothstep(.91,.964,sample) if rear and sample>=TOUCHDOWN_POSE else 1.0
-  _apply_paw_pose(leg,target,pitch,supports,grip,floor_probe,tuck+.32*push)
+   var reach_forward := reach if leads else smoothstep(.55,touch,sample)*(1.-smoothstep(.90,1.,sample))
+   var swing := reach_forward*(1.-smoothstep(TOUCHDOWN_POSE,touch,sample)) if not leads else 0.
+   target.y += .077*push+.184*tuck-.018*reach_forward+.062*swing
+   target.z += .026*push+.105*tuck-(.141 if leads else .109)*reach_forward
+   pitch = -.31*push-.68*tuck+.13*reach_forward-.24*swing
+  var supports := not airborne and (sample<.20 or sample>=touch)
+  _apply_paw_pose(leg,target,pitch,supports,1.,floor_probe,tuck+.32*push)
+  if dry_ground and sample>=touch:
+   _sound_paw(leg,was_standing,.39 if rear else 1. if leads else .83)
  _sync_control_bones()
 
 func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, speed: float,
@@ -939,7 +976,9 @@ func release_footholds() -> void:
  last_water_phase = 0.0
  wet = false
  shake_remaining = 0.0
+ bound_sample = 0.
  for leg in legs:
+  leg.footfall.stop()
   leg.stance = true
   leg.contact = Vector3.INF
   leg.push_off = Vector3.INF
