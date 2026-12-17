@@ -10,7 +10,7 @@ const PROFILES := {
  "aedes-dengue-mosquito": ["Mosquito",.021,Behavior.HOVER,Models.AERIAL,2.3,.21,{"sweep":.12}],
  "american-kestrel": ["American kestrel",.32,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,.047,.39)}],
  "american-mink": ["American mink",.58,Behavior.WALK,Models.WALK,.68,2.2],
- "aphid": ["Aphid",.018,Behavior.HOST,Models.BODY,0,0,{"anchor":Vector3(.5,0,.46)}],
+ "aphid": ["Aphid",.018,Behavior.HOST,Models.CRAWL,0,0,{"anchor":Vector3(.5,0,.46)}],
  "bald-eagle": ["Bald eagle",.83,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,0,.29)}],
  "barn-owl": ["Barn owl",.38,Behavior.PERCH,Models.BODY,0,0,{"anchor":Vector3(.5,.221,.317)}],
  "barn-swallow": ["Barn swallow",.34,Behavior.FLIGHT,Models.AERIAL,.85,6.0],

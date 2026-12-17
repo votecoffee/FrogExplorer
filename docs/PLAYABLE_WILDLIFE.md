@@ -161,6 +161,14 @@ caribou graze during stops and raise their heads before retreating.
 See [Canada's caribou assessment on hoof shape and feeding](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/caribou-2014/chapter-2.html)
 and the [Canadian Wildlife Service account of hoof clicks](https://publications.gc.ca/collections/collection_2018/eccc/cw69-13/CW69-13-1-10-1-eng.pdf#page=13).
 
+The acorn weevil and aphid alternate two groups of three fitted legs.
+**Y / F** makes the weevil plant its feet and rasp twice at an acorn.
+The aphid extends its stylet to feed and withdraws it when disturbed.
+**A / V** makes the aphid flick one hind leg with a short leaf-contact
+sound. A resident aphid kicks once when approached closely.
+See [NC State Extension on acorn weevils](https://content.ces.ncsu.edu/acorn-weevil)
+and [observations of aphid defensive kicking](https://pmc.ncbi.nlm.nih.gov/articles/PMC2861672/).
+
 The eastern diamondback uses the optional `diamondback-rattlesnake`
 Downloads model. The head, skin and segmented rattle come from that
 mesh. **A / V** sounds a warning rattle, **B / G** raises the head,

@@ -22,7 +22,7 @@ const PROFILES := {
  "black-garden-ant":{"volume":-53.0,"reach":.45,"unit_size":.11,"event":&"step","duration":.022,"contact":Vector3(.32,1290,158)},
  "green-praying-mantis":{"volume":-45.0,"reach":.87,"unit_size":.19,"event":&"step","duration":.061,"contact":Vector3(.26,490,48)},
  "acorn-weevil":{"volume":-49.0,"reach":.52,"unit_size":.14,"event":&"probe","duration":.095,"texture":Vector3(.37,1280,.52)},
- "aphid":{"volume":-54.0,"reach":.39,"unit_size":.10,"event":&"kick","duration":.13,"texture":Vector3(.28,980,.64)},
+ "aphid":{"volume":-54.0,"reach":.39,"unit_size":.10,"event":&"kick","duration":.224,"active":.13,"texture":Vector3(.28,980,.64)},
  "common-earthworm":{"volume":-51.0,"reach":.50,"unit_size":.14,"event":&"anchor","duration":.152,"texture":Vector3(.14,234,.32)},
  "garden-snail":{"volume":-50.0,"reach":.49,"unit_size":.14,"event":&"graze","duration":.205,"texture":Vector3(.20,615,.38)},
 }
@@ -176,7 +176,7 @@ static func _synthesize(source: String) -> AudioStreamWAV:
     "acorn-weevil","aphid","common-earthworm","garden-snail":
      var grain := random.randf_range(-1.0,1.0)
      air = lerpf(air,grain,texture.x)
-     var end := float(settings.duration)
+     var end := float(settings.get("active",settings.duration))
      var envelope := smoothstep(end*.10,end*.31,time)*(1.0-smoothstep(end*.57,end*.96,time))
      var contact_motion := .62+.38*cos(TAU*(3.4/end)*time)
      amplitude = envelope*contact_motion*(.54*air+.13*(grain-air)+.095*sin(TAU*texture.y*time))*texture.z*1.75

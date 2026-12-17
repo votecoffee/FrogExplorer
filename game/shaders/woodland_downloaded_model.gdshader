@@ -64,6 +64,7 @@ uniform vec4 search_patch;
 uniform float search_sweep;
 uniform float weevil_probe;
 uniform float aphid_kick;
+uniform vec4 plant_feeder_pose;
 uniform vec4 snake_state;
 uniform vec4 snake_action;
 uniform vec2 snake_shake;
@@ -707,13 +708,7 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz, tilt);
   TANGENT.xz = rotated(TANGENT.xz, tilt);
   BINORMAL.xz = rotated(BINORMAL.xz, tilt);
-  if (abs(aphid_kick) > 0.0) {
-   float rear = (1.0 - smoothstep(-0.53, -0.16, source_position.z)) *
-    smoothstep(0.24, 0.52, source_position.x * sign(aphid_kick)) *
-    (1.0 - smoothstep(-0.45, -0.16, source_position.y));
-   VERTEX.y += 0.32 * rear * abs(aphid_kick);
-   VERTEX.x += 0.16 * rear * aphid_kick;
-  }
+
  } else if (arthropod_kind > 0) {
   // The fitted skin carries a discrete leg index and the influence from hip to toe.
   int leg_id = int(CUSTOM0.x);
@@ -726,7 +721,37 @@ void vertex() {
   TANGENT.yz = rotated(TANGENT.yz,flex);
   BINORMAL.yz = rotated(BINORMAL.yz,flex);
   float head = smoothstep(0.47,0.76,source_position.z) * (1.0-smoothstep(0.12,0.28,abs(source_position.x)));
-  if (arthropod_kind >= 5) {
+  if (arthropod_kind>=8) {
+   bool weevil = arthropod_kind==8;
+   vec2 joint = weevil ? vec2(0.113,0.438) : vec2(0.063,0.565);
+   float side = sign(source_position.x);
+   float face = smoothstep(weevil ? 0.37 : 0.48,weevil ? 0.66 : 0.75,source_position.z)*(1.0-weight);
+   float sweep = side<0.0 ? arthropod_action.x : arthropod_action.y;
+   vec2 palp_root = vec2(side*(weevil ? 0.084 : 0.14),weevil ? 0.465 : 0.716);
+   float feeler = smoothstep(weevil ? 0.10 : 0.174,weevil ? 0.228 : 0.34,abs(source_position.x))*
+    smoothstep(weevil ? 0.49 : 0.77,weevil ? 0.74 : 1.05,source_position.z)*(1.0-weight);
+   VERTEX.xz = rotated(VERTEX.xz-palp_root,0.33*sweep*feeler)+palp_root;
+   float pitch = plant_feeder_pose.x*face;
+   float turn = plant_feeder_pose.y*face;
+   VERTEX.yz = rotated(VERTEX.yz-joint,pitch)+joint;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,joint.y),turn)+vec2(0.0,joint.y);
+   if (!weevil) {
+    float rear = (1.0-smoothstep(-0.43,0.07,source_position.z))*(1.0-weight);
+    float twist = aphid_kick*rear*0.124;
+    VERTEX.xy = rotated(VERTEX.xy-vec2(0.0,0.06),twist)+vec2(0.0,0.06);
+    float striking_foot = float(leg_id%4==2)*step(0.0,side*aphid_kick)*weight;
+    VERTEX.x += striking_foot*0.144*aphid_kick;
+    NORMAL.xy = rotated(NORMAL.xy,twist);
+    TANGENT.xy = rotated(TANGENT.xy,twist);
+    BINORMAL.xy = rotated(BINORMAL.xy,twist);
+   }
+   NORMAL.yz = rotated(NORMAL.yz,pitch);
+   TANGENT.yz = rotated(TANGENT.yz,pitch);
+   BINORMAL.yz = rotated(BINORMAL.yz,pitch);
+   NORMAL.xz = rotated(NORMAL.xz,turn);
+   TANGENT.xz = rotated(TANGENT.xz,turn);
+   BINORMAL.xz = rotated(BINORMAL.xz,turn);
+  } else if (arthropod_kind >= 5) {
    float forward = arthropod_forward;
    float along = source_position.z*forward;
    float angle = 0.0;
@@ -806,15 +831,6 @@ void vertex() {
    NORMAL.xz = rotated(NORMAL.xz, angle);
    TANGENT.xz = rotated(TANGENT.xz, angle);
    BINORMAL.xz = rotated(BINORMAL.xz, angle);
-  }
-  if (weevil_probe > 0.0) {
-   float snout = smoothstep(0.39, 0.78, source_position.z) * (1.0 - smoothstep(0.10, 0.25, abs(source_position.x)));
-   float nod = 0.28 * weevil_probe * snout;
-   vec2 neck = vec2(0.02, 0.42);
-   VERTEX.yz = rotated(VERTEX.yz - neck, nod) + neck;
-   NORMAL.yz = rotated(NORMAL.yz, nod);
-   TANGENT.yz = rotated(TANGENT.yz, nod);
-   BINORMAL.yz = rotated(BINORMAL.yz, nod);
   }
   if (stridulation > 0.0) {
    // The katydid works the raised forewings while standing still.
@@ -1621,7 +1637,18 @@ void fragment() {
    METALLIC = 0.24*shell;
   }
  }
- if (arthropod_kind >= 5) {
+ if (arthropod_kind == 8) {
+  ROUGHNESS = 0.87;
+  SPECULAR = 0.27;
+  ALBEDO *= vec3(0.88,0.80,0.71);
+ }
+ if (arthropod_kind == 9) {
+  ROUGHNESS = 0.71;
+  SPECULAR = 0.31;
+  float soft_body = max(0.23,dot(coat,vec3(0.213,0.715,0.072)));
+  ALBEDO = mix(ALBEDO*vec3(0.71,0.67,0.74),soft_body*vec3(0.64,0.68,0.46),0.42);
+ }
+ if (arthropod_kind >= 5 && arthropod_kind <= 7) {
   float along = source_position.z*arthropod_forward;
   float leaf_wing = smoothstep(-0.14,0.12,source_position.y)*(1.0-smoothstep(-0.02,0.34,along));
   ROUGHNESS = mix(0.86,arthropod_kind==6 ? 0.63 : 0.73,leaf_wing);
