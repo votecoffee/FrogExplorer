@@ -96,8 +96,8 @@ const COONTAIL_RADIUS := .34
 const SHORE_PLANT_RADII := {SPATTERDOCK:.40,BUR_REED:.40,STARGRASS:.24,PONDWEED:.38,
  BULRUSH:.28,WATER_PLANTAIN:.30,WATER_MARIGOLD:.23,CELERY:.25}
 const DUCKWEED_PATCH_RADIUS := .145
-# The fronds clear the shallow wave mesh. Their root tips hang below it.
-const DUCKWEED_FROND_HEIGHT := .009
+# Fronds ride a little above the rendered water surface. Roots hang below it.
+const DUCKWEED_FROND_HEIGHT := .00135
 const SOIL_TONE := Color(.165,.115,.073)
 const CARDINAL_LEAF := [
  Vector2(0,0),Vector2(.40,.12),Vector2(.61,.21),Vector2(.56,.26),Vector2(.93,.34),
@@ -219,6 +219,10 @@ const CELERY_STALK_UV := -2.61
 const CELERY_FEMALE_FLOWER_UV := -2.62
 const CELERY_COIL_UV := -2.63
 const CELERY_FRUIT_UV := -2.64
+const DUCKWEED_POCKET_UV := -2.74
+const DUCKWEED_JOIN_UV := -2.75
+const DUCKWEED_ROOT_UV := -2.76
+const DUCKWEED_ROOT_CAP_UV := -2.77
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -409,7 +413,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -457,6 +461,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("water_plantain_leaf",true)
    detailed.set_shader_parameter("parallel_veins",true)
    detailed.set_shader_parameter("leaf_gloss",.29)
+  elif species==DUCKWEED:
+   detailed.set_shader_parameter("duckweed_frond",true)
+   detailed.set_shader_parameter("leaf_gloss",.56)
   elif species==CELERY:
    detailed.set_shader_parameter("wild_celery",true)
    detailed.set_shader_parameter("underwater_current",true)
@@ -4130,35 +4137,107 @@ static func _arrowhead_fruit(surface: SurfaceTool, base: Vector3, face: Vector3,
  surface.set_uv2(Vector2(-1,-1))
 
 static func _duckweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
- var colonies := 155 if variant<2 else 89
- var phase := rng.randf_range(0,TAU)
- for cluster in colonies:
-  var angle := phase+cluster*2.39996+rng.randf_range(-.26,.26)
-  var radius := DUCKWEED_PATCH_RADIUS*(.82+.071*sin(angle*3.0+phase))*sqrt(float(cluster)/colonies)
-  var center := _radial(angle)*radius
-  center.z *= .63+.13*variant
-  if variant==1 and absf(center.z-.021*sin(center.x*34.0))<.012:
+ var phase := rng.randf_range(0.0,TAU)
+ var islets := 6 if variant!=2 else 5
+ for islet in islets:
+  var t := float(islet)/(islets-1)
+  var angle := phase+islet*2.399963
+  var center := _radial(angle)*(.011+.073*sqrt(t))
+  var span := rng.randf_range(.020,.029)
+  var colonies := 30 if variant==0 else 21
+  if variant==0:
+   span *= .73
+  elif variant==1:
+   # Windrows form along the sheltered shore, with clear slots between them.
+   center = Vector3(lerpf(-.102,.102,t),0.0,.019*sin(t*TAU+phase))
+   span *= .88
+  elif variant==2:
+   span *= .82
+   colonies = 14
+  for colony in colonies:
+   var radial := span*sqrt((colony+.38)/colonies)
+   var yaw := angle+colony*2.399963+rng.randf_range(-.22,.22)
+   var offset := _radial(yaw)*radial
+   offset.z *= (.56 if variant==1 else .74)
+   var at := center+offset+Vector3.UP*DUCKWEED_FROND_HEIGHT
+   var heading := _radial(yaw+rng.randf_range(-1.1,1.1))
+   var length := rng.randf_range(.0030,.0047)
+   var tone := Color("#628345").lerp(Color("#98aa55"),rng.randf_range(.12,.78))
+   _duckweed_colony(surface,rng,at,heading,length,tone,variant==2)
+
+static func _duckweed_colony(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+                              heading: Vector3, length: float, tint: Color, sparse: bool) -> void:
+ _duckweed_frond(surface,rng,base,heading,length,tint)
+ var side := heading.cross(Vector3.UP)
+ var first_side := -1.0 if rng.randf()<.5 else 1.0
+ for slot in 2:
+  var chance := .76 if slot==0 else .30
+  if rng.randf()>=chance*(.76 if sparse else 1.0):
    continue
-  center.y = DUCKWEED_FROND_HEIGHT
-  var count := rng.randi_range(2,4)
-  var tint := Color("#5a7737").lerp(Color("#94a250"),rng.randf())
-  for frond in count:
-   var heading := _radial(angle+frond*TAU/count+rng.randf_range(-.19,.19))
-   var across := heading.cross(Vector3.UP)
-   var length := rng.randf_range(.0017,.0032)*(1.08 if frond==0 else .85)
-   var foot := center+heading*length*.86
-   var crown := foot+Vector3.UP*.00057
-   for edge in 7:
-    var a := float(edge)*TAU/7
-    var b := float(edge+1)*TAU/7
-    var p := foot+heading*cos(a)*length+across*sin(a)*length*.64
-    var q := foot+heading*cos(b)*length+across*sin(b)*length*.64
-    Forms.triangle(surface,crown,p,q,tint.lightened(.058*cos(edge*1.41+frond)))
-   var root := foot+heading*length*.30-Vector3.UP*rng.randf_range(.021,.035)
-   var bend := foot.lerp(root,.60)+across*.0013
-   var thickness := across*.00015
-   Forms.triangle(surface,foot-thickness,foot+thickness,bend,Color("#75754d"))
-   Forms.triangle(surface,foot-thickness,bend,root,Color("#858264"))
+  var branch_side := first_side if slot==0 else -first_side
+  var pocket := base+heading*length*.22+side*branch_side*length*.213
+  var out := (-heading*.38+side*branch_side*.93).normalized()
+  var child := length*rng.randf_range(.43,.81)
+  var offset := out*(.00068+.17*child)
+  var foot := pocket+offset+Vector3.UP*.00006
+  # Daughter fronds push out of one of two pouches near the parent's base.
+  var edge := out.cross(Vector3.UP)
+  surface.set_uv2(Vector2(.5,DUCKWEED_POCKET_UV))
+  Forms.triangle(surface,pocket+edge*.00029,pocket-edge*.00029,pocket+heading*.00071,tint.darkened(.18))
+  surface.set_uv2(Vector2(.5,DUCKWEED_JOIN_UV))
+  Forms.triangle(surface,pocket-edge*.00013,pocket+edge*.00013,foot+out*.00021,tint.lightened(.10))
+  surface.set_uv2(Vector2(-1,-1))
+  _duckweed_frond(surface,rng,foot,out.rotated(Vector3.UP,branch_side*.19),child,tint.lightened(.12+.040*slot))
+
+static func _duckweed_frond(surface: SurfaceTool, rng: RandomNumberGenerator, base: Vector3,
+                             heading: Vector3, length: float, tint: Color) -> void:
+ # The broad, rounded tip and narrower base give the frond its obovate outline.
+ var outline := [Vector2(-.14,.012),Vector2(-.66,.16),Vector2(-.92,.39),
+  Vector2(-1.0,.61),Vector2(-.80,.82),Vector2(-.45,.96),Vector2(0.0,1.00),
+  Vector2(.46,.956),Vector2(.80,.825),Vector2(.97,.60),Vector2(.90,.40),Vector2(.58,.16)]
+ var side := heading.cross(Vector3.UP)
+ var width := length*rng.randf_range(.302,.403)
+ var skew := rng.randf_range(-.12,.10)
+ var ridge := base+heading*length*.43
+ var depth := length*rng.randf_range(.087,.113)
+ var top := ridge+Vector3.UP*depth*.52
+ var lower := ridge-Vector3.UP*depth*.48
+ var edge := PackedVector3Array()
+ var uv := PackedVector2Array()
+ for mark: Vector2 in outline:
+  var point := base+heading*length*mark.y+side*width*(mark.x+skew*sin(PI*mark.y))
+  edge.append(point-Vector3.UP*depth*.16*mark.y*mark.y)
+  uv.append(Vector2(.5+mark.x*.49,mark.y))
+ var center_uv := Vector2(.5,.43)
+ var underside := tint.lerp(Color("#b6bd7c"),.31)
+ var back := Vector2(0,2.0)
+ for i in edge.size():
+  var next := (i+1)%edge.size()
+  Forms.leaf_triangle(surface,top,edge[i],edge[next],center_uv,uv[i],uv[next],tint)
+  Forms.leaf_triangle(surface,lower,edge[next],edge[i],center_uv+back,uv[next]+back,uv[i]+back,underside)
+ var node := base+heading*length*.30+side*width*skew*.60-Vector3.UP*depth*.47
+ var root_length := rng.randf_range(.020,.047)*clampf(length/.0037,.48,1.06)
+ var flex := (.0030+.0021*rng.randf())*(1.0 if rng.randf()<.5 else -1.0)
+ _duckweed_root(surface,node,heading*flex,side,root_length)
+
+static func _duckweed_root(surface: SurfaceTool, base: Vector3, bend: Vector3, side: Vector3, length: float) -> void:
+ # A single unbranched root ends in a small, rounded cap.
+ var points := PackedVector3Array([base,base+Vector3.DOWN*length*.29+bend*.074,
+  base+Vector3.DOWN*length*.69+bend*.49,base+Vector3.DOWN*length+bend])
+ var widths := PackedFloat32Array([.000147,.000100,.000065,.000043])
+ surface.set_uv2(Vector2(.5,DUCKWEED_ROOT_UV))
+ for section in 3:
+  var a := points[section]
+  var b := points[section+1]
+  var lower := side*widths[section]
+  var upper := side*widths[section+1]
+  var tint := Color("#79896c").darkened(.08*section)
+  Forms.triangle(surface,a-lower,a+lower,b+upper,tint)
+  Forms.triangle(surface,a-lower,b+upper,b-upper,tint)
+ surface.set_uv2(Vector2(.5,DUCKWEED_ROOT_CAP_UV))
+ Forms.cluster(surface,points[-1]-Vector3.UP*.00015,Vector3(.000111,.00027,.000111),
+  .41,Color("#8e8d66"),4,2,.052)
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _bulrush(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  var rhizome := Vector3.DOWN*.026

@@ -30,6 +30,7 @@ const POND_RIPPLE_LIMIT=12 # water.gdshader has the same uniform capacity.
 const POND_DEPTH_MAP_SIZE := Vector2i(96, 80)
 const POND_DEPTH_RANGE := 1.20
 # Keep the capture set and its receiving surface on separate rendering layers.
+const WATER_MESH_LIFT := .004
 const POND_REFLECTION_SOURCES := 1 << 13
 const POND_REFLECTION_WATER := 1 << 14
 const POND_RIPPLE_LIFE=1.15
@@ -344,8 +345,8 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  lake_wildlife = expansion.lake_wildlife
  wetland_material = expansion.wetlands.water_material
  fen_material = expansion.fen.water_material
- _large_lake()
- expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES)
+ var lake := _large_lake()
+ expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES,lake,WATER_MESH_LIFT)
  expansion.add_riparian_plants(water_level_at)
  habitat_population = HabitatPopulation.new()
  habitat_population.name = "HabitatWildlife"
@@ -645,7 +646,7 @@ func _pond_surface_mesh() -> ArrayMesh:
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  surface.set_normal(Vector3.UP)
  surface.set_uv(Vector2.ZERO)
- surface.add_vertex(Vector3.UP*.004)
+ surface.add_vertex(Vector3.UP*WATER_MESH_LIFT)
  const RINGS := 16
  const SECTORS := 128
  # Interior vertices let the ripple height change across the pond, close to the floating leaves.
@@ -653,7 +654,7 @@ func _pond_surface_mesh() -> ArrayMesh:
   for sector in SECTORS:
    var point := Vector2.from_angle(sector*TAU/SECTORS)*POND*(float(ring)/RINGS)
    surface.set_uv(point)
-   surface.add_vertex(Vector3(point.x,.004,point.y))
+   surface.add_vertex(Vector3(point.x,WATER_MESH_LIFT,point.y))
  for sector in SECTORS:
   var next := (sector+1)%SECTORS
   for index: int in [0,1+next,1+sector]:
@@ -738,7 +739,7 @@ func _pond(terrain_at: Callable):
  stalks.name = "WaterLilyStalks"
  stalks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func _large_lake() -> void:
+func _large_lake() -> MeshInstance3D:
  var bounds := WoodlandLandforms.WATER_BOUNDS
  var center := bounds.get_center()
  var extent := bounds.size*.5
@@ -766,7 +767,7 @@ func _large_lake() -> void:
  lake_material.set_shader_parameter("deep_color",Color(.063,.14,.17))
  var bay := WoodlandLandforms.BAY_CENTER-center
  lake_material.set_shader_parameter("sheltered_water",Vector4(bay.x,bay.y,36.0,24.0))
- var lake: MeshInstance3D = mesh_instance(plane,lake_material,Vector3(center.x,.004,center.y))
+ var lake: MeshInstance3D = mesh_instance(plane,lake_material,Vector3(center.x,WATER_MESH_LIFT,center.y))
  lake.name = "WoodlandLake"
  lake.layers |= POND_REFLECTION_WATER
  lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -782,6 +783,7 @@ func _large_lake() -> void:
  bay_reflection.max_distance = 77.0
  bay_reflection.intensity = .82
  add_child(bay_reflection)
+ return lake
 
 func _pond_depth_texture(center := Vector2.ZERO, extent := POND, depth_range := POND_DEPTH_RANGE,
                         resolution := POND_DEPTH_MAP_SIZE) -> ImageTexture:

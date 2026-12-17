@@ -2570,7 +2570,7 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
   var wave_origin := Vector2(world_center.x,world_center.z)
   var lake_center: Vector2 = Landforms.WATER_BOUNDS.get_center() if large else Vector2.ZERO
   var world_lake_center: Vector3 = expansion.to_global(Vector3(lake_center.x,0.0,lake_center.y))
-  var celery_wave_origin := Vector2(world_lake_center.x,world_lake_center.z)
+  var mesh_wave_origin := Vector2(world_lake_center.x,world_lake_center.z)
   var wave_scale: float = expansion.LAKE_WAVE_SCALE if large else 1.0
   var reflection: ReflectionProbe = pond.get_node("LakeReflection") if large else pond.pond_reflection
   var coontail_lifts := Vector2(INF,-INF)
@@ -2594,13 +2594,26 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     if species in Plants.SURFACE_STEM_DEPTHS or species==Plants.DUCKWEED:
      var material := mesh.surface_get_material(0) as ShaderMaterial
      wave_link = wave_link and material!=null and is_equal_approx(material.get_shader_parameter("water_wave_scale"),wave_scale)
-     var expected_origin := celery_wave_origin if species==Plants.CELERY else wave_origin
+     var expected_origin := mesh_wave_origin if species in [Plants.CELERY,Plants.DUCKWEED] else wave_origin
      wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==expected_origin
      if species==Plants.CELERY:
       current_link = current_link and material.get_shader_parameter("underwater_current")==true
       current_link = current_link and is_equal_approx(material.get_shader_parameter("submerged_stem_depth"),
        Plants.CELERY_STEM_DEPTH)
      wave_link = wave_link and (material.get_shader_parameter("free_floating")==true)==(species==Plants.DUCKWEED)
+     if species==Plants.DUCKWEED:
+      var grid := Vector4.ZERO
+      var lift := WoodlandWorld.WATER_MESH_LIFT
+      if large:
+       var lake: MeshInstance3D = pond.get_node("WoodlandLake")
+       var plane := lake.mesh as PlaneMesh
+       var start := plane.get_aabb().position
+       var cell := plane.size/Vector2(plane.subdivide_width+1,plane.subdivide_depth+1)
+       grid = Vector4(start.x,start.z,cell.x,cell.y)
+       lift = lake.position.y
+      var actual_grid = material.get_shader_parameter("water_wave_grid")
+      wave_link = wave_link and actual_grid is Vector4 and actual_grid.is_equal_approx(grid)
+      wave_link = wave_link and is_equal_approx(material.get_shader_parameter("water_surface_lift"),lift)
      if species==Plants.WATER_MARIGOLD:
       marigold_forms = marigold_forms and material.get_shader_parameter("underwater_current")==true
       marigold_forms = marigold_forms and is_equal_approx(material.get_shader_parameter("submerged_stem_depth"),
@@ -2641,7 +2654,8 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
      rooted = rooted and position.distance_to(landing)>=expansion.LILY_LANDING_CLEARANCE+plant_radius-.001
     if species==Plants.DUCKWEED:
      var below := foot.y+mesh_bounds.position.y
-     rooted = rooted and absf(foot.y-level)<.001 and below<level-.020 and crown>level+.009 and crown<level+.011
+     rooted = rooted and absf(foot.y-level)<.001 and below<level-.020
+     rooted = rooted and crown>level+Plants.DUCKWEED_FROND_HEIGHT and crown<level+.0022
      for edge in 8:
       var rim := position+Vector2.from_angle(edge*TAU/8)*plant_radius
       var bed_at_rim: Transform3D = expansion.terrain_pose(rim)

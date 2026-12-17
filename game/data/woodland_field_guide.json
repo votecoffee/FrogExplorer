@@ -1385,12 +1385,39 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Quiet, sheltered freshwater with little wave action."
+          "text": "Look on calm freshwater in sheltered pond corners, marsh pools, ditches, and quiet backwaters. Fronds may be scattered in small groups or packed into a floating mat."
+        },
+        {
+          "type": "photo",
+          "file": "common-duckweed-penfield-mat.jpg",
+          "credit": "Judy Dobles",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/306092264",
+          "text": "An extensive duckweed mat floats beside a frog in sheltered water in Penfield, New York.",
+          "detail": "habitat"
+        },
+        {
+          "type": "photo",
+          "file": "common-duckweed-scattered-colonies.jpg",
+          "credit": "aberkov",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/133454491",
+          "text": "Small groups drift apart in clear patches of water. The same colonies can crowd together into a mat.",
+          "detail": "floating colonies"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Each tiny floating body is a flattened green frond with a hanging root. Budding produces new fronds that can spread across open water."
+          "text": "Each flat, oval frond usually has three faint veins and a single hanging root. The tiny fronds are often only a few millimeters long. The root starts near the narrower end and usually has a rounded tip."
+        },
+        {
+          "type": "photo",
+          "file": "common-duckweed-fronds-closeup.jpg",
+          "credit": "Attila Oláh",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/49914550",
+          "text": "Close-up of the rounded fronds, smaller attached daughters, and fine roots seen through the water.",
+          "detail": "frond close-up"
         },
         {
           "type": "photo",
@@ -1398,13 +1425,46 @@
           "credit": "Lamiot",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Lemna_minor_Subaquatic_view_Lamiot_03.JPG",
-          "text": "A view from below the floating fronds.",
+          "text": "Each frond sends down one unbranched root.",
           "detail": "roots"
+        },
+        {
+          "type": "photo",
+          "file": "common-duckweed-root-attachment.jpg",
+          "credit": "W Rao",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/264010407",
+          "text": "Seen from the side, each flat frond has one slender root attached to its underside.",
+          "detail": "root attachment"
+        },
+        {
+          "type": "text",
+          "title": "Budding",
+          "text": "A smaller daughter grows from a pouch near the narrow end of an older frond. A short stalk keeps the two attached until they separate. Most new fronds form this way."
+        },
+        {
+          "type": "photo",
+          "file": "common-duckweed-daughter-fronds.jpg",
+          "credit": "Jihae Park and colleagues, Biology (2022), Figure 1",
+          "license": "CC BY 4.0",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8772783/#biology-11-00037-f001",
+          "text": "At right, a short stalk (CS) connects the smaller daughter frond (DF) to the parent frond (MF). The white scale bar is 2 mm.",
+          "detail": "parent and daughter fronds"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Flowers are uncommon. A fertilized frond can produce a fruit about a millimeter long containing one deeply ribbed seed."
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/lemna-minor/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=200027349"
         }
       ]
     },

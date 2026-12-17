@@ -1896,7 +1896,7 @@ func _add_wetland_shoot(shoots: Array, point: Vector2, level: float, cattail: bo
  pose.origin.z = point.y
  shoots.append(pose)
 
-func _wild_celery_water_material(large: bool) -> ShaderMaterial:
+func _water_mesh_material(large: bool) -> ShaderMaterial:
  var center := Landforms.WATER_BOUNDS.get_center() if large else Vector2.ZERO
  var origin := to_global(Vector3(center.x,0.0,center.y))
  var material := Plants.material()
@@ -1904,7 +1904,8 @@ func _wild_celery_water_material(large: bool) -> ShaderMaterial:
  material.set_shader_parameter("water_wave_scale",LAKE_WAVE_SCALE if large else 1.0)
  return material
 
-func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection_layer: int) -> void:
+func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection_layer: int,
+                       lake: MeshInstance3D, pond_render_lift: float) -> void:
  var beds := Node3D.new()
  beds.name = "AquaticPlants"
  add_child(beds)
@@ -1915,6 +1916,10 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
  submerged.set_shader_parameter("underwater_current",true)
  submerged.set_shader_parameter("wind_strength",.077)
  var layout := aquatic_placements(pond_bank,water_at)
+ var lake_plane := lake.mesh as PlaneMesh
+ var grid_begin := Vector2(lake_plane.center_offset.x,lake_plane.center_offset.z)-lake_plane.size*.5
+ var cell := lake_plane.size/Vector2(lake_plane.subdivide_width+1,lake_plane.subdivide_depth+1)
+ var lake_wave_grid := Vector4(grid_begin.x,grid_begin.y,cell.x,cell.y)
  for pool_name: StringName in layout:
   var waterbody := Node3D.new()
   waterbody.name = pool_name
@@ -1930,10 +1935,12 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
   var marigold := surface_leaves.duplicate() as ShaderMaterial
   marigold.set_shader_parameter("underwater_current",true)
   marigold.set_shader_parameter("submerged_stem_depth",Plants.WATER_MARIGOLD_STEM_DEPTH)
-  var floating := surface_leaves.duplicate() as ShaderMaterial
+  var floating := _water_mesh_material(large)
+  floating.set_shader_parameter("water_surface_lift",lake.position.y if large else pond_render_lift)
+  floating.set_shader_parameter("water_wave_grid",lake_wave_grid if large else Vector4.ZERO)
   floating.set_shader_parameter("wind_strength",0.0)
   floating.set_shader_parameter("free_floating",true)
-  var celery := _wild_celery_water_material(large)
+  var celery := _water_mesh_material(large)
   for species: StringName in Plants.AQUATIC_SPECIES:
    var material: Material = leaf_material
    if species in Plants.SUBMERGED_HEIGHTS:
@@ -1967,7 +1974,7 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
  var forage_leaves := Plants.material()
  forage_leaves.set_shader_parameter("wind_strength",.006)
  var flowers := {}
- var celery := _wild_celery_water_material(true)
+ var celery := _water_mesh_material(true)
  for region: StringName in layout:
   var group := Node3D.new()
   group.name = region

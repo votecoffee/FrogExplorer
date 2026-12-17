@@ -231,6 +231,7 @@ func _woodland() -> void:
  _spatterdock_stages(map)
  _stargrass_stages(map)
  _wild_celery_reproductive_forms(map)
+ _duckweed_colony_forms(map)
  _waterweed_growth_forms(map)
  _coontail_reproductive_forms(map)
  _pondweed_waterline_forms(map)
@@ -522,6 +523,50 @@ func _wild_celery_reproductive_forms(map: WoodlandWorld) -> void:
     and female==(variant==1) and coil==(variant==2) and fruit==coil
  _check(leaves,"Wild celery grows ribbon leaves with a translucent central band at all four sites")
  _check(flowers_and_fruit,"Wild celery has submerged male spathes, floating flowers and coiled fruit stalks")
+
+func _duckweed_colony_forms(map: WoodlandWorld) -> void:
+ var shapes := map.field_guide.has_subject("Common duckweed")
+ var colony_variation := true
+ for place: String in ["SmallPond","WoodlandLake"]:
+  var counts := PackedInt32Array()
+  for variant in 3:
+   var label := String(Plants.DUCKWEED) if variant==0 else "%s_%d"%[Plants.DUCKWEED,variant+1]
+   var batch := map.get_node_or_null("WoodlandExpansion/AquaticPlants/%s/%s"%[place,label]) as MultiMeshInstance3D
+   if batch==null:
+    shapes = false
+    colony_variation = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var vertex: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var fronds := {}
+   var undersides := {}
+   var joined := false
+   var pockets := false
+   var roots := false
+   var caps := false
+   for i in vertex.size():
+    var tag := uv[i].y
+    var point := vertex[i]
+    if is_equal_approx(tag,.43) and point.y>Plants.DUCKWEED_FROND_HEIGHT:
+     fronds[point] = true
+    elif is_equal_approx(tag,2.43) and point.y<Plants.DUCKWEED_FROND_HEIGHT:
+     undersides[point] = true
+    pockets = pockets or is_equal_approx(tag,Plants.DUCKWEED_POCKET_UV)
+    joined = joined or is_equal_approx(tag,Plants.DUCKWEED_JOIN_UV)
+    roots = roots or (is_equal_approx(tag,Plants.DUCKWEED_ROOT_UV) and point.y<-.012)
+    caps = caps or (is_equal_approx(tag,Plants.DUCKWEED_ROOT_CAP_UV) and point.y<-.020)
+   shapes = shapes and material!=null and material.get_shader_parameter("duckweed_frond")==true
+   shapes = shapes and fronds.size()>=70 and fronds.size()==undersides.size() and pockets and joined and roots and caps
+   counts.append(fronds.size())
+   if variant==1:
+    var bounds := mesh.get_aabb()
+    colony_variation = colony_variation and bounds.size.x>bounds.size.z*2.0
+  colony_variation = colony_variation and counts.size()==3 and counts[0]>counts[1] and counts[1]>counts[2]
+ _check(shapes,"Duckweed colonies have two-sided fronds, budding pockets and hanging roots with rounded tips")
+ _check(colony_variation,"Pond and lake duckweed include dense clumps, elongated windrows and sparse patches")
 
 func _waterweed_growth_forms(map: WoodlandWorld) -> void:
  var groups := [

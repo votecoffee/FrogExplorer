@@ -13,6 +13,8 @@ varying vec3 foliage_point;
 uniform float water_wave_scale = 0.0;
 uniform vec2 water_wave_origin = vec2(0.0);
 uniform bool free_floating = false;
+uniform float water_surface_lift = 0.0;
+uniform vec4 water_wave_grid = vec4(0.0);
 uniform bool underwater_current = false;
 uniform float submerged_stem_depth = 0.0;
 uniform bool loose_stems = false;
@@ -40,11 +42,28 @@ uniform bool bur_reed = false;
 uniform bool water_plantain_leaf = false;
 uniform bool water_marigold = false;
 uniform bool wild_celery = false;
+uniform bool duckweed_frond = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
 uniform int bog_evergreen = 0;
+
+float water_mesh_wave(vec2 point) {
+ // The lake's coarse PlaneMesh displaces its vertices, then interpolates inside each triangle.
+ vec2 cell_size = water_wave_grid.zw;
+ vec2 cell = (point - water_wave_grid.xy) / cell_size;
+ vec2 corner = water_wave_grid.xy + floor(cell) * cell_size;
+ vec2 weights = fract(cell);
+ float b = woodland_water_wave(corner + vec2(cell_size.x, 0.0), water_wave_scale, TIME);
+ float c = woodland_water_wave(corner + vec2(0.0, cell_size.y), water_wave_scale, TIME);
+ if (weights.x + weights.y <= 1.0) {
+  float a = woodland_water_wave(corner, water_wave_scale, TIME);
+  return a + weights.x * (b - a) + weights.y * (c - a);
+ }
+ float d = woodland_water_wave(corner + cell_size, water_wave_scale, TIME);
+ return d + (1.0 - weights.y) * (b - d) + (1.0 - weights.x) * (c - d);
+}
 
 void vertex() {
  vec3 world_point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -86,9 +105,15 @@ void vertex() {
   breeze = submerged_stem_depth > 0.0 ? mix(current, breeze, smoothstep(-0.15, 0.035, VERTEX.y)) : current;
  }
  if (water_wave_scale > 0.0) {
-  float surface_motion = free_floating ? 1.0 : smoothstep(-0.45, 0.0, VERTEX.y);
-  breeze.y += surface_motion * woodland_water_wave(world_point.xz + breeze.xz - water_wave_origin,
-   water_wave_scale, TIME);
+  vec2 wave_point = world_point.xz + breeze.xz - water_wave_origin;
+  if (free_floating) {
+   float wave = water_wave_grid.z > 0.0 ? water_mesh_wave(wave_point)
+    : woodland_water_wave(wave_point, water_wave_scale, TIME);
+   breeze.y += water_surface_lift + wave;
+  } else {
+   float surface_motion = smoothstep(-0.45, 0.0, VERTEX.y);
+   breeze.y += surface_motion * woodland_water_wave(wave_point, water_wave_scale, TIME);
+  }
  }
  foliage_point = world_point + breeze;
  // Convert from a common world breeze to each plant's rotated and scaled mesh.
@@ -365,6 +390,23 @@ void fragment() {
   // Each fruit has one narrow groove on the exposed side of its rounded back.
   float seam = min(UV2.x, 1.0 - UV2.x);
   tone *= 0.67 + 0.33 * smoothstep(0.025, 0.105 + fwidth(seam), seam);
+ } else if (duckweed_frond && UV2.y >= 0.0) {
+  bool underside = UV2.y >= 2.0;
+  float along = UV2.y - (underside ? 2.0 : 0.0);
+  float width = abs(UV2.x - 0.5);
+  float span = sin(PI * clamp((along - 0.20) / 0.80, 0.0, 1.0));
+  float center = 1.0 - smoothstep(0.010, 0.026 + fwidth(width), width);
+  float side = 1.0 - smoothstep(0.012, 0.036 + fwidth(width), abs(width - 0.29 * span));
+  float fan = smoothstep(0.19, 0.35, along) * (1.0 - smoothstep(0.72, 0.98, along));
+  float veins = fan * max(0.34 * center, 0.22 * side);
+  float raised = smoothstep(0.50, 0.88, along) * (1.0 - smoothstep(0.08, 0.53, width));
+  tone = mix(tone, vec3(0.66, 0.74, 0.39), veins * (underside ? 0.25 : 0.57));
+  tone *= 0.96 + 0.07 * raised - 0.14 * smoothstep(0.35, 0.50, width);
+  if (underside) {
+   tone = mix(tone, vec3(0.57, 0.64, 0.40), 0.22);
+  }
+  leaf_detail = underside ? 0.49 : 0.86;
+  transmission = 0.39;
  } else if (wild_celery && UV2.y >= 0.0) {
   // The translucent middle band is bordered by darker tissue on both sides.
   float along = UV2.y;
@@ -820,6 +862,10 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (duckweed_frond && UV2.y < -2.735 && UV2.y > -2.775) {
+  ROUGHNESS = 0.73;
+  SPECULAR = 0.22;
+ }
  if (bur_reed && UV2.y < -2.64 && UV2.y > -2.725) {
   ROUGHNESS = 0.78;
   SPECULAR = 0.23;
