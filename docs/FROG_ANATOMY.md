@@ -148,3 +148,25 @@ Start with White’s tree frog and bullfrog revision 4 GLBs from commit
 ```text
 python scripts/frogs/refine_frog_mouths.py MUZZLE_GLB_DIR MOUTH_GLB_DIR
 ```
+
+## American toad and red-eyed tree frog calls
+
+The American toad has a round throat sac anchored under the lower jaw.
+It inflates once and holds through the bundled two-second trill. The
+red-eyed tree frog keeps a much smaller, rounded throat expansion. Two
+short pulses follow the timing of the existing playback.
+
+The Croak clips keep their durations. The red-eyed tree frog’s calling
+throat scale and blend shape move together. Feeding and swallowing use
+their original throat and jaw tracks.
+
+[Minnesota DNR American toad account](https://www.dnr.state.mn.us/reptiles_amphibians/frogs_toads/toads/american.html) ·
+[Maryland DNR photograph of a calling eastern American toad](https://dnr.maryland.gov/streams/Documents/HerpKeyForWeb.pdf#page=116) ·
+[Smithsonian Tropical Research Institute photograph of a calling red-eyed tree frog](https://biogeodb.stri.si.edu/bioinformatics/dfm/metas/view/6116) ·
+[Project Anuran red-eyed tree frog account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27)
+
+Start with the two revision 4 GLBs from commit `ec95c57`.
+
+```text
+python scripts/frogs/refine_frog_calls.py FOOT_GLB_DIR CALL_GLB_DIR
+```

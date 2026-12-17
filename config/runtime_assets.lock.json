@@ -302,8 +302,8 @@
   "files": [
     {
       "path": "assets/frogs/american_toad.glb",
-      "size": 23484640,
-      "sha256": "820babd567b1843394e319dc87296fe0eb30488c6f0cdae6fb2776b83054aa5f"
+      "size": 23582252,
+      "sha256": "815d9a6a5b345be3a155e6b9b47f88864fd7026412996f859dcee0b88bac86f3"
     },
     {
       "path": "assets/frogs/bullfrog.glb",
@@ -317,8 +317,8 @@
     },
     {
       "path": "assets/frogs/red_eye_original.glb",
-      "size": 14911416,
-      "sha256": "4ad45839c6e8dda8d0107db50e724f0682415c2825c6ddac39ec6abdf33c1df3"
+      "size": 14961700,
+      "sha256": "9f4441044201e1a706780683f756206ce4a2b00e6b53ce93018622b5efe353e9"
     },
     {
       "path": "assets/frogs/toad.glb",
