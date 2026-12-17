@@ -226,5 +226,89 @@
         "evidence": 3
       }
     ]
+  },
+  {
+    "id": "story-signal-at-dusk",
+    "title": "A Signal at Dusk",
+    "unit": "Field reports · longer words",
+    "focus": "Closed parts and open or closed first parts",
+    "sentences": [
+      "Nia used a tablet to log a faint halo around the comet.",
+      "The modem lost its connection just as she tried to send the note.",
+      "She saved the note on the tablet and carried it to the shelter.",
+      "Inside the shelter, she sent the note over a wired connection."
+    ],
+    "questions": [
+      {
+        "prompt": "Why did Nia take the tablet to the shelter?",
+        "choices": ["To send the note", "To watch another comet", "To charge the tablet"],
+        "answer": "To send the note",
+        "hint": "Compare what failed outside with what worked inside.",
+        "evidence": [1, 3]
+      },
+      {
+        "prompt": "What did Nia notice around the comet?",
+        "choices": ["A faint halo", "A red streak", "A line of stars"],
+        "answer": "A faint halo",
+        "hint": "Find the detail Nia recorded before the connection failed.",
+        "evidence": 0
+      }
+    ]
+  },
+  {
+    "id": "story-seawall-survey",
+    "title": "The Seawall Survey",
+    "unit": "Field reports · longer words",
+    "focus": "Vowel teams and AR or OR in longer words",
+    "sentences": [
+      "From the seawall, Ines spotted a stormfront over the cornfield.",
+      "She put the camera in the coatroom before the first drops fell.",
+      "When the sky cleared, she returned to the seawall for a second reading.",
+      "Ines wrote the two readings on separate lines because rain changed what the camera could see."
+    ],
+    "questions": [
+      {
+        "prompt": "Why did Ines put the camera in the coatroom?",
+        "choices": ["Rain was coming", "The battery went flat", "The second reading was done"],
+        "answer": "Rain was coming",
+        "hint": "Notice what Ines saw and when she moved the camera.",
+        "evidence": [0, 1]
+      },
+      {
+        "prompt": "Why did Ines keep the readings separate?",
+        "choices": ["The rain changed visibility", "She used two different cameras", "She visited two different shores"],
+        "answer": "The rain changed visibility",
+        "hint": "Find the reason after because in the last sentence.",
+        "evidence": 3
+      }
+    ]
+  },
+  {
+    "id": "story-cart-repair",
+    "title": "The Repair Cart",
+    "unit": "Field reports · longer words",
+    "focus": "Consonant plus LE",
+    "sentences": [
+      "Malik felt the cart rumble as it crossed the shed.",
+      "One loose wheel began to trundle sideways, so he slid a wedge under the frame.",
+      "With the cart in place, he saw a bent guard start to crumple where it rubbed the wheel.",
+      "He tagged the cart for repair so nobody would load it again."
+    ],
+    "questions": [
+      {
+        "prompt": "Why did Malik slide a wedge under the frame?",
+        "choices": ["To steady the cart", "To lift the guard", "To mark a trail"],
+        "answer": "To steady the cart",
+        "hint": "Read what the wheel did and what the cart did once the wedge was in place.",
+        "evidence": [1, 2]
+      },
+      {
+        "prompt": "Why did Malik tag the cart?",
+        "choices": ["To keep people from loading it", "To show who owned it", "To label the tools inside"],
+        "answer": "To keep people from loading it",
+        "hint": "Reread the final sentence for the reason after so.",
+        "evidence": 3
+      }
+    ]
   }
 ]

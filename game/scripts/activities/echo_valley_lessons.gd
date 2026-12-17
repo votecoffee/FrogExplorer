@@ -162,7 +162,10 @@ func _syllable_questions(index: int) -> Array[Dictionary]:
    syllables.append(group)
    word += group.word
   if syllables.size() > 1 and syllables.size() == parts.size():
-   result.append({"kind":"decode", "word":word, "syllables":syllables})
+   var task := {"kind":"decode", "word":word, "syllables":syllables}
+   if course.has("cue"):
+    task.cue = course.cue
+   result.append(task)
  return result
 
 func _sort_questions(index: int) -> Array[Dictionary]:

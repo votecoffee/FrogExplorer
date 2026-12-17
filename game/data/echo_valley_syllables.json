@@ -107,5 +107,130 @@
         {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
       ]
     ]
+  },
+  {
+    "id": "decode-two-closed-parts",
+    "title": "Two closed parts in one word",
+    "course_lesson": "F089",
+    "cue": "Find both vowels. Read each closed part, then join the parts smoothly. The unstressed vowel may sound softer when you say the whole word.",
+    "application_story": "story-signal-at-dusk",
+    "words": [
+      [
+        {"letters": ["t", "a", "b"], "sounds": "t æ b"},
+        {"letters": ["l", "e", "t"], "sounds": "l ə t"}
+      ],
+      [
+        {"letters": ["m", "a", "s"], "sounds": "m æ s"},
+        {"letters": ["c", "o", "t"], "sounds": "k ɑ t"}
+      ],
+      [
+        {"letters": ["h", "e", "c"], "sounds": "h ɛ k"},
+        {"letters": ["t", "i", "c"], "sounds": "t ɪ k"}
+      ],
+      [
+        {"letters": ["c", "a", "c"], "sounds": "k æ k"},
+        {"letters": ["t", "u", "s"], "sounds": "t ə s"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-open-or-closed",
+    "title": "Try an open or closed first part",
+    "course_lesson": "F090",
+    "cue": "Try the first vowel at the end of its part or before the next consonant. Blend the whole word and check which reading fits a word you know.",
+    "application_story": "story-signal-at-dusk",
+    "words": [
+      [
+        {"letters": ["m", "o"], "sounds": "m oʊ"},
+        {"letters": ["d", "e", "m"], "sounds": "d ə m"}
+      ],
+      [
+        {"letters": ["c", "o", "m"], "sounds": "k ɑ m"},
+        {"letters": ["e", "t"], "sounds": "ə t"}
+      ],
+      [
+        {"letters": ["h", "a"], "sounds": "h eɪ"},
+        {"letters": ["l", "o"], "sounds": "l oʊ"}
+      ],
+      [
+        {"letters": ["d", "e", "n"], "sounds": "d ɛ n"},
+        {"letters": ["i", "m"], "sounds": "ə m"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-vowel-teams-long",
+    "title": "Vowel teams in longer words",
+    "course_lesson": "F093",
+    "cue": "Look for the vowel team before you divide the word. Keep its letters together as you blend the part.",
+    "application_story": "story-seawall-survey",
+    "words": [
+      [
+        {"letters": ["s", "ea"], "sounds": "s i"},
+        {"letters": ["w", "a", "ll"], "sounds": "w ɔ l"}
+      ],
+      [
+        {"letters": ["t", "r", "ee"], "sounds": "t ɹ i"},
+        {"letters": ["t", "o", "p"], "sounds": "t ɑ p"}
+      ],
+      [
+        {"letters": ["m", "ai", "l"], "sounds": "m eɪ l"},
+        {"letters": ["b", "a", "g"], "sounds": "b æ ɡ"}
+      ],
+      [
+        {"letters": ["c", "oa", "t"], "sounds": "k oʊ t"},
+        {"letters": ["r", "oo", "m"], "sounds": "ɹ u m"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-r-in-long-words",
+    "title": "AR and OR in longer words",
+    "course_lesson": "F094",
+    "cue": "Find ar or or before dividing the word. Keep the vowel and r together. Say the whole word in your usual accent.",
+    "application_story": "story-seawall-survey",
+    "words": [
+      [
+        {"letters": ["t", "ar"], "sounds": "t ɑɹ"},
+        {"letters": ["n", "i", "sh"], "sounds": "n ɪ ʃ"}
+      ],
+      [
+        {"letters": ["c", "ar"], "sounds": "k ɑɹ"},
+        {"letters": ["p", "or", "t"], "sounds": "p ɔɹ t"}
+      ],
+      [
+        {"letters": ["c", "or", "n"], "sounds": "k ɔɹ n"},
+        {"letters": ["f", "ie", "l", "d"], "sounds": "f i l d"}
+      ],
+      [
+        {"letters": ["s", "t", "or", "m"], "sounds": "s t ɔɹ m"},
+        {"letters": ["f", "r", "o", "n", "t"], "sounds": "f ɹ ʌ n t"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-consonant-le",
+    "title": "Consonant plus LE",
+    "course_lesson": "F095",
+    "cue": "Start at the end. Take the consonant immediately before le with the ending. Try the first part, then join both parts without stressing the ending.",
+    "application_story": "story-cart-repair",
+    "words": [
+      [
+        {"letters": ["r", "u", "m"], "sounds": "ɹ ʌ m"},
+        {"letters": ["b", "le"], "sounds": "b əl"}
+      ],
+      [
+        {"letters": ["t", "r", "u", "n"], "sounds": "t ɹ ʌ n"},
+        {"letters": ["d", "le"], "sounds": "d əl"}
+      ],
+      [
+        {"letters": ["s", "t", "i"], "sounds": "s t aɪ"},
+        {"letters": ["f", "le"], "sounds": "f əl"}
+      ],
+      [
+        {"letters": ["c", "r", "u", "m"], "sounds": "k ɹ ʌ m"},
+        {"letters": ["p", "le"], "sounds": "p əl"}
+      ]
+    ]
   }
 ]

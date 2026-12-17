@@ -124,6 +124,7 @@ func _travel_changed() -> void:
     current.echo_crossing.completed.connect(_world_practice_finished)
     current.echo_forge.completed.connect(_world_practice_finished)
     current.echo_story_walk.completed.connect(_world_practice_finished)
+    current.echo_story_walk.print_shown.connect(echo._record_course_print)
     var beacon: String = echo.journal.beacon
     _set_beacon(Color(echo.Journal.SHOP[beacon].color) if echo.Journal.SHOP.has(beacon) else EchoOutpost.DEFAULT_BEACON)
     _refresh_crystals()

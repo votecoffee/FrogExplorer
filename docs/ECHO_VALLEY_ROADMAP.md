@@ -17,6 +17,18 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 
 The 3D Lily Pad Crossing uses the same three listening prompts per pattern as the panel. Land on the matching pad to advance to the next dock. A wrong choice marks a retry and a missed jump gives another attempt at the same word. Both versions share the same per-pattern reward and saved practice totals.
 
+In **Practice Arcade → Choose a level or set → Decode Trail**, **Longer-word strategies** offers five reading sets from the word study course. Try the unmarked word aloud first. **Show syllables** gives an optional cue, **Hear and compare** uses the system voice, and **Read it · Continue** advances without audio. Opening references is recorded as practice. Reading accuracy and placement still come from the separate checks.
+
+| Course skill | Decode Trail set | Story Trail field report |
+| --- | --- | --- |
+| F089 | Two closed parts in one word | A Signal at Dusk |
+| F090 | Try an open or closed first part | A Signal at Dusk |
+| F093 | Vowel teams in longer words | The Seawall Survey |
+| F094 | AR and OR in longer words | The Seawall Survey |
+| F095 | Consonant plus LE | The Repair Cart |
+
+Each Decode Trail result links to a field report. The same reports are playable on the four-post Story Walk. Their questions ask the reader to use clues from the passage. The walk records print exposure as the player reaches the posts and opens questions, so a previously displayed check word can be recognized as rehearsal.
+
 The Word Forge courtyard uses the same audio and shuffled grapheme tiles as the panel. Learners walk onto tiles to build a draft, can undo groups in reverse order, and step on the Check stone when ready. A misspelling keeps the draft available for editing. Both versions share completion rewards and can light the Spelling crystal.
 
 The Crystal Garden reads the existing progress journal. Matching all three words in a Lily Pad Crossing round lights Listening. Solving every word in a Word Forge or Word Dictation round lights Spelling, and two correct Story Trail answers light Reading. All three activate the ring. Players can see the goals from the outpost menu or by approaching the garden north of the plaza.

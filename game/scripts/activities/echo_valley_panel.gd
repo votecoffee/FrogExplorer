@@ -1153,7 +1153,7 @@ func _arcade_levels(kind: String, in_panel := false) -> void:
   var topic: Dictionary = topics[index]
   var level: String = topic.get("unit", "Vowel teams")
   if kind == "story":
-   level = "Vowel team stories" if "Long " in topic.focus else ("Silent E stories" if "Silent E" in topic.focus else "Short vowel and consonant stories")
+   level = topic.get("unit", "Vowel team stories" if "Long " in topic.focus else ("Silent E stories" if "Silent E" in topic.focus else "Short vowel and consonant stories"))
   elif kind == "sort" and topic.has("sentences"):
    level = "Vowel teams in sentences"
   elif kind == "decode":
@@ -1164,7 +1164,9 @@ func _arcade_levels(kind: String, in_panel := false) -> void:
  if kind == "decode":
   for index in curriculum.syllable_sets.size():
    var topic: Dictionary = curriculum.syllable_sets[index]
-   var level := "Three syllables" if int(topic.get("syllable_count", 2)) == 3 else "Two syllables"
+   var level := "Longer-word strategies"
+   if not topic.has("course_lesson"):
+    level = "Three syllables" if int(topic.get("syllable_count", 2)) == 3 else "Two syllables"
    if not groups.has(level):
     groups[level] = []
    groups[level].append({"kind":"syllables", "index":index, "title":topic.title})
@@ -1291,6 +1293,8 @@ func _read_story(index: int) -> void:
  story_audio_used = false
  _begin_screen("story", "Story Trail  /  " + str(story.title))
  _label(body, "Read aloud at your own pace.", 24)
+ if story.has("unit"):
+  _label(body, story.focus, 19, MINT)
  _story_passage(story)
  listen = _button(body, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(body, "Answer questions", _start_round.bind("story", index)).grab_focus()
@@ -1535,12 +1539,19 @@ func _decode_question(task: Dictionary) -> void:
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
  var actions := _row(body)
+ var cue: String = task.get("cue", "")
  var hint_label := "Show syllables" if syllables else "Show letter groups"
  _button(actions, hint_label, func() -> void:
   _decode_groups(groups, task, false)
-  instruction.text = "Read each syllable. Then join them into a word." if syllables else "Say the sounds from left to right. Then blend them."
+  if not cue.is_empty():
+   instruction.text = cue
+  else:
+   instruction.text = "Read each syllable. Then join them into a word." if syllables else "Say the sounds from left to right. Then blend them."
   listen.grab_focus()
  )
+ var continue_reading: Button
+ if not cue.is_empty():
+  continue_reading = _button(actions, "Read it · Continue", _advance)
  _button(actions, "Skip", _skip)
  listen = _button(body, "Hear and compare  ·  L / Y", func() -> void:
   _play(task.word)
@@ -1552,7 +1563,10 @@ func _decode_question(task: Dictionary) -> void:
    actions.hide()
    _button(body, "Next word", _advance).grab_focus()
  )
- listen.grab_focus()
+ if continue_reading == null:
+  listen.grab_focus()
+ else:
+  continue_reading.grab_focus()
 
 func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool) -> void:
  if not task.has("syllables"):
@@ -1938,6 +1952,10 @@ func _finish(kind: String) -> void:
   journal.record_decoding(course.id, decode_compared, round_questions.size(), _now())
   _label(body, "Trail complete", 29, GOLD)
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
+  var field_report := Journal.lesson_index(curriculum.stories, course.get("application_story", ""))
+  if field_report >= 0:
+   _button(body, "Read field report · " + str(curriculum.stories[field_report].title),
+    _play_arcade.bind("story", field_report, true))
   if from_study_focus:
    _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
   else:

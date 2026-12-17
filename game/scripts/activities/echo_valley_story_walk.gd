@@ -1,6 +1,7 @@
 extends Node3D
 
 signal completed(total: int, independent: int)
+signal print_shown(text: String)
 
 const Voice = preload("res://scripts/activities/echo_valley_voice.gd")
 const VIEW_OFFSET := Vector3(0, 5.4, 3.85)
@@ -31,6 +32,7 @@ var seen: Array[int] = []
 var cursor := 0
 var independent := 0
 var sign_index := -1
+var printed_prompt := -1
 var clue_signs: Array[int] = []
 var lines_per_post := 1
 var previous_choice := -1
@@ -99,6 +101,7 @@ func begin(pilot: FrogPilot, questions: Array[Dictionary], passage: Dictionary) 
  lines_per_post = int(passage.get("sentences_per_post", 1))
  seen.clear()
  cursor = 0
+ printed_prompt = -1
  independent = 0
  clue_signs.clear()
  assisted = false
@@ -141,6 +144,7 @@ func hint() -> void:
   return
  assisted = true
  feedback = tasks[cursor].hint
+ print_shown.emit(feedback)
  clue_signs.clear()
  for line: int in tasks[cursor].evidence:
   var sign := floori(float(line) / lines_per_post)
@@ -150,11 +154,13 @@ func hint() -> void:
 
 func text_for_hud() -> String:
  if sign_index >= 0:
-  var start := sign_index * lines_per_post
-  return "%d. %s" % [sign_index + 1, " ".join(story.sentences.slice(start, start + lines_per_post))]
+  return "%d. %s" % [sign_index + 1, _post_text(sign_index)]
  if not reading_complete():
   return "Walk past the numbered posts to read the story."
  var prompt: String = tasks[cursor].prompt
+ if printed_prompt != cursor:
+  printed_prompt = cursor
+  print_shown.emit(prompt)
  return prompt if feedback.is_empty() else "%s\n%s" % [prompt, feedback]
 
 func tick() -> void:
@@ -190,18 +196,25 @@ func _read_at(point: Vector3) -> void:
   sign_index = index
   if not index in seen:
    seen.append(index)
+   print_shown.emit(_post_text(index))
    _color_signs()
    if reading_complete():
     _show_question()
   return
+
+func _post_text(index: int) -> String:
+ var start := index * lines_per_post
+ return " ".join(story.sentences.slice(start, start + lines_per_post))
 
 func _color_signs() -> void:
  for index in signs.size():
   signs[index].modulate = CLUE if index in clue_signs else VISITED if index in seen else INK
 
 func _show_question() -> void:
+ var task := tasks[cursor]
+ print_shown.emit(" ".join(task.choices))
  for index in choices.size():
-  choices[index].text = tasks[cursor].choices[index]
+  choices[index].text = task.choices[index]
   choices[index].show()
   markers[index].material_override = open_marker
 
