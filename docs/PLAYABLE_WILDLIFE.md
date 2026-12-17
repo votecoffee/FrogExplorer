@@ -311,6 +311,13 @@ The paws make soft contact sounds as they land. Move or press **B / G** again
 to get up. [Golden retriever resting photograph](https://www.pet4you.hu/kutya/fajta/Golden_retriever-629)
 and [canine joint positions in a chest-down rest](https://www.frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2020.00470/full#F3).
 
+Face the water from the bank or shallows and press **Y / F** when the drink
+prompt appears. The retriever braces its paws and lowers its muzzle just
+above the water. Each curled-tongue lap makes a small ripple and a soft water
+sound. Move or press **Y / F** again to lift its head.
+[Golden retriever at a pond](https://wanchan.jp/column/detail/11182) and
+[high-speed observations of lapping](https://pubmed.ncbi.nlm.nih.gov/26668382/).
+
 The retriever shortens its steps in the shallows and starts paddling as its
 forequarters float. The front paws take weight on the bank while the hind
 legs finish their strokes. Once the dog stops on dry ground, it plants its feet

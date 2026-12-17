@@ -401,6 +401,10 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
     animal_avatar.opossum_meal = patch.to_global(Wildlife.OPOSSUM_BERRY)
    elif action_name=="Wildlife_Biscuit" and animal_avatar.animal is Wildlife.Retriever:
     animal_avatar.animal.biscuit_target = patch.to_global(Wildlife.Retriever.BISCUIT_CENTER)
+ var dog := animal_avatar.animal as Wildlife.Retriever
+ if dog and action_name=="Wildlife_Drink":
+  var water := _retriever_water_point(dog)
+  if water.is_finite():dog.drink_target = water
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
  if woodland and animal_avatar.turtle_touchdowns!=0:animal_avatar.play_turtle_steps(woodland)
@@ -409,6 +413,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   if not taps.is_empty():woodland.water_strider_contact(taps,animal_avatar.animal.global_basis.x.length())
  if woodland and animal_avatar.turtle_surface_touch.is_finite():
   woodland.turtle_surface_ripple(animal_avatar.turtle_surface_touch,metrics.factor)
+ if woodland and dog and dog.lap_contact.is_finite():
+  woodland.retriever_lap_ripple(dog.lap_contact,metrics.factor)
 
 func _opossum_bark(point: Vector3) -> Dictionary:
  var tree: Dictionary = woodland.trees[tree_index]
@@ -770,6 +776,10 @@ func request_action(action):
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
  var kind: StringName = animal_avatar.profile.id if animal_avatar else &""
+ if kind==&"GoldenRetriever" and action_name=="Wildlife_Drink" and action in ["catch_fly","jump"]:
+  if action_timer>0. or animal_avatar.animal.drink_blend>0.:
+   action_timer=minf(action_timer,Wildlife.Retriever.DRINK_RECOVERY)
+   return
  if kind==&"Opossum" and action_name=="Wildlife_Groom" and action in ["silly","jump"]:
   if action_timer>0. or animal_avatar.opossum_groom>0.:
    action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
@@ -836,6 +846,13 @@ func request_action(action):
     if food_index>=0:
      action_name="Wildlife_Biscuit"
      action_timer=Wildlife.Retriever.BISCUIT_DURATION
+    elif is_on_floor():
+     var dog := animal_avatar.animal as Wildlife.Retriever
+     var water := _retriever_water_point(dog)
+     if water.is_finite():
+      dog.drink_target = water
+      action_name="Wildlife_Drink"
+      action_timer=Wildlife.Retriever.DRINK_DURATION
   return
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
@@ -1058,6 +1075,19 @@ func food_target() -> int:
   woodland.tongue_path_clear,[get_rid()],animal_avatar.controls.get("reach",0.))
 
 
+func _retriever_water_point(dog: Wildlife.Retriever) -> Vector3:
+ if not woodland or mode not in ["LAND","WADE"]:return Vector3.INF
+ var size := dog.global_basis.y.length()
+ var sample: Vector3 = global_position+forward()*Wildlife.Retriever.DRINK_REACH*size
+ var surface := woodland.water_level_at(sample.x,sample.z)
+ if not is_finite(surface) or surface<global_position.y-.12*size or surface>global_position.y+.20*size:
+  return Vector3.INF
+ var water := Vector3(sample.x,surface,sample.z)
+ var clear := woodland.tongue_path_clear(
+  dog.to_global(Vector3(0,.23,-.23)),water+Vector3.UP*.008*metrics.factor,[get_rid()])
+ return water if clear else Vector3.INF
+
+
 func food_score() -> String:
  if not animal_avatar:return "Flies caught  %02d"%flies_caught
  var kind: StringName = animal_avatar.profile.id
@@ -1068,7 +1098,10 @@ func food_score() -> String:
  if not Wildlife.Forage.FOOD.has(diet):return ""
  var score := "%s  %02d"%[Wildlife.Forage.FOOD[diet],meals.get(kind,0)]
  if not woodland.forage:return score
- var hint := "F / Y" if food_target()>=0 else woodland.forage.hint(diet,global_position,forward(),metrics.factor)
+ var food := food_target()
+ var hint := "F / Y" if food>=0 else woodland.forage.hint(diet,global_position,forward(),metrics.factor)
+ if food<0 and animal_avatar.animal is Wildlife.Retriever and _retriever_water_point(animal_avatar.animal).is_finite():
+  hint = "Drink  F / Y"
  return "%s  ·  %s"%[score,hint]
 
 
@@ -1251,8 +1284,8 @@ func _physics_process(delta):
  _resize_input(delta)
  var size=metrics.factor
  grab_cooldown=maxf(0,grab_cooldown-delta)
- var rising_for_biscuit: bool = retriever and action_name=="Wildlife_Biscuit" and animal_avatar.animal.sit_blend>0.
- if action_timer>0 and not rising_for_biscuit:action_timer=maxf(0,action_timer-delta)
+ var rising_to_feed: bool = retriever and action_name in ["Wildlife_Biscuit","Wildlife_Drink"] and animal_avatar.animal.sit_blend>0.
+ if action_timer>0 and not rising_to_feed:action_timer=maxf(0,action_timer-delta)
  _catch_update(delta)
  var m=controls.move;var aux=controls.auxiliary
  var remote=controls.velocity_active()
@@ -1274,6 +1307,11 @@ func _physics_process(delta):
   if action_name=="Wildlife_Down" and wants_step:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
   if animal_avatar.animal.down_blend>0.:
+   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if retriever and mode in ["LAND","WADE"]:
+  if action_name=="Wildlife_Drink" and wants_step:
+   action_timer=minf(action_timer,Wildlife.Retriever.DRINK_RECOVERY)
+  if animal_avatar.animal.drink_blend>0.:
    m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if painted_turtle and mode in ["LAND","WADE"]:
   if action_name=="Wildlife_Play" and wants_step:

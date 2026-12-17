@@ -13,6 +13,10 @@ const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
 const DOWN_DURATION := 4.55
 const DOWN_RECOVERY := .88
+const DRINK_DURATION := 2.78
+const DRINK_RECOVERY := .43
+const DRINK_REACH := .500
+const LAP_RATE := 4.35
 const SHAKE_DURATION := .72
 const SHAKE_THROWS := [.105,.221,.335,.450]
 const SHAKE_SOUND := preload("res://assets/audio/retriever_shake.tres")
@@ -90,6 +94,12 @@ var pant_voice: AudioStreamPlayer3D
 var tail_lift := 0.0
 var biscuit_target := Vector3.INF
 var biscuit_taken := false
+var drink_target := Vector3.INF
+var drink_blend := 0.0
+var lap_clock := 0.0
+var lap_contact := Vector3.INF
+var lap_tip := Vector3.INF
+var tongue: Array[MeshInstance3D] = []
 var bound_sample := 0.
 var bound_leading_side := -1.
 
@@ -128,9 +138,28 @@ func build_model() -> void:
  pant_voice.unit_size = 1.05
  pant_voice.position = Vector3(0.,-.022,-.141)
  head.add_child(pant_voice)
+ _build_drinking_tongue()
  _pose_head(0.0,0.0,0.0,0.0)
  _pose_tail(0.0,0.0,0.0)
  _sync_control_bones()
+
+func _build_drinking_tongue() -> void:
+ var mesh := SphereMesh.new()
+ mesh.radius = .5
+ mesh.height = 1.
+ mesh.radial_segments = 12
+ mesh.rings = 8
+ var material := StandardMaterial3D.new()
+ material.albedo_color = Color("#a85e62")
+ material.roughness = .44
+ for index in 2:
+  var segment := MeshInstance3D.new()
+  segment.name = "TongueBase" if index==0 else "TongueTip"
+  segment.mesh = mesh
+  segment.material_override = material
+  segment.hide()
+  head.add_child(segment)
+  tongue.append(segment)
 
 func _build_shake_effects() -> void:
  shake_voice = AudioStreamPlayer3D.new()
@@ -479,6 +508,9 @@ func float_weight() -> float:
 func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
           action: String, remaining: float, swim_pose: Vector3, floor_probe := Callable(),
           jump_sample := 0.0, dry_ground := true, wading := 0.0) -> void:
+ lap_contact = Vector3.INF
+ lap_tip = Vector3.INF
+ for segment in tongue:segment.hide()
  clock = fmod(clock+delta,TAU*10.0)
  var active := swim_pose.y if swimming else smoothstep(.44,.88,Vector2(movement.x,movement.z).length())
  exertion = move_toward(exertion,active,delta*(.44 if active>exertion else .115))
@@ -498,6 +530,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  if swimming or jumping or jump_sample>0.0:
   bow_phase = 0.
   down_blend = 0.
+  drink_blend = 0.
+  lap_clock = 0.
  if swimming:
   wet = true
  if not swimming and (jump_sample>0.0 or (jumping and afloat<=0.)):
@@ -563,6 +597,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    leg.down_pad = leg.paw.global_position
  var chest_down := smoothstep(.20,.95,down_blend)
  var hips_down := smoothstep(.35,1.,down_blend)
+ var drinking := action=="Wildlife_Drink" and remaining>DRINK_RECOVERY and drink_target.is_finite() and (
+  not swimming and afloat<.015 and step_speed<.075 and sit_blend<=0. and down_blend<=0.)
+ drink_blend = move_toward(drink_blend,float(drinking),delta/(.48 if drinking else DRINK_RECOVERY))
+ var reach_water := smoothstep(0.,1.,drink_blend)
  var sit := smoothstep(.04,.98,sit_blend)
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
@@ -649,6 +687,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.rotation.x = lerpf(body.rotation.x,.10+.026*sin(swim_angle*2.0)*paddling,afloat)
  body.rotation.x += .064*wading*(1.-afloat)+.15*maxf(0.,hind_float-fore_float)
  body.rotation.z = lerpf(body.rotation.z,.02*sin(swim_angle)*paddling,afloat)
+ body.position += Vector3(0,-.045,-.031)*reach_water
+ body.rotation.x -= .17*reach_water
  # The forelegs reach before the chest settles, then the hocks fold under the hips.
  body.position += Vector3(0,-.255*(.72*chest_down+.28*hips_down),-.046*chest_down)
  body.rotation.x -= .37*(chest_down-hips_down)+.018*hips_down
@@ -701,6 +741,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  neck.rotation.x += .24*chest_down
  head.rotation.x -= .15*chest_down
  if aiming_biscuit:_pose_biscuit(search)
+ if reach_water>0. and drink_target.is_finite():
+  _pose_lap(delta,reach_water,drinking)
+ else:
+  lap_clock = 0.
  tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
  var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
  _pose_tail(wag*(1.-.92*hips_down),-.09*bark+.055*sniff+.14*paddling-.46*bow,
@@ -762,30 +806,61 @@ func _pose_biscuit(progress: float) -> void:
  var aim := smoothstep(.08,.39,progress)*(1.-smoothstep(.54,.77,progress))*smoothstep(.66,.88,forward)
  var gape := smoothstep(.22,.35,progress)*(1.-smoothstep(.44,.53,progress))
  if aim>0.:
-  var raised := biscuit_target+Vector3.UP*(.022*global_basis.y.length()*gape)
-  # Flex lower in the neck so the skull can nod without pulling the ruff down.
-  var joint_shift := Vector3(0,-.056,-.052)
-  var chest_joint := neck.position+joint_shift
-  var to_skull := head.position-joint_shift
-  var reach := body.to_local(raised)-chest_joint
-  var axis := reach.normalized() if reach.length_squared()>.000001 else Vector3.FORWARD
-  var upper := to_skull.length()
-  var lower := BISCUIT_MOUTH.length()
-  var extend := minf(maxf(reach.length()-upper-lower+.006,0.),.067)
-  var span := clampf(reach.length()-extend,absf(upper-lower)+.001,upper+lower-.001)
-  var along := (upper*upper-lower*lower+span*span)/(2.*span)
-  var bend := Vector3.RIGHT.cross(axis).normalized()
-  var skull := axis*along+bend*sqrt(maxf(0.,upper*upper-along*along))
-  var neck_pose := Quaternion(to_skull.normalized(),skull.normalized())
-  var bite_pose := Quaternion(BISCUIT_MOUTH.normalized(),(axis*span-skull).normalized())
-  neck.position = neck.position.lerp(chest_joint+axis*extend-neck_pose*joint_shift,aim)
-  neck.quaternion = neck.quaternion.slerp(neck_pose,aim)
-  head.quaternion = head.quaternion.slerp(neck.quaternion.inverse()*bite_pose,aim)
+  _aim_muzzle(biscuit_target+Vector3.UP*(.022*global_basis.y.length()*gape),aim)
  var chew := 0.
  if biscuit_taken:
   var envelope := smoothstep(.54,.60,progress)*(1.-smoothstep(.87,.99,progress))
   chew = .145*envelope*pow(sin(TAU*4.7*progress),2.)
  jaw.rotation.x = -.19*gape-chew
+
+func _aim_muzzle(point: Vector3, weight: float) -> void:
+ # Flex lower in the neck so the skull can nod without pulling the ruff down.
+ var joint_shift := Vector3(0,-.056,-.052)
+ var chest_joint := neck.position+joint_shift
+ var to_skull := head.position-joint_shift
+ var reach := body.to_local(point)-chest_joint
+ var axis := reach.normalized() if reach.length_squared()>.000001 else Vector3.FORWARD
+ var upper := to_skull.length()
+ var lower := BISCUIT_MOUTH.length()
+ var extend := minf(maxf(reach.length()-upper-lower+.006,0.),.067)
+ var span := clampf(reach.length()-extend,absf(upper-lower)+.001,upper+lower-.001)
+ var along := (upper*upper-lower*lower+span*span)/(2.*span)
+ var bend := Vector3.RIGHT.cross(axis).normalized()
+ var skull := axis*along+bend*sqrt(maxf(0.,upper*upper-along*along))
+ var neck_pose := Quaternion(to_skull.normalized(),skull.normalized())
+ var muzzle_pose := Quaternion(BISCUIT_MOUTH.normalized(),(axis*span-skull).normalized())
+ neck.position = neck.position.lerp(chest_joint+axis*extend-neck_pose*joint_shift,weight)
+ neck.quaternion = neck.quaternion.slerp(neck_pose,weight)
+ head.quaternion = head.quaternion.slerp(neck.quaternion.inverse()*muzzle_pose,weight)
+
+func _pose_lap(delta: float, reach: float, lapping: bool) -> void:
+ var size := global_basis.y.length()
+ var before := lap_clock
+ if reach>=.99:lap_clock += delta*LAP_RATE
+ _aim_muzzle(drink_target+Vector3.UP*.030*size,reach)
+ var phase := fposmod(lap_clock,1.)
+ var stroke := smoothstep(.06,.40,phase)*(1.-smoothstep(.49,.72,phase))
+ var extension := stroke*smoothstep(.86,1.,reach)
+ jaw.rotation.x -= .14*extension
+ if extension<=.01:return
+ var root := BISCUIT_MOUTH+Vector3(0,-.004,.012)
+ var goal := head.to_local(drink_target-Vector3.UP*.006*size)
+ var tip := root+(goal-root).limit_length(.081)*extension
+ # The tongue extends first and curls back at water contact, then retracts.
+ var curl := smoothstep(.30,.43,phase)*(1.-smoothstep(.54,.69,phase))
+ var joint := root.lerp(tip,.61)+Vector3.FORWARD*.013*extension*curl
+ _tongue_segment(tongue[0],root,joint,.024)
+ _tongue_segment(tongue[1],joint,tip,.021)
+ lap_tip = head.to_global(tip)
+ if lapping and floori(lap_clock-.43)>floori(before-.43):
+  lap_contact = lap_tip
+
+func _tongue_segment(segment: MeshInstance3D, base: Vector3, tip: Vector3, width: float) -> void:
+ var span := tip-base
+ segment.position = base.lerp(tip,.5)
+ segment.basis = Basis(Quaternion(Vector3.FORWARD,span.normalized()))
+ segment.scale = Vector3(width,.006,span.length()+.006)
+ segment.show()
 
 func _stop_pant() -> void:
  pant_phase = 1.
@@ -1115,6 +1190,12 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
 func release_footholds() -> void:
  biscuit_target = Vector3.INF
  biscuit_taken = false
+ drink_target = Vector3.INF
+ drink_blend = 0.
+ lap_clock = 0.
+ lap_contact = Vector3.INF
+ lap_tip = Vector3.INF
+ for segment in tongue:segment.hide()
  last_yaw = NAN
  departure = 0.
  idle_seconds = 0.0

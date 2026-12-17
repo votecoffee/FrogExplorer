@@ -1976,6 +1976,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_W,false)
  check(dog.sit_blend<.05,"The retriever rises promptly when movement resumes")
  await check_retriever_shore(pilot,dog)
+ await check_retriever_drink(pilot,dog)
 
 
 func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
@@ -2031,6 +2032,60 @@ func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
  check(muzzle_gap>.005,"The retriever keeps its muzzle clear through both crossings (minimum %.3f m)"%muzzle_gap)
  check(started_stroke,"The retriever starts the front paddle while the hindquarters still have support")
  check(held_bank and returned_to_land,"The retriever braces a forepaw on the bank before the hind legs regain support")
+
+
+func check_retriever_drink(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ var world := pilot.woodland
+ var start := Vector3(3.63,0.,0.)
+ start.y = world.ground_height(start.x,start.z)+.024
+ pilot.reset_position(start)
+ pilot.heading = -PI*.5
+ pilot.visual_root.basis = Basis(Vector3.UP,pilot.heading)
+ await wait(.34)
+ var prompt := pilot.food_score().contains("Drink  F / Y")
+ var meals: int = pilot.meals.get(&"GoldenRetriever",0)
+ var pads := PackedVector3Array()
+ for leg in dog.legs:pads.append(leg.paw.global_position)
+ var laps := 0
+ var sound_count := 0
+ var stable := true
+ var water_contact := true
+ key(KEY_F);key(KEY_F,false)
+ for tick in 174:
+  var voice: int = world.next_pond_splash_voice
+  await physics_frame
+  if dog.drink_blend>.01:
+   for index in pads.size():
+    stable = stable and pads[index].distance_to(dog.legs[index].paw.global_position)<.012
+  if not dog.lap_contact.is_finite():continue
+  laps += 1
+  var point := dog.lap_contact
+  var surface := world.water_level_at(point.x,point.z)
+  var lip := dog.biscuit_mouth_position().y-surface
+  water_contact = water_contact and absf(point.y-surface)<.009 and lip>.010 and lip<.056
+  if voice!=world.next_pond_splash_voice and world.pond_splash_voices[voice].playing:sound_count += 1
+ check(prompt and laps>=6 and laps==sound_count and stable and water_contact,
+  "The retriever keeps its paws still and sounds each tongue contact while drinking")
+ check(dog.drink_blend<=.001 and pilot.meals.get(&"GoldenRetriever",0)==meals and pilot.food_target()==-1,
+  "Drinking leaves the biscuit score unchanged and the retriever raises its head")
+ key(KEY_F);key(KEY_F,false)
+ await wait(.20)
+ var raising := dog.drink_blend>.24
+ var origin := pilot.position
+ var moved := false
+ var dragged := false
+ var extra_lap := false
+ key(KEY_W)
+ for tick in 48:
+  await physics_frame
+  extra_lap = extra_lap or dog.lap_contact.is_finite()
+  var motion := pilot.position-origin
+  if Vector2(motion.x,motion.z).length()>.008:
+   moved = true
+   dragged = dragged or dog.drink_blend>0.
+ key(KEY_W,false)
+ check(raising and moved and not dragged and not extra_lap,
+  "Movement ends drinking and the retriever lifts its muzzle before stepping")
 
 
 func check_retriever_down(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:

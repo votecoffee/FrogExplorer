@@ -243,7 +243,7 @@ The picker shows each animal's actions. See the
 | Animal | X / Space | A / V | Y / F | B / G |
 | --- | --- | --- | --- | --- |
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
-| Golden retriever | Bound | Bark | Sniff out a dog biscuit | Cycle play bow, sit, and lie down |
+| Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, and lie down |
 | Virginia opossum | Bound | Hiss | Eat berries | Cycle play dead and face grooming |
 | Painted turtle | Tuck into shell on land | Hiss and retract | Snap at duckweed | Stretch out and bask |
 | Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
