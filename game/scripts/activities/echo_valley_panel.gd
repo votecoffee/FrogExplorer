@@ -15,6 +15,14 @@ const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciatio
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const Bee = preload("res://scripts/activities/echo_valley_spelling_bee.gd")
 const PracticeExport = preload("res://scripts/activities/echo_valley_export.gd")
+const TAKE_COMPARISON_TEXT := {
+ Pronunciation.TakeComparison.UNAVAILABLE: "The model could not compare the two takes.",
+ Pronunciation.TakeComparison.BOTH_EXAMPLE: "The model heard the example sounds in both takes.",
+ Pronunciation.TakeComparison.EARLIER_EXAMPLE: "The model heard the example sounds in the earlier take.",
+ Pronunciation.TakeComparison.LATEST_EXAMPLE: "The model heard the example sounds in the latest take.",
+ Pronunciation.TakeComparison.SAME_SOUNDS: "The model heard the same sounds in both takes.",
+ Pronunciation.TakeComparison.DIFFERENT_SOUNDS: "The model heard different sounds across the two takes.",
+}
 const MAX_SOUND_BOXES := 8
 const HISTORY_PAGE_SIZE := 5
 const TITLES := {
@@ -2583,8 +2591,6 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  )
  hear_both = _button(word_row, "Hear both", _toggle_paired_playback)
  hear_both.disabled = true
- hear_both_takes = _button(word_row, "Hear both takes", _toggle_paired_playback.bind(true))
- hear_both_takes.hide()
  if reading:
   word.text = reading_task.word
  else:
@@ -2659,6 +2665,9 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  take_analysis_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
  analysis_summary = _label(body, "", 17, MINT)
  analysis_summary.name = "PronunciationResult"
+ hear_both_takes = _button(body, "Hear both takes", _toggle_paired_playback.bind(true))
+ hear_both_takes.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ hear_both_takes.hide()
  analysis_practice = _button(body, "Return to Decode Trail" if reading else "Practice this sound", _practice_speech_feedback)
  analysis_practice.size_flags_horizontal = SIZE_SHRINK_BEGIN
  listening_pair_button = _button(body, "Try a listening pair", _toggle_speech_listening)
@@ -2936,15 +2945,20 @@ func _analyze_takes() -> void:
  else:
   _finish_take_analysis("Could not start the local analyzer.")
 
-func _show_take_analysis(status: String) -> void:
- var lines := PackedStringArray([_expected_sounds(), Pronunciation.backend_label(take_analysis_backend)])
+func _show_take_analysis(status: String, observation := "") -> void:
+ var lines := PackedStringArray()
+ if not observation.is_empty():
+  lines.append(observation)
+  lines.append("")
+ lines.append(_expected_sounds())
+ lines.append(Pronunciation.backend_label(take_analysis_backend))
  if not earlier_take_result.is_empty():
   lines.append(earlier_take_result)
  lines.append(status)
  _show_analysis(lines)
 
-func _finish_take_analysis(status: String) -> void:
- _show_take_analysis(status)
+func _finish_take_analysis(status: String, observation := "") -> void:
+ _show_take_analysis(status, observation)
  take_analysis_backend = ""
  earlier_take_result = ""
  _update_analysis_controls()
@@ -2982,10 +2996,7 @@ func _analysis_finished(result: Dictionary) -> void:
   return
  if not take_analysis_backend.is_empty():
   if result.get("takes", []).size() == 2:
-   earlier_take_result = _heard_line("Earlier take heard", result.takes[0])
-   var latest := _heard_line("Latest take heard", result.takes[1])
-   var cue := _analysis_feedback([result.takes[1]])
-   _finish_take_analysis(latest if cue.is_empty() else latest + "\n" + cue)
+   _report_take_comparison(result.takes[0], result.takes[1])
   else:
    _finish_take_analysis(str(result.get("error", "Could not analyze both takes.")))
   return
@@ -3009,6 +3020,20 @@ func _analysis_finished(result: Dictionary) -> void:
   lines.append(cue)
  analysis_preview.clear()
  _show_analysis(lines)
+
+func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
+ earlier_take_result = _heard_line("Earlier take heard", earlier)
+ var comparison := Pronunciation.compare_takes(_speech_phones(), earlier, latest)
+ var cue := _analysis_feedback([latest])
+ if cue.is_empty() or comparison in [Pronunciation.TakeComparison.BOTH_EXAMPLE, Pronunciation.TakeComparison.LATEST_EXAMPLE]:
+  cue = "Play both takes and compare them with the example."
+ if comparison == Pronunciation.TakeComparison.LATEST_EXAMPLE and not speech_reading_task.is_empty():
+  var earlier_part := Pronunciation.syllable_to_review(speech_reading_task.syllables, [earlier])
+  if earlier_part >= 0:
+   cue = "Play both takes and listen for “%s” in each." % speech_reading_task.syllables[earlier_part].word
+ _finish_take_analysis(_heard_line("Latest take heard", latest), "%s\n%s" % [TAKE_COMPARISON_TEXT[comparison], cue])
+ if analysis_button.has_focus() and hear_both_takes.is_visible_in_tree() and not hear_both_takes.disabled:
+  hear_both_takes.grab_focus()
 
 func _analysis_feedback(estimates: Array, locate_syllable := true) -> String:
  if not speech_reading_task.is_empty():

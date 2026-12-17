@@ -51,6 +51,21 @@ func _run() -> void:
  _check(Speech.practice_cue(expected, [{"error":"No clear speech"}]).is_empty(), "No feedback is assigned to silence")
  _check("whole word" in Speech.practice_cue(expected, [{"heard":"k æ", "phones":["k","æ"]}]),
   "A shorter decode gets a whole-word replay cue")
+ var paired_cases := [
+  [reference, reference, Speech.TakeComparison.BOTH_EXAMPLE],
+  [reference, alternate, Speech.TakeComparison.EARLIER_EXAMPLE],
+  [alternate, reference, Speech.TakeComparison.LATEST_EXAMPLE],
+  [alternate, alternate, Speech.TakeComparison.SAME_SOUNDS],
+  [alternate, {"phones":["g", "æ", "t"]}, Speech.TakeComparison.DIFFERENT_SOUNDS],
+  [alternate, {"phones":["?", "æ", "t"]}, Speech.TakeComparison.UNAVAILABLE],
+  [{"error":"No clear input"}, reference, Speech.TakeComparison.UNAVAILABLE],
+  [reference, {"phones":[]}, Speech.TakeComparison.UNAVAILABLE],
+ ]
+ for pair: Array in paired_cases:
+  _check(Speech.compare_takes(expected, pair[0], pair[1]) == pair[2],
+   "Paired observations distinguish matching, changing and unavailable estimates: " + str(pair))
+ _check(Speech.compare_takes(PackedStringArray(["b", "aɪ", "t"]), {"phones":["b", "a", "ɪ", "t"]},
+  {"phones":["b", "aɪ", "t"]}) == Speech.TakeComparison.BOTH_EXAMPLE, "Pair comparison tolerates equivalent segmentation")
 
  var panel := ListeningPanel.new()
  panel.journal.path = ""
@@ -306,8 +321,10 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
   var deadline := Time.get_ticks_msec() + 132000
   while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
    await process_frame
-  _check("Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
-   and panel.analysis_practice.visible, "Real paired worker results reach the review for the current word")
+  _check(panel.analysis_summary.text.begins_with("The model heard")
+   and "Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
+   and panel.analysis_practice.visible, "Real paired worker results reach the plain-language review for the current word")
+ _check_pair_report(panel)
  panel._back()
  _check(panel.cursor == 0 and panel.revealed and panel.decode_compared == 1
   and panel.microphone.recording == latest and panel.microphone.previous_recording == first
@@ -318,6 +335,39 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
   "Advancing releases both takes before the new word")
  panel.simulate_listening = false
  AudioServer.set_bus_mute(0, original_mute)
+
+func _check_pair_report(panel: ListeningPanel) -> void:
+ var example := {"heard":"t æ b l ə t", "phones":["t", "æ", "b", "l", "ə", "t"]}
+ var changed := {"heard":"t æ b l ə d", "phones":["t", "æ", "b", "l", "ə", "d"]}
+ panel.take_analysis_backend = "openpronounce"
+ panel.analysis_button.grab_focus()
+ var started_with_focus := panel.analysis_button.has_focus()
+ panel._analysis_finished({"takes":[changed, example]})
+ _check(panel.analysis_summary.text.begins_with("The model heard the example sounds in the latest take.")
+  and "listen for “let” in each" in panel.analysis_summary.text
+  and panel.analysis_practice.text == "Return to Decode Trail"
+  and (not started_with_focus or panel.hear_both_takes.has_focus()),
+  "A match in the latest take offers comparison playback with no new targeted review")
+
+ panel.take_analysis_backend = "openpronounce"
+ panel._analysis_finished({"takes":[example, changed]})
+ _check(panel.analysis_summary.text.begins_with("The model heard the example sounds in the earlier take.")
+  and "Try listening for “let”" in panel.analysis_summary.text and panel.analysis_practice.text == "Review “let” in Decode Trail",
+  "A specific cue belongs to the latest take even when the earlier estimate matched")
+
+ panel.take_analysis_backend = "openpronounce"
+ panel._analysis_finished({"takes":[example, {"error":"No speech sounds detected."}]})
+ _check(panel.analysis_summary.text.begins_with("The model could not compare the two takes.")
+  and "No speech sounds detected." in panel.analysis_summary.text and not panel.analysis_practice.visible
+  and panel.hear_both_takes.visible and not panel.hear_both_takes.disabled,
+  "An unavailable latest result clears old advice and keeps both takes available")
+
+ panel.take_analysis_backend = "openpronounce"
+ panel._analysis_partial(changed)
+ panel._analysis_finished({"error":"Analysis timed out."})
+ _check("Earlier take heard" in panel.analysis_summary.text and "Analysis timed out." in panel.analysis_summary.text
+  and not panel.analysis_summary.text.begins_with("The model heard") and not panel.analysis_practice.visible,
+  "An interrupted comparison keeps the partial result without inventing a change")
 
 func _record_fixture(panel: ListeningPanel, clip: AudioStreamWAV) -> void:
  panel.microphone._begin(clip, true)

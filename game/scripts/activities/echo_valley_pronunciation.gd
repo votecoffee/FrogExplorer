@@ -11,6 +11,8 @@ const MODELS := {
  "openpronounce":{"env":"FROG_SPEECH_OPENPRONOUNCE_MODEL", "weights":"onnx/model_int8.onnx", "label":"OpenPronounce"},
 }
 
+enum TakeComparison { UNAVAILABLE, BOTH_EXAMPLE, EARLIER_EXAMPLE, LATEST_EXAMPLE, SAME_SOUNDS, DIFFERENT_SOUNDS }
+
 var thread: Thread
 var pid := -1
 var expires := 0
@@ -72,6 +74,18 @@ static func practice_cue(expected: PackedStringArray, results: Array, focus := P
    var position := "first" if index == 0 else ("last" if index == reference.size() - 1 else "middle")
    return "Listen for the %s sound /%s/ in the example, then say the whole word again." % [position, reference[index]]
  return "Listen to the whole word, then compare it with your take and try again."
+
+static func compare_takes(expected: PackedStringArray, earlier: Dictionary, latest: Dictionary) -> TakeComparison:
+ var reference := "".join(_plain_phones(expected))
+ var first := "".join(_heard_phones(earlier))
+ var second := "".join(_heard_phones(latest))
+ if reference.is_empty() or first.is_empty() or second.is_empty() or "?" in first or "?" in second:
+  return TakeComparison.UNAVAILABLE
+ if second == reference:
+  return TakeComparison.BOTH_EXAMPLE if first == reference else TakeComparison.LATEST_EXAMPLE
+ if first == reference:
+  return TakeComparison.EARLIER_EXAMPLE
+ return TakeComparison.SAME_SOUNDS if first == second else TakeComparison.DIFFERENT_SOUNDS
 
 static func syllable_to_review(syllables: Array, results: Array) -> int:
  var heard := PackedStringArray()
