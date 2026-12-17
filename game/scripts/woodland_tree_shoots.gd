@@ -37,6 +37,7 @@ const MAPLES := [RED_MAPLE,SUGAR_MAPLE]
 const FIR_BLADE_PROFILE := [Vector2(0,.24),Vector2(.21,1),Vector2(.84,.90),Vector2(1,.27)]
 
 static var _shapes: Dictionary[StringName, Dictionary] = {}
+static var _compact_shapes: Dictionary[StringName, Dictionary] = {}
 static var _sugar_tissue: Texture2D
 
 static func sugar_maple_tissue() -> Texture2D:
@@ -229,16 +230,65 @@ static func finish(wood: SurfaceTool, leaves: SurfaceTool, fruit: SurfaceTool) -
 static func _shoot_position(root: Vector3, elbow: Vector3, tip: Vector3, t: float) -> Vector3:
  return root.lerp(elbow,t*2.0) if t<.5 else elbow.lerp(tip,(t-.5)*2.0)
 
+static func crown_twig(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, tip: Vector3,
+ species: StringName, tone: Color, rng: RandomNumberGenerator) -> void:
+ var forward := root.direction_to(tip)
+ var across := forward.cross(Vector3.UP if absf(forward.y)<.92 else Vector3.RIGHT).normalized()
+ var elbow := root.lerp(tip,.52) + Vector3.UP*.018
+ var twig := Color("#776447").lerp(tone,.19)
+ Forms.tube(wood,[root,elbow,tip],[.0048,.0029,.0010],twig,4,1.0,.036)
+ if species in [PINE,HEMLOCK,FIR,SPRUCE,CEDAR]:
+  _crown_needles(leaves,root,elbow,tip,forward,across,species,tone,rng)
+ else:
+  _broad_leaves(wood,leaves,root,elbow,tip,forward,across,tone,twig,species,rng,true)
+
+static func _crown_needles(leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
+ forward: Vector3, across: Vector3, species: StringName, tone: Color, rng: RandomNumberGenerator) -> void:
+ var pine := species==PINE
+ var cedar := species==CEDAR
+ var spruce := species==SPRUCE
+ var size := .098 if pine else .0072 if cedar else .021 if species==FIR else .015
+ var width := .00105 if pine else .00195 if cedar else .00132
+ var count := 7 if pine else clampi(roundi(root.distance_to(tip)/(.0058 if cedar else .008)),12,35)
+ var leaf_code := PINE_NEEDLE_UV if pine else CEDAR_SCALE_UV if cedar else HEMLOCK_NEEDLE_UV if species==HEMLOCK else 0.0
+ var phase := rng.randf_range(0.0,TAU)
+ leaves.set_uv(Vector2(1,leaf_code))
+ for index in count:
+  var t := lerpf(.13,.98,(index+.35)/count)
+  var joint := _shoot_position(root,elbow,tip,t)
+  var side := across*(-1.0 if index%2==0 else 1.0)
+  if pine or spruce:
+   side = across.rotated(forward,phase+index*2.399963)
+  var fan := joint.direction_to(tip)
+  for blade in (5 if pine else 1):
+   var offset := side.rotated(fan,blade*.31-.62) if pine else side
+   var aim := (fan*(.94 if pine or cedar else .52)+offset*(.36 if cedar else .83)
+    + Vector3.UP*rng.randf_range(-.21,.20)).normalized()
+   var length := size*rng.randf_range(.77,1.24)
+   var wing := aim.cross(Vector3.UP if absf(aim.y)<.92 else Vector3.RIGHT).normalized()*width
+   var shoulder := joint+aim*length*.33
+   var end := joint+aim*length-Vector3.UP*length*.073
+   var ridge := shoulder+wing.cross(aim).normalized()*width*.46
+   var tint := tone.lightened(rng.randf_range(.11,.36))
+   for edge: float in [-1.0,1.0]:
+    var rim := Vector2(.5+edge*.5,.33)
+    Forms.leaf_triangle(leaves,joint,shoulder+wing*edge,ridge,Vector2(.5,0),rim,Vector2(.5,.33),tint)
+    Forms.leaf_triangle(leaves,ridge,shoulder+wing*edge,end,Vector2(.5,.33),rim,Vector2(.5,1),tint)
+
 static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, elbow: Vector3,
                          tip: Vector3, forward: Vector3, across: Vector3, tone: Color, twig: Color,
-                         species: StringName, rng: RandomNumberGenerator) -> void:
- var profile := _shape(species)
+                         species: StringName, rng: RandomNumberGenerator, compact := false) -> void:
+ var profile := _compact_shape(species) if compact else _shape(species)
  var opposite := species in MAPLES
  var red := species==RED_MAPLE
  var sugar := species==SUGAR_MAPLE
  var tulip := species==TULIP
  var veins := TULIP_VEIN_UV if tulip else 0.0
+ if compact:
+  veins = {BEECH:BEECH_VEIN_UV,SYCAMORE:SYCAMORE_VEIN_UV,BASSWOOD:BASSWOOD_VEIN_UV}.get(species,veins)
  var nodes := 3 if opposite or species==HICKORY else 7 if species==WILLOW else 6
+ if compact:
+  nodes = maxi(2,nodes-1)
  var stalk := twig.lerp(tone,.61)
  if opposite:
   stalk = Color("#a45353") if red else Color("#8a9155")
@@ -343,6 +393,52 @@ static func _shape(species: StringName) -> Dictionary:
   profile.alternate = alternate
  _shapes[species] = profile
  return profile
+
+static func _compact_shape(species: StringName) -> Dictionary:
+ if not _compact_shapes.has(species):
+  var source: Dictionary = BLADES.data[species]
+  var profile := _shape(species).duplicate()
+  _triangulate_blade(profile,_crown_outline(source.outline),false)
+  if source.has("opposite_outline"):
+   profile.opposite_margin = {}
+   _triangulate_blade(profile.opposite_margin,_crown_outline(source.opposite_outline),false)
+  if species==SUGAR_MAPLE:
+   profile.shade = profile.duplicate()
+   profile.shade.half_width = source.shade_half_width
+  elif profile.has("alternate"):
+   profile.alternate = profile.alternate.duplicate()
+   _triangulate_blade(profile.alternate,_crown_outline(source.alternate_outline),false)
+  _compact_shapes[species] = profile
+ return _compact_shapes[species]
+
+static func _crown_outline(outline: Array) -> Array:
+ # Retain the lobes and sinuses while shedding fine serrations on massed leaves.
+ var spans := [Vector2i(0,outline.size()-1)]
+ var keep := PackedByteArray()
+ keep.resize(outline.size())
+ keep[0] = 1
+ keep[-1] = 1
+ while not spans.is_empty():
+  var span: Vector2i = spans.pop_back()
+  var start := Vector2(outline[span.x][0],outline[span.x][1])
+  var end := Vector2(outline[span.y][0],outline[span.y][1])
+  var furthest := .056*.056
+  var split := -1
+  for index in range(span.x+1,span.y):
+   var at := Vector2(outline[index][0],outline[index][1])
+   var gap := at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at,start,end))
+   if gap>furthest:
+    furthest = gap
+    split = index
+  if split>=0:
+   keep[split] = 1
+   spans.append(Vector2i(span.x,split))
+   spans.append(Vector2i(split,span.y))
+ var compact := []
+ for index in outline.size():
+  if keep[index]:
+   compact.append(outline[index])
+ return compact
 
 static func _triangulate_blade(profile: Dictionary, outline: Array, lobed: bool) -> void:
  var points := PackedVector2Array()

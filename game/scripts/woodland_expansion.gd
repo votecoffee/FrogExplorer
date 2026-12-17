@@ -619,9 +619,6 @@ func _saplings() -> void:
  bark.roughness = .91
  var young_birch := Trees.bark_material(Trees.BIRCH,bark_color,bark_normal,null,true) as ShaderMaterial
  young_birch.set_shader_parameter("juvenile_bark",true)
- var hemlock_canopy := canopy_material.duplicate() as ShaderMaterial
- hemlock_canopy.set_shader_parameter("fade_close_atlas",true)
- hemlock_canopy.set_shader_parameter("crown_card_fade",Vector2(.35,.86))
  var skins := {
   Trees.BIRCH:young_birch,
   Trees.MAPLE:Trees.bark_material(Trees.MAPLE,bark_color,bark_normal,bark_moss,true),
@@ -633,8 +630,7 @@ func _saplings() -> void:
   for variant in 2:
    var label := species if variant==0 else StringName("%sSaplings"%species)
    var stem_skin: Material = skins.get(species,bark)
-   var leaves_skin := hemlock_canopy if species==Trees.HEMLOCK else canopy_material
-   var mesh := Trees.sapling(species,stem_skin,leaves_skin,variant)
+   var mesh := Trees.sapling(species,stem_skin,canopy_material,variant)
    var young := _batch(forest,label,mesh,layout[species][variant],species)
    if young:
     young.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -1213,6 +1209,9 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
  if taxon in Trees.SPECIES:
   instance.layers |= LAKE_REFLECTION_SOURCES
  parent.add_child(instance)
+ if mesh.has_meta(Trees.Crown.CROWN):
+  for pose: Transform3D in transforms:
+   Trees.Crown.add_instance(instance,mesh,pose,instance.layers)
  if field_guide and FieldGuide.PLANT_NAMES.has(taxon):
   var bounds := mesh.get_aabb()
   if taxon==Plants.CELERY:

@@ -449,10 +449,14 @@ func _wetland_trees(habitat: Node3D, sites: Array, flooded := false) -> void:
    var seed_tree: MultiMeshInstance3D = batch_at.call(trees,&"BlackWillowFruiting",female,[poses.pop_front()],species)
    seed_tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
    seed_tree.layers |= REFLECTION_SOURCES
+   for crown: MeshInstance3D in seed_tree.get_children():
+    crown.layers = seed_tree.layers
   var stand: MultiMeshInstance3D = batch_at.call(trees,species,tree,poses,species)
   if stand:
    stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
    stand.layers |= REFLECTION_SOURCES
+   for crown: MeshInstance3D in stand.get_children():
+    crown.layers = stand.layers
   var roots := MeshInstance3D.new()
   roots.name = StringName("%sRoots"%species)
   roots.mesh = Forms.finish(root_meshes[species],null,true)

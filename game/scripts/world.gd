@@ -1115,9 +1115,6 @@ func _woodland(expansion: WoodlandExpansion) -> void:
  var bark := foreground_bark
  canopy_material = Plants.canopy_material(Plants.crown_texture())
  climbable_canopy_material = canopy_material.duplicate() as ShaderMaterial
- climbable_canopy_material.set_shader_parameter("fade_close_atlas",true)
- var detailed_broadleaf_canopy := climbable_canopy_material.duplicate() as ShaderMaterial
- detailed_broadleaf_canopy.set_shader_parameter("crown_card_fade",Vector2(1.13,1.79))
  twig_material = StandardMaterial3D.new()
  twig_material.vertex_color_use_as_albedo = true
  twig_material.roughness = .87
@@ -1186,13 +1183,12 @@ func _woodland(expansion: WoodlandExpansion) -> void:
   var crown := Trees.starter_crown(species,h,radius,737+i,TRUNK_TOP_RATIO)
   var forks: MeshInstance3D = mesh_instance(crown[0],species_tubes[species],Vector3.ZERO,Vector3.ONE,tree)
   forks.layers |= POND_REFLECTION_SOURCES
-  var canopy_skin := detailed_broadleaf_canopy if species in Trees.MAPLES or species in [
-   Trees.SYCAMORE,Trees.BASSWOOD,Trees.HICKORY,Trees.HEMLOCK,Trees.PINE,Trees.CEDAR] else climbable_canopy_material
-  var canopy: MeshInstance3D = mesh_instance(crown[1],canopy_skin,Vector3.ZERO,Vector3.ONE,tree)
+  var canopy: MeshInstance3D = mesh_instance(crown[1],climbable_canopy_material,Vector3.ZERO,Vector3.ONE,tree)
   canopy.extra_cull_margin = .20
   canopy.layers |= POND_REFLECTION_SOURCES
   var shoots := _close_tree_shoots(tree,crown[2])
   var record={"center":base,"basis":basis,"radius":radius,"height":h-.45,"bark_height":h,"canopy":[canopy,forks,shoots],"collider":trunk_collider,"species":species}
+  record.canopy.append(Trees.Crown.add_instance(tree,crown[1],canopy.transform,canopy.layers))
   if i==1:record.perch=_west_bank_perch(tree,bark)
   if i==UPPER_PERCH_TREE:record.perch=_upper_west_bank_perch(tree,bark)
   if i in [0,2]:
@@ -1371,9 +1367,12 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
    var shape := Vector3(1.80+.28*sin(index*2.3),.96+.36*cos(index),1.5+.24*cos(index*1.9))
    var foliage := Forms.start()
    Trees.leaf_bough(foliage,Vector3.ZERO,shape,foliage_rng,true,Trees.OAK)
-   var crown: MeshInstance3D = mesh_instance(Forms.finish(foliage),climbable_canopy_material,end+Vector3.UP*.53,Vector3.ONE,tree)
+   var crown: MeshInstance3D = mesh_instance(Trees.Crown.finish_cards(foliage),climbable_canopy_material,
+    end+Vector3.UP*.53,Vector3.ONE,tree)
    crown.extra_cull_margin = .20
    record.canopy.append(crown)
+   var detail_pose := Transform3D(Basis.IDENTITY,end+Vector3.UP*.23)
+   record.canopy.append(Trees.Crown.add_instance(tree,crown.mesh,detail_pose,crown.layers))
    if index<5:
     var contact := fork.lerp(end,.86)
     var heading: Vector3 = (end-fork).normalized()+sideways*side*.47
@@ -1386,9 +1385,11 @@ func _add_great_oak(expansion: WoodlandExpansion) -> void:
  outer_branches.name = "OuterBranches"
  var top := Forms.start()
  Trees.leaf_bough(top,Vector3.ZERO,Vector3(2.7,1.4,2.48),foliage_rng,true,Trees.OAK)
- var crown: MeshInstance3D = mesh_instance(Forms.finish(top),climbable_canopy_material,Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
+ var crown: MeshInstance3D = mesh_instance(Trees.Crown.finish_cards(top),climbable_canopy_material,
+  Vector3(1.1,18.1,-.75),Vector3.ONE,tree)
  crown.extra_cull_margin = .20
  record.canopy.append(crown)
+ record.canopy.append(Trees.Crown.add_instance(tree,crown.mesh,crown.transform,crown.layers))
  record.canopy.append(_close_tree_shoots(tree,Trees.Shoots.finish(twig_mesh,blade_mesh,fruit_mesh)))
  trees.append(record)
  field_guide.add_plant(Trees.OAK,base,HEIGHT,RADIUS)

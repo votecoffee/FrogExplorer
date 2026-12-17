@@ -2,6 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Shoots = preload("res://scripts/woodland_tree_shoots.gd")
+const Crown = preload("res://scripts/woodland_crown_detail.gd")
 const Fruit = preload("res://scripts/woodland_tree_fruit.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 static var _sapling_templates: Dictionary[Vector2i, ArrayMesh] = {}
@@ -222,7 +223,7 @@ static func _mature_shape(species: StringName, detailed: bool, old_pine: bool, r
   FIR: _fir(wood,leaves,details,rng,detailed,reproductive)
   SPRUCE: _spruce(wood,leaves,details,rng,detailed)
   _: _regional_hardwood(wood,leaves,rng,detailed,species,details)
- var mesh := Forms.finish(leaves,Forms.finish(wood,null,true))
+ var mesh := Crown.finish_cards(leaves,Forms.finish(wood,null,true))
  if details!=null:
   Forms.finish(details,mesh)
  return mesh
@@ -236,6 +237,8 @@ static func sapling(species: StringName, bark: Material, foliage: Material, vari
 static func _tree_materials(template: ArrayMesh, bark: Material, foliage: Material, double_sided_details := false) -> ArrayMesh:
  # Geometry persists between visits, while each scene binds its own skin and foliage.
  var mesh := template.duplicate() as ArrayMesh
+ if template.has_meta(Crown.CROWN):
+  mesh.set_meta(Crown.CROWN,template.get_meta(Crown.CROWN))
  mesh.surface_set_material(0,bark)
  mesh.surface_set_material(1,foliage)
  if mesh.get_surface_count()>2:
@@ -327,7 +330,7 @@ static func _sapling_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
  else:
   leaf_bough(leaves,tip,Vector3(.244,.25,.21),rng,true,species,tip-stem[-2],tone.lightened(.13))
  var mesh := Forms.finish(wood,null,species==BIRCH or bark_taper)
- return Forms.finish(leaves,mesh)
+ return Crown.finish_cards(leaves,mesh)
 
 static func starter_crown(species: StringName, height: float, radius: float, seed: int,
                           trunk_top_ratio: float) -> Array[ArrayMesh]:
@@ -470,7 +473,7 @@ static func starter_crown(species: StringName, height: float, radius: float, see
      species,shoot_tone,shoot_rng)
  if basswood:
   _basswood_shoots(wood,shoot_wood,shoot_leaves,radius,rng,shoot_rng,2)
- return [Forms.finish(wood,null,true),Forms.finish(leaves),Shoots.finish(shoot_wood,shoot_leaves,fruit)]
+ return [Forms.finish(wood,null,true),Crown.finish_cards(leaves),Shoots.finish(shoot_wood,shoot_leaves,fruit)]
 
 static func _oak(wood: SurfaceTool, leaves: SurfaceTool, rng: RandomNumberGenerator, detailed: bool) -> void:
  var leaf_rng := RandomNumberGenerator.new()
@@ -972,6 +975,7 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   tone = tone.lerp(Color("#c99a40") if rng.randf()<.68 else Color("#7f853a"),rng.randf_range(.23,.71))
  elif species==BEECH or species==HICKORY:
   tone = tone.lerp(Color("#a48c35"),rng.randf_range(.0,.48))
+ Crown.add_bough(surface,center,size,heading,species,tone,rng.state)
  var first_tile := SPECIES.find(species)*CROWN_SPRAYS_PER_SPECIES
  var phase := rng.randf()*TAU
  var conifer := species in CONIFERS

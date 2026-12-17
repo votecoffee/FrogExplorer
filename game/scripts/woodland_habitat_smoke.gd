@@ -262,6 +262,7 @@ func _woodland() -> void:
  _tulip_tree_forms(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
+ _crown_lod(map)
 
 func _shore_flowers(map: WoodlandWorld) -> void:
  var iris := map.vegetation.get_node_or_null(String(Plants.IRIS)) as MultiMeshInstance3D
@@ -1117,9 +1118,45 @@ func _close_tree_shoots(map: WoodlandWorld) -> void:
    break
  _check(acorns_near_perch,"Great Oak has attached acorns beside the landing branch")
  _check(map.climbable_canopy_material.get_shader_parameter("fade_close_atlas")==true
-  and map.canopy_material.get_shader_parameter("fade_close_atlas")!=true
+  and map.canopy_material.get_shader_parameter("fade_close_atlas")==true
   and (map.trees[0].canopy[0] as MeshInstance3D).material_override==map.climbable_canopy_material,
-  "The canopy cards recede near the camera only on trees with modeled shoots")
+  "Climbable and forest canopy cards recede near the camera")
+
+func _crown_lod(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var checked := {}
+ var species := {}
+ var per_tree := true
+ var bounded := true
+ var actual_blades := true
+ var forest := expansion.find_children("ModeledCrown*","MeshInstance3D",true,false)
+ for instance: MeshInstance3D in forest:
+  var stand := instance.get_parent() as MultiMeshInstance3D
+  var source := stand.multimesh.mesh
+  per_tree = per_tree and stand.get_child_count()==stand.multimesh.instance_count
+  per_tree = per_tree and instance.visibility_range_end> Trees.Crown.FADE.y and instance.visibility_range_end<22.0
+  if checked.has(instance.mesh):
+   continue
+  checked[instance.mesh] = true
+  species[source.get_meta(Trees.Crown.CROWN).boughs[0].species] = true
+  var blade_skin := instance.mesh.surface_get_material(1) as ShaderMaterial
+  var card_skin := source.surface_get_material(1) as ShaderMaterial
+  var uv: PackedVector2Array = instance.mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV2]
+  actual_blades = actual_blades and blade_skin.get_shader_parameter("close_crown")==true
+  actual_blades = actual_blades and card_skin.get_shader_parameter("crown_card_fade")==Trees.Crown.FADE
+  actual_blades = actual_blades and not uv.is_empty()
+  for at in uv:
+   actual_blades = actual_blades and at.y>=0.0
+  bounded = bounded and instance.mesh.surface_get_array_index_len(1)<270000
+ _check(forest.size()>900 and species.has_all(Trees.SPECIES) and per_tree,
+  "Every instanced woodland crown uses camera-range foliage at its own tree placement")
+ _check(actual_blades and bounded and checked.size()>=Trees.SPECIES.size(),
+  "The shared close meshes contain individual leaves and needles with a bounded triangle count")
+ var climbable := true
+ for tree: Dictionary in map.trees:
+  var modeled: Array = tree.canopy.filter(func(part: MeshInstance3D) -> bool: return part.name.begins_with("ModeledCrown"))
+  climbable = climbable and not modeled.is_empty()
+ _check(climbable,"Close crown meshes participate in the existing climbable-tree cutaway")
 
 func _tree_surfaces(map: WoodlandWorld) -> void:
  var atlas: Texture2D = map.canopy_material.get_shader_parameter("crown_leaves")

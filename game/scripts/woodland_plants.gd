@@ -360,20 +360,17 @@ static func material() -> ShaderMaterial:
 static func canopy_material(pattern: Texture2D) -> ShaderMaterial:
  var leaves := material()
  leaves.set_shader_parameter("canopy",true)
+ leaves.set_shader_parameter("fade_close_atlas",true)
+ leaves.set_shader_parameter("crown_card_fade",preload("res://scripts/woodland_crown_detail.gd").FADE)
  leaves.set_shader_parameter("wind_strength",.19)
  leaves.set_shader_parameter("crown_leaves",pattern)
  return leaves
 
-static func distant_material(atlas: Texture2D = null) -> StandardMaterial3D:
- var leaves := StandardMaterial3D.new()
- if atlas:
-  leaves.albedo_texture = atlas
-  leaves.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-  # Thin needles and leaves need a lower cutoff when a pixel covers several texels.
-  leaves.alpha_scissor_threshold = .16
- leaves.vertex_color_use_as_albedo = true
- leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
- leaves.roughness = .91
+static func distant_material(atlas: Texture2D) -> ShaderMaterial:
+ var leaves := ShaderMaterial.new()
+ leaves.shader = preload("res://shaders/woodland_distant_crown.gdshader")
+ leaves.set_shader_parameter("crown_leaves",atlas)
+ leaves.set_shader_parameter("crown_card_fade",preload("res://scripts/woodland_crown_detail.gd").FADE)
  return leaves
 
 static func crown_texture() -> Texture2D:

@@ -5,8 +5,9 @@ render_mode cull_disabled, diffuse_lambert;
 
 uniform bool canopy = false;
 uniform bool attached_leaf = false;
+uniform bool close_crown = false;
 uniform bool fade_close_atlas = false;
-uniform vec2 crown_card_fade = vec2(0.54, 1.13);
+uniform vec2 crown_card_fade = vec2(2.2, 4.1);
 uniform float wind_strength : hint_range(0.0, 0.25) = 0.14;
 uniform sampler2D crown_leaves : source_color, filter_linear_mipmap, repeat_disable;
 // Sugar maple channels store veins, pigment variation and fine grain.
@@ -137,6 +138,14 @@ float leaf_vein(vec2 blade, vec2 tip, float width) {
 }
 
 void fragment() {
+ if (close_crown) {
+  float distance_to_eye = distance(foliage_point, CAMERA_POSITION_WORLD);
+  float visible = 1.0 - smoothstep(mix(crown_card_fade.x, crown_card_fade.y, 0.54), crown_card_fade.y, distance_to_eye);
+  float threshold = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+  if (visible <= threshold) {
+   discard;
+  }
+ }
  vec3 tone = COLOR.rgb;
  float coverage = 1.0;
  float cutoff = 0.39;
@@ -158,7 +167,8 @@ void fragment() {
  bool hemlock_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 10.0) < 0.01 && UV2.y >= 0.0;
  bool pine_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 11.0) < 0.01 && UV2.y >= 0.0;
  bool cedar_scale = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 12.0) < 0.01 && UV2.y >= 0.0;
- if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
+ // The two atlas tags are -2 and -3. Leave room for interpolant rounding.
+ if (canopy && UV2.y > -3.25 && UV2.y < -1.75) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
   tone *= mix(vec3(0.67, 0.72, 0.66), vec3(1.13, 1.15, 1.04), tissue);
@@ -169,13 +179,17 @@ void fragment() {
   coverage = spray.a;
   if (fade_close_atlas) {
    // Near the lens, individual blades take the place of broad canopy cards.
-   coverage *= smoothstep(crown_card_fade.x, crown_card_fade.y, distance(foliage_point, CAMERA_POSITION_WORLD));
+   float distance_to_eye = distance(foliage_point, CAMERA_POSITION_WORLD);
+   if (distance_to_eye <= crown_card_fade.x) {
+    discard;
+   }
+   coverage *= smoothstep(crown_card_fade.x, crown_card_fade.y, distance_to_eye);
   }
   // Keep individual needles from disappearing as their mask becomes subpixel.
   float texel_span = dot(fwidth(UV), vec2(textureSize(crown_leaves, 0)));
   cutoff = mix(0.39, 0.15, smoothstep(2.0, 8.0, texel_span));
   leaf_detail = 0.64 + 0.17 * tissue;
- } else if (canopy && (UV2.y < 0.0 || UV.x != 1.0)) {
+ } else if (canopy && (UV2.y < 0.0 || UV.x < 0.99)) {
   leaf_detail = 0.74;
   transmission = 0.53;
  } else if (pitcher_veins && UV2.y >= 0.0) {
