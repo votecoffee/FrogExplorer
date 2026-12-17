@@ -58,6 +58,26 @@ In the game open **Learning Center → Word Study Course → Plan a first visit 
 
 **Later.** For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
 
+### Practice observing
+
+Open **Start → Plan a first visit → Practice observing** in the offline fieldbook. Choose **One helper** to practice alone or **Two helpers** to work independently on the same screen. The 24 fictional cases cover the 14 starting activities. Each case asks about a few decisions from the actual observation sheets. Keep these examples for helper training only.
+
+1. Read the description once. Find the first response and identify any assistance. Choose a label in each row. Choose **Open** when there is no observation. **Skipped** requires an explicit refusal. For actual paper observations, leave an open box blank.
+2. In paired practice choose **Finish and cover screen**. Pass the device to the second helper. The second helper chooses **Begin as helper 2** and answers independently. Wait until both have finished before discussing the case.
+3. Select **Compare with worked response**. Find the words in the description that support each choice. If you disagree, identify the missing information or the part of the prompt you would change. Consider the suggested next activity together.
+4. **Print discussion** keeps a paper copy. **Try again**, **Next case** and **All cases** clear the current choices. There is no score. Training stays out of learner plans, exposure history and [observer agreement](#review-agreement-across-visits).
+
+| Cases | Question to discuss |
+| --- | --- |
+| R01–R03 · Story and rhyme | When do gesture and gaze show a choice? Was a second invitation declined or never offered? |
+| R04–R08 · Sounds and first words | What did the learner do before a model? Did motor access or earlier print change the interpretation? |
+| R09–R12 · Opening sounds and final e | Can two inaccurate spellings reflect different difficulties? Which letters changed? |
+| R13–R16 · Compounds and strong vowels | Can the join be judged? How does a familiar local vowel differ from omitting a written r? |
+| R17–R20 · Prefixes | Which part of the first response was independent? When did help with the meaning or base arrive? |
+| R21–R24 · Word endings and subject reading | Is the final t part of the verb? Did the student read both words, maintain stress and produce another form independently? |
+
+For a short rehearsal, try R03, R08, R12, R15, R17 and R24. Discuss one case at a time. Agreement on these examples is practice for the pilot. It cannot establish how consistently helpers observe real visits.
+
 ### Compare two helper sheets
 
 Open **Start → Plan a first visit → Compare two helper sheets** in the offline fieldbook. For a demonstration choose **Try a worked example**. Both helpers marked a difficulty on the second spelling. One marked a vowel change and the other marked a missing final e. Compare the original spelling before deciding which feature needs practice.
