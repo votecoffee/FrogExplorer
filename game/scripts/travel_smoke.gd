@@ -2695,22 +2695,34 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
   "Water-marigold has submerged leaf fans, aerial leaves and flower stages with current and wave motion")
 
 func water_marigold_form(mesh: Mesh, variant: int) -> bool:
+ const Plants = WoodlandWorld.Plants
+ var material := mesh.surface_get_material(0) as ShaderMaterial
+ if material==null or not material.get_shader_parameter("water_marigold"):
+  return false
  var arrays := mesh.surface_get_arrays(0)
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
- var leaf_uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
- var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
- var underwater_leaves := 0
- var aerial_leaves := 0
- var yellow_rays := false
+ var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+ var submerged := false
+ var transitional := false
+ var aerial := false
+ var head_parts := {}
  for index in vertices.size():
   var y := vertices[index].y
-  if leaf_uv[index].y>=0.0 and y<-.020:
-   underwater_leaves += 1
-  if leaf_uv[index].y>=0.0 and y>.025 and y<.154:
-   aerial_leaves += 1
-  var tone := colors[index]
-  yellow_rays = yellow_rays or (y>.16 and tone.r>.83 and tone.g>.67 and tone.b<.25)
- return underwater_leaves>8*aerial_leaves and aerial_leaves>30 and yellow_rays==(variant==1)
+  var tag := uv[index].y
+  submerged = submerged or (is_equal_approx(tag,Plants.WATER_MARIGOLD_FAN_UV) and y<-.055)
+  transitional = transitional or (is_equal_approx(tag,Plants.WATER_MARIGOLD_TRANSITION_UV) and absf(y)<.016)
+  aerial = aerial or (tag>=0.0 and y>.027 and y<.13)
+  if y>.13:
+   head_parts[roundi(tag*100.0)] = true
+ var bracts := head_parts.has(roundi(Plants.WATER_MARIGOLD_BRACT_UV*100.0))
+ var bud := head_parts.has(roundi(Plants.WATER_MARIGOLD_BUD_UV*100.0))
+ var flowers := head_parts.has(roundi(Plants.WATER_MARIGOLD_RAY_UV*100.0))
+ var florets := head_parts.has(roundi(Plants.WATER_MARIGOLD_DISC_UV*100.0))
+ var fruits := head_parts.has(roundi(Plants.WATER_MARIGOLD_FRUIT_UV*100.0))
+ var awns := head_parts.has(roundi(Plants.WATER_MARIGOLD_AWN_UV*100.0))
+ var barbs := head_parts.has(roundi(Plants.WATER_MARIGOLD_BARB_UV*100.0))
+ return submerged and transitional and aerial and bracts and bud==(variant==0) \
+  and flowers==(variant==1) and florets==flowers and fruits==(variant==2) and awns==fruits and barbs==fruits
 
 func check_riparian_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants

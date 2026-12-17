@@ -541,23 +541,78 @@
           "credit": "Norma Malinowski",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/389008060",
-          "text": "Foliage of beck's water-marigold.",
+          "text": "The threadlike divisions of two opposite leaves make a ring around the submerged stem.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Clear ponds, lakes, and quiet streams where stems can reach the surface."
+          "text": "Look in quiet freshwater along lake and pond margins and in slow streams. Flowering stems are easiest to spot where they reach the surface."
+        },
+        {
+          "type": "photo",
+          "file": "becks-water-marigold-habitat.jpg",
+          "credit": "Sean Frey",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/312574492",
+          "text": "Flowering stems rise just above the quiet water of a shallow bay.",
+          "detail": "habitat"
+        },
+        {
+          "type": "photo",
+          "file": "becks-water-marigold-underwater.jpg",
+          "credit": "Rob Foster",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/49555676",
+          "text": "Viewed underwater, paired fans of threadlike leaves form tiers along the upright stems.",
+          "detail": "submerged foliage"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Finely divided underwater leaves contrast with the broad toothed leaves above water. Yellow flower heads can rise above the surface in summer."
+          "text": "Underwater leaves divide into threadlike fans right at the stem. Near the waterline they become deeply lobed, then give way to solid, toothed leaves above water. Each yellow head generally has eight outer rays around a cluster of small disk florets."
+        },
+        {
+          "type": "photo",
+          "file": "becks-water-marigold-waterline.jpg",
+          "credit": "Dustin Snider",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/597510333",
+          "text": "Leaves near the waterline are deeply cut. The outer green bracts spread below the opening bud.",
+          "detail": "transitional leaves and bud"
+        },
+        {
+          "type": "photo",
+          "file": "becks-water-marigold-flower.jpg",
+          "credit": "Norma Malinowski",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/85373163",
+          "text": "Golden ray florets frame a disk of small tubular flowers. The solid leaves above water have toothed edges.",
+          "detail": "flower close-up"
+        },
+        {
+          "type": "text",
+          "title": "Fruit",
+          "text": "The slender dry fruits usually carry several stiff awns longer than the fruit body. The backward-pointing barbs are concentrated near the tips. A fruit contains one seed."
+        },
+        {
+          "type": "photo",
+          "file": "becks-water-marigold-botanical-plate.jpg",
+          "credit": "N. L. Britton and A. Brown, 1913",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Bidens_beckii_drawing_01.png",
+          "text": "Botanical illustration. The enlarged fruit at upper left shows several long awns. The small barbs near their tips point back toward the fruit.",
+          "detail": "fruit illustration"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/bidens/beckii/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America description · Burke Herbarium",
+          "url": "https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Bidens+beckii"
         }
       ]
     },

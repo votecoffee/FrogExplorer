@@ -37,6 +37,7 @@ uniform bool coontail_leaf = false;
 uniform bool pondweed_leaf = false;
 uniform bool bulrush_surface = false;
 uniform bool water_plantain_leaf = false;
+uniform bool water_marigold = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -362,6 +363,33 @@ void fragment() {
   // Each fruit has one narrow groove on the exposed side of its rounded back.
   float seam = min(UV2.x, 1.0 - UV2.x);
   tone *= 0.67 + 0.33 * smoothstep(0.025, 0.105 + fwidth(seam), seam);
+ } else if (water_marigold && UV2.y >= 0.0) {
+  float along = UV2.y;
+  float across = abs(2.0 * UV2.x - 1.0);
+  float midrib = 1.0 - smoothstep(0.016, 0.069 + fwidth(across), across);
+  float branch = along * 7.8 - across * 1.9 + 0.35 * across * across;
+  float ribs = (1.0 - smoothstep(0.065, 0.17 + fwidth(branch), abs(fract(branch + 0.5) - 0.5)))
+   * smoothstep(0.08, 0.25, across) * (1.0 - smoothstep(0.79, 1.0, across));
+  float taper = 1.0 - smoothstep(0.63, 0.99, along);
+  tone = mix(tone, vec3(0.52, 0.62, 0.30), (0.38 * midrib + 0.17 * ribs) * taper);
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.53, 0.61, 0.42), 0.25);
+  }
+  leaf_detail = 0.90;
+  transmission = 0.34;
+ } else if (water_marigold && abs(UV2.y + 2.49) < 0.004) {
+  leaf_detail = 0.52;
+  transmission = 0.29;
+ } else if (water_marigold && abs(UV2.y + 2.54) < 0.004) {
+  float width = abs(2.0 * UV.x - 1.0);
+  float vein = width * (5.5 + 0.65 * UV.y);
+  float grain = 1.0 - smoothstep(0.048, 0.15 + fwidth(vein), abs(fract(vein + 0.5) - 0.5));
+  tone = mix(tone, vec3(0.81, 0.41, 0.055), 0.38 * (1.0 - smoothstep(0.10, 0.58, UV.y)));
+  tone *= 1.0 - 0.17 * grain * (1.0 - smoothstep(0.76, 1.0, UV.y));
+ } else if (water_marigold && abs(UV2.y + 2.58) < 0.004) {
+  float green = smoothstep(0.66, 0.81, UV.y);
+  float ridges = cos(UV.x * TAU * 7.0);
+  tone = mix(vec3(0.34, 0.24, 0.19), tone, 0.29 + 0.71 * green) * (1.0 + 0.075 * ridges);
  } else if (bulrush_surface && UV2.y >= 2.0) {
   float along = fract(UV2.y);
   float rib = 1.0 - smoothstep(0.038, 0.15 + fwidth(UV2.x), abs(UV2.x - 0.5));
@@ -753,6 +781,10 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (water_marigold && UV2.y < -2.48 && UV2.y > -2.585) {
+  ROUGHNESS = 0.81;
+  SPECULAR = 0.24;
+ }
  if (pickerel_guide || pickerel_lobe) {
   ROUGHNESS = 0.65;
   SPECULAR = 0.26;
