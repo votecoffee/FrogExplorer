@@ -523,11 +523,20 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
  var flies: int = pilot.flies_caught
  for kind: StringName in FrogPilot.Wildlife.CONTROLS:
   game.choose_character(game,seen[kind])
-  var index: int = forage.by_species[kind][0]
+  var diet: StringName = pilot.animal_avatar.controls.get("diet",kind)
+  if diet==&"":
+   check(pilot.food_target()==-1 and pilot.food_score().is_empty(),
+    "%s uses its dedicated feeding action without a forage target or score"%kind)
+   continue
+  var portions: Array = forage.by_species.get(diet,[])
+  if portions.is_empty():
+   check(false,"%s has a reachable food portion for %s"%[kind,diet])
+   continue
+  var index: int = portions[0]
   var site := forage.sites[index]
-  var water := kind in [&"Duck",&"PaintedTurtle"]
+  var water := forage.floating(diet)
   var dog := pilot.animal_avatar.animal as FrogPilot.Wildlife.Retriever
-  var start := site.global_position+Vector3.FORWARD*float(forage.REACH[kind])
+  var start := site.global_position+Vector3.FORWARD*float(forage.REACH[diet])
   if kind==&"PaintedTurtle":start.x+=.053
   if kind==&"Opossum":start.x+=.048
   if dog:start.x+=.065
@@ -539,7 +548,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   await wait(1.25 if water else .35)
   var found: bool = pilot.food_target()==index and game.marker.visible and pilot.fly_target()==-1
   var wrong := &"Goose" if water else &"Duck"
-  check(found and not forage.eat(wrong,index) and pilot.food_score().contains(forage.FOOD[kind]),
+  check(found and not forage.eat(wrong,index) and pilot.food_score().contains(forage.FOOD[diet]),
    "%s finds only its own food with the feed prompt"%kind)
   var paws := PackedVector3Array()
   if dog:
@@ -616,7 +625,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
    check(beats>=2 and dog.head.global_position.y-low>.09,
     "The retriever raises its head and chews after taking the biscuit")
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
-  check(waiting and not site.visible and not forage.eat(kind,index) and pilot.meals.get(kind,0)==1
+  check(waiting and not site.visible and not forage.eat(diet,index) and pilot.meals.get(kind,0)==1
    and pilot.flies_caught==flies and pilot.food_target()==-1,
    "%s takes one portion at the bite without taking a fly"%kind)
   var consumed := forage.timers.duplicate()
