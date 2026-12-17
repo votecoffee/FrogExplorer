@@ -122,6 +122,8 @@ func _check_dictation_routes() -> void:
   _check(record.dictation_total == 4 and record.dictation_independent == 1
    and history.topic == topic.id and history.activity == "dictation" and history.correct == 2
    and row[9] == "4" and row[10] == "1", "Practice, history and CSV distinguish help from first tries")
+  if topic.index == topics[0].index:
+   _check_dictation_retry(topic, record)
  _check(panel.journal.placement == -1 and not "spelling" in panel.lit_crystals(),
   "Partial dictation does not change placement or light the spelling crystal")
 
@@ -137,9 +139,43 @@ func _check_dictation_routes() -> void:
   _press("Continue")
  _check("spelling" in panel.lit_crystals() and panel.journal.fireflies == 10,
   "A complete spelling round counts for the existing crystal and first reward")
+ _check(panel.dictation_to_retry.is_empty(), "A fully independent round has no retry")
  _press("Choose another spelling set")
  _check(panel.mode == "arcade_levels" and "Longer-word spelling" in _labels(),
   "Results return to the Word Dictation sets")
+
+func _check_dictation_retry(topic: Dictionary, original_record: Dictionary) -> void:
+ var saved := original_record.duplicate(true)
+ var recent := panel.journal.recent_rounds.duplicate(true)
+ var funds := panel.journal.fireflies
+ var original := panel.round_questions.duplicate()
+ var events: Array[bool] = []
+ var completed := func() -> void: events.append(true)
+ panel.practice_completed.connect(completed)
+ _press("Retry 3 words", true)
+ _check(panel.is_dictation_retry and panel.round_questions == [original[0], original[1], original[3]],
+  "Retry includes the hinted, revealed and skipped words in their original order")
+ _check(panel.section_title.text.begins_with("Spelling retry") and original[0].word not in " ".join(_labels()),
+  "Retry starts with the printed spelling covered")
+ _submit_dictation(original[0].word)
+ _press("Continue")
+ _press("Skip")
+ _submit_dictation(original[3].word)
+ _press("Continue")
+ _check("2 of 3 spelled on the first try without hints" in _labels(), "Retry reports its own first tries")
+ _press("Retry 1 word", true)
+ _check(panel.round_questions == [original[1]], "The next retry keeps only the word that still needed work")
+ _submit_dictation(original[1].word)
+ _press("Continue")
+ _check(panel.dictation_to_retry.is_empty() and "Retry complete" in _labels(),
+  "An independent answer clears the remaining retry")
+ _check(panel.journal.recent_rounds == recent and panel.journal.record(topic.id) == saved
+  and panel.journal.fireflies == funds and events.is_empty(),
+  "Repeated retries preserve the original record and grant no duplicate rewards or completions")
+ panel.practice_completed.disconnect(completed)
+ _press("Try the full set", true)
+ _check(not panel.is_dictation_retry and panel.round_questions.size() == 4,
+  "Returning to the full set starts a regular round")
 
 func _submit_dictation(word: String) -> void:
  panel.dictation_input.entry.text = word
@@ -381,16 +417,31 @@ func _check_subject_spelling() -> void:
    "Feedback explains the relationship and shows the written parts")
   _press("Continue")
   _submit_dictation("zzz")
-  _press("Show spelling")
+  var corrected: bool = course.course_lesson == "F120"
+  if corrected:
+   _submit_dictation(panel.round_questions[1].word)
+  else:
+   _press("Show spelling")
   _press("Continue")
   _press("Hint")
   _submit_dictation(panel.round_questions[2].word)
   _press("Continue")
   var history: Dictionary = panel.journal.recent_rounds.front()
   var row := CoursePanel.PracticeExport._total_row("longer_spelling", topic, panel.journal.record(topic.id))
-  _check(history.activity == "dictation" and history.topic == topic.id and history.correct == 2
+  _check(history.activity == "dictation" and history.topic == topic.id and history.correct == (3 if corrected else 2)
    and history.first_try == 1 and row[9] == "3" and row[10] == "1",
    "Subject spelling, hints and reveals have their own practice and export totals")
+  var full_set := panel.round_questions.duplicate()
+  _press("Retry 2 words", true)
+  _check(panel.is_dictation_retry and panel.round_questions == [full_set[1], full_set[2]],
+   "Hearing the dictation prompt alone does not add a word to the subject retry")
+  _check(full_set[1].explain not in _labels() and full_set[1].word not in " ".join(_labels()),
+   "Subject retry covers the previous teaching explanation and spelling")
+  for task: Dictionary in panel.round_questions:
+   _submit_dictation(task.word)
+   _press("Continue")
+  _check(panel.journal.recent_rounds.front() == history and panel.dictation_to_retry.is_empty(),
+   "Subject retry results do not replace the original practice")
   _press("Read a related report", true)
   _check(panel.curriculum.stories[panel.selected].id == story_id, "The spelling result returns to its own subject")
  _check(panel.journal.placement == placed, "Subject dictation leaves placement in the assessment system")

@@ -84,6 +84,8 @@ var sort_sentence: Label
 var pair_practice_position := ""
 var pair_review_indices: Array[int] = []
 var pairs_to_review: Array[int] = []
+var dictation_to_retry: Array[Dictionary] = []
+var is_dictation_retry := false
 var round_questions: Array[Dictionary] = []
 var cursor := 0
 var correct := 0
@@ -1389,8 +1391,13 @@ func _start_pair_review(indices: Array[int]) -> void:
  pair_review_indices = indices.duplicate()
  _begin_round("pairs", curriculum.sound_pair_questions(pair_review_indices))
 
-func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -> void:
+func _start_dictation_retry(questions: Array[Dictionary]) -> void:
+ _begin_round("longer_dictation", questions, false, true)
+
+func _begin_round(kind: String, questions: Array[Dictionary], resume := false, retry_dictation := false) -> void:
  round_questions = questions
+ is_dictation_retry = retry_dictation
+ dictation_to_retry.clear()
  pairs_to_review.clear()
  report_review_steps.clear()
  if round_questions.is_empty():
@@ -1413,7 +1420,7 @@ func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -
 
 func _question(kind: String) -> void:
  var task := round_questions[cursor]
- var subtitle: String = TITLES[kind]
+ var subtitle: String = "Spelling retry" if is_dictation_retry else TITLES[kind]
  if kind == "syllables":
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
  elif kind == "longer_dictation":
@@ -1954,6 +1961,7 @@ func _show_pair(task: Dictionary) -> void:
 func _finish_dictation(solved: bool) -> void:
  if revealed:
   return
+ assisted = assisted or not solved
  revealed = true
  var task := round_questions[cursor]
  var wording := "That's right. The word is %s." if solved else "The word is %s."
@@ -2029,6 +2037,8 @@ func _advance() -> void:
   var pair_index: int = round_questions[cursor].pair_index
   if pair_index not in pairs_to_review:
    pairs_to_review.append(pair_index)
+ if kind == "longer_dictation" and (assisted or not revealed):
+  dictation_to_retry.append(round_questions[cursor])
  cursor += 1
  assisted = false
  if cursor < round_questions.size():
@@ -2063,7 +2073,29 @@ func _story_result_navigation(preferred: Button = null) -> void:
  _button(body, "Choose another story", _arcade_levels.bind("story", true))
  (preferred if preferred != null else next_story).grab_focus()
 
+func _dictation_result_navigation() -> void:
+ var retry: Button
+ if not dictation_to_retry.is_empty():
+  var count := dictation_to_retry.size()
+  var caption := "Retry 1 word" if count == 1 else "Retry %d words" % count
+  retry = _button(body, caption, _start_dictation_retry.bind(dictation_to_retry.duplicate()))
+ var course: Dictionary = curriculum.longer_spelling_sets[selected]
+ if course.has("course_lesson"):
+  var report := curriculum.stories.find_custom(func(story: Dictionary) -> bool:
+   return story.has("meaning_term") and not story.has("follow_up_for") and story.course_lesson == course.course_lesson)
+  if report >= 0:
+   _button(body, "Read a related report", _play_arcade.bind("story", report, true))
+ var other_sets := _button(body, "Choose another spelling set", _arcade_levels.bind("dictation"))
+ (retry if retry != null else other_sets).grab_focus()
+
 func _finish(kind: String) -> void:
+ if kind == "longer_dictation" and is_dictation_retry:
+  _begin_screen(kind, "Spelling retry  /  " + str(curriculum.longer_spelling_sets[selected].title))
+  _label(body, "Retry complete", 30, GOLD)
+  _label(body, "%d of %d spelled on the first try without hints" % [independent, round_questions.size()])
+  _dictation_result_navigation()
+  _button(body, "Try the full set", _start_round.bind(kind, selected))
+  return
  if kind == "story_review":
   _begin_screen(kind)
   _label(body, "Report review complete", 29, GOLD)
@@ -2162,13 +2194,7 @@ func _finish(kind: String) -> void:
   if correct < total:
    _label(body, "You can revisit the pattern and try again.")
   if kind == "longer_dictation":
-   var course: Dictionary = curriculum.longer_spelling_sets[selected]
-   if course.has("course_lesson"):
-    var report := curriculum.stories.find_custom(func(story: Dictionary) -> bool:
-     return story.has("meaning_term") and not story.has("follow_up_for") and story.course_lesson == course.course_lesson)
-    if report >= 0:
-     _button(body, "Read a related report", _play_arcade.bind("story", report, true))
-   _button(body, "Choose another spelling set", _arcade_levels.bind("dictation")).grab_focus()
+   _dictation_result_navigation()
   elif kind in ["word_workshop", "word_choices"]:
    _button(body, "Continue " + str(TITLES[kind]), _play_arcade.bind(kind)).grab_focus()
    _button(body, "Choose another word set", _arcade_levels.bind(kind))
