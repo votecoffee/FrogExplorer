@@ -1555,7 +1555,17 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A large dragonfly with a green thorax. Many males have a blue abdomen, and some populations migrate long distances."
+          "text": "A large dragonfly with a green thorax and a target-shaped mark on the forehead. Many males have a blue abdomen, and some populations migrate long distances."
+        },
+        {
+          "type": "text",
+          "title": "Flight and hunting",
+          "text": "Adults can hover and change direction with four independently driven wings. They catch flying insects with their legs. The young develop underwater."
+        },
+        {
+          "type": "link",
+          "title": "National Park Service · Common green darner",
+          "url": "https://www.nps.gov/articles/000/common-green-darner.htm"
         },
         {
           "type": "link",

@@ -5,6 +5,8 @@ const Rodent = preload("res://scripts/woodland_rodent.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Voice = preload("res://scripts/woodland_bird_calls.gd")
 const ImportedTurtle = preload("res://scripts/woodland_painted_turtle.gd")
+const DarnerMotion := preload("res://scripts/woodland_darner_motion.gd")
+const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
 const MEMBRANE = preload("res://shaders/pond_dragonfly_wing.gdshader")
 const INK := Color("#272a2a")
 const SQUIRREL_PATH := [
@@ -233,12 +235,16 @@ func playable_model(kind: StringName) -> Dictionary:
   &"Chickadee": animal = _bird("Chickadee")
   &"PaintedTurtle": animal = _turtle("PaintedTurtle")
   &"BankSquirrel": animal = _squirrel()
- return {"node":animal,"head":animal.get_meta("head"),"tail":animal.get_meta("tail") if animal.has_meta("tail") else null,
+  &"Dragonfly": animal = _dragonfly("PlayableDarner",false)
+ var rig := {"node":animal,"head":animal.get_meta("head"),"tail":animal.get_meta("tail") if animal.has_meta("tail") else null,
   "feet":animal.get_meta("feet",animal.get_meta("legs",[])),"wings":animal.get_meta("wings",[])}
+ if animal.has_meta("darner"):rig.darner = animal.get_meta("darner")
+ return rig
 
 
 func _dragonfly(label: String, female: bool) -> Node3D:
  var insect := _animal(label)
+ _wing_membrane.shader = MEMBRANE
  _field_tag(insect,"Dragonfly",0.0)
  var green := Color("#62744c")
  var shell := Meshes.material(Meshes.SHELL,false,1.20)
@@ -247,33 +253,45 @@ func _dragonfly(label: String, female: bool) -> Node3D:
   Vector4(-.011,.002,.015,.013),Vector4(.008,.001,.010,.009),
   Vector4(.023,0,.006,.008)
  ],green,Color("#818663"),shell,16)
- Meshes.loft(insect,[
-  Vector4(.012,-.001,.008,.007),Vector4(.035,-.002,.009,.008),
-  Vector4(.076,-.003,.007,.006),Vector4(.112,-.003,.006,.005),
-  Vector4(.143,-.002,.003,.003),Vector4(.156,-.001,.001,.001)
- ],Color("#253936"),Color("#47686a"),shell,14)
- _piece(insect,green,Vector3(0,.005,-.046),Vector3(.029,.022,.021))
+ var abdomen := _pivot(insect,Vector3(0.,-.001,.011))
+ Meshes.loft(abdomen,[
+  Vector4(.001,.000,.008,.007),Vector4(.024,-.001,.009,.008),
+  Vector4(.065,-.002,.007,.006),Vector4(.101,-.002,.006,.005),
+  Vector4(.132,-.001,.003,.003),Vector4(.145,.000,.001,.001)
+ ],Color("#263e35"),Color("#5b7468"),shell,14)
+ var head := _pivot(insect,Vector3(0.,.005,-.046))
+ _piece(head,green,Vector3.ZERO,Vector3(.029,.022,.021))
+ _piece(head,Color("#aebc83"),Vector3(0.,.007,-.008),Vector3(.013,.010,.007))
+ _piece(head,Color("#282b25"),Vector3(0.,.0095,-.010),Vector3(.0074,.0064,.0046))
  var pivots: Array[Node3D] = []
  var legs: Array[Node3D] = []
+ var joints: Array[Dictionary] = []
  for side: float in [-1.0,1.0]:
-  var eye := _piece(insect,Color("#49633f"),Vector3(side*.009,.010,-.049),Vector3(.018,.019,.020))
+  var eye := _piece(head,Color("#506044"),Vector3(side*.011,.005,-.004),Vector3(.020,.019,.020))
   var glass := (eye.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-  glass.roughness = .35
+  glass.roughness = .33
+  glass.metallic_specular = .49
   eye.material_override = glass
+  _link(head,INK,Vector3(side*.005,.009,-.007),Vector3(side*.006,.016,-.013),.0011)
   for segment in 7:
    var reduction := 1.0-segment*.096
-   var band := Color("#6299ac") if segment<5 else Color("#545c53")
-   if female:
-    band = band.lerp(Color("#906d58"),.79)
-   _piece(insect,band,Vector3(side*.005*reduction,.0025,.031+segment*.016),
-    Vector3(.0085*reduction,.009*reduction,.013))
+   var band := Color("#659eaa") if segment<5 else Color("#545c53")
+   if female:band = band.lerp(Color("#907156"),.79)
+   _piece(abdomen,band,Vector3(side*.0047*reduction,.004,.020+segment*.016),
+    Vector3(.0088*reduction,.0078*reduction,.0141))
   for leg in 3:
    var base := Vector3(side*.009,-.004,-.028+leg*.012)
-   var joint := _pivot(insect,base)
-   var foot := Vector3(side*(.018+leg*.004),-.017,-.036+leg*.018)
-   _link(joint,INK,Vector3.ZERO,foot-base,.0025)
-   _link(joint,INK,foot-base,foot-base+Vector3(side*.006,-.010,-.009),.0012)
-   legs.append(joint)
+   var hip := _pivot(insect,base)
+   var knee_at := Vector3(side*(.017+leg*.003),-.013,-.031+leg*.015)
+   var knee := _pivot(hip,knee_at-base)
+   var toes := Vector3(side*(.018+leg*.004),-.017,-.036+leg*.018)
+   _link(hip,INK,Vector3.ZERO,knee_at-base,.0029)
+   _link(knee,INK,Vector3.ZERO,toes-knee_at,.0019)
+   var claw := toes-knee_at+Vector3(side*.006,-.010,-.009)
+   _link(knee,INK,toes-knee_at,claw,.00125)
+   _link(knee,INK,claw,claw+Vector3(-side*.0015,.0012,-.0034),.00075)
+   legs.append(hip)
+   joints.append({"hip":hip,"knee":knee})
   pivots.append(_wing(insect,side,Vector3(side*.011,.009,-.017),PackedVector2Array([
    Vector2(0,-.007),Vector2(.038,-.015),Vector2(.094,-.024),Vector2(.134,-.024),
    Vector2(.151,-.016),Vector2(.143,-.005),Vector2(.111,.006),Vector2(.047,.007),Vector2(.012,.002)
@@ -282,8 +300,17 @@ func _dragonfly(label: String, female: bool) -> Node3D:
    Vector2(0,-.005),Vector2(.052,-.005),Vector2(.111,.009),Vector2(.140,.025),Vector2(.145,.037),
    Vector2(.131,.046),Vector2(.095,.044),Vector2(.044,.022),Vector2(.008,.003)
   ]),_wing_membrane))
- insect.set_meta("wings", pivots)
+ insect.set_meta("wings",pivots)
  insect.set_meta("legs",legs)
+ insect.set_meta("head",head)
+ insect.set_meta("tail",abdomen)
+ var motion := DarnerMotion.new()
+ motion.bind(insect,head,abdomen,pivots,joints)
+ var voice := InsectSounds.new()
+ voice.name = "DarnerWingSound"
+ voice.configure(DarnerMotion.SOURCE,hash([label,female]))
+ motion.attach_voice(voice)
+ insect.set_meta("darner",motion)
  return insect
 
 
@@ -638,13 +665,13 @@ func _update_darners(delta: float = 0.0) -> void:
   if delta>0.0 and phase<DARNER_REST and nearest_frog(to_global(rest),frog_positions,.62).is_finite():
    _darner_flight_advance[i] = fposmod(_darner_flight_advance[i]+DARNER_REST-phase,DARNER_REST+DARNER_FLIGHT)
    phase = DARNER_REST
-  _pose_darner(insect,perch,curve,phase)
+  _pose_darner(insect,perch,curve,phase,delta)
  for site in habitat_darners:
   var phase := fposmod(time+float(site.clock_offset),DARNER_REST+DARNER_FLIGHT)
   if delta>0.0 and phase<DARNER_REST and nearest_frog(to_global(site.curve[0]),frog_positions,.62).is_finite():
    site.clock_offset = fposmod(float(site.clock_offset)+DARNER_REST-phase,DARNER_REST+DARNER_FLIGHT)
    phase = DARNER_REST
-  _pose_darner(site.node,site.perch,site.curve,phase)
+  _pose_darner(site.node,site.perch,site.curve,phase,delta)
 
 
 static func _darner_curve(perch: Transform3D, size: float, reach: float) -> PackedVector3Array:
@@ -656,7 +683,7 @@ static func _darner_curve(perch: Transform3D, size: float, reach: float) -> Pack
  return PackedVector3Array([rest,out,approach])
 
 
-func _pose_darner(insect: Node3D, perch: Transform3D, curve: PackedVector3Array, phase: float) -> void:
+func _pose_darner(insect: Node3D, perch: Transform3D, curve: PackedVector3Array, phase: float, delta: float) -> void:
  var rest := curve[0]
  var heading := -perch.basis.z
  var flight := clampf((phase-DARNER_REST)/DARNER_FLIGHT,0.0,1.0)
@@ -669,20 +696,20 @@ func _pose_darner(insect: Node3D, perch: Transform3D, curve: PackedVector3Array,
  insect.rotation.y = lerp_angle(perch_yaw,_yaw(Vector2(course.x,course.z)),airborne)
  insect.rotation.x = lerpf(1.28,clampf(course.y*.37,-.28,.28),airborne)
  insect.rotation.z = .16*(1.0-hover)*airborne*sin(phase*5.1)
- var legs: Array = insect.get_meta("legs")
- for leg in legs:
-  leg.rotation.x = .65*airborne
- var wings: Array = insect.get_meta("wings")
- for n: int in range(wings.size()):
-  var side := -1.0 if n<2 else 1.0
-  var beat := phase*103.0-(n%2)*1.21
-  wings[n].rotation.z = side*lerpf(-.08,.53*sin(beat)+.08,airborne)
-  wings[n].rotation.y = side*lerpf(-.19,.15*cos(beat-.38),airborne)
+ var driver: DarnerMotion = insect.get_meta("darner")
+ var braking := smoothstep(.76,.96,flight)*(1.-smoothstep(.96,1.0,flight))
+ var hunt := (flight-.408)*DARNER_FLIGHT
+ driver.sample(delta,phase,phase*TAU*DarnerMotion.CADENCE,Vector4(airborne,airborne*(1.-hover),
+  insect.rotation.z,braking),hunt,.43*(1.-airborne),0.,true,Vector2.ZERO,_audio_enabled)
 
 func stop_calls() -> void:
  _audio_enabled = false
  for call in _calls:
   call.voice.stop()
+ for insect in dragonflies:
+  insect.get_meta("darner").wing_voice.stop()
+ for site in habitat_darners:
+  site.node.get_meta("darner").wing_voice.stop()
  if squirrel and squirrel.has_meta("rodent"):
   squirrel.get_meta("rodent").voice.stop()
 

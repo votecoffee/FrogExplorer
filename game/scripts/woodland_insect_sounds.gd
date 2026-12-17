@@ -12,6 +12,7 @@ const PROFILES := {
  "green-grasshopper":{"volume":-28.0,"reach":5.0,"interval":Vector2(2.1,4.7),"duration":.36,"scrape":Vector2(.113,.094)},
  "green-katydid":{"volume":-25.0,"reach":9.0,"interval":Vector2(2.2,5.0),"duration":.56,"scrape":Vector2(.163,.132)},
  "honey-bee":{"volume":-27.0,"reach":5.5,"unit_size":.75,"wing_hz":230.0,"buzz":Vector3(.30,.12,.052),"warble":.033},
+ "green-darner-wing":{"volume":-40.0,"reach":1.85,"unit_size":.28,"wing_hz":61.0,"buzz":Vector3(.20,.096,.037),"warble":.063},
  "common-housefly":{"volume":-31.0,"reach":3.5,"unit_size":.51,"wing_hz":180.0,"buzz":Vector3(.21,.19,.094),"warble":.096},
  "aedes-dengue-mosquito":{"volume":-39.0,"reach":1.9,"unit_size":.24,"wing_hz":435.0,"buzz":Vector3(.31,.062,.019),"warble":.026},
  "blue-morpho-butterfly":{"volume":-41.0,"reach":1.36,"unit_size":.24,"event":&"wing","duration":.063},

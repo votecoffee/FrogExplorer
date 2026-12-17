@@ -8,6 +8,7 @@ const TUNING := {
  &"GreatBlueHeron":{"cruise":3.25,"accel":3.6,"climb":1.7,"sink":.22,"launch":.5,"beat":1.8},
  &"Woodpecker":{"cruise":2.95,"accel":5.1,"climb":1.9,"sink":.39,"launch":.31,"beat":7.4},
  &"BeltedKingfisher":{"cruise":3.8,"accel":6.0,"climb":2.2,"sink":.36,"launch":.29,"beat":7.0},
+ &"Dragonfly":{"cruise":2.72,"accel":9.1,"climb":1.35,"sink":0.0,"launch":.23,"beat":17.75,"coast_drag":7.4},
 }
 
 var profile: Dictionary = {}
@@ -49,7 +50,7 @@ func step(previous: Vector3, target: Vector3, lift: float, turn: float, clearanc
  elif absf(lift)>.04:
   vertical = lift*(climb if lift>0.0 else climb*.85)
  if desired.is_zero_approx():
-  horizontal *= exp(-(2.4 if approaching else .58)*delta)
+  horizontal *= exp(-(2.4 if approaching else float(profile.get("coast_drag",.58)))*delta)
   if horizontal.length()<.025*size:horizontal=Vector2.ZERO
  else:
   horizontal = horizontal.move_toward(desired,float(profile.accel)*size*delta)

@@ -50,7 +50,7 @@ func run() -> void:
  await wait(.08)
  check(not picker.visible and pilot.character_index()==choice,"Esc closes the picker with the current character selected")
  var seen := {}
- var qualified := [&"WhiteTailedDeer",&"EasternCottontail",&"BankSquirrel",&"Chipmunk",&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"BeltedKingfisher",&"GoldenRetriever"]
+ var qualified := [&"WhiteTailedDeer",&"EasternCottontail",&"BankSquirrel",&"Chipmunk",&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"BeltedKingfisher",&"GoldenRetriever",&"Dragonfly"]
  for entry: Dictionary in FrogPilot.Wildlife.ROSTER:
   if entry.has("source") and FrogPilot.Wildlife.Catalog.available(entry.source):
    qualified.append(entry.id)
@@ -546,6 +546,10 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
  for kind: StringName in FrogPilot.Wildlife.CONTROLS:
   game.choose_character(game,seen[kind])
   var diet: StringName = pilot.animal_avatar.controls.get("diet",kind)
+  if kind==FrogPilot.Wildlife.DarnerMotion.ID:
+   check(pilot.food_target()==-1 and pilot.food_score().begins_with("Flying insects"),
+    "The darner tracks aerial prey separately from ground forage")
+   continue
   if diet==&"":
    check(pilot.food_target()==-1 and pilot.food_score().is_empty(),
     "%s uses its dedicated feeding action without a forage target or score"%kind)

@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 74 types.
+## Run after importing the local model pack. --require-models asserts all 75 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -104,6 +104,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+ if avatar.rig.has("darner"):
+  var darner: Wildlife.DarnerMotion = avatar.rig.darner
+  result.append_array([darner.strokes,darner.head.rotation,darner.bowl,darner.prey.visible])
  if avatar.rig.has("kingfisher"):
   var kingfisher: Wildlife.KingfisherMotion = avatar.rig.kingfisher
   result.append_array([kingfisher.pose,kingfisher.morsel.visible,kingfisher.morsel.transform])
@@ -128,6 +131,10 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ elif a.rig.has("darner"):
+  var darner: Wildlife.DarnerMotion = a.rig.darner
+  expect(darner.wings.size()==4 and darner.legs.size()==6 and darner.head.is_visible_in_tree(),
+   name+" mounts four wings and six articulated legs")
  elif a.rig.has("kingfisher"):
   var bird: Wildlife.KingfisherMotion = a.rig.kingfisher
   var source := Wildlife.KingfisherMotion.SOURCE
@@ -221,6 +228,18 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    for tick in 24:a.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.25,.12,1.,0.))
    action(pilot,KEY_SPACE,JOY_BUTTON_X)
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
+   if a.rig.has("darner"):
+    var motion: Wildlife.DarnerMotion = a.rig.darner
+    var split := 0.
+    for tick in 20:
+     a.animate(.016,Vector3.ZERO,"FLY",true,"",0.,Vector4(0.,0.,.10,0.))
+     split = maxf(split,absf(motion.strokes.x-motion.strokes.y))
+    expect(split>.74 and motion.grip<.06,name+" counterstrokes on two wing pairs while hovering")
+    pilot.bird_flight.reset()
+    var coast := Vector3(.42,.18,-.59)
+    for tick in 60:
+     coast = pilot.bird_flight.step(coast,Vector3.ZERO,0.,0.,INF,pilot.metrics.factor,1./60.)
+    expect(coast.is_zero_approx(),name+" brakes to a stationary hover at neutral input")
    if a.imported and a.imported.raptor:check_raptor_pose(a)
    if a.imported and a.imported.insect:check_insect_pose(a)
    if a.imported and a.imported.insect and a.imported.insect.monarch:check_monarch(a)
@@ -1195,11 +1214,47 @@ func check_kingfisher(avatar: Wildlife, name: String) -> void:
  expect(bird.spread>.95 and bird.wings[0].visible,name+" opens its remiges for approach")
 
 
+func check_darner_meal(pilot: FrogPilot) -> void:
+ var darner: Wildlife.DarnerMotion = pilot.animal_avatar.rig.darner
+ var fly: Dictionary = pilot.woodland.flies[0]
+ var original: Vector3 = fly.node.global_position
+ var visible: bool = fly.node.visible
+ var respawn: float = fly.respawn
+ var before: int = pilot.meals.get(Wildlife.DarnerMotion.ID,0)
+ var frog_score: int = pilot.flies_caught
+ pilot.reset_position(Vector3(.18,2.25,.41))
+ pilot.take_off()
+ var capture := pilot._darner_basket()
+ fly.respawn = 0.
+ fly.node.global_position = capture
+ expect(pilot.fly_target()==0 and pilot.food_score().contains("F / Y"),"Darner senses a live fly in reach while on the wing")
+ action(pilot,KEY_F,JOY_BUTTON_Y)
+ var left := Wildlife.DarnerMotion.FEED_TIME-Wildlife.DarnerMotion.IMPACT-.008
+ fly.node.global_position = capture+Vector3.RIGHT*.46
+ pilot.action_timer = left
+ pilot._catch_update(.016)
+ expect(fly.respawn==0. and not darner.caught,"Darner misses when the fly leaves reach before the scoop")
+ fly.node.global_position = capture
+ action(pilot,KEY_F,JOY_BUTTON_Y)
+ pilot.action_timer = left
+ pilot._catch_update(.016)
+ pilot.animal_avatar.animate(.016,Vector3.ZERO,"FLY",true,pilot.action_name,left,Vector4(0.,0.,.38,0.))
+ expect(fly.respawn>0. and not fly.node.visible and darner.prey.visible and
+  pilot.meals.get(Wildlife.DarnerMotion.ID,0)==before+1 and pilot.flies_caught==frog_score,
+  "Darner takes one fly and carries it in its basket on its own score")
+ fly.respawn = respawn
+ fly.node.global_position = original
+ fly.node.visible = visible
+
+
 func check_meal(pilot: FrogPilot) -> void:
  var a := pilot.animal_avatar
  var kind: StringName = a.profile.id
  var diet: StringName = a.controls.get("diet",kind)
  var forage := pilot.woodland.forage
+ if kind==Wildlife.DarnerMotion.ID:
+  check_darner_meal(pilot)
+  return
  if diet==&"" and kind==&"cecropia-moth":
   var timers := forage.timers.duplicate()
   action(pilot,KEY_F,JOY_BUTTON_Y)
@@ -1371,7 +1426,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher"] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly"] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1390,7 +1445,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==74),"complete roster")
+ expect(checked>=6 and (not all_models or checked==75),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

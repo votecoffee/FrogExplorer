@@ -345,6 +345,10 @@ The startup smoke test verifies the existing frog motion libraries.
 
 ## Woodland Pond feeding
 
+The common green darner hovers when flight input is released. Press **Y / F**
+near a flying insect to scoop it with the legs. **A / V** gives a short wing
+whir, and **B / G** turns the head to scan.
+
 The game uses representative foods for wildlife that feeds. Adult Cecropia
 and luna moths use **Y / F** to warm their wings. Monarchs open their wings
 to bask with **B / G** and uncoil the proboscis toward nearby nectar with **Y / F**.

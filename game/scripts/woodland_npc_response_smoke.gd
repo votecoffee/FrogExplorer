@@ -6,6 +6,7 @@ const CHECK_MODELS := ["diamondback-rattlesnake","garden-snail","honey-bee","red
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const SmallFauna := preload("res://scripts/woodland_small_fauna.gd")
+const Pond := preload("res://scripts/pond_wildlife.gd")
 
 class MonarchFixture extends SmallFauna:
  func _ready() -> void:
@@ -263,6 +264,33 @@ func _monarch_rest_and_feed(stage: Node3D, require_models: bool) -> void:
  fixture.free()
 
 
+func _darner_perch(stage: Node3D) -> void:
+ var pond := Pond.new()
+ var insect := pond._dragonfly("TestDarner",false)
+ pond.remove_child(insect)
+ stage.add_child(insect)
+ var grip := Transform3D(Basis.IDENTITY,Vector3(.45,.38,.9))
+ var curve := Pond._darner_curve(grip,1.,1.)
+ var driver: Pond.DarnerMotion = insect.get_meta("darner")
+ pond._pose_darner(insect,grip,curve,.11,0.)
+ _check(insect.position.is_equal_approx(curve[0]) and driver.grip>.99 and insect.rotation.x>1.2,
+  "Resident darner keeps its upright reed grip")
+ var hover_a := Pond.DARNER_REST+Pond.DARNER_FLIGHT*.46
+ var hover_b := Pond.DARNER_REST+Pond.DARNER_FLIGHT*.51
+ pond._pose_darner(insect,grip,curve,hover_a,.02)
+ var start := insect.position
+ var before := driver.strokes
+ pond._pose_darner(insect,grip,curve,hover_b,.02)
+ _check(start.distance_to(insect.position)<.036 and driver.grip<.03 and before.distance_to(driver.strokes)>.22,
+  "Resident darner holds its hover while its independent wings keep working")
+ _check(driver.prey.visible and driver.bowl>.22,"The resident darner closes its legs around a fly on the wing")
+ pond._pose_darner(insect,grip,curve,Pond.DARNER_REST+Pond.DARNER_FLIGHT,0.)
+ _check(insect.position.distance_to(curve[0])<.003 and not driver.prey.visible,
+  "Resident darner returns to its original reed contact")
+ insect.free()
+ pond.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -326,5 +354,6 @@ func _run() -> void:
  root.add_child(moth_stage)
  _cecropia(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  _monarch_rest_and_feed(moth_stage,"--require-models" in OS.get_cmdline_user_args())
+ _darner_perch(moth_stage)
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

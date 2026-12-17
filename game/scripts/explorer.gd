@@ -237,10 +237,11 @@ func _arguments():
 func _physics_process(delta):
  if not controls:return
  ros.poll();tick_player(self,delta)
- var target=pilot.food_target() if pilot.animal_avatar else pilot.fly_target()
- marker.visible=target>=0
+ var fly := pilot.fly_target()
+ var food := pilot.food_target() if fly<0 else -1
+ marker.visible=fly>=0 or food>=0
  if marker.visible:
-  var item: Node3D = woodland.forage.sites[target] if pilot.animal_avatar else woodland.flies[target].node
+  var item: Node3D = woodland.flies[fly].node if fly>=0 else woodland.forage.sites[food]
   marker.global_position=item.global_position+Vector3.UP*(.10*pilot.metrics.factor)
  marker.pixel_size=.003*pilot.metrics.factor
 

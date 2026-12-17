@@ -17,6 +17,7 @@ const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
+const DarnerMotion = Pond.DarnerMotion
 const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
 const OPOSSUM_FLANK_SOUND := preload("res://assets/audio/opossum_flank.tres")
@@ -88,6 +89,11 @@ const CONTROLS := {
   "call":"Rattle","feed":"Handle a fish","feed_time":KingfisherMotion.FISH_TIME,
   "gestures":[["Wildlife_Scan",KingfisherMotion.SCAN_TIME,"Scan the water"]],"diet":&"",
  },
+ &"Dragonfly":{
+  "x":"flight","swim":"none","climb":false,"voice":DarnerMotion.SOURCE,
+  "call":"Wing whir","feed":"Scoop a fly","feed_time":DarnerMotion.FEED_TIME,
+  "gestures":[["Wildlife_Scan",.96,"Scan for insects"]],"diet":&"",
+ },
  &"GoldenRetriever":{
   "x":"bound","swim":"surface","climb":false,"voice":"retriever_bark.tres",
   "feed":"Sniff for dog biscuits","call":"Bark","call_time":Retriever.CALL_DURATION,
@@ -154,7 +160,9 @@ const BUILTIN_ROSTER := [
  {"id":&"GoldenRetriever","group":"Mammal","scale":.66,"speed":1.72},
 ]
 
-static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()
+static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
+ {"id":DarnerMotion.ID,"group":"Invertebrate","scale":.41,"speed":.70},
+]
 var imported: PlayerModel
 var profile: Dictionary
 var controls: Dictionary
@@ -257,6 +265,9 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
+ if source==DarnerMotion.SOURCE:
+  voices[source] = Catalog.voice(source)
+  return voices[source]
  if source==KingfisherMotion.SOURCE:
   voices[source] = KingfisherMotion.voice()
   return voices[source]
@@ -298,7 +309,7 @@ func configure(index: int) -> void:
   &"BankSquirrel", &"Chipmunk":
    rodent = PlayerRodent.new()
    rig = rodent.mount(id==&"Chipmunk")
-  &"Chickadee", &"PaintedTurtle":
+  &"Chickadee", &"PaintedTurtle", &"Dragonfly":
    builder = Pond.new()
    rig = builder.playable_model(id)
   &"Duck", &"Goose":
@@ -683,6 +694,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
   return
+ if rig.has("darner"):
+  _pose_darner_player(delta,moving,flying,action,remaining,flight_pose)
+  return
  if rig.has("kingfisher"):
   _pose_kingfisher(delta,moving,flying,jumping,action,remaining,flight_pose)
   return
@@ -831,6 +845,26 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
+
+func _pose_darner_player(delta: float, speed: float, flying: bool, action: String,
+ remaining: float, flight_pose: Vector4) -> void:
+ var darner: DarnerMotion = rig.darner
+ darner.elapsed += delta
+ darner.player_lift = move_toward(darner.player_lift,float(flying),delta*8.2)
+ var effort := flight_pose.z if flying else 0.
+ darner.wing_phase = fposmod(darner.wing_phase+TAU*delta*DarnerMotion.CADENCE*lerpf(.86,1.15,effort),TAU)
+ var feed := action=="Wildlife_Feed" and remaining>0.
+ if not feed:darner.reset_capture()
+ var age := DarnerMotion.FEED_TIME-remaining if feed else -1.
+ var scan := _wildlife_action(remaining,.96) if action=="Wildlife_Scan" else 0.
+ var display := _wildlife_action(remaining,1.) if action=="Wildlife_Call" else 0.
+ var air := Vector4(darner.player_lift,effort,flight_pose.x,flight_pose.w)
+ var step := Vector2(darner.elapsed*20.,minf(1.,speed))
+ darner.sample(delta,darner.elapsed,darner.wing_phase,air,age,scan,display,darner.caught,step)
+ animal.position.y = resting_y+.007*sin(darner.wing_phase*.5)*darner.player_lift
+ animal.rotation.x = flight_pose.y-.072*scan*darner.player_lift
+ animal.rotation.z = flight_pose.x*darner.player_lift
+
 
 func _pose_kingfisher(delta: float, speed: float, flying: bool, jumping: bool, action: String,
   remaining: float, flight_pose: Vector4) -> void:
