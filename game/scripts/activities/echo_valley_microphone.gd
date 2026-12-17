@@ -2,11 +2,13 @@ extends Node
 ## The muted input bus exists only while a level check or recording is running.
 
 signal level_changed(db: float)
+signal take_finished(accepted: bool)
 
 const BUS := "EchoValleyMicrophone"
 const DEFAULT_DEVICE := "Default"
 const RECORD_SECONDS := 8.0
 const MIN_RECORD_SECONDS := 0.2
+const MIN_SIGNAL_SECONDS := 0.025
 const CHECK_SECONDS := 5.0
 const METER_FLOOR_DB := -60.0
 const QUIET_DB := -27.0
@@ -116,7 +118,7 @@ func _finish() -> void:
   return
  _read_level()
  var rate := AudioServer.get_mix_rate()
- var has_signal := signal_frames >= ceili(rate * 0.012)
+ var has_signal := signal_frames >= ceili(rate * MIN_SIGNAL_SECONDS)
  var clipped := clipped_frames >= ceili(rate * 0.003)
  var discarded := monitor.get_discarded_frames()
  var interrupted := discarded > 0
@@ -146,6 +148,8 @@ func _finish() -> void:
   _report("Input is quiet. Try moving closer to the microphone.")
  else:
   _report("Input level looks good." if checking else "Recording ready. Listen back and compare with the example.")
+ if not checking:
+  take_finished.emit(accepted)
 
 func stop_playback() -> void:
  playback.stop()

@@ -16,6 +16,7 @@ MAX_SECONDS = 8.5
 OPENPRONOUNCE_WEIGHTS = "onnx/model_int8.onnx"
 # Hugging Face's CTC vocabulary uses ligatures and plain g for these sounds.
 IPA = str.maketrans({"ʧ": "tʃ", "ʤ": "dʒ", "g": "ɡ"})
+CTC_MARKERS = {"", "<blank>", "<pad>", "<s>", "</s>", "<unk>", "|"}
 
 
 class RecordingError(Exception):
@@ -24,33 +25,51 @@ class RecordingError(Exception):
 
 def prepare_audio(raw, rate, channels):
     import numpy as np
-    from scipy.signal import resample_poly
 
     audio = np.frombuffer(raw, dtype="<i2").reshape(-1, channels).astype(np.float32) / 32768
+    # Remove input offset before measuring or choosing a channel.
+    audio -= audio.mean(axis=0, keepdims=True)
     # A two-channel input with opposite phase would vanish if averaged.
     audio = audio[:, np.mean(audio * audio, axis=0).argmax()]
     window = max(1, rate // 100)
     blocks = np.pad(audio, (0, (-len(audio)) % window)).reshape(-1, window)
     energy = np.sqrt(np.mean(blocks * blocks, axis=1))
-    active = np.flatnonzero(energy >= max(0.0025, float(energy.max()) * 0.055))
+    if float(energy.max()) < 0.0025:
+        raise RecordingError("No clear speech signal. Check the input level and try again.")
+    # Consecutive windows keep a mic click from becoming a recognizable take.
+    sustained_peak = float(np.median(np.sort(energy)[-min(5, len(energy)):]))
+    above_floor = energy >= max(0.0025, sustained_peak * 0.055)
+    active = np.flatnonzero(np.convolve(above_floor.astype(int), np.ones(5, dtype=int), mode="full") >= 3)
     if not len(active):
-        raise RecordingError("No clear speech signal. Try another take.")
+        raise RecordingError("Only a brief sound was detected. Record the whole word.")
+    active -= 2  # Convert the rolling-window index back to its center.
     audio = audio[max(0, (active[0] - 10) * window):(active[-1] + 11) * window]
     factor = math.gcd(rate, MODEL_RATE)
     if rate != MODEL_RATE:
+        from scipy.signal import resample_poly
+
         audio = resample_poly(audio, MODEL_RATE // factor, rate // factor)
     return audio
 
 
 def load_pasketti(model_dir):
     import torch
-    from transformers import AutoModelForCTC, AutoProcessor
+    from transformers import Wav2Vec2Processor, WavLMForCTC
 
     torch.set_num_threads(min(4, os.cpu_count() or 1))
     options = {"local_files_only": True, "trust_remote_code": False}
-    processor = AutoProcessor.from_pretrained(model_dir, **options)
-    model = AutoModelForCTC.from_pretrained(model_dir, use_safetensors=True, **options).eval()
+    processor = Wav2Vec2Processor.from_pretrained(model_dir, **options)
+    model = WavLMForCTC.from_pretrained(model_dir, use_safetensors=True, **options).eval()
     return partial(decode_pasketti, processor, model)
+
+
+def ctc_phones(indices, token_for):
+    phones = []
+    for index, _ in groupby(indices):
+        token = token_for(int(index)).strip()
+        if token not in CTC_MARKERS:
+            phones.append(unicodedata.normalize("NFC", token.translate(IPA)))
+    return phones
 
 
 def decode_pasketti(processor, model, audio):
@@ -59,7 +78,10 @@ def decode_pasketti(processor, model, audio):
     inputs = processor(audio, sampling_rate=MODEL_RATE, return_tensors="pt")
     with torch.inference_mode():
         predicted = model(**inputs).logits.argmax(dim=-1)
-    return processor.batch_decode(predicted.cpu(), skip_special_tokens=True)[0]
+    predicted = predicted.cpu()
+    heard = processor.batch_decode(predicted, skip_special_tokens=True)[0]
+    phones = ctc_phones(predicted[0].tolist(), processor.tokenizer.convert_ids_to_tokens)
+    return heard, phones
 
 
 def load_openpronounce(model_dir):
@@ -84,10 +106,9 @@ def decode_openpronounce(session, tokens, audio):
     # The published graph takes a normalized 16 kHz waveform and emits CTC phone logits.
     waveform = ((audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)).astype(np.float32)
     logits, = session.run(["logits"], {"input_values": waveform[None, :]})
-    skip = {"<pad>", "<s>", "</s>", "<unk>"}
     # Collapse repeats before removing CTC blanks so a repeated phone can be heard twice.
-    phones = [tokens[index] for index, _ in groupby(logits[0].argmax(axis=-1))]
-    return "".join(" " if phone == "|" else phone for phone in phones if phone not in skip)
+    phones = ctc_phones(logits[0].argmax(axis=-1), lambda index: tokens.get(index, ""))
+    return " ".join(phones), phones
 
 
 def recognizer(backend, model_dir):
@@ -104,11 +125,11 @@ def recognizer(backend, model_dir):
                     raise RecordingError("Local model weights are missing.")
                 load_decoder = load_openpronounce if backend == "openpronounce" else load_pasketti
                 decoder = load_decoder(model_dir)
-            heard = decoder(audio)
+            heard, phones = decoder(audio)
             heard = unicodedata.normalize("NFC", " ".join(heard.translate(IPA).split()))
             if not heard:
                 raise RecordingError("No speech sounds detected.")
-            response.update(heard=heard, seconds=round(time.perf_counter() - started, 2))
+            response.update(heard=heard, phones=phones, seconds=round(time.perf_counter() - started, 2))
         except RecordingError as exc:
             response["error"] = str(exc)
         except Exception as exc:

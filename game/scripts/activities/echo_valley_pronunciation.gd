@@ -5,7 +5,7 @@ signal completed(result: Dictionary)
 signal partial_result(result: Dictionary)
 
 const WORKER := "res://scripts/activities/echo_valley_phonetic.py"
-const TIMEOUT_MS := 60000
+const TIMEOUT_MS := 120000
 const MODELS := {
  "pasketti":{"env":"FROG_SPEECH_MODEL", "weights":"model.safetensors", "label":"Pasketti Phonetic"},
  "openpronounce":{"env":"FROG_SPEECH_OPENPRONOUNCE_MODEL", "weights":"onnx/model_int8.onnx", "label":"OpenPronounce"},
@@ -37,6 +37,59 @@ func engines() -> PackedStringArray:
 
 func available() -> bool:
  return not engines().is_empty()
+
+func setup_status() -> String:
+ var python := OS.get_environment("FROG_SPEECH_PYTHON")
+ if python.is_empty():
+  return "Configure a local speech model to use Analyze. Recording and playback are available."
+ if not FileAccess.file_exists(python):
+  return "The configured speech Python was not found. Check the launcher’s speech settings."
+ if not FileAccess.file_exists(ProjectSettings.globalize_path(WORKER)):
+  return "The analyzer script was not found. Use the source or installed workspace launcher."
+ return "No speech model weights were found at the configured locations."
+
+static func practice_cue(expected: PackedStringArray, results: Array, focus := PackedInt32Array()) -> String:
+ var reference := _plain_phones(expected)
+ if reference.is_empty():
+  return ""
+ var heard := PackedStringArray()
+ for item: Dictionary in results:
+  if item.has("error"):
+   continue
+  var phones: Variant = item.get("phones", str(item.get("heard", "")).split(" ", false))
+  if not (phones is Array or phones is PackedStringArray):
+   continue
+  var take := _plain_phones(PackedStringArray(phones))
+  if take.is_empty():
+   continue
+  if not heard.is_empty() and "".join(heard) != "".join(take):
+   return "The models heard different sounds. Compare the example with your take before trying again."
+  heard = take
+ if heard.is_empty():
+  return ""
+ if "".join(reference) == "".join(heard):
+  return "The model heard the sounds in this example. Listen back or try the next word."
+ if reference.size() == heard.size() and heard.size() > 1:
+  var differences: Array[int] = []
+  for index in reference.size():
+   if reference[index] != heard[index]:
+    differences.append(index)
+  if differences.size() == 1 and "?" not in heard[differences[0]]:
+   var index := differences[0]
+   if not focus.is_empty() and index not in focus:
+    return "Listen to the whole word, then practice the sound for this lesson."
+   var position := "first" if index == 0 else ("last" if index == reference.size() - 1 else "middle")
+   return "Listen for the %s sound /%s/ in the example, then say the whole word again." % [position, reference[index]]
+ return "Listen to the whole word, then compare it with your take and try again."
+
+static func _plain_phones(phones: PackedStringArray) -> PackedStringArray:
+ var result := PackedStringArray()
+ for phone in phones:
+  var clean := phone.replace("ˈ", "").replace("ˌ", "").replace("ː", "").replace("͡", "").replace("͜", "")
+  clean = clean.replace("ʧ", "tʃ").replace("ʤ", "dʒ").replace("g", "ɡ")
+  if not clean.is_empty():
+   result.append(clean)
+ return result
 
 func _model_path(backend: String) -> String:
  return OS.get_environment(MODELS[backend].env)
@@ -97,7 +150,7 @@ func _exchange(process: Dictionary, pcm: PackedByteArray, latest_pcm: PackedByte
    if not response is Dictionary:
     break
    if response.get("partial") is Dictionary:
-    _publish_partial.call_deferred(run, response.partial, paired)
+    _publish_partial.call_deferred(run, response.partial)
    elif response.get("heard") is String or response.get("error") is String or response.get("results") is Array or response.get("takes") is Array:
     _publish_final.call_deferred(run, response)
     return
@@ -105,10 +158,9 @@ func _exchange(process: Dictionary, pcm: PackedByteArray, latest_pcm: PackedByte
     break
  _publish_final.call_deferred(run, {"error":"No reply from the local analyzer. Check the speech setup and try again."})
 
-func _publish_partial(run: int, result: Dictionary, paired: bool) -> void:
+func _publish_partial(run: int, result: Dictionary) -> void:
  if thread != null and run == run_number:
-  if paired:
-   expires = Time.get_ticks_msec() + TIMEOUT_MS
+  expires = Time.get_ticks_msec() + TIMEOUT_MS
   partial_result.emit(result)
 
 func _publish_final(run: int, result: Dictionary) -> void:
