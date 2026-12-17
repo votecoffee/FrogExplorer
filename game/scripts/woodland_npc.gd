@@ -8,6 +8,7 @@ const Feeding := preload("res://scripts/woodland_feeding.gd")
 const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
+const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
@@ -88,6 +89,7 @@ var hopping_bird_voice: HoppingBirdCalls
 var insect_voice: InsectSounds
 var last_leaf_step := -1
 var plant_feeder: PlantFeeder
+var mantis: MantisMotion
 var soil: Models.SoilMotion
 var diamondback: Models.Diamondback
 var web_silk: ShaderMaterial
@@ -153,8 +155,6 @@ func _ready() -> void:
  if Models.ForagerMotion.FITS.has(species):
   forager = Models.ForagerMotion.new()
   forager.bind(visual,species)
- if species=="green-praying-mantis":
-  coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
  if OwlMotion.FITS.has(species):
   owl = OwlMotion.new()
   owl.bind(visual,species,true)
@@ -218,6 +218,9 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+  if species==MantisMotion.SOURCE:
+   mantis = MantisMotion.new()
+   mantis.bind(visual,arthropod,insect_voice)
   if species in [PlantFeeder.WEEVIL,PlantFeeder.APHID]:
    plant_feeder = PlantFeeder.new()
    plant_feeder.bind(visual,arthropod,insect_voice)
@@ -721,6 +724,12 @@ func _face(direction: Vector3, delta: float, normal: Vector3) -> void:
 
 
 func _pose(delta: float) -> void:
+ if mantis:
+  var walking := supported and activity in [&"walking",&"retreating"]
+  var quiet := activity==&"resting" and reaction_time<=0.
+  if mantis.advance_resident(delta,travel_step,supported,walking,quiet):
+   activity = &"ambushing"
+  return
  if plant_feeder:
   var wary := reaction_time>0.
   var feeding_now := activity==(&"resting" if species==PlantFeeder.WEEVIL else &"feeding")
@@ -791,8 +800,6 @@ func _pose(delta: float) -> void:
      forager.sample(delta,travel_step,supported,forage,0.,warning)
      if forager.bear:mammal_voice.global_position = visual.to_global(forager.bear_muzzle())
      forager.footfall()
-    if species=="green-praying-mantis":
-     coat.set_shader_parameter(&"search_sweep",sin(seconds*3.75)*lerpf(.23,.075,motion_weight))
   Models.HOPPER:
    Models.pose(visual,hop_phase,seconds)
   Models.WINGS,Models.AERIAL:

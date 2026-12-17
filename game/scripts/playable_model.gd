@@ -32,6 +32,7 @@ var crane: Catalog.CraneMotion
 var owl: Catalog.OwlMotion
 var soil: Models.SoilMotion
 var plant_feeder: Catalog.PlantFeeder
+var mantis: Catalog.MantisMotion
 var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
@@ -117,6 +118,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   if source in [Catalog.PlantFeeder.WEEVIL,Catalog.PlantFeeder.APHID]:
    plant_feeder = Catalog.PlantFeeder.new()
    plant_feeder.bind(visual,arthropod)
+  if source==Catalog.MantisMotion.SOURCE:
+   mantis = Catalog.MantisMotion.new()
+   mantis.bind(visual,arthropod)
  if source==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,false)
@@ -149,7 +153,6 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   coat.set_shader_parameter("call_pitch",voice.get("pitch",voice.get("head_angle",.21)))
   coat.set_shader_parameter("call_muzzle_range",voice.get("muzzle",Vector2.ZERO))
   coat.set_shader_parameter("lower_call_jaw",voice.has("jaw_lead"))
- if source=="green-praying-mantis":coat.set_shader_parameter("search_patch",Vector4(.11,.39,.18,.59))
  if InsectFlight.FITS.has(source):
   insect = InsectFlight.new()
   insect.bind(visual,source)
@@ -332,6 +335,14 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     plant_feeder.sample(delta,travel,planted,meal_age,display,cue_age)
     pitch = 0.
     yaw = 0.
+   elif mantis:
+    var planted := not jumping and mode in ["LAND","WADE","CLIMB"]
+    var travel := pace*arthropod.stride_meters*2.2*delta if climbing else speed*delta
+    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+    var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
+    mantis.sample(delta,travel,planted,meal_age,display,cue_age)
+    pitch = 0.
+    yaw = 0.
    elif arthropod:
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
     var spring := arthropod.spring!=Vector3.ZERO
@@ -348,7 +359,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     yaw = 0.
    Models.pose(visual,step,.23)
    var rub := maxf(signal_power,display)*sin(time*41.)
-   coat.set_shader_parameter("search_sweep",sin(time*9.)*(.12+.49*display+.25*feed))
    coat.set_shader_parameter("stridulation",rub)
    if motion==Models.HOPPER:Models.pose(visual,jump if jumping else 0.,time)
    if soil:
@@ -358,7 +368,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     soil.sample(delta,travel,crawl,maxf(display,brace),feed,.78*signal_power,meal_age)
     pitch = 0.
     yaw = 0.
-   if source=="green-praying-mantis":pitch -= .22*feed
    if not arthropod and not soil:
     bank += wave*.17
     yaw += .18*wave

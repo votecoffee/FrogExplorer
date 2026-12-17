@@ -1,10 +1,12 @@
 extends RefCounted
 ## Contact phases use the original mesh joints and are shared by NPCs and players.
 const Sounds := preload("res://scripts/woodland_insect_sounds.gd")
+const MantisMesh := preload("res://scripts/woodland_mantis_mesh.gd")
 
 # Joints run from the first leg pair to the rear, in the positive-X half of
 # the model. Each row is the hip, knee, toe, and radius of the fitted limb.
 const FITS := {
+ "green-praying-mantis":{"kind":10,"gait":MantisMesh.GAIT,"legs":MantisMesh.LEGS},
  "acorn-weevil": {
   "kind":8, "gait":Vector4(.150,.087,.68,.024),
   "legs":[
@@ -94,9 +96,11 @@ var lift := PackedFloat32Array()
 
 static func fitted_mesh(mesh: Mesh, source: String) -> Mesh:
  var arrays := mesh.surface_get_arrays(0)
+ if source=="green-praying-mantis":MantisMesh.recover_walking_pair(arrays)
  var fit: Dictionary = FITS[source]
  var legs: Array = fit.legs
  var forward: float = fit.get("forward",1.)
+ var mantis: bool = fit.kind==10
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
  var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
  var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
@@ -115,6 +119,7 @@ static func fitted_mesh(mesh: Mesh, source: String) -> Mesh:
  skin.resize(vertices.size()*4)
  for i in vertices.size():
   var original := level*vertices[i]
+  if mantis and MantisMesh.floating_shard(original):continue
   var side := -1. if original.x<0. else 1.
   var point := Vector3(absf(original.x),original.y,original.z*forward)
   var best := 0.
@@ -127,12 +132,18 @@ static func fitted_mesh(mesh: Mesh, source: String) -> Mesh:
    var distance := minf(thigh.y,shin.y)
    var leverage := .55*smoothstep(.15,1.,thigh.x) if thigh.y<=shin.y else .55+.45*smoothstep(0.,.86,shin.x)
    var weight := leverage*(1.-smoothstep(radius*.58,radius,distance))
+   var distal := smoothstep(0.,.29,shin.x) if shin.y<thigh.y else 0.
+   if mantis and leg==0:
+    # Hold each segment rigid across its spines. Only the shoulder and
+    # the short band around the hinge blend between segments.
+    weight = smoothstep(.101,.174,point.x)*smoothstep(.097,.161,point.y)
+    distal = smoothstep(.446,.548,point.z)
    if weight>best:
     best = weight
     leg_id = leg
     skin[4*i] = float(leg+4*int(original.x>0.))
     skin[4*i+1] = weight
-    skin[4*i+2] = smoothstep(0.,.29,shin.x) if shin.y<thigh.y else 0.
+    skin[4*i+2] = distal
   if level_pose:
    # The source aphid has raised toes and an extra spur beside each foreleg.
    trim[i] = int(point.x>.328 and point.y>-.285 and point.y<-.012 and point.z>.388 and point.z<.720)
@@ -188,6 +199,10 @@ func bind(visual: MeshInstance3D, model: String) -> void:
  reach.resize(8)
  lift.resize(8)
  coat.set_shader_parameter(&"arthropod_kind",fit.kind)
+ if fit.kind==10:
+  var hip: Vector3 = fit.legs[0][0]
+  var elbow: Vector3 = fit.legs[0][1]
+  coat.set_shader_parameter(&"mantis_joint",Vector4(hip.y,hip.z,elbow.y,elbow.z))
  if spring!=Vector3.ZERO:
   var joints: Array = fit.legs[2]
   var hip: Vector3 = joints[0]
@@ -206,6 +221,7 @@ func advance(delta: float, distance: float, grounded: bool, clock: float,
  var phase := fposmod(cycle,1.)
  var planted := 1.-moving
  var spider: bool = fit.kind==4
+ var mantis: bool = fit.kind==10
  var strike_age := cue_age if is_finite(cue_age) else -1.
  var sound_phase := fposmod(strike_age,Sounds.SPIDER_SCRAPE.x)
  # Lift at the end of the preceding interval and land on the percussive onset.
@@ -220,7 +236,8 @@ func advance(delta: float, distance: float, grounded: bool, clock: float,
  for side in 2:
   for leg in leg_count:
    var index := side*4+leg
-   var offset := float((leg+side)%2)*.5+leg*gait.w
+   if mantis and leg==0:continue
+   var offset := float((leg+side)%2)*.5+(leg-1 if mantis else leg)*gait.w
    var step_phase := fposmod(phase-offset,1.)
    var swing := clampf((step_phase-gait.z)/(1.-gait.z),0.,1.)
    var sweep := 1.-2.*minf(step_phase/gait.z,1.)+2.*smoothstep(0.,1.,swing)

@@ -11,6 +11,7 @@ const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
 const Dabble = preload("res://scripts/woodland_waterfowl_feeding.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
+const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -141,6 +142,7 @@ static func entries() -> Array:
    if id==Models.SoilMotion.SNAIL:controls.feed_time = Models.SoilMotion.SNAIL_MEAL
    if id==PlantFeeder.WEEVIL:controls.feed_time = PlantFeeder.WEEVIL_MEAL
    if id==PlantFeeder.APHID:controls.feed_time = PlantFeeder.APHID_MEAL
+   if id==MantisMotion.SOURCE:controls.feed_time = MantisMotion.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME

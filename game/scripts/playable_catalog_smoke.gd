@@ -620,10 +620,13 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
     active[leg] = true
     raised += 1
   has_support = has_support and raised<=gait.fit.legs.size()
- expect(active.size()==gait.fit.legs.size()*2 and has_support,name+" alternates measured legs with support through the cycle")
+ var paired_feet: int = gait.fit.legs.size()*2-2 if avatar.imported.mantis else gait.fit.legs.size()*2
+ expect(active.size()==paired_feet and has_support,name+" alternates measured legs with support through the cycle")
  for tick in 12:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(is_zero_approx(gait.moving) and gait.lift.count(0.0)==8,name+" settles every foot when it stops")
+ if avatar.imported.mantis:
+  check_mantis_strike(avatar)
  if gait.fit.kind==4:
   var duration := avatar.imported.sound_duration
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.128)
@@ -643,6 +646,36 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
   limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
   expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_mantis_strike(avatar: Wildlife) -> void:
+ var driver := avatar.imported.mantis
+ var duration: float = avatar.controls.feed_time
+ var cues := 0
+ var peak := 0.
+ var bit := false
+ var held := true
+ var states: PackedFloat32Array = driver.visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+ var tips := {}
+ for i in range(0,states.size(),4):
+  if states[i+1]>.82:tips[int(states[i])] = true
+ expect(tips.size()==6,"mantis has six independently weighted limbs on the textured mesh")
+ for tick in 108:
+  avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-tick*.01)
+  if driver.caught:
+   cues += 1
+   held = held and driver.grasp.playing and driver.grasp.position.z>.55
+  peak = maxf(peak,driver.pose.y)
+  held = held and driver.gait.lift.count(0.)==8
+  bit = bit or (tick>44 and float(driver.coat.get_shader_parameter(&"mantis_mouth"))>.24)
+ expect(peak>1.30 and held and cues==1 and bit,"mantis leads with a quick strike, sounds once, then returns to chew on planted feet")
+ var call_duration := avatar.imported.sound_duration
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",call_duration-(Wildlife.Catalog.Insects.CONTACT_PHRASE_SPACING-.029))
+ var raised := driver.gait.lift[5]>.1
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",call_duration-(Wildlife.Catalog.Insects.CONTACT_PHRASE_SPACING+.005))
+ expect(raised and driver.gait.lift.count(0.)==8,"mantis lands its tapping foot at the contact pulse")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(absf(driver.pose.y)<.03 and not driver.grasp.playing,"mantis relaxes the strike to its folded rest pose")
 
 
 func check_plant_feeding(avatar: Wildlife) -> void:
