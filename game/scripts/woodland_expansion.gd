@@ -62,7 +62,7 @@ const REGIONAL_AQUATIC_BEDS := {
   "depths":Vector2(.50,.62),"depth_range":.165}
 }
 const OAK_POINT := Vector2(24, -12.7)
-const TRAIL := [Vector2(7, 0), Vector2(17, -5), Vector2(22, -9.5), Vector2(29, -13.5), Vector2(33.7, -18.2)]
+const TRAIL := Trails.LAKE_TRAIL
 const TRAIL_WORK_AREA := Rect2(5.0,-20.6,31.5,23.2)
 # Downstream position, bank offset, size, and heading of the large stones.
 const CREEK_STONES := [Vector4(20.8,.86,.653522,3.316867),Vector4(22.35,-.93,.899503,5.210468),

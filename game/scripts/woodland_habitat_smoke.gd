@@ -2483,11 +2483,8 @@ func _river_gorge(map: WoodlandWorld) -> void:
 
 func _habitat_trails(map: WoodlandWorld) -> void:
  const Expansion = WoodlandWorld.WoodlandExpansion
- const Wetlands = WoodlandWorld.WoodlandWetlands
  var expansion := map.get_node(^"WoodlandExpansion") as Expansion
- var all_routes := Trails.CONNECTORS.values()
- all_routes.append_array([Expansion.TRAIL,Wetlands.TRAIL,Fen.TRAIL,Gorge.PATH,
-  Landforms.MOUNTAIN_APPROACH,Landforms.RIDGE_PATH,Landforms.BEACH_PATH])
+ var all_routes := Trails.routes()
  var connected := [Trails.CONNECTORS.pond_east]
  var remaining := all_routes.filter(func(path: Array) -> bool: return path!=Trails.CONNECTORS.pond_east)
  while not remaining.is_empty():

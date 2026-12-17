@@ -76,6 +76,12 @@ func _pad(button: JoyButton) -> void:
  root.push_input(event)
  await process_frame
 
+func _label_names(view: Control) -> Dictionary:
+ var labels := {}
+ for position: Vector2 in view.landmark_tags:
+  labels[view.place_title(position)] = true
+ return labels
+
 func _check_habitat_map() -> void:
  const Wetlands = WoodlandWorld.WoodlandWetlands
  var map = game.place_map
@@ -84,31 +90,52 @@ func _check_habitat_map() -> void:
   await process_frame
  await process_frame
  var mini = map.minimaps[0].view
+ var view = map.large_map
  var overlay: Texture2D = map.habitat_overlay.texture
  _check(overlay != null and map.large_map.habitat_layer == overlay and mini.habitat_layer == overlay,
   "The minimap and the full map share the built habitat boundaries")
- _check(map.nearby_view and map.large_map.visible_bounds().size.x < game.woodland.travel_bounds.size.x
-  and mini.visible_bounds().has_point(_at(game)) and map.large_map.visible_bounds().has_point(_at(game)),
-  "The map opens at a readable local scale around the player")
- var expected_names := ["Pond Meadow","Woodland Marsh","Maple Swamp","Sphagnum Bog","Hardwood Forest"]
- var shown: Dictionary = map.large_map.habitat_anchors
- var matched := 0
- for location: Vector2 in map.large_map.landmark_tags:
-  if map.large_map.place_title(location) in expected_names:
-   matched += 1
- _check(shown.values().has(&"woodland_marsh") and shown.values().has(&"maple_swamp") and matched == expected_names.size(),
-  "Named habitat labels are drawn over the local map")
+ var bounds: Rect2 = game.woodland.travel_bounds
+ _check(view.bounds == bounds and mini.bounds == bounds and not view.map_rect().is_equal_approx(mini.map_rect()),
+  "The overhead map and HUD thumbnail share the whole landscape at their display sizes")
+ var overlapping := false
+ var tags: Array = view.landmark_tags.values()
+ for index in tags.size():
+  for next in range(index+1,tags.size()):
+   overlapping = overlapping or tags[index].intersects(tags[next])
+ var anchors: Dictionary = map.habitat_overlay.anchors
+ var all_inside: bool = anchors.size() == game.woodland.wildlife_habitats.regions.size()+1
+ var palette := {}
+ for anchor: Vector2 in anchors:
+  var id: StringName = anchors[anchor]
+  all_inside = all_inside and game.woodland.wildlife_habitats.region_at(anchor) == id
+  palette[map.HabitatOverlay.color_for(id)] = true
+ var expected_names: Array = map.habitat_overlay.habitat_ids.map(func(id: StringName) -> String: return map.HabitatOverlay.title_for(id))
+ _check(_label_names(view).has_all(expected_names) and not overlapping and all_inside and palette.size() == expected_names.size(),
+  "All %d habitats have distinct fills and non-overlapping labels on the one map" % expected_names.size())
+ var before: Rect2 = view.map_rect()
  await _key(KEY_Z)
- _check(not map.nearby_view and map.large_map.visible_bounds() == game.woodland.travel_bounds,
-  "Whole map mode shows the entire landscape")
- await _key(KEY_Z)
- var local_point: Vector2 = mini.visible_bounds().get_center() + Vector2(12.0,5.0)
+ await _pad(JOY_BUTTON_Y)
+ _check(view.bounds == bounds and view.map_rect().is_equal_approx(before) and view.landmark_tags.size() == tags.size(),
+  "The former zoom inputs leave the single overhead map and its labels in place")
+ var local_point: Vector2 = bounds.get_center() + Vector2(12.0,5.0)
  var round_trip: Variant = mini.position_on_map(mini.map_pixel(local_point))
  _check(round_trip is Vector2 and local_point.distance_to(round_trip) < .01,
-  "The local crop keeps habitat and player coordinates aligned")
- _check(map.legend.is_visible_in_tree()
-  and map.legend_rows.get_child_count() == game.woodland.wildlife_habitats.regions.size() + 1,
-  "The full map key includes the registered habitats and hardwood forest")
+  "The shared map extent keeps thumbnail and world coordinates aligned")
+ _check(map.trail_key.is_visible_in_tree() and view.trails == map.Trails.routes() and mini.trails == view.trails
+  and view.trails.size() == 20,
+  "The marked trail layer includes all 20 routes on the overhead map and thumbnail")
+ var compact = map.View.new()
+ compact.expanded = true
+ compact.size = Vector2(448,318)
+ compact.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ compact.atlas = map.habitat_overlay
+ compact.set_landmarks(view.landmarks)
+ compact.set_view(bounds,view.scenery,view.point,view.heading,overlay)
+ root.add_child(compact)
+ await process_frame
+ await process_frame
+ _check(_label_names(compact).has_all(expected_names),"The compact overhead map still labels all habitats")
+ compact.free()
  var marsh: Vector2 = Wetlands.MARSH
  map._aim(marsh)
  _check("Woodland Marsh" in map.aim_label.text, "The cursor names the marsh using its gameplay habitat")
@@ -228,7 +255,10 @@ func _run() -> void:
   return
  _check(map.large_map.landmarks.get(Vector2.ZERO)=="Vernal Pond"
   and map.large_map.landmarks.values().has("Woodland Lake")
-  and map.large_map.landmarks.values().has("Lake Ontario"),"The full map names the three water features separately")
+  and map.large_map.landmarks.values().has("Lake Ontario Shore"),"The full map names the three water features separately")
+ var initial_names: Array = map.habitat_overlay.habitat_ids.map(func(id: StringName) -> String: return map.HabitatOverlay.title_for(id))
+ _check(_label_names(map.large_map).has_all(initial_names),
+  "Every habitat is named on first open, while boundaries can still be drawing")
  var start := _at(game)
  await _key(KEY_ENTER)
  _check(map.visible and map.jump_button.disabled and start.distance_to(_at(game)) < .05,
@@ -237,7 +267,7 @@ func _run() -> void:
  var marker: Vector2 = map.large_map.point
  _check(marker.distance_to(_at(game)) < .01, "The marker tracks the current frog")
  var dry := Vector2(8, 14)
- for candidate: Vector2 in [Vector2(8,14),Vector2(-9,14),Vector2(9,8),Vector2(-8,9)]:
+ for candidate: Vector2 in [Vector2(8,14),Vector2(-9,14),Vector2(9,8),Vector2(-8,9),Vector2(-21,18),Vector2(8,32)]:
   if map.large_map.landmark_at(map.large_map.map_pixel(candidate)) == null:
    var landing := FrogPlacement.from_map(game.woodland, candidate, game.pilot.metrics.factor, [game.pilot.get_rid()])
    if not landing.is_empty():
@@ -281,8 +311,8 @@ func _run() -> void:
  if await _visit("echo_valley"):
   await _key(KEY_U)
   _check(map.large_map.landmarks.is_empty() and not map.wetland_row.visible
-   and not map.legend.visible and map.large_map.habitat_layer == null,
-   "Woodland habitats, labels and stops are cleared on other destinations")
+   and not map.trail_key.visible and map.large_map.habitat_layer == null and map.large_map.trails.is_empty(),
+   "Woodland habitats, trails, labels and stops are cleared on other destinations")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)
   await _click_spot(cup)
   await _key(KEY_ENTER)

@@ -8,6 +8,7 @@ const TILE_SIZE := 36.0
 const POND := Vector2(.54,3.98)
 const POND_GATE := Vector2(7,0)
 const CREEK_FORK := Vector2(22,-9.5)
+const LAKE_TRAIL := [POND_GATE,Vector2(17,-5),CREEK_FORK,Vector2(29,-13.5),Vector2(33.7,-18.2)]
 const BOG_GATE := Vector2(18.1,-37.6)
 const BACKSHORE := Vector2(112.55,14.25)
 
@@ -70,6 +71,10 @@ const WAYPOSTS := {
 
 static var _connector_tiles := {}
 static var _scenery_tiles := {}
+
+static func routes() -> Array:
+ return CONNECTORS.values()+[LAKE_TRAIL,Wetlands.TRAIL,Fen.TRAIL,Gorge.PATH,
+  Landforms.MOUNTAIN_APPROACH,Landforms.RIDGE_PATH,Landforms.BEACH_PATH]
 
 static func connector_distance(point: Vector2) -> float:
  _index_routes()
