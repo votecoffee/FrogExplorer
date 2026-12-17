@@ -1,5 +1,13 @@
 # Echo Valley phonics fieldbook
 
+**Find an assessment.** Open **Focused checks** and enter a lesson ID such as F110. The fieldbook now finds a starting activity for each of the 163 lessons. Search for a specific paired word to open its form privately. Check outside exposure before choosing an independent visit. The [coverage register](roadmap.md#revision-and-extension-register) distinguishes drafted activities from the educator and learner reviews still needed.
+
+**For prefixes and word families**, choose **Focused checks → Prefixes and word families**. The [six-lesson guide](focused-checks.md#prefixes-and-word-families) includes matched prefixes, lookalikes, adjective endings, verb and noun pairs, and changes around ture. Record how the learner reads or spells a word separately from the meaning they give. Save the subject reports for later.
+
+**For word endings and contractions**, choose **Focused checks → Word endings and contractions**. The [eight-lesson guide](focused-checks.md#word-endings-and-contractions) separates the base from the sound and letters of an ending. Use one matched pair first. After teaching all three readings of s or ed, return for a mixed visit with new sentences and different dictation words. Use the contraction activities for practice only.
+
+**For syllables and longer words**, choose **Focused checks → Syllables and longer words**. Use the [seven-lesson guide](focused-checks.md#syllables-and-longer-words) to compare compounds with other long words, try a different division, or check final e, adjacent vowels, r and final le. After two reading attempts, offer an unmarked short report. Keep the first reading, any repair, spelling and meaning separate.
+
 **For repeated practice**, open **Word Study Course → Word families · read and build** in the game. The [practice guide](word-families.md) covers 143 decks, 1,661 groups and a printable browser companion. Try Shared play for listening with a helper or Family review for longer words and endings. Choose a group for a short visit or mix the whole deck. See the [New York and Common Core comparison](grade-standards.md) for grade expectations, specific examples and next observations.
 
 **For alternating vowels and r**, choose **Focused checks → Alternating vowels and r**. The [nine-lesson guide](focused-checks.md#alternating-vowels-and-r) covers oi and oy, ou and ow, short e in ea, ar, er, ir and the air, are and ear families. Try *bow*, *read* and *perfect* in complete sentences. Keep meaning, pronunciation and spelling separate. F084 adds an optional spelling with the same base before a different family.
@@ -26,6 +34,38 @@ Use the offline fieldbook on a helper’s screen. To build it from the repositor
 4. In **Shared play**, try one invitation and stop whenever the learner wants. Use the learner view for materials and return to the private screen for notes. Record the first attempt before adding help. Use the optional second turn only if welcome. Choose a favorite for practice and print **My plan** privately. **Earlier play prompts** keeps the original Play button and invitations available. Neither route awards a score.
 
 These checks guide practice. No grade norms, diagnostic cutoffs or equivalent form difficulty have been established. The target counts describe coverage of this design. They cannot certify a learner’s mastery.
+
+## Plan a first visit
+
+Open **Start → Plan a first visit** for a short menu of 14 activities. Select one question the learner cares about. Choose any setting. Only the helper sees the age bands. The larger table below gives additional choices from the full course.
+
+| Setting | Short menu | Question to take to My plan |
+| --- | --- | --- |
+| Preschool | O01.detail or O05.choose | How did the child show a story detail or signal a rhyme? Record a gesture before modeling. |
+| K–1 | O09.two, LM or F001 | Is the difficulty joining sounds, one letter action or keeping the sounds in order? Confirm each mapping in the chosen direction. |
+| Grades 2–3 | F014.start or F043.long | Can the reader keep the opening sound or represent the vowel and final e separately? |
+| Grades 4–5 | F088.closed or F094.ar | Did one part change, or did the parts only become difficult together? Keep speech and written r separate. |
+| Grades 6–8 | F110.re or F113.inter | Does the whole base survive? Ask about the meaning of the prefix after the attempt. |
+| Grades 9–12 | F116.ion or F121.hydro, with F123.fieldSteady for a separate visit | Can the reader recover a verb or explain a term in context? Record spelling, reading and meaning separately. |
+
+**During the visit.** For a pair, choose **Read** or **Spell**. Keep the private preview out of sight. If the spoken word is new, mark **Unfamiliar spoken word**. For prefixes and suffixes also record spoken familiarity on each turn. Preserve the learner’s first response and any assistance. Mark the named parts before judging the turn. Leave any unasked turn open. Use **Pause or finish → My plan** to review a visit. Resume only before teaching, with the same reader and mode.
+
+**One example.** A reader working on an equipment list leaves off final e in both F043.long spellings. Both vowel letters and all other letters are intact. Check **Observed**, **Changed**, **Observed** on each turn and mark **Target difficulty**. The plan suggests practicing final e in spelling. If the second attempt instead changes the vowel letter, leave the pattern open. With two independent responses try an unfamiliar label built from the same pattern. There is no automatic grade change.
+
+**Later.** Print privately before closing. For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
+
+### Compare two helper sheets
+
+Use **Start → Plan a first visit → Compare two helper sheets** after two people have independently recorded the same presentation. For a demonstration choose **Try a worked example**. Both helpers marked a target difficulty on the second spelling, but one recorded a changed vowel and the other recorded missing final e. Compare the original spelling before deciding which feature needs practice.
+
+1. Match the visit code, card key, content revision, form, direction and turn on paper. Never pair different dates, forms or presentations. For LM also match the specific letter action and case. If the records refer to different tasks, keep them separate.
+2. Choose the card, form and task. Enter the first sheet’s labels. Keep the original response and exact assistance on paper. Select **Finish this sheet**, cover that paper and enter the second sheet. **Pause comparison** returns to a private list. All entries disappear on refresh or close.
+3. **Same** and **Different** refer to the two recorded labels. **Open** means at least one label is missing. **Set aside** flags a recorded reason to exclude an attempt from independent comparisons. Even two identical skips provide no evidence of performance. Check access, language, help, familiarity and exposure on paper before using any row.
+4. Print the review. Correct transcription errors using **Edit observer**. Preserve real differences, both original sheets and the proposed revision. Compare first responses and cues on paper. Record a later visit as a new comparison. The tool never fills in an unasked task, supplies a score or transfers anything to **My plan**.
+
+The 14 starting activities have 66 combinations of form and task, including all 12 LM choices across the two letter cases on each form. **Focused checks → Secondary reading pilot → Compare subject sheets** adds the other 24 subject cards to the same menu. With both forms there are 114 combinations across 38 activities. A single comparison is for one reader and one presentation. Keep counts separate by feature, direction and turn in a larger review.
+
+For a subject visit, use the [private reading key](focused-checks.md#secondary-reading-pilot) after the first attempt. In a single word, distinguish the target letters from the rest of the word. In a pair, record the reading and strongest beat of each word separately. A correct first word leaves an unasked second word open. A correct reading can stand even when the learner needs help with meaning.
 
 ## Where to enter and how to adjust
 

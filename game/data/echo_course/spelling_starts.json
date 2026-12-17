@@ -1,0 +1,43 @@
+{
+  "play": [
+    {"title":"Listen and retell","invite":"Let a toy frog climb a rock and jump into a pond. Ask where the frog landed. Accept a word, a point or a reenactment.","later":"Tell a different two-event story in a familiar language. Invite the child to act out the ending."},
+    {"title":"Hear a rhyme","invite":"Say cat, then hat and sun. Which ends like cat? Play with the rhyme cat and hat together.","later":"Say bee, then dog and tree. Switch the position of the rhyming choice. Invite a new rhyme, including a silly one."},
+    {"title":"Find the first sound","invite":"Say moon, then fish and mouse. Ask which begins like moon. Repeat the first sound of moon and mouse together.","later":"Offer sock, then soap and bell. Listen for a shared beginning. A spoken letter name is a separate observation."},
+    {"title":"Notice print","invite":"Open a familiar book. Ask the child to point to the words you read. Notice whether the child points to print or the picture.","later":"Try another page. Ask where to begin reading in the language of that book. Give a model if helpful."}
+  ],
+  "settings": [
+    {"id":"early","band":"K–1","title":"First spellings","coach":"Say the sounds in map separately. Invite the learner to blend them. If writing is comfortable, try one short vowel or sh. Accept spoken letter names.","patterns":["P002","P009"]},
+    {"id":"basic","band":"Grades 2–3","title":"Vowels and word endings","coach":"Choose one ending and one vowel that you have noticed in writing. Listen for the sound in the learner’s own pronunciation before checking letters.","patterns":["P028","P048","P068","P104"]},
+    {"id":"upper","band":"Grades 4–5","title":"Longer words","coach":"Choose a familiar topic. Begin with a cluster or vowel if a shorter word is hard. Otherwise try a word with two parts or an ending.","patterns":["P023","P036","P067","P103","P114","P129"]},
+    {"id":"middle","band":"Grades 6–8","title":"Word families","coach":"Choose a feature from a recent paragraph. After spelling, ask which part carried the meaning and which letters changed. Keep these observations separate.","patterns":["P107","P135","P117","P154"]},
+    {"id":"secondary","band":"Grades 9–12+","title":"Academic and workplace writing","coach":"Start with a word used in a report or explanation. Clarify the meaning without giving letters. Leave an unfamiliar term open if meaning remains unclear.","patterns":["P173","P211","P175","P222"]}
+  ],
+  "levels": [
+    {"id":"first","coach":"Try a vowel between two consonants. If the learner is ready, check whether both sounds of a beginning or ending cluster are represented.","patterns":["P001","P002","P003","P004","P005","P006","P007","P008"]},
+    {"id":"teams","coach":"Listen to the beginning or ending before discussing how many letters represent it. Try one team at a time.","patterns":["P009","P011","P013","P014","P015","P016","P017","P020"]},
+    {"id":"clusters","coach":"Choose a cluster if a sound went missing. If all the sounds were represented, try one of the spelling choices for the last sound.","patterns":["P023","P024","P025","P026","P028","P030","P032","P034"]},
+    {"id":"long","coach":"Compare an e at the end of a word with a vowel team. For a split spelling, check both letters and their positions.","patterns":["P036","P037","P038","P039","P041","P043","P045","P047"]},
+    {"id":"teams-vowels","coach":"Choose one vowel sound from the learner’s writing. After the attempt, ask where the spelling falls within the word.","patterns":["P048","P050","P054","P056","P059","P060","P062","P064"]},
+    {"id":"r-vowels","coach":"Check the written vowel and r together. If you hear a different pronunciation, clarify its meaning before interpreting the spelling.","patterns":["P068","P070","P071","P073","P075","P076","P078","P080"]},
+    {"id":"tricky","coach":"Try a quiet letter or an unexpected letter choice. Check whether the difficulty is limited to that particular word.","patterns":["P082","P084","P087","P091","P093","P094","P096","P097"]},
+    {"id":"parts","coach":"Invite a natural pronunciation. After spelling, ask the learner to show the word parts and locate a vowel that was hard to hear.","patterns":["P099","P100","P101","P102","P103","P104","P105","P107"]},
+    {"id":"endings","coach":"Use the complete sentence so the learner hears the number or tense. Check the base separately from the written ending.","patterns":["P108","P109","P110","P111","P112","P113","P114","P116"]},
+    {"id":"usage","coach":"Read the sentence in full. Check the intended meaning or owner before deciding what an apostrophe or spelling choice shows.","patterns":["P117","P119","P121","P122","P124","P125","P126","P128"]},
+    {"id":"building","coach":"After the attempt, ask what was added to the base. Check whether the target part is present even if another part needs attention.","patterns":["P131","P132","P135","P139","P141","P145","P147","P149"]},
+    {"id":"roots","coach":"Choose a familiar topic. After the attempt, ask for a related word. Knowing the meaning of a root and spelling it are separate observations.","patterns":["P151","P154","P156","P160","P161","P163","P166","P168"]},
+    {"id":"challenge","coach":"Choose terms the learner understands. After spelling, ask for a new sentence from a subject or project they know.","patterns":["P169","P171","P172","P173","P174","P175","P176","P177"]},
+    {"id":"sound-pairs","coach":"Listen for the shared vowel before looking at the response. Check the marked letters separately from the surrounding consonants.","patterns":["P178","P179","P181","P182","P183","P186","P187","P190"]},
+    {"id":"ending-pairs","coach":"Dictate the changed form in context. After writing, ask which letters stayed, doubled, changed or disappeared.","patterns":["P193","P195","P197","P198","P201","P202","P204","P207"]},
+    {"id":"academic-pairs","coach":"Choose a derived form or a close spelling pair from recent work. Discuss the base and intended meaning after the learner writes.","patterns":["P209","P211","P213","P215","P217","P219","P221","P222"]}
+  ],
+  "actions": {
+    "open":{"title":"Try one word","note":"Keep the key private. Say the word, read its sentence and repeat the word. Leave unclear responses blank."},
+    "again":{"title":"Check one more word","note":"One independent response missed the focus. Offer a different word on this form before teaching if the learner is comfortable."},
+    "repeat":{"title":"Compare the misses","note":"Check whether the same letters or rule caused both misses. If so, teach that feature with a different example."},
+    "mixed":{"title":"Review the attempts","note":"Look at the actual responses together. The evidence is mixed or incomplete. Revisit the choice with a different word another day."},
+    "part":{"title":"Check other letters","note":"Keep credit for the marked part. Look for the first difference elsewhere in the word."},
+    "help":{"title":"Try with less help","note":"The learner used support. Offer a smaller prompt next time and wait before supplying any letters."},
+    "whole":{"title":"Apply in writing","note":"Invite a new sentence or try a different pattern. One correct spelling does not establish mastery."},
+    "skip":{"title":"Leave open","note":"A pass gives no evidence about the spelling. Choose another activity or pause."}
+  }
+}

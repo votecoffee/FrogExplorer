@@ -60,7 +60,7 @@ function createCheckPanel(model,actions){
   const editing=drafts.size>0;
   el("teachPattern").disabled=editing;
   for(const item of [level,pattern,form,jump,el("closeChecks"),el("printCheck"),el("addCheckWords")]){
-   item.disabled=editing;
+   item.disabled=editing||Boolean(returnToGuide&&[level,pattern,form,jump].includes(item));
   }
   el("recordCheck").disabled=el("clearCheck").disabled=!editing;
   el("saveChecks").disabled=editing||!actions.hasProgress();
@@ -110,7 +110,8 @@ function createCheckPanel(model,actions){
    box.append(line);
   }
   const chosen=model.report(card[form.value],results);
-  el("checkNext").textContent=model.advice(chosen);
+  const advice=startingGuide.actions[startingAction(chosen)];
+  el("checkNext").textContent=returnToGuide?advice.title+" · "+advice.note:model.advice(chosen);
   const add=el("addCheckWords");
   const fresh=chosen.practice.filter(w=>!listed.has(w));
   add.hidden=!fresh.length;
@@ -162,19 +163,26 @@ function createCheckPanel(model,actions){
   }
   show(index,key);
  }
- function show(index,key){
+ let returnToGuide=null;
+ function show(index,key,back=null){
+  returnToGuide=back;
+  el("closeChecks").textContent=back?"Back to starting guide":"Back to visits";
   el("visits").hidden=true;
   el("checkPanel").hidden=false;
   choose(index,key);
   el("checkTitle").focus();
  }
- function close(){
+ function close(returnToStart=false){
   el("checkPanel").hidden=true;
+  const back=returnToGuide;
+  returnToGuide=null;
+  if(returnToStart&&back){back();return}
   el("visits").hidden=false;
   actions.back();
   el("openChecks").focus();
  }
  function reset(){
+  returnToGuide=null;
   drafts.clear();
   pattern.replaceChildren();form.value="a";
   el("checkWords").replaceChildren();el("checkHistory").replaceChildren();
@@ -190,7 +198,7 @@ function createCheckPanel(model,actions){
  };
  el("openChecks").onclick=()=>open();
  el("teachPattern").onclick=()=>actions.lesson(current().key);
- el("closeChecks").onclick=close;
+ el("closeChecks").onclick=()=>close(true);
  el("printCheck").onclick=()=>window.print();
  el("clearCheck").onclick=()=>{drafts.clear();render()};
  el("recordCheck").onclick=()=>{

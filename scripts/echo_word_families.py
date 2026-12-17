@@ -41,8 +41,17 @@ def protected_words():
     for route in [*focus["routes"].values(), *focus["secondary"].values(),
                   *focus["first_steps"]["words"].values()]:
         collect(route["forms"])
-    for name in ("consonants", "vowels", "alternatives"):
+    for name in ("consonants", "vowels", "alternatives", "syllables"):
         for card in focus[name]["cards"].values():
+            collect(card["forms"])
+    collect(focus["syllables"]["reports"])
+    # F108 is contextual practice with familiar contractions. Reserve the
+    # other target forms, while allowing ordinary bases in earlier games.
+    for key, card in focus["endings"]["cards"].items():
+        if not key.startswith("F108."):
+            collect(card["forms"])
+    for card in focus["derivation"]["cards"].values():
+        if card["modes"]["read"] != "context":
             collect(card["forms"])
     for lesson in read_json(GAME / "echo_valley_lessons.json")["lessons"]:
         blocked.update(row[0] for row in lesson.get("probes", []))

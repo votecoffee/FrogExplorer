@@ -9,10 +9,16 @@ const MAX_TARGETS := 2
 const NEXT_PRACTICE_LIMIT := 2
 const BREAK_THRESHOLD := 2
 const SOURCE_REVIEW_OPTIONS := ["Recovered", "Check again", "Supplied", "Unclear"]
+const PAIR_STRESS_OPTIONS := ["Natural", "Local variant", "Check again", "Supported", "Unclear"]
 const REVIEW_FIELDS := {
  "spelling":{"label":"Target spelling", "options":["As expected", "Plausible alternative", "Needs practice", "Supported", "Unclear"]},
  "pronunciation":{"label":"Vowel or ending", "options":["As expected", "Local variant", "Needs practice", "Supported", "Unclear"]},
  "base_word":{"label":"Base word", "options":SOURCE_REVIEW_OPTIONS},
+ "base_spelling":{"label":"Base spelling", "options":SOURCE_REVIEW_OPTIONS},
+ "other_part":{"label":"Other word part", "options":["Independent", "Check again", "Supplied", "Unclear"]},
+ "part_meaning":{"label":"Part meaning", "options":["Explained", "Check again", "Supplied", "Unclear"]},
+ "first_stress":{"label":"First word stress", "options":PAIR_STRESS_OPTIONS},
+ "second_stress":{"label":"Second word stress", "options":PAIR_STRESS_OPTIONS},
  "related_word":{"label":"Related word", "options":SOURCE_REVIEW_OPTIONS},
  "spelling_change":{"label":"Spelling change", "options":["As expected", "Accepted variant", "Needs practice", "Supported", "Unclear"]},
  "affix_meaning":{"label":"Affix meaning", "options":["Explained", "Check again", "Supplied", "Unclear"]},
@@ -29,6 +35,13 @@ const EA_MARKS := {"I":"Independent", "H":"Word needed help", "O":"Different dif
  "R":"Already seen or supplied", "S":"Skip"}
 
 var catalog := Catalog.new()
+var play := Catalog.Play.new(catalog.play_cards)
+var first_steps := Catalog.FirstSteps.new(catalog.first_letters, catalog.first_words)
+var syllables := Catalog.Syllables.new(catalog)
+var endings := Catalog.Endings.new(catalog)
+var alternatives := Catalog.Alternatives.new(catalog.alternative_lessons, catalog.alternative_cards)
+var vowels := Catalog.Vowels.new(catalog.vowel_lessons, catalog.vowel_cards)
+var consonants := Catalog.Consonants.new(catalog.consonant_lessons, catalog.consonant_cards)
 var word_families := WordFamilies.new()
 var draft: Dictionary = {}
 var observations: Dictionary = {}
@@ -118,6 +131,21 @@ func _make_draft(form: String, lessons: Array, directions: Array) -> Dictionary:
  return {"form":form,"lessons":lessons.duplicate(),"directions":Catalog.CHECK_DIRECTIONS.filter(
   func(direction: String) -> bool: return direction in directions),"marks":{},"shown":{},"checked_parts":{},
   "written_choices":{},"ownership_review":{},"difficulty_streak":0}
+
+# Capture every field that record_exposure can change. A sentence may expose
+# more than one reserved word or overlap a different paused activity.
+func print_checkpoint() -> Dictionary:
+ return {"words":exposures.duplicate(),"days":recall_exposure_days.duplicate(),
+  "families":ea_exposures.duplicate(),"rehearsal":ea_draft.get("rehearsal"),"shown":draft.get("shown",{}).duplicate()}
+
+func restore_print_checkpoint(value: Dictionary) -> void:
+ exposures = value.words
+ recall_exposure_days = value.days
+ ea_exposures = value.families
+ if ea_draft.has("rehearsal"):
+  ea_draft.rehearsal = value.rehearsal
+ if draft.has("shown"):
+  draft.shown = value.shown
 
 func record_exposure(text: String) -> bool:
  if text.is_empty() or not available():
@@ -428,19 +456,40 @@ func review_turn(visit: Dictionary, index: int) -> Dictionary:
   return {}
  return turn if not Catalog.review_details(turn).is_empty() else {}
 
+func subject_transfer(id: String, direction: String, visit: Variant) -> String:
+ if not visit is Dictionary or visit.get("version") != 1 or visit.get("focus") != id or (
+  direction not in Catalog.DIRECTIONS or visit.get("direction") != direction or visit.get("form") not in Catalog.FORMS):
+  return ""
+ var card := catalog.transfer_card(id, visit.form)
+ if card.is_empty():
+  return ""
+ var turn := review_turn(visit, 0)
+ var first := catalog.prompt(id, visit.form, direction, 0)
+ if turn.get("id") != first.id or turn.get("word") != first.word:
+  return ""
+ return card
+
 func source_review_field(lesson: String) -> String:
  if lesson.get_slice(".", 0) == "F118" or lesson in ["F111.bound", "F117.voiced"]:
   return "related_word"
  return "base_word"
 
-func review_fields(lesson: String, direction: String, source_word := "") -> Array[String]:
+func review_fields(lesson: String, direction: String, source_word := "", has_pair := false) -> Array[String]:
  if direction not in Catalog.DIRECTIONS:
   return []
  var fields: Array[String] = []
  fields.append("spelling" if direction == "spell" else "pronunciation")
  var parent := lesson.get_slice(".", 0)
+ if parent in ["F120", "F121"]:
+  fields.append_array(["other_part", "part_meaning"])
  if not source_word.is_empty():
-  fields.append(source_review_field(lesson))
+  if parent in ["F122", "F123"]:
+   if direction == "spell":
+    fields.append("base_spelling")
+   elif has_pair:
+    fields.append_array(["first_stress", "second_stress"])
+  else:
+   fields.append(source_review_field(lesson))
   if direction == "spell" and parent in ["F105", "F106", "F107", "F117"]:
    fields.append("spelling_change")
   if parent in ["F103", "F111", "F114"]:
@@ -541,11 +590,27 @@ func advance_secondary() -> bool:
 func secondary_result(id: String, form: String) -> Dictionary:
  return secondary_records.get(_route(id, form), {})
 
+func secondary_domains(id: String, form: String) -> Dictionary:
+ var domains := SECONDARY_DOMAINS.duplicate()
+ var reference := catalog.secondary_reference(id, form)
+ if reference.has("build"):
+  domains["related_word"] = "Build a related word"
+ if reference.has("reading_parts"):
+  domains["other_part"] = "Other word part"
+  domains["target_letters"] = "Target letters in reading"
+ elif reference.has("reading_beats"):
+  domains["first_stress"] = "First word stress"
+  domains["second_stress"] = "Second word stress"
+  domains["first_reading"] = "First word reading"
+  domains["second_reading"] = "Second word reading"
+ return domains
+
 func finish_secondary(notes: Dictionary) -> bool:
  if secondary_draft.get("step") != "observations":
   return false
  var key := _route(secondary_draft.id, secondary_draft.form)
- secondary_records[key] = {"day":Time.get_date_string_from_system(),"notes":_secondary_notes(notes)}
+ secondary_records[key] = {"day":Time.get_date_string_from_system(),
+  "notes":secondary_notes(notes, secondary_draft.id, secondary_draft.form)}
  secondary_draft = {}
  return true
 
@@ -556,12 +621,12 @@ func add_secondary_goal(id: String) -> bool:
  practice_order.append("subject:" + id)
  return true
 
-func _secondary_notes(notes: Variant) -> Dictionary:
+func secondary_notes(notes: Variant, id: String, form: String) -> Dictionary:
  var clean := {}
  if notes is Dictionary:
-  for domain: String in SECONDARY_DOMAINS:
+  for domain: String in secondary_domains(id, form):
    var mark: Variant = notes.get(domain)
-   if mark in SECONDARY_MARKS and mark != "Open":
+   if mark is String and mark in SECONDARY_MARKS and mark != "Open":
     clean[domain] = mark
   if notes.get("response") is String and not notes.response.strip_edges().is_empty():
    clean.response = notes.response.strip_edges().left(120)
@@ -575,7 +640,7 @@ func _restore_secondary(value: Variant) -> void:
   active.get("form") in Catalog.FORMS and active.get("step") in SECONDARY_STEPS):
   secondary_draft = {"id":active.id,"form":active.form,"step":active.step}
   if active.step == "observations" and active.get("notes") is Dictionary:
-   secondary_draft.notes = _secondary_notes(active.notes)
+   secondary_draft.notes = secondary_notes(active.notes, active.id, active.form)
  if value.get("goals") is Array:
   for id: Variant in value.goals:
    if id is String:
@@ -589,12 +654,17 @@ func _restore_secondary(value: Variant) -> void:
    if parts.size() == 2 and catalog.secondary_cards.has(parts[0]) and parts[1] in Catalog.FORMS and row is Dictionary:
     var day: Variant = row.get("day")
     if day is String and day.length() == 10:
-     secondary_records[key] = {"day":day,"notes":_secondary_notes(row.get("notes"))}
+     secondary_records[key] = {"day":day,"notes":secondary_notes(row.get("notes"), parts[0], parts[1])}
 
 func snapshot() -> Variant:
  if unreadable != null:
   return unreadable
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
+  "play":play.snapshot(),
+  "first_steps":first_steps.snapshot(),
+  "syllables":syllables.snapshot(),
+  "endings":endings.snapshot(),
+  "consonants":consonants.snapshot(),"vowels":vowels.snapshot(),"alternatives":alternatives.snapshot(),
   "family_recent":word_families.recent.duplicate(),
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
   "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
@@ -602,6 +672,13 @@ func snapshot() -> Variant:
 
 func restore(value: Variant) -> void:
  draft = {}
+ play.restore(null)
+ first_steps.restore(null, exposures)
+ consonants.restore(null, exposures)
+ vowels.restore(null, exposures)
+ alternatives.restore(null, exposures)
+ syllables.restore(null, exposures)
+ endings.restore(null, exposures)
  word_families.restore(null)
  observations.clear()
  focused_visits = {}
@@ -656,6 +733,13 @@ func restore(value: Variant) -> void:
    if not marks.is_empty() and marks != ["H"] and marks[0] != "S" and "C" not in marks and "M" not in marks and (at is int or at is float):
     observations[key] = {"form":row.form,"marks":marks,"at":int(at)}
  _restore_draft(value.get("draft"))
+ play.restore(value.get("play"))
+ first_steps.restore(value.get("first_steps"), exposures)
+ consonants.restore(value.get("consonants"), exposures)
+ vowels.restore(value.get("vowels"), exposures)
+ alternatives.restore(value.get("alternatives"), exposures)
+ syllables.restore(value.get("syllables"), exposures)
+ endings.restore(value.get("endings"), exposures)
  _restore_secondary(value.get("secondary"))
  _restore_ea(value.get("ea"))
  if value.get("practice_order") is Array:

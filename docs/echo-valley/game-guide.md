@@ -1,5 +1,26 @@
 # Echo Valley game implementation guide
 
+## Assessment handoff after the eight curriculum revisions
+
+Every teaching ID has a fieldbook draft. The browser is the reference for the expanded visits. The Godot catalog can read the bundled data. Index the new activities separately from existing scored checks. Keep the legacy course history, adaptive Bee rounds and word-family queues intact.
+
+| Source under `checks.focus` | What to implement in the game | First acceptance case |
+| --- | --- | --- |
+| [play_cards](focused-checks.md#shared-play-handoff) | [Available in the game](#story-and-sound-play) for all 12 oral and print lessons. | Resume the second O02.return invitation through the cover. Leave all scoring unchanged. |
+| [first_steps](focused-checks.md#first-steps-handoff) | [Available in the game](#letters-and-first-words) for 26 letters and eight first-word lessons. | A known reading mapping does not establish dictation. |
+| [consonants](focused-checks.md#consonant-handoff) | [Available in the game](#consonants-and-spelling-choices) for 20 lessons and 76 features. | Record a dropped component separately from the target consonant. |
+| [vowels](focused-checks.md#vowel-handoff) | [Available in the game](#long-vowels-and-final-e-checks) for 19 lessons and 49 features. | Check F044.long before the short i reading comparison. Check F045.switch before dictating by meaning. |
+| [alternatives](focused-checks.md#alternating-vowel-handoff) | [Available in the game](#alternating-vowels-and-r-checks) for nine lessons and 35 features. | Resume *read* by sentence order. Check an optional related spelling before the next family. |
+| [syllables](focused-checks.md#longer-word-handoff) | [Available in the game](#syllables-and-longer-words) for seven lessons, 22 features and 14 reports. | Keep a second showing of the same report as practice. |
+| [endings](focused-checks.md#word-ending-handoff) | [Available in the game](#word-endings-and-contractions) for eight lessons, 29 features and 124 sentences. | Resume at turn two of F102.review. F102.dictate must retain its own set. |
+| [derivation](focused-checks.md#derivation-handoff) | Preserve familiarity, word reading or spelling, meaning and family link separately. | Keep D47 contextual. Compare a known prefix with an unfamiliar technical word. |
+
+**Build order.** First export a read-only list from `coverage.lesson_sources` in the [audit](../../scripts/echo_course_audit.py) and compare it with the catalog. Resolve a visit by player, content version, section, full card key, form, direction and turn. Validate the selected card before saving or revealing anything. Keep one lesson entry for O08, LC, LK and LQ, each with both available routes. Match the 163 IDs and reject unknown IDs. Preserve the original 219 focused routes for the 52 Hold lessons.
+
+Use the O02 print tracking visit to check the private handoff. Next build a two-word F097 spelling check and F116.apply reading. Verify the learner screen with text scaling and assistive navigation. Restore a partial visit after restarting with an isolated profile. Confirm a second profile sees no notes. Record the first response, assistance and actual displays separately. Compare those observations with the fieldbook before extending the same controls to the rest of the table.
+
+Finally exercise every supported direction, prior exposures, mixed turns, skips and missing optional save fields. Verify that the same word cannot produce independent evidence twice. Retain the existing practice choice when no conclusion is available. Require classroom review of comparable forms before adding automatic placement rules. The [release checklist](roadmap.md#release-checks) covers the remaining tests.
+
 **Spelling Bee** has its own [skill bank, caller’s sheet and test guide](spelling-bee.md). Choose a pattern for four words, one skill for eight words or a mix of eight skills. Each skill supports [three eight-word rounds](spelling-bee.md#practice-eight-words-at-a-time) without repeated targets. The [mixed visit records](spelling-bee.md#follow-a-skill-across-mixed-visits) map every answer to a skill card. Use a level’s record for its 24 fixed visits. For the offline caller’s shuffled rounds use the key below that preview. The live game uses its own word rotation. Use **Mix two patterns** for two words per group in shuffled order. Give the group names, separate unaided counts and the model sentence on the results screen. **Practice only** revisits one side. **Mix** on a focused result returns to a comparison. Each of the 222 patterns supports three consecutive rounds of four. Every comparison supports six rounds of four. Draw from the least recently used words on each side. Short pattern rounds share the ordinary rotation and review lists. They leave bests and adaptive difficulty unchanged.
 
 [Sentence practice](spelling-bee.md#sentence-practice) is available from a level or a mixed comparison result. Use **Read and cover** for study or have a helper read the matching sentence card aloud. Ask for both missing words in order. Check them together, then invite a sentence of the learner’s own. Use B on a later visit. The activity leaves the review schedule and paused adaptive round intact.
@@ -9,6 +30,347 @@
 **Word families** is a separate reading and letter-building activity with a per-player queue. Shared play puts the helper’s sound prompt and Next word first. Family review mixes familiar spellings with longer forms. Both use the existing practice queue and leave placement alone. See the [data contract and tests](word-families.md#for-game-and-curriculum-development) before extending the same vocabulary into another activity.
 
 **For the ROS 2 frog developer** · The game has the original U03/U07 Word Study Check and a separate **Word Study Course**. The course offers 125 word lessons and helper-led word checks by chapter. Each session samples up to two lessons in reading, paper spelling, or both. The offline helper fieldbook also includes oral and letter routes, invented items, and contrast cards.
+
+## First visit reference for the game
+
+Follow [Plan a first visit](course.md#plan-a-first-visit) and the fieldbook’s `visitStarts` list for a short path into the existing activities. The menu carries a form. Age labels are helper navigation only. A tap opens the existing invitation, letter task menu, directional preview or secondary observation. Never reveal a reserved word on the menu. Keep all routes available when the reader changes goals.
+
+For the eight directional pairs, use the same result for the record and the next step. The fieldbook’s `visitOutcome` and `visitAdvice` show the distinction. Persist the raw turns, form, direction, exposure, card revision and helper choices per player. Recompute advice after an edit. Keep the old observation if its card revision is unavailable and withhold new advice. Store a missing turn as open. A helper preview does not count as presentation. Dictation starts privately and is counted as possible exposure immediately.
+
+| Rehearsal for the developer | Expected result |
+| --- | --- |
+| Give O05.choose by pointing. Stop after one invitation. | Keep the response and any support. Offer optional play only. |
+| Open F001 spelling with only reading history. | Offer guided practice. Keep letter and spelling histories separate. |
+| Pause after one F043.long reading and reopen the private plan. | Preserve form and first response. Hide the unused word. Do not combine it with another visit. |
+| Change only final e in two fresh F043.long spellings, then edit the second to change only the vowel. | First suggest final e in spelling. Withdraw the suggestion after the edit. Leave any manual choice intact. |
+| Repeat a pair in the opposite direction, or supply a word. | Repeated material stays practice. A supported attempt cannot generate independent evidence. |
+| Read F116.ion with one unfamiliar spoken word. Later discuss F123.fieldSteady. | Leave the pair open. The new passage keeps separate observations for reading, meaning and related forms. |
+
+Run the cases with two profiles, a restart, a legacy save and both forms. Compare the actual observation records with the offline helper. Log differences by card key and turn before changing the rule. The fieldbook stays tab-local and has no save importer. Game parity and two-observer agreement require separate trials.
+
+### Story and sound play
+
+Open **Learning Center → Word Study Course → Story and sound play**. Choose one of the [32 activities](focused-checks.md#shared-play) and Form A or B. Read the preparation and older-reader suggestion privately. Use familiar objects or another language when needed. Leave the second invitation open if the learner wants to stop.
+
+| Lesson | Learner materials | What stays with the helper |
+| --- | --- | --- |
+| O01 | Spoken story or acting it out, with no learner board | Story prompts and what to observe |
+| O02 | One picture and two lines of English print | The tracking action, starting point or return to the next line |
+| O05.choose and O07.match | Two pictures in the original order with accessible names | The anchor word, answer position and reason |
+| Other O03–O12 invitations | Blank counters with add, remove and clear controls | The target sound, beat or word count |
+| O09–O12 after listening | Optional letter tiles. O11 shows the starting word and result. O12 starts with the original word and lets the learner change one selected tile. | The requested change, teaching example and response notes |
+
+**Back to helper** puts up a neutral cover. Turn the device away before selecting **Resume with helper**. **All done → Finish with helper** closes the visit. To pause instead, use **Save and pause** on the helper screen. The same player can resume at the same invitation through the cover. For another day or another form, finish the current visit first.
+
+**Private records.** Use **Play notes → Open private play notes** to review finished visits. The game saves the date, activity, form, turn, response mode, support and materials opened. A blank row remains open. **Skipped** records a declined turn. Typed first and later responses are limited to 160 characters each. They stay in memory unless the helper selects **Save private text for both invitations**. That action copies the current text into the local player journal. Later edits require another explicit save. To remove stored text while the visit is open, clear it and save again. Keep names and identifying details out of responses.
+
+**Practice and print.** Choosing a play activity adds it to **My Course Plan → Chosen play activities**. A choice is independent of spelling and reading goals. A displayed page or letters can make a later check familiar. Spoken words, picture names and private prompts alone do not flag print. Opening a board records the material, never an answer. Ask what the learner actually saw.
+
+**Developer checks.** The catalog matches play cards to the separate oral lesson list. `echo_valley_play.gd` maintains `course_v1.play` with `draft`, `visits` and `choices`. A visit has an ID, day, full key, form, current turn and two independent rows. `echo_valley_play_view.gd` builds fresh controls when switching between helper and learner. Keep these records separate from focused marks, rewards and placement.
+
+Run the [play test](../../tests/echo_shared_play.gd) from the repository root with Godot on PATH and an existing disposable `$RunFolder`. Use the same save path for the first two commands. Reserve its `.paused` copy for the restart check.
+
+```powershell
+$PlayTest = (Resolve-Path tests/echo_shared_play.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("play-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $PlayTest -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $PlayTest -- --test-session --verify-play-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Restart test failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("boards-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $PlayTest -- --test-session --all-play-cards | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Board test failed" }
+```
+
+Require `PLAY_VISITS`, `PLAY_RESTART` and `PLAY_CARDS` with no failures or engine errors. The first two runs exercise file persistence and interruption. The last uses an in-memory journal for all 128 invitations and a JSON round trip for all 64 visits. Follow with actual device and learner trials, especially for large type, symbol recognition, assistive input and the return cover.
+
+### Letters and first words
+
+Open **Learning Center → Word Study Course → Letters and first words → Open with helper**. Keep this screen private. Start with one relevant question. Older readers can go directly to a word pair. Use a familiar response method and stop whenever needed. See the [lesson decisions](focused-checks.md#letters-and-first-words) for examples.
+
+**One letter at a time.** Choose a form and letter, then one task under lowercase or uppercase. Ask for a sound before supplying the letter name or an example. The six tasks separate sound production, choosing by sound, finding by name, matching cases, naming and forming a letter from memory. The sound tasks use *qu* while naming uses *q*. The extra LX task asks for the final two sounds in order, without showing print. Alternative pronunciations and motor barriers can leave the question open. Form B varies anchors and positions but repeats the letter. No action changes a mapping history.
+
+**One word pair.** Choose **Reading history** or **Spelling history** and select only mappings the learner has used in that direction. **Include first seven** adds m, a, s, t, i, p and n to that list. Select a mapping again to remove it. Choose **Review reading pairs** or **Review spelling pairs**.
+
+| Lesson | Required mappings for the selected pair | Observe |
+| --- | --- | --- |
+| F001 | All seven, even if these words use fewer | Blending or representing three sounds in order |
+| F002–006 | The letters in these two words | The named short vowel across different consonants |
+| F008 | qu | The opening pair only |
+| F010 | y | The initial consonant only |
+
+1. Preview the two words privately. Confirm spoken familiarity and check for earlier teaching, testing or print, including paper and other devices. Choose **Practice or prior exposure** if uncertain. Keep B for a later day. The game blocks a fresh B if this player opened A for this lesson today or on a later recorded date. Confirm the timing yourself when earlier evidence is elsewhere.
+2. For reading, **Show learner card** reveals just one word. For dictation, the private script gives the word, its meaning cue and the word again. Say them aloud and select **Cover screen** before handing over the device. Use paper, tiles or a keyboard. **Back to helper** and controller Back on a learner card both show a neutral cover. Turn the screen away before **Resume with helper**.
+3. Record the first attempt, response method and one observation. **Target difficulty** means an unaided difficulty with the named feature. Use **Other feature**, **With support** or the appropriate open observation otherwise. **Save and pause** leaves a turn unmarked. After one mark, **Continue turn 2** starts the second question. **Pause or finish** leaves unasked words untouched. Return through **Resume visit** or **Visit notes and corrections**. Use **Correct turn** to amend a response without presenting another trial.
+4. Read both observations before choosing instruction. Two independent successes describe this pair only. Two unaided difficulties with the target suggest focused practice. A mix of marks, support, language or access concerns, or a newly discovered unfamiliar word leaves the decision open. An unconfirmed or previously exposed pair stays rehearsal. No result sets placement, awards fireflies or edits the scored course queue.
+5. **Choose this practice** adds a voluntary activity to **My Course Plan → Chosen letter and word practice**. **Model and practice** opens the lesson examples and records possible exposure. For words, model one, work through the guided example, offer the repair if needed and read the short line together. Supply unfamiliar words in the line. Try the transfer suggestion in another setting.
+
+**Privacy and persistence.** The game stores the activity, date, form, case or direction, starting history, ordered words, marks, modes and exposure per player. Typed text stays in memory by default. **Save private text for this turn** copies just that response, up to 160 characters, to the local journal. Clear the field and save again to remove it. A later edit needs its own save. Keep identifying details out of the notes. The cover helps with a shared screen. It does not lock the player journal.
+
+**Developer handoff.** [First steps](../../game/scripts/activities/echo_valley_first_steps.gd) stores histories, visits and choices under `course_v1.first_steps`. The [view](../../game/scripts/activities/echo_valley_first_steps_view.gd) uses separate controls for private and learner screens. Index the first-word targets alongside other course exposure words. Previewing a pair leaves both unused. Opening dictation, showing a reading card or marking a turn records the current word. Reopening that turn keeps its original status. A different activity can make a still-unopened word familiar during a pause. The catalog validates optional cards individually. A saved visit whose card revision no longer matches is retained without fresh advice.
+
+Run the [isolated test](../../tests/echo_first_steps.gd) in the same environment as the play test. The first two runs use a real disposable player journal, a paused copy and a second profile. The inventory uses an in-memory journal.
+
+```powershell
+$FirstTest = (Resolve-Path tests/echo_first_steps.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("first-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $FirstTest -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $FirstTest -- --test-session --verify-first-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First visit reload failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $FirstTest -- --test-session --all-first-steps | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "First steps inventory failed" }
+```
+
+Require `FIRST_VISITS`, `FIRST_RESTART` and `FIRST_INVENTORY` without failures or engine errors. The full run covers 626 letter tasks across cases and forms, including the two oral x prompts, and 32 pairs containing 64 words. Check touch, screen reader announcements, physical controller navigation and actual learner responses separately.
+
+### Consonants and spelling choices
+
+Open **Learning Center → Word Study Course → Consonants and spelling choices → Open with helper**. Use the [lesson list](focused-checks.md#what-each-lesson-covers) to pick one feature. Start with reading or switch to spelling. Have a pencil, tiles or an accessible communication method ready. Only the helper records observations.
+
+1. **Reserve a pair.** The private preview shows both items. Ask about spoken familiarity and earlier practice. Check paper, other devices and other activities. A form uses the same words for reading and spelling. If either word has been shown, tested or taught, choose **Practice or prior exposure**. Use B on a later day. The game checks recorded A attempts for this feature and asks the helper to confirm timing.
+2. **Present one item.** For reading, **Show learner card** displays an unmarked word or sentence. For spelling, say the word, the private cue and the word again. Ask for the whole spelling and check only the indicated part. Use **Cover screen** before passing the device. **Back to helper** shows a neutral cover. Turn the device away before resuming.
+3. **Describe the first attempt.** Select a response method. Where parts are listed, mark each preserved part **Observed**, each different part **Changed** and any uncertain part open or unclear. Use **With support** after a clue. Then record the whole attempt. For *three*, observe th and r separately. For *squid*, listen for s, k and w. Accept local pronunciations.
+4. **Pause or continue.** A first mark unlocks **Continue turn 2**. Pausing leaves the next word unused. The same player can return through **Resume visit** or **Visit notes and corrections**. **Correct turn** amends the same record without showing a new card. Print encountered during a pause can make an untouched item familiar.
+5. **Teach after both turns.** Open **Model, repair and transfer** privately. Use the model and guided example, then show the short transfer line. Under F028 compare either end of either word separately. Under F020 and F021, **Mix four vowels after teaching** offers practice across the four endings. Opening examples can make future items familiar. **Choose this practice** adds the specific feature to **My Course Plan → Chosen consonant practice**. A helper may remove it independently of any marks.
+
+| Example | How to interpret the visit |
+| --- | --- |
+| F021.onk with *bonk* and *honk* | If the vowel and nasal sound are observed twice and only the final k changes twice, two unaided **Target difficulty** marks suggest practicing last k. Different changes, missing evidence or a supplied answer leave the question open. |
+| F028.open with *plant* and *plump* | Keep the two edges separate and describe each word individually. After both turns, try the opening of *plump* in *plum* or the ending of *plant* in *hunt*. |
+| F029.c with *cot* and *cup* | Reading gives individual word observations. On a fresh spelling pair the same initial spelling can be compared across both attempts. |
+| F040.old with *gold* and *fold* | Two ending changes with the vowel preserved call for checking the ending separately. Keep the vowel decision open. |
+| F040.wind | Reading only. Record each sentence’s pronunciation and meaning in order. B reverses the senses. Neither visit suggests placement. |
+
+**Saved observations.** The game keeps marks, parts, mode, date and exposure for each turn. It keeps the practice displays and response separate. Typed text stays in memory unless the helper chooses **Save private text for this turn** or **Save private practice text**. Each action saves just that field, up to 160 characters. Clear and save again to remove it. Omit personal details. No response changes rewards, placement or the scored course queue.
+
+**Implementation.** [Shared visits](../../game/scripts/activities/echo_valley_pair_visits.gd) and the [shared view](../../game/scripts/activities/echo_valley_pair_view.gd) also serve first steps. The [consonant rules](../../game/scripts/activities/echo_valley_consonants.gd) validate optional cards and interpret their positions. The [consonant view](../../game/scripts/activities/echo_valley_consonant_view.gd) handles private previews, comparisons and transfer. Use the [handoff contract](focused-checks.md#consonant-handoff) when extending these screens. Store the feature key, direction, mode, revision, form, visit ID and turn in `course_v1.consonants`. Use turn order to distinguish repeated spellings. Keep older records with unavailable revisions out of current advice.
+
+**Headless checks.** Use the repository root, a disposable `$RunFolder`, Godot on PATH and Node.js for the optional comparison. The [panel test](../../tests/echo_consonants.gd) exercises the controls. The [comparison script](../../tests/echo_consonant_reference.cjs) runs the fieldbook’s own functions with fictional observations.
+
+```powershell
+$Test = (Resolve-Path tests/echo_consonants.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("consonants-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Consonant visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-consonant-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Consonant reload failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("compare-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-consonants | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Consonant inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference"
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook comparison generation failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-consonants | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook comparison failed" }
+```
+
+Require `CONSONANT_VISITS`, `CONSONANT_RESTART`, `CONSONANT_INVENTORY` and `CONSONANT_REFERENCE` without engine errors or failures. Each form has 76 reading and 75 spelling visits. Across both forms, 220 visits compare a feature, 80 record individual words and two compare meaning in context. Check classroom interpretation, screen reader order, touch, physical controls and legibility separately.
+
+### Long vowels and final e checks
+
+Open **Learning Center → Word Study Course → Long vowels and final e checks → Open with helper**. The separate **Long vowels & final e** menu opens practice sentences. To keep a new word available for an independent attempt, start with the check. The [lesson list](focused-checks.md#long-vowels-and-final-e) explains which contrast each card samples.
+
+1. **Choose one feature privately.** Pick reading or spelling and a form. Confirm spoken familiarity and check paper records and other devices. Reading and spelling share the same words. Keep B for a later day. If either word has appeared before, use practice.
+2. **Check earlier reading when asked.** F044.short follows F044.long. F045.meaning follows F045.switch. Both earlier readings must be independent and every sound observed. A helper can verify an earlier record elsewhere or choose guided practice. A learner may point to a clue or need help explaining a correct reading. Record that help separately.
+3. **Show one item at a time.** Reading shows a plain word or sentence. For spelling, keep the screen private, dictate the word, give the meaning cue and repeat the word. Use paper, tiles or the usual response method. Cover the screen before passing it back. Mark each relevant part and the whole attempt separately.
+4. **Review both turns.** A change to final e twice can suggest that feature if the other letters stayed intact. A vowel change on one turn and a missing e on the other leaves the question open. F049.ce and F049.ge separate the vowel from the final consonant. F057 reading leaves written i open. Keep local speech and explanations separate from accuracy.
+5. **Teach after the check.** Open **Model, repair and transfer** for the private examples and any base or explanation. Show the transfer line after teaching. Practice responses and first attempts stay separate. Use **Choose this practice** to add the feature to **My Course Plan → Chosen vowel practice**. The two text fields save only on explicit request. No score or automatic placement changes.
+
+| Try this | Expected record |
+| --- | --- |
+| Read *not* and *note* independently, then choose **Try spelling by meaning**. | The earlier reading visit is identified. A supported second reading requires another verified record or guided practice. The helper alone sees the cue for *rode*. |
+| Spell *meet* and *meat* under F053.choice. | Each spelling and its other letters stay separate. The comparison gives no general placement. |
+| Read the two sentences for *row*. Try a pretend sign under F058. | Keep the two meanings by turn. An invented sign supplies no real-word reading evidence. |
+| Leave an ea family reserved and try F054. | **Review ea reservation** returns to the existing reservation. The two ea readings and mixed dictations leave the reserved examples covered. |
+
+**Implementation.** [Feature visits](../../game/scripts/activities/echo_valley_feature_visits.gd) and [feature screens](../../game/scripts/activities/echo_valley_feature_view.gd) serve consonants and vowels. The [vowel rules](../../game/scripts/activities/echo_valley_vowels.gd) validate the permitted directions, private spans and part names. The [vowel screens](../../game/scripts/activities/echo_valley_vowel_view.gd) link related checks. Store `course_v1.vowels` separately for each player. Recheck the recorded source after corrections and reload. A missing or disqualified source keeps the dependent visit as rehearsal. See the [data contract](focused-checks.md#vowel-handoff).
+
+**Headless checks.** From the repository root with Godot and Node.js on PATH, use a disposable `$RunFolder`. The [panel test](../../tests/echo_vowels.gd) needs a new path for each session except the explicit restart. The [fieldbook comparison](../../tests/echo_consonant_reference.cjs) runs on synthetic examples.
+
+```powershell
+$Test = (Resolve-Path tests/echo_vowels.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("vowels-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-vowel-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel reload failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" vowels
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Vowel comparison failed" }
+```
+
+Require `VOWEL_VISITS`, `VOWEL_RESTART`, `VOWEL_INVENTORY` and `VOWEL_REFERENCE` with no engine errors. Across both forms there are 88 reading and 78 spelling visits. Of these, 36 allow a narrow suggestion, 94 record individual words, 32 compare examples, two use invented labels and two compare meanings in context. Test screen reader order, physical controls, touch, legibility and agreement between observers with the intended readers and devices.
+
+### Alternating vowels and r checks
+
+Open **Learning Center → Word Study Course → Alternating vowels and r checks → Open with helper**. Choose one [lesson and feature](focused-checks.md#alternating-vowels-and-r). Use **Alternating vowels and r practice** for the nine guided lessons. Start with the check if you need an independent observation. Shared examples can make a later word familiar.
+
+**Reading.** Show just the word or sentence. Cover it before returning the screen to the helper. In F070.place let the reader point to the vowel team or explain its position. Wait until both turns are complete to give the explanation. Use F078, F081 and F082 to record local pronunciation or stress. Check written r in a separate dictation with a fresh word.
+
+**Meaning and stress.** F072.bow, F076.read and F081.perfect each have two sentences per form. The other form reverses the order of meanings. Record what the learner understood separately from the vowel or beat. For D31, a learner might identify *yesterday* correctly while giving *read* the vowel in *seed*. Mark the time observed and the vowel changed. A spelling cannot distinguish these readings.
+
+**Try an optional related spelling.**
+
+1. Choose **Spelling → Form B → F084 → Ear** on a later day with both words unused. Dictate *wear* using the private meaning cue. Cover the screen and record the first response.
+2. Choose **Dictate a related word** to try *wears*, or go straight to **Continue turn 2**. The option stays closed after a skip, access barrier or unclear response. Keep the first spelling covered.
+3. Mark the base and ending independently. If the learner repeats *wear* for *wears*, the base was retained and the ending changed. Choose **Save and return to visit**. Pausing here keeps the second word covered. Reopening an earlier related record preserves its original exposure status.
+4. Continue to *swear*. This is a different family. The related spelling contributes no extra trial or score. Use **Model, repair and transfer** after the two main responses. Keep a chosen feature in **My Course Plan → Chosen alternating vowel practice**.
+
+**Prior encounters.** Review paper work and other devices. The game links four F070 bases to their inflected forms and six F084 words to their related spellings. Seeing *boys* can make *boy* familiar and seeing *stairs* can make *stair* familiar. The optional word gets its own prior-exposure flag. Dictating *wear* immediately before *wears* still allows a first observation of the ending. Earlier use of *wears* makes that observation rehearsal. Use **Review ea reservation** under F076 to return to an active F077 reservation.
+
+**Interpretation.** Only the six reading features listed in the [lesson guide](focused-checks.md#alternating-vowels-and-r) can suggest a narrow practice activity. Both independent attempts must change the same vowel with other sounds intact. The spelling comparisons, local speech notes, invented labels and sentence meanings do not set placement. The older F069 sample with *loin* and the F081 sample reaching isolated *perfect* stay observational. F081 Form B can end after *perch* alone.
+
+**Implementation.** The [card rules](../../game/scripts/activities/echo_valley_alternatives.gd) and [private screens](../../game/scripts/activities/echo_valley_alternative_view.gd) use the [shared vowel checks](../../game/scripts/activities/echo_valley_vowel_features.gd) and [follow-up controls](../../game/scripts/activities/echo_valley_vowel_feature_view.gd). Keep each player's `course_v1.alternatives` separate. The optional `relative` object stores the exact word, replay flag, base and ending. Save exposure before revealing its cue. Restore the main turn independently. The [handoff](focused-checks.md#alternating-vowel-handoff) covers eligibility and the protected examples.
+
+**Headless checks.** Use a disposable `$RunFolder` with Godot and Node.js on PATH. The [panel tests](../../tests/echo_vowels.gd) use `--alternatives` for this bank. The [fieldbook comparison](../../tests/echo_consonant_reference.cjs) accepts `alternatives` as its final argument.
+
+```powershell
+$Test = (Resolve-Path tests/echo_vowels.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("alternatives-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives --verify-vowel-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives --all-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" alternatives
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --alternatives --compare-vowels | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Alternating vowel comparison failed" }
+```
+
+Require `ALTERNATIVE_VISITS`, `ALTERNATIVE_RESTART`, `ALTERNATIVE_INVENTORY` and `ALTERNATIVE_REFERENCE` with no engine errors. Both forms together have 60 reading and 56 spelling visits. Check all 232 main turns and six optional dictations. Compare context, accessibility, pronunciation and spelling decisions with two helpers on the intended devices.
+
+### Syllables and longer words
+
+Open **Learning Center → Word Study Course → Syllables and longer words → Open with helper**. Pick a [lesson and feature](focused-checks.md#syllables-and-longer-words). Use **Longer word practice** for a guided lesson. If you want an independent sample, check before sharing examples.
+
+1. **Start with the whole word.** Check spoken familiarity, other activities, paper work and other devices privately. Show one plain word for reading. For spelling, keep the screen hidden and say the word, the cue and the word again. The two directions share words. Keep B for another day.
+2. **Keep the first attempt.** For F090 record where the reader first divided the word, or choose **Read as a whole**. If the reader starts with a short vowel in *lotus*, then changes the grouping unaided, keep the first vowel observation and select **Independent repair** under **Second attempt**. Use **Changed after a cue** when help prompted the change.
+3. **Check the rest of the word.** A missing opening in *ignite* calls for checking that part before deciding about final e. A local glide in *bias* gives no evidence about written vowel order. In *hurdle*, distinguish the vowel from the final unit. The separate F089 joining check retains its own cursor and results.
+4. **Try a report before teaching.** After two recorded reading turns, choose **Show short report** or **Seen elsewhere · show as rehearsal**. The learner sees two plain sentences. Use **Back to helper** and pass the covered screen back. Ask the private question. Accept an equivalent explanation, gesture or communication aid.
+5. **Record reading and meaning separately.** A learner can self-correct *miner* and still need help explaining the lamp. Save both observations. **Review report notes** opens the record privately. **Show report again** records a repeat and preserves the original judgments. Spelling visits have no report.
+6. **Teach and revisit.** Use **Model, repair and transfer** after checking. **Choose this practice** keeps the feature in **My Course Plan → Chosen longer word practice**. The first response and practice text save only on explicit request. Neither a repair nor a report changes scores or placement.
+
+**Shared reports.** Each lesson has one report per form. F090.open A and F090.closed A both use the *miner* report. Showing it under a second feature makes that showing rehearsal. The second visit has its own blank observations. Form B uses *nylon*. Every word the learner sees counts toward later checks, including *wall* and *tunnel* in the first report.
+
+**Implementation.** The [syllable rules](../../game/scripts/activities/echo_valley_syllables.gd) and [private report screens](../../game/scripts/activities/echo_valley_syllable_view.gd) use `course_v1.syllables`. Keep the grouping and second attempt on the same row. The optional report stores the target, text revision, prior encounter, outside history, repeat status, reading and meaning. Save the report and exposure together before display. An unavailable report version keeps its record separate from the current question. See the [handoff contract](focused-checks.md#longer-word-handoff).
+
+**Headless checks.** Run the [panel test](../../tests/echo_syllables.gd) from the repository root. Use a disposable `$RunFolder` with Godot and Node.js on PATH. Keep the same path for the restart, then use a fresh path for the inventory and the [fieldbook comparison](../../tests/echo_consonant_reference.cjs).
+
+```powershell
+$Test = (Resolve-Path tests/echo_syllables.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("syllables-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-syllable-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-syllables | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" syllables
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-syllables | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Longer word comparison failed" }
+```
+
+Require `SYLLABLE_VISITS`, `SYLLABLE_RESTART`, `SYLLABLE_INVENTORY` and `SYLLABLE_REFERENCE` without engine errors. Both forms together have 44 reading and 44 spelling visits. Of these, 40 check a matched feature, 24 compare examples and 24 keep observations word by word. Check physical input, screen reader order, legibility and agreement between helpers separately with the intended readers.
+
+### Word endings and contractions
+
+Open **Learning Center → Word Study Course → Word endings and contractions → Open with helper**. Choose a [lesson and feature](focused-checks.md#word-endings-and-contractions). For teaching without a check, open **Word ending practice**. Use a familiar spoken word and the learner’s usual response method. Reserve the other form for another day.
+
+1. **Listen before asking for the base.** For F097–F102, show the plain sentence. After the first reading, ask for the word without its ending. In spelling, keep the screen covered and dictate the word and sentence before asking about the base. Record the whole response and each part separately. A familiar base such as *seed* can be recorded alongside a first encounter with *seeded*.
+2. **Compare three endings later.** In F099 and F102, use the three-word reading review after the individual endings. Switch to spelling for a different three-word set. For example, F102.review A uses *plucked*, *seeded* and *plowed*. F102.dictate A reserves *dented*, *roared* and *whisked*. Finish or skip each turn before moving on. A skipped sentence counts as encountered. An unopened sentence remains available.
+3. **Check doubling in spelling.** In F104 ask for the whole spelling, original base and reason. Compare *tagging* with *beeping*. Distinguish the consonant choice from the suffix letters. Keep mixed past-tense examples separate. A repeated isolated change on a fresh matched pair can suggest focused practice. Help, local variation or conflicting evidence keeps the judgment open.
+4. **Rebuild the short form in context.** F108 gives the helper the full words and missing letters. In spelling, dictate the expanded sentence. For *she’s eaten*, say *she has eaten*. Offer paper or tiles for an inaccessible apostrophe key. Record a keyboard barrier separately. All contractions are context practice. Use F109 for ownership.
+5. **Teach after the last turn.** Open **Model, repair and transfer** or save a feature with **Choose this practice**. Find it under **My Course Plan → Chosen word ending practice**. Typed notes stay in the session unless explicitly saved. No result changes placement or awards points.
+
+**Implementation.** The [ending rules](../../game/scripts/activities/echo_valley_endings.gd) and [private screens](../../game/scripts/activities/echo_valley_ending_view.gd) use `course_v1.endings`. Each opened row stores its day, earlier whole-word encounter and, where applicable, prior base familiarity. Record every word in the original sentence in both directions. A prior reading of the same target makes spelling rehearsal. Check the [handoff contract](focused-checks.md#word-ending-handoff) for validation and resume rules.
+
+**Headless checks.** Run the [panel test](../../tests/echo_endings.gd) from the repository root with Godot and Node.js on PATH. Set `$RunFolder` to a disposable directory. Use the same synthetic profile for the restart and a new path for the inventory and [fieldbook comparison](../../tests/echo_consonant_reference.cjs).
+
+```powershell
+$Test = (Resolve-Path tests/echo_endings.gd).Path
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("endings-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending visits failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --verify-ending-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending restart failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("inventory-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --all-endings | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending inventory failed" }
+node tests/echo_consonant_reference.cjs "$env:ECHO_VALLEY_TEST_SAVE.reference" endings
+if ($LASTEXITCODE -ne 0) { throw "Fieldbook cases failed" }
+godot --headless --audio-driver Dummy --path game --script $Test -- --test-session --compare-endings | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Word ending comparison failed" }
+```
+
+Require `ENDING_VISITS`, `ENDING_RESTART`, `ENDING_INVENTORY` and `ENDING_REFERENCE` without engine errors. The two forms cover 54 reading and 54 spelling visits. Of these, 64 check a matched feature, 28 compare examples and 16 use contractions in context. The comparison checks 224 prompts and 51,384 simulated judgments. Check physical controls, screen reader order, readability and agreement between helpers with intended users.
+
+### Subject reading and observer review
+
+Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse the observation rules. This review is separate from student progress. Never import the pair of labels as two attempts. In particular a shared skip, cue, prior exposure or access barrier cannot count toward a placement rule.
+
+Open **Word Study Course → Subject vocabulary**. Choose a family and one form. Dictate privately, show the unmarked reading words, then show the passage. Select **Return to helper** and take back the screen before opening private observations. Ask the meaning question. On a transfer card a separate prompt invites the reader to build a related word. Wait for that attempt before showing a possible response. Open **Show reading key privately** to check the first reading. Closing the key keeps any marks already entered.
+
+**From a focused check.** After a root or combining-form check in **Focused checks**, or a stress pair in **Word applications**, choose **Try a subject passage** on the result. Use **View focused visits** for an earlier form. Each eligible visit links to one passage, including a two-turn check. Reading and spelling lead to the same subject record for that card and form. Save any focused review notes before leaving the review screen.
+
+| What the helper sees | What happens |
+| --- | --- |
+| Try a subject passage | The form on that visit opens at covered dictation. Choosing the link alone presents no target words. |
+| Resume subject passage | The same card and form resume the saved step. Private notes reopen behind the cover. |
+| Review subject observations | A completed form opens behind the cover for editing. The learner does not repeat the prompts. |
+| Another subject visit is paused | Return to **Subject vocabulary** to finish it or deliberately discard the draft. The link never replaces another draft. |
+
+Saving or pausing returns focus to the link that opened the passage. After a restart, use **Saved course check results** or **Subject vocabulary** to resume. A skipped first turn, missing link or mismatch between the saved turn and the selected family leaves the passage unavailable from that visit. Helpers can still choose the family separately.
+
+**Check the two word orders.** On F122.shift B reading, the learner sees *solidity · solid*. Open **Review turn 1 privately** after the response. Record each word’s stress separately. **Show word and comparison** shows beats 2 and 1 in printed order, then explains the comparison starting with the base. The linked F122.fieldShift B passage has a different pair, *practicality · practical*, with beats 3 and 1. These are two separate observations. The focused spelling turn asks about the spelling of the base and has no stress pickers.
+
+The [headless subject test](../../tests/echo_subject_visits.gd) checks the fields and journal round trip for every form. It also drives both forms of F121.hydro, F120.fieldPort, F122.fieldShift, F123.fieldShift and F123.fieldSteady through the interface. It loads the panel and journal directly so you can run it before importing the 3D world. Set `$RunFolder` to an existing disposable directory. Launch from the repository root with the Godot executable on PATH. The second invocation reads the paused and completed test journals in a fresh process.
+
+```powershell
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("subject-" + [guid]::NewGuid().ToString("N") + ".json")
+$SubjectTest = (Resolve-Path tests/echo_subject_visits.gd).Path
+godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Subject visit test failed" }
+godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session --verify-subject-reload | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Subject restart test failed" }
+$env:ECHO_VALLEY_TEST_SAVE = Join-Path $RunFolder ("links-" + [guid]::NewGuid().ToString("N") + ".json")
+godot --headless --audio-driver Dummy --path game --script $SubjectTest -- --test-session --all-subject-links | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Subject link test failed" }
+```
+
+The third command runs the longer interface test in a separate disposable journal. Require `SUBJECT_LINKS` with 56 combinations and no failures. For each case it starts from a fresh history, opens the matching passage, checks the private dictation and learner screens, saves only a word-building observation and returns to results.
+
+Require `SUBJECT_VISITS` and `SUBJECT_RESTART` with no failures and check the engine logs for script errors. The test compares all 26 catalog cards with the bundled source. It reopens the journal during a passage and again during a private note, verifies the return cover, checks a second profile, and preserves a preexisting F050 draft and reading goal. Two synthetic version 1 cases cover a journal without subject data and an older six-field record with an original response. Reserve the original test path and both `.paused` and `.linked` files for the restart run. The linked test checks 14 families across two forms and two directions. It follows F122.shift B through pause, reopen, save and review.
+
+On F120.fieldPort B and F122.fieldShift B, the test sends controller events from **Show answer privately** to **Save observations**. It opens and closes the reading key, checks that each picker scrolls into view and changes every mark to **Independent** and back to **Open**. Repeat with a physical controller and a screen reader before signing off on accessibility.
+
+| Fieldbook label | Game key | Synthetic result |
+| --- | --- | --- |
+| Spelling | `spelling` | Independent |
+| Whole-word reading | `word_reading` | Rehearsal |
+| Meaningful parts | `parts` | Uncertain |
+| Stress | `stress` | Skipped |
+| Passage reading | `passage_reading` | Needed support |
+| Meaning | `meaning` | Independent on transfer B, otherwise Open |
+
+**Additional observations.** `secondary_reference(id, form)` in the course catalog checks the private material for the selected form. `secondary_domains` in the course state supplies the names for the controls and saved notes. A record belongs to one player, full card key and form. **Review Form A observations** edits that record. Select **Open** and save to clear one mark.
+
+| Private source on the form | Saved note keys | Acceptance case |
+| --- | --- | --- |
+| `reading_parts` on F120 and F121 | `target_letters`, `other_part` | The three literal strings before, within and after the target must join to `read[0]`. Only the middle string is highlighted in private. Keep the other letters together for the note, even when they surround the target. |
+| `reading_beats` on F122 and F123 | `first_reading`, `second_reading`, `first_stress`, `second_stress` | The two one-based beat numbers align with the two displayed words. F122.fieldShift B uses [3, 1]. One word can be read independently while its stress is uncertain and the second word remains unasked. |
+| `build` and `example` on the 14 transfer cards | `related_word` | Ask after the passage. Reveal the possible response only on helper request. Leave word building open when only meaning was observed. |
+
+All marks are optional. Only selected marks are stored, including in a paused draft. Older records open with their original fields intact. A missing or inconsistent reference suppresses the affected controls and leaves the other tasks available. When revising a pair, update the reviewed word order and beats in both `scripts/echo_course.py` and `SECONDARY_BEATS` in the game catalog. Test A and B separately. Check learner text and accessibility labels for accidental hints. Return through the cover with all answers hidden. Never infer stress, reading, mastery or a goal from another mark.
 
 ## Reproduce the reference behavior
 
@@ -50,8 +412,8 @@ Use string IDs unchanged. A group such as V07 covers a family. A lesson such as 
 | `course.chapters[]` | Present start, repair, text title and passage. Ask the question after reading. Evidence is a helper cue. Store passage understanding separately from decoding. |
 | `checks.starts[setting]` | Choose a short subset from play, first, patterns, study, families or academic. Let the helper add or remove targets. Do not run all 163 in sequence. |
 | `checks.words[id][form]` | Each form A/B contains spell and read arrays. Spell entries contain word and context. Read entries are strings. Index 0 starts and index 1 follows a target difficulty. |
-| `checks.novel[id][form]` | Optional on 24 targets. Two invented labels per form each have a private rhyme or word-part anchor. Accept reasonable alternatives. Record separately from ordinary reading. |
-| `checks.contrasts[]` | D01–D55 each point to a lesson and contain A/B objects with spell, context and read. Use to isolate alternatives. A single example cannot confirm a pattern. Mark repeats and shared bases. |
+| `checks.novel[id][form]` | Optional on 24 targets. Each label has a private rhyme or word-part anchor. Exclude *noil* from F069 Form B. Accept reasonable alternatives. Keep these separate from ordinary reading. |
+| `checks.contrasts[]` | D01–D55 each point to a lesson and contain A/B objects with spell, context and read. For D31 use `F076.read` in full sentences for reading only. A single example cannot confirm a pattern. Mark repeats and shared bases. |
 | `checks.pilot[legacyId]` | Candidate lesson IDs. Keep original observations under their original IDs. Multiple suggestions require a helper choice. Never copy an old result into every mapped lesson. |
 
 Example input from F050 A follows. Its second spelling prompt is conditional. After spelling, switch to the reading word without showing the helper’s teaching note.
@@ -88,11 +450,13 @@ The three F109 ownership routes offer paper dictation and a written-choice direc
 
 **Private response review** is available from focused visit history for completed turns with `focus_part`. A helper can save the original response, separate spelling or pronunciation notes, and word meaning. Applicable reading checks also offer a stress observation. **Show word and comparison** reveals the marked letters and optional `after` prompt once the helper chooses to compare. The saved turn keeps its review content and notes, and the original marks and plan remain independent.
 
+For F120 and F121, `other_part` and `part_meaning` describe the rest of the word and the meaning of the target part. For F122 and F123, `first_stress` and `second_stress` follow reading order. Spelling uses `base_spelling`. Keep legacy `base_word` entries under their original label. Store these fields under the focused turn’s `review_notes`. The [linked passage](#subject-reading-and-observer-review) uses separate subject notes, even where the field names match.
+
 **Word-building review** also stores the authored `source_word` when the comparison names it. The helper can record the base or related word from memory, and record spelling change, affix meaning and stress where the activity calls for them. The comparison first appears on **Show word and comparison**. Check setup uses the active player's recorded exposures to distinguish an exact repeat from an earlier related word. A related word prompts a helper check for support. Exact repeats use the existing rehearsal flag.
 
 **Short check sessions** offer a break after two consecutive unaided difficulties when another item is pending. The saved draft retains the break and keeps the upcoming word covered. **Continue check** resumes from that word. **Finish with completed checks** keeps completed lesson and direction pairs in mixed or regular checks. A direction awaiting a follow-up stays unfinished, and any earlier complete observation for it stays in the journal.
 
-**Subject vocabulary** uses the 12 cards in `focus.secondary`. A helper opens dictation privately before the learner screens show the plain words and passage. After the passage, a cover screen lets the helper take over before opening the question or saving observations. The active step, one editable six-domain record per card and form, and any family chosen for **My Course Plan** belong to the active player. These records stand on their own without a score, reward or automatic practice assignment.
+**Subject vocabulary** uses the 12 initial and 14 transfer cards in `focus.secondary`. A helper opens dictation privately before the learner screens show the plain words and passage. After the passage, a cover screen lets the helper take over before opening the question or saving [observations and optional details](#subject-reading-and-observer-review). The active step, one editable record per card and form, and any family chosen for **My Course Plan** belong to the active player. These records stand on their own without a score, reward or automatic practice assignment.
 
 **Guided practice** shows the `look`, `teach` and `apply` entries in the 42 review cards, organized by chapter and available without a check. A saved card reopens from **My Course Plan** in the active slot. The original word pairs for these lessons report helper observations. The helper can open the corresponding card and choose whether to save it. A check with a full focused route ID still offers practice for that exact skill and direction when the evidence supports it.
 

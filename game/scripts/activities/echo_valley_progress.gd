@@ -37,6 +37,8 @@ var slower_voice := false
 var spelling_bee_best: Dictionary = {}
 var spelling_bee_level := ""
 var spelling_bee_round: Dictionary = {}
+# Insertion order preserves the last pattern across changes to numbered sets.
+var spelling_bee_practice := {}
 var bee_bank := Bee.Bank.new(REVIEW_DAYS)
 var lookout_celebrated := false
 var previous_placement_results: Dictionary = {}
@@ -58,6 +60,7 @@ func load_from(save_path: String) -> void:
  spelling_bee_best.clear()
  spelling_bee_level = ""
  spelling_bee_round.clear()
+ spelling_bee_practice.clear()
  bee_bank.restore(null)
  bee_bank.restore_review(null, Bee.SETS)
  lookout_celebrated = false
@@ -82,6 +85,11 @@ func load_from(save_path: String) -> void:
  spelling_check_results = _read_spellings(data.get("spelling_check_results"))
  previous_spelling_check_results = _read_spellings(data.get("previous_spelling_check_results"))
  bee_bank.restore(data.get("spelling_bee_recent"))
+ var shown: Variant = data.get("spelling_bee_practice")
+ if shown is Array and not shown.is_empty() and bee_bank.load_bank():
+  for word: Variant in shown:
+   if word is String and bee_bank.by_word.has(word):
+    spelling_bee_practice[word] = true
  bee_bank.restore_review(data.get("spelling_bee_review"), Bee.SETS, data.get("spelling_bee_followups"))
  var saved_level: Variant = data.get("spelling_bee_level")
  if saved_level is String and saved_level in Bee.Bank.ADAPTIVE_LEVELS:
@@ -152,6 +160,7 @@ func save() -> Error:
   "spelling_bee_best":spelling_bee_best,
   "spelling_bee_level":spelling_bee_level,
   "spelling_bee_round":spelling_bee_round,
+  "spelling_bee_practice":spelling_bee_practice.keys(),
   "spelling_bee_recent":bee_bank.recent,
   "spelling_bee_review":bee_bank.review,
   "spelling_bee_followups":bee_bank.followups,

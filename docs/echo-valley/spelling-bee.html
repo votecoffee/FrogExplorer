@@ -151,6 +151,28 @@ button:disabled{opacity:.6;cursor:default}
 #visitFinish{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 22px;background:#e7f2e8}
 #visitStarter{max-width:100%}
 #visitMessage{color:#744606;font-weight:650}
+#startTitle{padding:17px 22px;background:#164d3a;color:white}
+#startTitle h2,#startRows h3{margin:0}
+#startTitle p{color:inherit}
+#startPanel .controls{margin:0;background:#eef6ee;padding:14px 22px}
+#startSwitch{flex:0 1 154px}
+#startSummary{margin:0 0 6px;color:#164d3a;font-size:1.08rem}
+#startRows b{color:#126351}
+#startStatus:empty{display:none}
+#startStatus{padding:0 14px}
+.startPattern{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+@media(max-width:610px){
+ #startPanel .controls,.startPattern{display:grid;grid-template-columns:minmax(0,1fr)}
+ #startPanel .controls,#startTitle{padding:13px}
+}
+@media print{
+ #startPanel .actions,#startPanel button,#startPanel .controls,#startStatus{display:none}
+ #startPanel .sheet{overflow:visible}
+ #startTitle{background:white;color:black;padding:0}
+ #startPanel .visitCard{padding:6px 0}
+ #startPanel p,#startPanel b{font-size:10pt;margin:3px 0}
+ #startPanel h3{font-size:11pt}
+}
 #visitAgenda{overflow-wrap:anywhere}
 #visitAgenda p{break-inside:avoid}
 .visitExample{padding:6px 0;border-top:1px solid #dee6df}
@@ -206,6 +228,51 @@ button:disabled{opacity:.6;cursor:default}
 #sentenceControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 95px}
 @media(max-width:760px){#sentenceControls,.sentenceFields{grid-template-columns:minmax(0,1fr)}}
 @media print{.heading button{display:none}}
+#morePanel{max-width:800px;margin:10px auto 40px}
+body:has(#morePlay:not([hidden])) #stats{display:none}
+#morePanel .controls{margin:0;background:#eff6ec;padding:17px 22px;align-items:start}
+#morePanel .controls label+label{flex:1.4}
+#moreHead{padding:20px 24px;background:#14483c;color:white}
+#moreHead h2,#moreStep{margin:0;line-height:1.25}
+#moreHead p{color:#daecdc}
+#moreHead p:empty{display:none}
+#morePanel .actions{justify-content:flex-start;flex-wrap:wrap}
+#moreBody{padding:22px 24px}
+#moreBody p{margin:0 0 14px}
+#moreContinue{max-width:100%;white-space:normal}
+#moreLeft{font-weight:650;color:#125846}
+#moreSets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin-top:20px}
+#moreSets button{display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding:15px}
+#moreSets button:not(:disabled){background:#f5f9f1;color:#125846}
+#moreSets button:not(:disabled):hover{background:#deeddf}
+#moreSets small{font-weight:500;color:inherit}
+#moreBody #moreNote{margin:18px 0 0;color:#405b50;font-size:.95rem}
+#morePlay{display:grid;gap:16px}
+#moreClues{font-size:clamp(1.1rem,3vw,1.37rem);overflow-wrap:anywhere}
+#moreClues p{color:#173f36}
+#moreHint{font-size:.95rem;font-weight:650;color:#755109}
+#morePlay form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+#morePlay label{flex:1 1 280px}
+#moreInput{display:block;font:500 1.2rem system-ui;width:100%;color:#103e33;margin-top:5px;padding:11px;border:1px solid #7aa895;border-radius:10px}
+#moreAnswer{display:block;font-size:clamp(1.25rem,5vw,2.2rem);line-height:1.25;color:#135b46;margin:0 0 14px;overflow-wrap:anywhere}
+#morePlay .actions,#moreBody .actions{margin:0}
+@media(max-width:760px){
+ #morePanel .controls{grid-template-columns:minmax(0,1fr)}
+ #morePanel .controls,#moreHead,#moreBody{padding:16px}
+ #morePlay form button{width:100%}
+}
+#morePaper{display:none}
+@media print{
+ #morePanel button,#morePanel form,#morePanel .controls,#morePanel .actions{display:none}
+ #moreHead{background:white;color:black}
+ #morePaper:not(:empty){display:block}
+ #morePaper:not(:empty)~.sheet{display:none}
+ #morePaper h2{margin:0;font-size:14pt}
+ #morePaper article{break-inside:avoid;padding:11pt 0}
+ #morePaper article p{font-size:13pt;color:black;line-height:1.3;margin:4pt 0}
+ #morePaper h3{margin:0;font-size:11pt}
+ #morePaper article::after{content:"";display:block;border-bottom:1px solid #193b34;height:34pt}
+}
 </style>
 </head>
 <body>
@@ -221,6 +288,8 @@ Echo Valley</div><span id="stats"></span></div></header>
 <section id="visits" hidden>
 <div class="actions">
 <button id="leaveVisits">Back to caller</button>
+<button id="openStarts">Find a starting point</button>
+<button id="openPractice">More practice</button>
 <button id="openChecks">Pattern checks</button>
 <button id="openLessons" class="primary">Teaching plan</button>
 <button id="loadVisits">Open progress</button><input type="file" id="visitFile" accept=".json,application/json" hidden>
@@ -236,7 +305,7 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div class="actions"><button id="visitList">Copy review list</button><button id="visitRound">Copy current round</button></div>
 <label>Starter from any level<select id="visitStarter"></select></label>
 <div class="actions"><button id="visitAdd">Add starter</button></div>
-<p class="note">Use Add game checks for the same learner’s export. It keeps your visits and adds new or later marks. Open progress replaces the entire record. Choose Save progress before closing this tab. The file contains spellings, results, dates and review steps. Keep it private. Guided visits leave the caller’s list and game save unchanged.</p>
+<p class="note">Use Add game checks for the same learner’s export. It keeps your visits and adds new or later marks. Open progress replaces the entire record. Choose Save progress before closing this tab. The private file includes spellings, results, dates, review steps and answers shown in More practice. Guided visits leave the caller’s list and game save unchanged.</p>
 </details>
 </div>
 <div class="sheet" id="visitToday">
@@ -250,6 +319,44 @@ Echo Valley</div><span id="stats"></span></div></header>
 <div id="visitSchedule" class="sheet" hidden>
 <div class="row"><h2>Review dates</h2></div>
 <div id="visitAgenda"></div>
+</div>
+</section>
+<section id="startPanel" hidden>
+<div class="actions"><button id="startBack">Back to visits</button><button id="startSave">Save progress</button><button id="startPrint">Print starting guide</button></div>
+<div class="sheet">
+<div id="startTitle" tabindex="-1"><h2>Find a starting point</h2>
+<p>For a helper · Start with one or two activities. Offer a break after two difficulties or whenever the learner wants. These are practice choices. They do not set placement.</p></div>
+<div class="controls"><label>Setting or skill level<select id="startPick"></select></label>
+<label id="startSwitch" hidden>Form<select id="startForm"><option value="a">Check A</option><option value="b">Check B</option></select></label></div>
+<div class="visitCard"><h3 id="startSummary" aria-live="polite"></h3><p id="startCoach"></p>
+<p id="startDirections" hidden>Keep the screen facing you. Start with one word on one form. Say it, read its sentence and repeat it. Use a different word before teaching if needed. Keep the other form for another day. The advice below uses only the selected form.</p></div>
+<p id="startStatus" role="status" class="note"></p><div id="startRows"></div>
+</div>
+</section>
+<section id="morePanel" hidden>
+<div class="actions"><button id="moreBack">Back to visits</button><button id="moreChoose" hidden>Choose a set</button><button id="morePrint" hidden>Print blank set</button></div>
+<div id="morePaper"></div>
+<div class="sheet">
+<div id="moreHead"><h2 id="moreStep" tabindex="-1">More practice</h2><p id="moreTip"></p></div>
+<div class="controls" id="morePick">
+<label>Level<select id="moreLevel"></select></label>
+<label>Pattern<select id="morePattern"></select></label>
+</div>
+<div id="moreBody">
+<div id="moreMenu">
+<p id="moreLeft"></p><button class="primary" id="moreContinue" hidden></button>
+<div id="moreSets"></div><p id="moreNote"></p>
+</div>
+<div id="morePlay" hidden>
+<div id="moreClues"><strong id="moreAnswer" hidden></strong><p id="moreFirst"></p><p id="moreSecond"></p><div id="moreHint"></div></div>
+<form id="moreForm" autocomplete="off">
+<label>Your spelling<input id="moreInput" maxlength="24" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+<button id="moreSubmit" class="primary" type="submit">Check spelling</button>
+</form>
+<div class="actions"><button id="moreStudy">Study the word</button><button id="moreRetry">Cover and retry</button><button id="moreNext">Pass</button></div>
+</div>
+<div id="moreCover" hidden><p>Practice is closed. The next screen contains helper notes and answers.</p><button id="moreReturn">Helper ready</button></div>
+</div>
 </div>
 </section>
 <section id="lessonPanel" hidden>
@@ -381,7 +488,13 @@ const levels=/*BANK*/null;
 const alternatives=/*REVIEW*/null;
 const quickOnly=/*QUICK*/null;
 const checkLibrary=/*CHECKS*/null;
+const startingGuide=/*STARTS*/null;
 const lessonLibrary=/*LESSONS*/null;
+const practiceLibrary=/*PRACTICE*/null;
+const practiceKeys=new Map();
+for(const [key,sets] of Object.entries(practiceLibrary)){
+ for(const batch of sets)for(const word of batch)practiceKeys.set(word,key);
+}
 const el=id=>document.getElementById(id);
 const level=el("level"),skill=el("skill"),words=el("words");
 const patternSelect=el("pattern");
@@ -825,7 +938,12 @@ function toggleSentences(){
 el("openSentences").onclick=toggleSentences;
 /*GUIDED_VISITS*/
 populate();
-if(document.querySelector("main").dataset.start==="sentences"||location.hash==="#sentences")toggleSentences();
+const startScreen=document.querySelector("main").dataset.start;
+if(location.hash==="#practice"||(!location.hash&&startScreen==="practice")){
+ el("openVisits").click();el("openPractice").click();
+}else if(location.hash==="#guide"||(!location.hash&&startScreen==="guide")){
+ el("openVisits").click();el("openStarts").click();
+}else if(startScreen==="sentences"||location.hash==="#sentences")toggleSentences();
 </script>
 </body>
 </html>

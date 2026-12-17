@@ -8,6 +8,7 @@ const elements = new Map();
 function element(){
   return {
     children:[],value:"",
+    set id(value){elements.set(value,this)},
     replaceChildren(...items){this.children=items},
     append(...items){this.children.push(...items)},
     setAttribute(){},focus(){}
@@ -24,13 +25,13 @@ const sandbox = {
 // Only skip the unrelated initial draw and sentence-mode routing.
 new vm.Script(code);
 vm.runInNewContext(code.slice(0,code.lastIndexOf("\npopulate();"))+
-  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review};",sandbox);
+  "\nthis.api={model:createVisitModel(prompts,alternatives,patterns,partners),library:createCheckModel(checkLibrary),startingAction,startingGuide,teachingPlan,lessonLibrary,prompts,patterns,partners,clueWords,levels,review,practiceKeys,visits};",sandbox);
 const {model:m,library,prompts,patterns,partners,clueWords,levels,review} = sandbox.api;
 const day="2028-02-28";
 const record=(rows,results,date=day,retry="")=>m.record(rows,new Map(Object.entries(results)),date,retry);
 const words=rows=>rows.map(r=>r.word).join(" ");
 const all=m.add([],prompts.keys());
-assert.equal(all.length,3330);
+assert.equal(all.length,3813);
 assert.equal(m.encode(m.readProgress(m.encode(all),day).rows),m.encode(all));
 assert(m.encode(all).length<1024*1024);
 assert.equal(m.focus(all).length,0);
@@ -134,6 +135,20 @@ const result=m.readProgress(bytes,day,library);
 assert.equal(m.encode(result.rows,result.checks),bytes);
 assert.equal(m.readProgress(m.encode([],checks),day,library).rows.length,0);
 assert.equal(m.readProgress(m.encode(all),day,library).checks.size,0);
+const shown=new Set(sandbox.api.practiceKeys.keys());
+assert.equal(shown.size,1803);
+const full=m.encode(all,checks,shown);
+assert(Buffer.byteLength(full)<1024*1024);
+const resume=m.readProgress(full,day,library);
+assert.equal(m.encode(resume.rows,resume.checks,resume.shown),full);
+assert.equal(result.shown.size,0);
+const onlyPractice=JSON.parse(m.encode([],null,new Set(["pan","there've"])));
+assert.equal(m.readProgress(JSON.stringify(onlyPractice),day,library).shown.size,2);
+assert.throws(()=>m.mergeChecks(checks,m.readProgress(m.encode([],checks,shown),day,library)));
+for(const invalid of [null,[],{},["pan","pan"],["mat"],["unlisted"],[123]]){
+ assert.throws(()=>m.readProgress(JSON.stringify({...onlyPractice,shown:invalid}),day,library));
+}
+assert.throws(()=>m.readProgress(JSON.stringify({...onlyPractice,typed:"sample"}),day,library));
 const one=JSON.parse(m.encode([],new Map([["mat",{mark:"part",date:day}]])));
 const current=new Map([
   ["mat",{mark:"whole",date:day}],["fan",{mark:"help",date:"2028-02-27"}],
@@ -200,9 +215,146 @@ assert.equal(plan(dated({mat:"whole"}),older).plan[0].reason,"apply");
 assert.equal(plan(new Map(),older).plan[0].reason,"inspect");
 assert.equal(plan(dated({mat:"miss",sheep:"miss",shop:"miss"})).plan[0].lesson.key,"P009");
 
-// A partial visit and undo must preserve unmarked items and the caller's list.
+// The recommendation uses only the selected form, independent of word order.
+const {startingAction,startingGuide}=sandbox.api;
+const outcomes={};
+const choices=["","skip","help","miss","part","whole"];
+for(const a of choices)for(const b of choices)for(const c of choices){
+  const slots=library.cards[1].a;
+  const marks=new Map();
+  [a,b,c].forEach((mark,i)=>{if(mark)marks.set(slots[i].word,{mark,date:day})});
+  const code=startingAction(library.report(slots,marks));
+  assert(startingGuide.actions[code]);
+  outcomes[code]=(outcomes[code]||0)+1;
+}
+assert.deepEqual(outcomes,{open:1,skip:7,help:37,whole:19,part:61,mixed:66,again:15,repeat:10});
 const click=id=>el(id).onclick();
 click("openVisits");
+// Continue follows every set in order. Manual choices remain available for repeats.
+click("openPractice");
+// Include headings and instructions in the audit. A label like "Date"
+// can give away a short spelling even when both sentences are clean.
+for(const level of levels){
+  el("moreLevel").value=level.id;
+  el("moreLevel").onchange();
+  for(const lesson of sandbox.api.lessonLibrary.filter(item=>item.level===level.id)){
+    el("morePattern").value=lesson.key;
+    el("morePattern").onchange();
+    const buttons=el("moreSets").children;
+    for(const [index,button] of buttons.entries()){
+      assert(!el("moreContinue").hidden);
+      assert(el("moreContinue").textContent.startsWith("Continue · Set "+(index+1)+" ·"));
+      click("moreContinue");
+      const printed=el("morePaper").children.flatMap(n=>[n.textContent,...n.children.map(child=>child.textContent)]);
+      const tokens=new Set(clueWords(printed.join(" ")));
+      for(let i=2;i<el("morePaper").children.length;i++){
+        const prompt=["moreBack","moreStep","moreTip","moreFirst","moreSecond","moreHint","moreNext"]
+          .map(id=>el(id).textContent).join(" ");
+        click("moreStudy");
+        const word=el("moreAnswer").textContent;
+        assert(!tokens.has(word)&&!clueWords(prompt).includes(word),lesson.key+" discloses "+word);
+        click("moreRetry");
+        assert(!clueWords(el("moreStep").textContent).includes(word));
+        click("moreNext");
+      }
+    }
+    assert(el("moreContinue").hidden);
+    assert(!el("moreSets").children[0].disabled);
+  }
+}
+click("moreBack");click("moreReturn");
+assert(!el("saveVisits").disabled);
+sandbox.confirm=()=>false;
+assert.equal(sandbox.api.visits.reset(),false);
+click("openPractice");
+assert.equal(el("morePattern").value,"P222");
+assert(el("moreContinue").hidden);
+click("moreBack");click("moreReturn");
+sandbox.confirm=()=>true;
+assert(sandbox.api.visits.reset());
+click("openPractice");
+assert.equal(el("morePattern").value,"P001");
+el("moreLevel").value=levels[0].id;
+el("moreLevel").onchange();
+el("morePattern").value="P002";
+el("morePattern").onchange();
+assert.equal(el("moreSets").children.length,5);
+el("moreSets").children[0].onclick();
+assert.equal(el("moreFirst").textContent,"I see a ____.");
+assert.equal(el("moreSecond").textContent,"Put oil in the ____.");
+assert.equal(el("moreAnswer").textContent,"");
+click("moreStudy");
+assert.equal(el("moreAnswer").textContent,"pan");
+const paper=el("morePaper").children;
+assert.equal(paper.length,5);
+assert.equal(paper[2].children[2].textContent,"Put oil in the ____.");
+assert(!/\b(pan|dam|ant)\b/i.test(JSON.stringify(paper)));
+click("moreRetry");
+assert.equal(el("moreAnswer").textContent,"");
+el("moreInput").value="  Pan ";
+el("moreForm").onsubmit({preventDefault(){}});
+assert.equal(el("moreTip").textContent,"After study");
+assert.equal(el("moreStep").textContent,"Spelling matches");
+click("moreNext");
+assert.equal(el("moreInput").value,"");
+click("moreNext");
+click("moreChoose");
+assert.equal(el("moreContinue").textContent,"Continue · Set 1 · 2 words");
+click("moreContinue");
+assert.equal(el("morePaper").children.length,4);
+click("moreStudy");
+assert.equal(el("moreAnswer").textContent,"dam");
+click("moreBack");
+assert.equal(el("morePaper").children.length,0);
+assert(el("visits").hidden&&!el("moreCover").hidden);
+click("moreReturn");
+assert(el("morePanel").hidden&&!el("visits").hidden);
+assert(!el("saveVisits").disabled);
+assert(sandbox.api.visits.reset());
+assert(el("saveVisits").disabled);
+click("openStarts");
+const select=(id,value)=>{el(id).value=value;el(id).onchange()};
+assert.equal(el("startPick").children.length,23);
+select("startPick","0");
+assert(el("startSwitch").hidden&&el("startSave").disabled);
+assert.equal(el("startRows").children.length,4);
+for(let i=6;i<el("startPick").children.length-1;i++){
+  select("startPick",String(i));
+  assert.equal(el("startRows").children.length,8);
+}
+select("startPick","1");
+const openShortA=()=>el("startRows").children[0].children[1].onclick();
+openShortA();
+assert.equal(el("checkForm").value,"a");
+assert(el("checkForm").disabled&&el("checkLevel").disabled);
+const markStart=(i,mark)=>{
+  const field=el("checkWords").children[i].children[1];
+  field.value=mark;
+  field.onchange();
+  assert(el("closeChecks").disabled);
+  click("recordCheck");
+};
+markStart(0,"miss");
+assert.match(el("checkNext").textContent,/Check one more word/);
+click("closeChecks");
+assert(!el("startPanel").hidden&&el("visits").hidden);
+assert.match(el("startSummary").textContent,/1 of 2/);
+select("startForm","b");
+assert.match(el("startSummary").textContent,/0 of 2/);
+openShortA();
+assert.equal(el("checkForm").value,"b");
+assert.match(el("checkNext").textContent,/Try one word/);
+click("closeChecks");
+select("startForm","a");
+openShortA();
+markStart(0,"remove");
+click("closeChecks");
+assert(el("startSave").disabled);
+click("startBack");
+click("openChecks");
+assert(!el("checkForm").disabled&&!el("checkLevel").disabled);
+click("closeChecks");
+// A partial visit and undo must preserve unmarked items and the caller's list.
 el("visitStarter").value="0";
 click("visitAdd");
 const items=()=>el("visitWords").children;
@@ -213,6 +365,8 @@ choice.onchange();
 assert(el("saveVisits").disabled);
 assert(el("addGameChecks").disabled);
 assert(el("openChecks").disabled);
+assert(el("openStarts").disabled);
+assert(el("openPractice").disabled);
 assert(el("openLessons").disabled);
 click("recordVisit");
 assert.equal(el("visitPractice").hidden,false);

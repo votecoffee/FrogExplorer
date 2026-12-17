@@ -133,6 +133,10 @@ func show_menu() -> void:
   first = panel._button(panel.body, "Resume round · " + _title(set_id), _show_word)
  panel._button(panel.body, "Choose a level or skill", show_levels)
  if not _bank().levels.is_empty():
+  var last := checks.practice.last_pattern(panel)
+  if not last.is_empty():
+   panel._button(panel.body, "Last practice · " + last, checks.practice.open.bind(panel, last))
+  panel._button(panel.body, "Find a starting point · helper", checks.find_start.bind(panel))
   panel._button(panel.body, "My pattern plan · helper", checks.show_plan.bind(panel))
  if not _bank().review.is_empty() and not (set_id == REVIEW and answers.size() < items.size()):
   _review_button()
@@ -228,6 +232,7 @@ func _show_skills(id: String) -> void:
  var selected := _choice(id, "Mix all eight skills", _start.bind(id))
  if lessons.load_cards(panel):
   panel._button(panel.body, "Pattern lessons · study and spell", lessons.browse)
+  panel._button(panel.body, "More practice · short sets", checks.practice.open.bind(panel))
   panel._button(panel.body, "Pattern checks · helper", checks.browse.bind(panel))
  var patterns: Button = panel._button(panel.body, "Choose a pattern · four words", _show_patterns)
  if set_id == PATTERN:

@@ -259,10 +259,9 @@ func _input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
   _back()
  elif event is InputEventKey and event.pressed:
-  if mode in ["course_turn_review", "course_secondary_observations", "course_find_practice"] and (
-   get_viewport().gui_get_focus_owner() is LineEdit):
+  if mode.begins_with("course_") and get_viewport().gui_get_focus_owner() is LineEdit:
    return
-  var replay_key := KEY_F6 if mode in ["dictation", "spelling_check", "bee_prompt", "bee_sentence_write", "bee_lesson_write"] else KEY_L
+  var replay_key := KEY_F6 if mode in ["dictation", "spelling_check", "bee_prompt", "bee_sentence_write", "bee_lesson_write", "bee_practice_write"] else KEY_L
   if event.physical_keycode == replay_key:
    get_viewport().set_input_as_handled()
    _replay()
@@ -307,8 +306,14 @@ func _back() -> void:
   spelling_bee._show_contrasts(true)
  elif mode in ["bee_lesson", "bee_lesson_write"]:
   spelling_bee.lessons.browse()
+ elif mode in ["bee_practice_write", "bee_practice_result"]:
+  spelling_bee.checks.practice.show_sets()
+ elif mode == "bee_practice_sets":
+  spelling_bee.checks.practice.browse()
  elif mode in ["bee_check", "bee_check_word", "bee_check_export"]:
   spelling_bee.checks.back()
+ elif mode in ["bee_start_levels", "bee_start_guide", "bee_start_play"]:
+  spelling_bee.checks.starts.back()
  elif mode == "bee_patterns":
   spelling_bee._show_skills(spelling_bee.viewed_level)
  elif mode == "bee_skills":

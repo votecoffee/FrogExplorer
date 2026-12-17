@@ -38,11 +38,67 @@ class PhonicsAuditTests(unittest.TestCase):
         self.assertEqual(set(vowels["lessons"]), set((rows[3][2] + rows[3][3]).split()))
         alternatives = self.report["focus"]["alternatives"]
         self.assertEqual(set(alternatives["lessons"]), set((rows[4][2] + rows[4][3]).split()))
-        self.assertEqual([sum(len(row[i].split()) for row in rows[5:]) for i in (2, 3)], [18, 3])
+        syllables = self.report["focus"]["syllables"]
+        self.assertEqual(set(syllables["lessons"]), set((rows[5][2] + rows[5][3]).split()))
+        endings = self.report["focus"]["endings"]
+        self.assertEqual(set(endings["lessons"]), set((rows[6][2] + rows[6][3]).split()))
+        final = self.report["focus"]["derivation"]
+        self.assertEqual(set(final["lessons"]), set((rows[7][2] + rows[7][3]).split()))
+        coverage = self.report["coverage"]
+        self.assertEqual(len(coverage["lesson_sources"]), 163)
+        self.assertEqual(coverage["missing"] + coverage["unknown"], [])
+        self.assertEqual(coverage["overlapping"], ["LC", "LK", "LQ", "O08"])
         for i, category in [(2, "Revise"), (3, "Extend")]:
             planned = [lesson for row in rows for lesson in row[i].split()]
             original = re.findall(r"^\| (\w+) \| [^|]+ \| " + category + r" \|", self.register, re.MULTILINE)
             self.assertCountEqual(planned, original)
+
+    def test_derivation_holds_familiar_words_out_of_new_checks(self):
+        cards = self.report["focus"]["derivation"]
+        self.assertEqual((len(cards["cards"]), len(cards["prompts"])), (32, 128))
+        self.assertEqual(cards["by_direction"], {"read.pair": 15, "spell.pair": 15, "read.compare": 14,
+                         "spell.compare": 12, "spell.word": 2, "read.context": 3, "spell.context": 3})
+        new, practice = map(set, (cards["independent"], cards["context_only"]))
+        self.assertEqual((len(new), len(practice)), (116, 12))
+        self.assertEqual(len(cards["report_targets"]), 24)
+        self.assertLessEqual(set(cards["report_targets"]), new)
+        self.assertFalse(cards["independent_in_prior_focus"])
+        for pool in [cards["in_core"], cards["in_paired_checks"], *cards["in_earlier_pools"].values()]:
+            self.assertFalse(new.intersection(pool))
+        self.assertLessEqual({"irregular", "irresponsible", "illegal", "illogical"}, practice)
+        self.assertFalse(cards["in_other_print_or_comparisons"])
+        self.assertEqual(cards["family_links"]["injection"], "inject")
+        self.assertNotIn("misery", cards["family_links"])
+
+    def test_inflections_separate_familiar_contractions_and_original_bases(self):
+        cards = self.report["focus"]["endings"]
+        contexts = cards["context_only"]
+        self.assertEqual((len(cards["cards"]), len(cards["prompts"]), len(contexts)), (29, 124, 16))
+        self.assertEqual(len(set(cards["stems"].values())), 108)
+        self.assertEqual(cards["by_direction"], {"read.pair": 13, "spell.pair": 19, "read.compare": 10,
+                         "spell.compare": 4, "read.context": 4, "spell.context": 4})
+        self.assertEqual(contexts["she's"], "she has")
+        self.assertEqual(set(cards["in_core"]), {"she's", "they'll", "we've", "you'll"})
+        self.assertFalse(cards["new_targets_in_prior_focus"])
+        self.assertFalse(cards["in_other_print_or_comparisons"])
+        for pool in cards["in_earlier_pools"].values():
+            self.assertFalse(set(pool) - contexts.keys())
+        self.assertEqual(cards["stems"]["cages"], "cage")
+        self.assertIn("dip", cards["stems_in_core"])
+
+    def test_longer_words_and_reports_keep_their_own_targets(self):
+        cards = self.report["focus"]["syllables"]
+        self.assertEqual((len(cards["cards"]), len(cards["prompts"]), len(cards["reports"])), (22, 88, 14))
+        self.assertEqual(cards["by_direction"], {"read.pair": 12, "read.compare": 10,
+                         "spell.pair": 8, "spell.word": 12, "spell.compare": 2})
+        self.assertFalse(cards["prompts"].keys() & cards["reports"].keys())
+        for key in ("in_core", "in_paired_checks", "all_in_instruction", "reports_in_core",
+                    "reports_in_paired_checks", "in_first_steps", "in_play_print"):
+            self.assertFalse(cards[key], key)
+        for key in ("all_in_prior_focus", "all_in_earlier_pools"):
+            self.assertFalse(any(cards[key].values()), key)
+        self.assertIn("tunnel", cards["report_text_in_core"]["miner"])
+        self.assertEqual(cards["compound_parts_in_core"]["backstroke"], ["back"])
 
     def test_alternating_vowels_context_and_family_reuse(self):
         cards = self.report["focus"]["alternatives"]

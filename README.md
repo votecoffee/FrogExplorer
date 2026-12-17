@@ -662,16 +662,48 @@ reading and spelling tasks you choose. Open **Choose a course check**
 to pick up to two patterns and sample reading, spelling on paper, or
 both with a helper. The active player can resume an unfinished check
 or revisit their **Saved course check results** by pattern.
+For an unscored activity, choose **Word Study Course → Story and sound
+play**. A helper can offer a story, two-line page, picture choice, blank
+counters or an optional letter activity. Pick one form, allow a gesture
+or communication aid and stop at any time. **Back to helper** covers the
+screen before private notes reopen. Mode, support and opened materials
+save with the visit. Typed responses stay in the session unless the helper
+chooses **Save private text for both invitations**. See the
+[shared play guide](docs/echo-valley/game-guide.md#story-and-sound-play).
+
+In **Word Study Course**, choose [Letters and first words](docs/echo-valley/game-guide.md#letters-and-first-words)
+to check a letter or a short reading or spelling pair. Choose
+[Consonants and spelling choices](docs/echo-valley/game-guide.md#consonants-and-spelling-choices)
+to check a particular sound, blend or spelling. Choose
+[Long vowels and final e checks](docs/echo-valley/game-guide.md#long-vowels-and-final-e-checks)
+for 49 features across 19 lessons. Open
+[Alternating vowels and r checks](docs/echo-valley/game-guide.md#alternating-vowels-and-r-checks)
+for 35 more features, including different readings of the same spelling,
+written r and related words such as *wear* and *wears*.
+[Syllables and longer words](docs/echo-valley/game-guide.md#syllables-and-longer-words)
+adds 22 checks and 14 short reports. Track the first grouping, a later
+correction and understanding separately.
+[Word endings and contractions](docs/echo-valley/game-guide.md#word-endings-and-contractions)
+adds 29 checks for spoken and written endings, doubling and contractions.
+Try a three-word review, then dictate a different set of words.
+A helper can pause, correct
+a record or choose practice. These visits leave scores and placement
+unchanged. Typed notes stay in the session unless explicitly saved.
+
 Words already shown in the course or in outpost reading and spelling
 panels are marked as rehearsal when they come up in a course check.
 Choose **Focused checks** for specific spelling patterns or **Join two
 closed written parts** for longer words. The joining check starts with
 the whole word. A helper can then check the two parts separately.
-For apostrophes, choose **More than one, no ownership**, **One owner**,
+For number and ownership, choose **More than one, no ownership**, **One owner**,
 or **Several owners, regular plural**. A helper can offer a written choice
 or paper dictation and check the meaning separately.
 Focused results keep each visit, with matching practice available for
 **My Course Plan**.
+After a check on roots, combining forms or word stress, choose **Try a
+subject passage** to use the matching form in a new context. To return
+to an earlier form, open **View focused visits**. Helpers can record
+individual word parts or each word’s stress under **Review turn 1 privately**.
 Choose **Word applications** for a single reading or paper spelling
 example. Some activities use sentences to show how the same spelling
 can sound different in context. The helper can log the visit and choose
@@ -694,8 +726,11 @@ break before showing the next word. **Finish with completed checks**
 saves finished directions so you can stop early.
 Choose **Subject vocabulary** for a short helper-led visit with words from
 reports and field notes. Dictate on paper, then show the learner the
-unmarked words and passage. Each player can save observations by form and
-choose a word family for **My Course Plan**.
+unmarked words and passage. After reading, the helper can check the target
+letters or each word’s main beat privately. On transfer cards, ask for a
+related word before revealing a possible response. Save only the observations
+you made for that player and form. Choose a family for **My Course Plan**
+when you want to practice it together.
 Open **Guided practice** for helper-led cards you can use without a
 check. Each card offers something to listen for, an example to model,
 and a task to try together. You can also open the cards from the matching
@@ -704,6 +739,8 @@ Choose **Long vowels & final e** for 19 reading practice lessons. Each
 opens on a sentence for the learner. **Show helper notes** reveals the
 model and follow-up activities. A helper can record the full set of
 examples after sharing it so later checks can account for familiar words.
+**Alternating vowels and r practice** offers nine more guided lessons.
+**Longer word practice** adds seven lessons on whole words and their parts.
 Choose **Reserve an ea family** to set aside one unfamiliar word family,
 teach the other two, and record one reading or paper-spelling attempt.
 Check prior work with the helper before starting. The active player's
@@ -757,6 +794,17 @@ picks eight words and adjusts the next round to your score. It moves up after
 seven unaided spellings and down after four or fewer if you tried at least six.
 **Choose a level or skill** opens three recorded
 sets and the [Spelling Bee library](docs/echo-valley/spelling-bee.md).
+For a first visit, choose [Find a starting point](docs/echo-valley/spelling-bee.md#find-a-starting-point)
+in Spelling Bee or in the offline caller’s **Guided visits**. A helper can
+choose preschool play, sample a spelling pattern or browse by skill.
+The guide leaves the player’s level and scores unchanged.
+After a lesson, [More practice](docs/echo-valley/spelling-bee.md#more-practice)
+offers short sets with two clues per word. **Continue** skips answers
+already shown in this activity. Choose a numbered set for repeats.
+**Last practice** returns to the player's pattern in the game. In the
+offline caller, use **Save progress** before closing the tab.
+Use a keyboard, a controller in the game or a blank worksheet from the
+offline caller.
 Choose a single skill or mix eight skills from any of 16 levels.
 Each of the 128 skills offers [three eight-word rounds](docs/echo-valley/spelling-bee.md#practice-eight-words-at-a-time)
 with 24 different targets. Use **New round** to stay with the same skill.

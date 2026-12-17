@@ -4,6 +4,7 @@ function createVisitModel(prompts,alternatives,patterns,partners){
  const labels={alone:"Spelled alone",help:"Needed help",miss:"Missed",skip:"Skipped"};
  const format="echo-valley-spelling-visits-v1";
  const combined="echo-valley-spelling-visits-v2";
+ const withPractice="echo-valley-spelling-visits-v3";
 
  // Dates are local calendar days. Shift them in UTC to avoid daylight saving changes.
  function nextDate(row){
@@ -48,8 +49,10 @@ function createVisitModel(prompts,alternatives,patterns,partners){
   }
   return result;
  }
- function encode(rows,checks){
-  const book=checks?.size?{format:combined,rows,checks:Object.fromEntries(checks)}:{format,rows};
+ function encode(rows,checks,shown){
+  // Keep the earlier formats when a file has no practice history.
+  const book=shown?.size?{format:withPractice,rows,checks:Object.fromEntries(checks||[]),shown:[...shown]}:
+   checks?.size?{format:combined,rows,checks:Object.fromEntries(checks)}:{format,rows};
   return JSON.stringify(book,null,2)+"\n";
  }
  function validDate(date,day){
@@ -60,18 +63,25 @@ function createVisitModel(prompts,alternatives,patterns,partners){
   const invalid=()=>{throw Error("Choose a valid Echo Valley guided visit file. Your current work is unchanged.")};
   let book;
   try{book=JSON.parse(text)}catch{invalid()}
-  const checks=new Map();
-  if(book?.format===combined){
-   if(!library||Object.keys(book).length!==3||!book.checks||typeof book.checks!=="object"||
+  const checks=new Map(),shown=new Set();
+  if(book?.format===withPractice){
+   if(!Array.isArray(book.shown)||!book.shown.length||book.shown.length>practiceKeys.size)invalid();
+   for(const word of book.shown){
+    if(!practiceKeys.has(word)||shown.has(word))invalid();
+    shown.add(word);
+   }
+  }
+  if(book?.format===combined||shown.size){
+   if(!library||Object.keys(book).length!==(shown.size?4:3)||!book.checks||typeof book.checks!=="object"||
       Array.isArray(book.checks))invalid();
    for(const [word,item] of Object.entries(book.checks)){
     if(!library.words.has(word)||!item||Object.keys(item).length!==2||typeof item.mark!=="string"||
        !Object.hasOwn(library.labels,item.mark)||!validDate(item.date,day))invalid();
     checks.set(word,{mark:item.mark,date:item.date});
    }
-   if(!checks.size)invalid();
+   if(!checks.size&&!shown.size)invalid();
   }else if(book?.format!==format||Object.keys(book).length!==2)invalid();
-  if(!Array.isArray(book.rows)||(!book.rows.length&&!checks.size)||book.rows.length>prompts.size)invalid();
+  if(!Array.isArray(book.rows)||(!book.rows.length&&!checks.size&&!shown.size)||book.rows.length>prompts.size)invalid();
   const seen=new Set();
   const rows=book.rows.map(item=>{
    if(!item||typeof item!=="object"||Object.keys(item).length!==4)invalid();
@@ -86,12 +96,12 @@ function createVisitModel(prompts,alternatives,patterns,partners){
    seen.add(word);
    return {word,mark,date,step};
   });
-  return {rows,checks};
+  return {rows,checks,shown};
  }
  // A game copy contains only the latest check for each word. It cannot
  // communicate deletions, determine same-day order or identify a learner.
  function mergeChecks(existing,incoming){
-  if(incoming.rows.length||!incoming.checks.size)throw Error("Choose a checks-only export from the game. Use Open progress for a saved visit file.");
+  if(incoming.rows.length||incoming.shown?.size||!incoming.checks.size)throw Error("Choose a checks-only export from the game. Use Open progress for a saved visit file.");
   const checks=new Map(existing),conflicts=[];
   let added=0,updated=0,older=0;
   for(const [word,item] of incoming.checks){
@@ -147,7 +157,8 @@ const visits=(()=>{
  const model=createVisitModel(prompts,alternatives,patterns,partners);
  const library=createCheckModel(checkLibrary);
  let checks=new Map();
- const hasProgress=()=>rows.length>0||checks.size>0;
+ const shown=new Set();
+ const hasProgress=()=>rows.length>0||checks.size>0||shown.size>0;
  const marks=new Map();
  let rows=[],previous=null,summary=[],retry="",day="",busy=false;
  function today(){
@@ -183,7 +194,7 @@ const visits=(()=>{
   el("visitMarked").textContent=editing?marks.size+" marked · Finish or clear before saving.":"";
   el("saveVisits").disabled=!hasProgress()||editing||busy;
   el("printVisits").disabled=!rows.length||editing||busy;
-  el("openLessons").disabled=el("openChecks").disabled=editing||busy;
+  el("openPractice").disabled=el("openStarts").disabled=el("openLessons").disabled=el("openChecks").disabled=editing||busy;
   el("openChecks").textContent=checks.size?"Pattern checks · "+checks.size+" marked":"Pattern checks";
   el("loadVisits").disabled=el("addGameChecks").disabled=editing||busy;
   el("visitList").disabled=editing||!review.size||busy;
@@ -366,15 +377,24 @@ const visits=(()=>{
  };
  el("printVisits").onclick=()=>window.print();
  function save(){
-  download("Echo-Valley-visits.json",model.encode(rows,checks),"application/json");
+  download("Echo-Valley-visits.json",model.encode(rows,checks,shown),"application/json");
   message("Keep the latest progress file for your next visit.");
  }
  const shared={results:()=>checks,back:renderVisits,hasProgress,display,today,append,save};
  const panel=createCheckPanel(library,{
   ...shared,listed:()=>new Set(rows.map(r=>r.word)),lesson:key=>lessons.open(key)
  });
- const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show});
+ const practice=createMorePractice(shown,()=>{
+  controls();
+  if(shown.size)message("Practice history is in this tab. Choose Save progress to keep it.");
+ },()=>{
+  const {ready,waiting}=model.agenda(rows,today());
+  return new Set([...review.keys(),...ready.concat(waiting).map(row=>row.word)]);
+ });
+ const lessons=createLessonPanel(library,{...shared,rows:()=>rows,showCheck:panel.show,practice});
+ const starts=createStartingGuide(library,{...shared,showCheck:panel.show});
  el("saveVisits").onclick=save;
+ el("openPractice").onclick=()=>practice("",el("openPractice"));
  el("loadVisits").onclick=()=>el("visitFile").click();
  el("addGameChecks").onclick=()=>el("gameChecksFile").click();
  el("visitFile").onchange=event=>readFile(event,false);
@@ -403,10 +423,12 @@ const visits=(()=>{
     message("Added "+added+" and updated "+updated+" check results."+kept+" Save progress to keep this plan.");
     return;
    }
-   if(hasProgress()&&!confirm("Replace the current guided visits and pattern checks with the saved progress?"))return;
-   rows=incoming.rows;checks=incoming.checks;panel.reset();lessons.reset();
+   if(hasProgress()&&!confirm("Replace this learner’s guided visits, pattern checks and practice history with the saved progress?"))return;
+   shown.clear();
+   for(const word of incoming.shown)shown.add(word);
+   rows=incoming.rows;checks=incoming.checks;panel.reset();lessons.reset();starts.reset();
    begin();
-   message("Opened progress for "+rows.length+" visit words and "+checks.size+" pattern check results.");
+   message("Opened progress for "+rows.length+" visit words, "+checks.size+" pattern checks and "+shown.size+" practice words.");
   }catch(error){
    message(error.message||"Could not open that file.");
   }finally{
@@ -427,8 +449,8 @@ const visits=(()=>{
   el("openVisits").focus();
  };
  return {reset(){
-  if(hasProgress()&&!confirm("Clear this learner’s guided visits and pattern checks too? Save progress first if you want to keep them."))return false;
-  checks.clear();panel.reset();lessons.reset();
+  if(hasProgress()&&!confirm("Clear this learner’s guided visits, pattern checks and practice history too? Save progress first if you want to keep them."))return false;
+  shown.clear();checks.clear();panel.reset();lessons.reset();starts.reset();
   rows=[];marks.clear();retry="";previous=null;summary=[];
   el("visitStarter").value="";message("");renderVisits();return true;
  }};

@@ -56,6 +56,375 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Compare two transcribed paper records without accessing the underlying session.
+{
+ const p=fresh(),before=()=>app.innerHTML;
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"first","private note");p.plan();
+ const saved=before();
+ p.visitMenu();see("Compare two helper sheets");p.sheetExample();
+ see("Fictional example");see("F043.long · A · Spell");absent("private note");absent("Edit observer");
+ assert.equal((app.innerHTML.match(/<b>Different<\/b>/g)||[]).length,2);
+ p.sheetStart("B","F043.long",1);see("Observer 1");see("Final e");absent("Vowel sound");
+ p.sheetSet(1,0,0,0,"Paper");p.sheetSet(1,0,0,1,"Previously seen");p.sheetSet(1,0,0,2,"Known word");
+ p.sheetSet(1,0,0,3,"Changed");p.sheetSet(1,0,0,4,"With support");p.sheetSet(1,0,0,4,"<invalid>");
+ p.sheetMenu();see("Review 2 · F043.long · B · Spell · Resume");p.sheetResume(1);
+ see('value="Paper" selected');absent("<invalid>");p.sheetFinish(1,0);see("Change sheets");absent("Previously seen");
+ p.sheetReport(1);absent("Compare the records");
+ p.sheetEntry(1,1);absent('value="Paper" selected');p.sheetSet(1,0,0,0,"Speech");
+ p.sheetSet(1,1,0,0,"Paper");p.sheetSet(1,1,0,1,"Previously seen");p.sheetSet(1,1,0,3,"Observed");p.sheetFinish(1,1);
+ see("<td>Paper</td><td>Paper</td><td><b>Same</b>");
+ see("<td>Previously seen</td><td>Previously seen</td><td><b>Same</b><br>Set aside");
+ see("<td>Known word</td><td>Open</td><td><b>Open</b>");
+ see("<td>Changed</td><td>Observed</td><td><b>Different</b>");see("neither sheet has a label");
+ p.sheetEntry(1,1);p.sheetSet(1,1,0,3,"Changed");p.sheetFinish(1,1);absent("<b>Different</b>");
+ p.sheetStart("A","F123.fieldSteady",0);see("Second word stress");see("Build a related word");
+ absent("private note");absent("emotional");p.sheetSet(2,0,0,4,"Skipped");p.sheetFinish(2,0);
+ p.sheetEntry(2,1);p.sheetSet(2,1,0,4,"Skipped");p.sheetFinish(2,1);
+ see("<td>Skipped</td><td>Skipped</td><td><b>Same</b><br>Set aside");absent("Practice ·");
+ p.plan();assert.equal(before(),saved);
+ p.edgePreview("F043.long","A","spell");see("Both unused");p.edgePreview("F043.long","B","spell");see("Later day, both unused");
+ const clean=fresh();clean.sheetMenu();absent("Review this tab");
+}
+{
+ const p=fresh();let n=0;
+ const tasks={"O01.detail":1,"O05.choose":1,"O09.two":1,LM:12,F001:2,"F014.start":2,"F043.long":2,"F088.closed":2,
+  "F094.ar":2,"F110.re":2,"F113.inter":2,"F116.ion":2,"F121.hydro":1,"F123.fieldSteady":1};
+ for(const f of ["A","B"])for(const [key,total] of Object.entries(tasks)){
+  for(let i=0;i<total;i++){
+   p.sheetMenu(f,key);see('value="'+key+'" selected');
+   see("sheetStart('"+f+"','"+key+"',"+i+")");
+   p.sheetStart(f,key,i);see("Observer 1");see(key+" · "+f);
+   if(key==="LM"){see(i<6?"lowercase":"uppercase");absent("Second turn")}
+   if(key==="F121.hydro"){see("Whole-word reading");absent("Build a related word")}
+   p.sheetFinish(n,0);p.sheetEntry(n,1);see("Observer 2");p.sheetFinish(n,1);see("neither sheet has a label");
+   absent("<b>Same</b>");absent("<b>Different</b>");n++;
+  }
+ }
+ assert.equal(n,66);
+ for(const key of Object.keys(b.focus.secondary).filter(k=>!tasks[k]))for(const f of ["A","B"]){
+  p.sheetMenu(f,key);see("sheetStart('"+f+"','"+key+"',0)");p.sheetStart(f,key,0);
+  const record=b.focus.secondary[key].forms[f];
+  if(record.reading_beats){see("First word stress");see("Second word reading");absent("Target letters in reading")}
+  else{see("Target letters in reading");see("Other word part");absent("First word stress")}
+  absent(record.note);absent("main beat ");absent("<mark>");
+  p.sheetFinish(n,0);p.sheetEntry(n,1);p.sheetFinish(n,1);see("neither sheet has a label");n++;
+ }
+ assert.equal(n,114);p.sheetMenu();p.sheetStart("C","F001",0);p.sheetStart("A","F001",2);p.sheetStart("A","F123.unknown",0);
+ absent("Review 115");
+}
+console.log("OK: 114 observer comparisons, open tasks, held labels, disagreements, independent entry, corrections and session isolation");
+// Repeat the six-label journal scenario in tests/echo_subject_visits.gd.
+for(const key of ["F121.hydro","F123.fieldSteady"]){
+ const p=fresh();
+ for(const f of ["A","B"]){
+  const item=b.focus.secondary[key].forms[f];
+  p.pilot(key,f);see(item.cue);
+  p.pilotView(key,f,"words");item.read.forEach(see);absent(item.cue);absent(item.answer);
+  p.pilotView(key,f,"text");see(item.passage);absent(item.question);absent(item.answer);
+  p.pilotPause(key,f);absent(item.passage);absent(item.answer);
+  p.pilot(key,f);["Independent","Rehearsal","Uncertain","Skipped","Needed support"].forEach((mark,i)=>p.pilotNote(key,f,i,mark));
+  p.plan();see("Spelling · Independent");see("Whole-word reading · Rehearsal");see("Meaningful parts · Uncertain");
+  see("Stress · Skipped");see("Passage reading · Needed support");see("Meaning · Open");absent("family choice");
+  if(key==="F123.fieldSteady"){see("Build a related word · Open");see("First word stress · Open");see("Second word stress · Open")}
+  else absent("Build a related word · Open");
+ }
+ assert.equal((app.innerHTML.match(/Passage reading · Needed support/g)||[]).length,2);
+}
+console.log("OK: both forms of both starting subjects reproduce the six shared game labels");
+// First-visit shortcuts must use the existing private routes, even on a later day.
+{
+ const p=fresh();
+ see("Plan a first visit");
+ const pairs=["F001","F014.start","F043.long","F088.closed","F094.ar","F110.re","F113.inter","F116.ion"];
+ for(const f of ["A","B"]){
+  p.visitMenu(f);
+  if(f==="B")see("Later visit only");
+  for(const band of ["Preschool","K–1","Grades 2–3","Grades 4–5","Grades 6–8","Grades 9–12"])see(band);
+  for(const k of ["O01.detail","O05.choose","O09.two"])see("beginPlay('"+k+"','"+f+"')");
+  see("letterMenu('LM','"+f+"')");
+  for(const k of ["F121.hydro","F123.fieldSteady"])see("pilot('"+k+"','"+f+"')");
+  for(const k of pairs)for(const dir of ["read","spell"])
+   see((k==="F001"?"earlyPreview":"edgePreview")+"('"+k+"','"+f+"','"+dir+"')");
+  absent("Private preview");absent("Both unused");absent("Private key");absent("Helper word");
+ }
+ p.editHistory("read","seven","A");
+ p.earlyPreview("F001","A","spell");see("History still open");
+ p.beginEarly("F001","A","spell",true);p.plan();see("Check the missing mappings");
+ p.beginEarly("F001","A","read",true);p.earlyMark(1,"target");p.plan();
+ see("Keep the visit open");see("Not presented");absent("sip");
+ p.earlyTurn(1,1);p.earlyMark(1,"target");p.plan();see("Map each sound to a counter");
+ p.beginLetter("LM","A","sound","lower");p.earlyMark(2,"ok");p.plan();see("One letter observation");
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"help","Skipped");p.plan();absent("Optional play · no score");
+ p.playNote(0,0,"first","<gesture>");p.plan();see("Optional play · no score");see("&lt;gesture&gt;");see("Card · O05.choose");
+ absent("Observation record");absent("family choice");
+}
+{
+ const paths={F014:"consonants",F043:"vowels",F088:"syllables",F094:"syllables",F110:"derivation",F113:"derivation",F116:"derivation"};
+ for(const key of ["F014.start","F043.long","F088.closed","F094.ar","F110.re","F113.inter","F116.ion"]){
+  const section=paths[key.slice(0,4)],card=b.focus[section].cards[key];
+  for(const dir of ["read","spell"]){
+   const p=fresh(),parts=card.fields?.[dir]||card.loci;
+   assert.equal(card.modes[dir],"pair");
+   for(const [n,f] of ["A","B"].entries()){
+    p.edgePreview(key,f,dir);see(f==="A"?"Both unused · begin":"Later day, both unused · begin");
+    p.edgeBegin(key,f,dir,true);
+    for(const i of [0,1]){
+     p.earlyTurn(n,i);
+     if(section==="derivation")p.earlyNote(n,"familiarity","Known word");
+     parts.forEach((part,j)=>p.edgePart(n,j,n===1&&j===0?"Changed":"Observed"));
+     p.earlyMark(n,n===1?"target":"ok");
+    }
+    p.plan();const label=dir==="read"?"Read":"Spell";
+    see(n===1?"Practice · "+label+(parts.length?" · "+parts[0]:""):"Optional transfer · "+label);
+    absent("family choice");absent("Observation record");
+   }
+  }
+ }
+}
+{
+ const p=fresh(),key="F043.long";
+ p.edgeBegin(key,"A","spell",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);
+  ["Observed","Changed","Observed"].forEach((val,j)=>p.edgePart(0,j,val));p.earlyMark(0,"target");
+ }
+ p.plan();see("Card · F043.long");see("Practice · Spell · Final e");see("Cover the model");absent("Optional transfer");
+ p.edgePart(0,0,"Changed");p.edgePart(0,1,"Observed");p.plan();see("No practice decision");absent("Practice · Spell");
+ for(const [mark,reason] of [["help","Record the cue"],["access","accessible response"],["unfamiliar","spoken meaning first"],["skip","Respect the pause"],["unclear","local speech"]]){
+  p.earlyMark(0,mark);p.plan();see(reason);absent("Practice · Spell");absent("Optional transfer");
+ }
+ p.edgeBegin(key,"A","read",true);p.earlyMark(1,"ok");p.plan();see("Guided practice only");absent("Optional transfer");
+}
+{
+ const p=fresh(),key="F123.fieldSteady",sample=b.focus.secondary[key].forms.A;
+ p.pilotNote(key,"A",4,"Needed support");p.plan();
+ see("Card · "+key);see(sample.term);absent(sample.word);sample.read.forEach(absent);
+ p.pilotNote(key,"A",0,"Skipped");p.plan();absent(sample.word);
+ p.edgeBegin("F043.long","A","read",true);p.earlyMark(0,"unfamiliar");p.plan();
+ see("Keep the visit open");see("spoken meaning first");absent("Optional transfer");
+}
+console.log("OK: first visits in six settings, 14 activities on both forms, private plans and evidence-specific next steps");
+// Every lesson has a private starting point. Searching may not expose a word.
+{
+ const p=fresh();
+ for(const lesson of [...c.oral,...c.letters,...c.lessons]){
+  p.findFocus(lesson.id.toLowerCase());
+  assert.ok(controls.found.innerHTML.includes("('"+lesson.id+"'"),lesson.id);
+ }
+ p.findFocus("  interregional ");assert.ok(controls.found.innerHTML.includes("F113.inter"));
+ p.findFocus("overwater");assert.ok(controls.found.innerHTML.includes("edgePreview('F113.over','B','spell')"));
+ p.findFocus("dented");assert.ok(controls.found.innerHTML.includes("F102.dictate','A','spell"));
+ assert.ok(!controls.found.innerHTML.includes("F102.dictate','A','read"));
+ p.edgePreview("F113.over","B","spell");see("both unused");
+}
+let derivationPaths=0;
+for(const [key,card] of Object.entries(b.focus.derivation.cards)){
+ const id=key.slice(0,4),lesson=b.focus.derivation.lessons[id];
+ for(const [dir,mode] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),items=card.forms[f];
+  p.focusMenu();see("Prefixes and word families");
+  p.edgeMenu(id,f,dir);see("All 6 lessons");see(card.title);
+  p.edgePreview(key,f,dir);see(lesson.model);
+  if(mode==="context"){absent("unused · begin");see("Context practice only")}
+  else see("unused · begin");
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of items.entries()){
+   if(i)p.earlyTurn(0,i);
+   see("PRIVATE");see("Helper word · "+x.word);see(x.gloss);see(x.link?"Related word · "+x.link:"No shorter family word required");
+   see("Meaning in this text");see("Family connection");absent("Show short report");
+   if(dir==="read"){
+    see("Pronunciation");p.earlyBoard(0);see(">"+x.line+"</div>");
+    absent("PRIVATE");absent("<mark>");absent("Related word");absent("One meaning");absent("Family connection");
+    p.earlyCover(0);absent(x.line);p.earlyTurn(0);
+   }else{p.earlyBoard(0);see("PRIVATE");see(x.line);absent("Show learner card");absent("Pronunciation")}
+   p.earlyNote(0,"familiarity","Known word");p.earlyNote(0,"interpretation","Explained with help");
+   p.earlyNote(0,"familyLink",x.link?"Related word given":"No useful split");
+   p.earlyNote(0,"interpretation","not an option");
+   card.fields[dir].forEach((field,j)=>{see(field);p.edgePart(0,j,j?"Observed":"Changed")});
+   p.earlyMark(0,"target");
+   if(!i){absent(lesson.model);p.plan();see("Partial visit");p.earlyTurn(0);see("Second turn")}
+  }
+  see(lesson.model);see(lesson.repair);p.plan();see("Browse prefixes and suffixes");
+  see("Meaning in this text · Explained with help");absent("not an option");
+  if(mode==="pair")see("Try focused practice · "+card.fields[dir][0]);else absent("Try focused practice");
+  if(mode==="context")see("Context practice only");
+  p.edgePreview(key,f,dir==="spell"?"read":"spell");see("Earlier encounter");absent("unused · begin");
+  derivationPaths++;
+ }
+}
+assert.equal(derivationPaths,128);
+{
+ const p=fresh();
+ p.noteExtra({textContent:"Please seal the jar."});p.edgeBegin("F110.re","A","read",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);p.earlyBoard(0);p.earlyTurn(0);
+  if(!i)see("Related word seen earlier");
+  p.edgePart(0,0,"Observed");p.edgePart(0,1,"Observed");p.earlyMark(0,"ok");
+  p.earlyNote(0,"familiarity",i?"Unfamiliar word":"Known word");
+ }
+ p.plan();see("Related word seen earlier · seal");see("Leave open");absent("Observed twice");
+ p.earlyTurn(0,1);p.earlyNote(0,"familiarity","Known word");p.earlyNote(0,"rhythm","Local variation");
+ p.plan();see("Leave open");p.earlyTurn(0,1);p.earlyNote(0,"rhythm","Familiar reading");
+ p.plan();see("Observed twice");p.earlyTurn(0,1);p.earlyNote(0,"familiarity","Open");p.plan();see("Leave open");
+ p.edgePreview("F110.re","B","spell");see("both unused");
+}
+console.log("OK: 163 lesson lookups, 128 derivation paths, familiarity, family links, meaning and context practice");
+let endingPaths=0;
+for(const [key,card] of Object.entries(b.focus.endings.cards)){
+ const id=key.slice(0,4),lesson=b.focus.endings.lessons[id];
+ for(const [dir,mode] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),items=card.forms[f];
+  p.focusMenu();see("Word endings and contractions");
+  p.edgeMenu(id,f,dir);see(card.title);see("All 8 lessons");
+  p.edgePreview(key,f,dir);see(lesson.model);
+  if(mode==="context"){absent("unused · begin");see("Context practice only")}
+  else see("unused · begin");
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of items.entries()){
+   p.earlyTurn(0,i);see("PRIVATE");see(" · "+(i+1)+" of "+items.length);
+   see("Helper word · "+x.word);absent("Show short report");
+   if(x.full){see("Full form · "+x.full+" · Missing letters · "+x.omitted);see("Reconstruction")}
+   else{see("Base · "+x.stem);see(x.sound||x.change+" before "+x.part[2])}
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+x.line+"</div>");absent("PRIVATE");absent("<nav>");absent("Full form");absent("Base · ");absent("<mark>");
+    p.earlyCover(0);absent(x.line);p.earlyTurn(0);
+   }else{
+    p.earlyBoard(0);see("PRIVATE");absent("Show learner card");
+    see(x.full?x.line.replace(x.word,x.full):x.line);
+   }
+   card.fields[dir].forEach((field,j)=>{see(field);p.edgePart(0,j,j?"Observed":"Changed")});
+   if(x.full)p.earlyNote(0,"ending","Keyboard barrier");
+   if(x.change)p.earlyNote(0,"ending","Explained");
+   p.earlyNote(0,"ending","not an option");
+   p.earlyMark(0,"target");
+   if(i<items.length-1){
+    absent(lesson.model);see(i===0?"Second turn":"Third turn");
+    if(i===0)absent("Third turn");
+    p.plan();see("Partial visit");p.earlyTurn(0);
+   }
+  }
+  see(lesson.model);absent("Show short report");p.plan();see("Browse endings");absent("not an option");
+  if(mode==="pair")see("Try focused practice · "+card.fields[dir][0]);
+  else absent("Try focused practice");
+  if(mode==="context"){see("Context practice only");see("Reconstruction · Keyboard barrier")}
+  if(id==="F104")see("Reason for the choice · Explained");
+  p.edgePreview(key,f,dir);see("Earlier encounter");absent("unused · begin");
+  endingPaths++;
+ }
+}
+assert.equal(endingPaths,108);
+{
+ const p=fresh();
+ p.noteExtra({textContent:"Dip the pen."});
+ p.edgePreview("F104.double","B","spell");see("both unused · begin");
+ p.edgeBegin("F104.double","B","spell",true);p.earlyMark(0,"ok");p.earlyTurn(0,1);
+ see("Base seen earlier in this tab");absent("Practice only.");
+ p.earlyMark(0,"ok");p.plan();see("Base seen earlier · dip");absent("Rehearsal only");
+ p.edgeBegin("F102.review","A","spell",true);absent("Helper word");
+ p.edgeBegin("F102.review","A","read",true);p.earlyMark(1,"ok");p.earlyTurn(1,1);
+ p.plan();see("Partial visit");p.earlyTurn(1);see("2 of 3");see("Helper word · seeded");
+ absent("Third turn");p.earlyMark(1,"skip");see("Third turn");p.earlyTurn(1,2);
+ p.plan();p.earlyTurn(1);see("3 of 3");see("Helper word · plowed");
+}
+{
+ const p=fresh();
+ p.edgeBegin("F097.nouns","A","read",true);
+ for(const i of [0,1]){
+  p.earlyTurn(0,i);p.earlyNote(0,"ending","Local variant");
+  for(const j of [0,1,2])p.edgePart(0,j,j===1?"Changed":"Observed");
+  p.earlyMark(0,"target");
+ }
+ p.plan();see("Leave open");absent("Try focused practice");
+ p.earlyTurn(0,0);p.earlyNote(0,"ending","/s/");
+ p.earlyTurn(0,1);p.earlyNote(0,"ending","/z/");
+ p.plan();see("Leave open");absent("Try focused practice");
+ p.earlyTurn(0,0);p.earlyNote(0,"ending","/z/");
+ p.plan();see("Try focused practice · Spoken ending");
+ p.edgePreview("F097.nouns","A","spell");see("Earlier encounter");absent("unused · begin");
+ p.edgeBegin("F099.review","A","read",true);
+ for(const i of [0,1,2]){p.earlyTurn(1,i);p.earlyMark(1,"ok")}
+ p.edgePreview("F099.dictate","A","spell");see("All three unused");
+ p.edgePreview("F099.review","B","read");see("all three unused");
+ p.edgeBegin("F108.meaning","A","read",true);p.earlyMark(2,"ok");p.earlyTurn(2,1);p.earlyMark(2,"ok");
+ activate(p,"F108","read");see("This turn is rehearsal only.");
+}
+console.log("OK: 108 ending paths, separate mixed sets, local variants, contraction practice and private keys");
+// Check both directions on every longer-word form. Reports are a separate observation.
+let longerPaths=0;
+for(const [key,card] of Object.entries(b.focus.syllables.cards)){
+ const id=key.slice(0,4),lesson=b.focus.syllables.lessons[id];
+ for(const [dir,mode] of Object.entries(card.modes))for(const f of "AB"){
+  const p=fresh(),report=b.focus.syllables.reports[id][f];
+  p.focusMenu();see("Syllables and longer words");
+  p.edgeMenu(id,f,dir);see(card.title);see("All 7 lessons");
+  p.edgePreview(key,f,dir);see("unused · begin");see(lesson.model);absent(report.line);
+  p.edgeBegin(key,f,dir,true);
+  for(const [i,x] of card.forms[f].entries()){
+   if(i)p.earlyTurn(0,i);
+   p.openReport(0);absent(report.line);
+   see("PRIVATE");see("Helper word · "+x.word);see("Helper focus · "+x.part[1]);
+   if(dir==="read"){
+    p.earlyBoard(0);see(">"+x.word+"</div>");absent("PRIVATE");absent("<mark>");absent(x.cue);
+    p.earlyCover(0);absent(x.word);p.earlyTurn(0);
+    if(card.task==="divide"){
+     see("First grouping");see("Second attempt");
+     p.earlyNote(0,"detail","After the middle consonant");
+     p.earlyNote(0,"repair","Independent repair");
+     p.earlyNote(0,"repair","invalid change");
+    }
+   }else{p.earlyBoard(0);see("PRIVATE");see(x.cue);absent("Show learner card");absent("Second attempt")}
+   card.fields[dir].forEach((part,j)=>{see(part);p.edgePart(0,j,j?"Observed":"Changed")});
+   p.earlyMark(0,"target");
+   if(!i){absent("Show short report");p.plan();see("Partial visit");absent(report.line)}
+  }
+  see(lesson.line);see(lesson.repair);
+  if(dir==="read"){
+   see("Show short report");absent(report.question);
+   p.openReport(0);see(">"+report.line+"</div>");absent(report.question);absent(report.key);
+   absent("PRIVATE");absent("<mark>");absent("<nav>");
+   p.earlyCover(0);absent(report.line);p.earlyTurn(0);see(report.question);see(report.key);
+   p.markReport(0,"reading","Self-corrected");p.markReport(0,"meaning","Explained with help");
+   p.markReport(0,"meaning","invalid change");p.openReport(0);p.earlyCover(0);
+  }else{p.openReport(0);absent(report.line);absent("Show short report")}
+  p.plan();see("Browse longer words");absent("invalid change");
+  if(mode==="pair")see("Try focused practice · "+card.fields[dir][0]);
+  else absent("Try focused practice");
+  if(dir==="read"){
+   see("Short report · "+report.word+" · Shown again · Target reading · Self-corrected · Meaning · Explained with help");
+   if(card.task==="divide"){see("First grouping · After the middle consonant");see("Second attempt · Independent repair")}
+  }else absent("Short report · ");
+  p.edgePreview(key,f,dir==="read"?"spell":"read");see("Earlier encounter");absent("unused · begin");
+  longerPaths++;
+ }
+}
+assert.equal(longerPaths,88);
+{
+ const p=fresh();
+ for(const [n,id] of ["F093.ee","F093.ea"].entries()){
+  p.edgeBegin(id,"A","read",true);p.earlyMark(n,"ok");p.earlyTurn(n,1);p.earlyMark(n,"help");
+  if(n)see("Earlier encounter · rehearsal only");
+  p.openReport(n);p.earlyCover(n);p.plan();absent("Try focused practice");
+ }
+ see("Short report · fleecy · Prior exposure");
+ p.markReport(0,"reading","Self-corrected");p.markReport(0,"meaning","Explained");
+ p.markReport(0,"meaning","Open");p.plan();
+ see("Short report · fleecy · Target reading · Self-corrected · Meaning · Open");
+ p.edgeBegin("F093.ee","B","read",true);p.earlyMark(2,"ok");p.earlyTurn(2,1);p.earlyMark(2,"ok");
+ absent("Earlier encounter");p.openReport(2);p.earlyCover(2);p.plan();
+ see("Short report · squeaky · Target reading · Open · Meaning · Open");
+ activate(p,"F065","read");see("crew");see("This turn is rehearsal only.");
+}
+{
+ const p=fresh();
+ p.edgeBegin("F091.late","A","spell",true);
+ for(let i=0;i<2;i++){
+  p.earlyTurn(0,i);
+  ["Observed","Changed","Observed"].forEach((v,j)=>p.edgePart(0,j,v));p.earlyMark(0,"target");
+ }
+ p.plan();see("Recheck the missing part");absent("Try focused practice");
+}
+console.log("OK: 88 longer-word paths, 14 reports, repair, cross-direction exposure, held decisions and private notes");
+
 // Both forms and all permitted directions, including the three meaning-only contrasts.
 let alternativePaths=0;
 for(const [key,card] of Object.entries(b.focus.alternatives.cards)){
@@ -688,11 +1057,35 @@ for(const [key,route] of Object.entries(b.focus.routes)){
  }
 }
 assert.equal(linkedCount,28);
+// Helper reading references stay behind a closed disclosure. A note on just one
+// displayed word does not supply its neighbour or fill broader evidence.
+{
+ const p=fresh();p.pilotMenu();see("Compare subject sheets");
+ p.pilot("F122.fieldShift","B");see("practicality · main beat 3");see("practical · main beat 1");
+ p.pilotNote("F122.fieldShift","B",9,"Independent");p.pilotNote("F122.fieldShift","B",10,"Skipped");p.plan();
+ see("<p>practicality</p>");absent("practicality · practical");see("Whole-word reading · Open");
+ see("First word reading · Independent");see("First word stress · Open");see("Second word reading · Skipped");
+ p.pilot("F122.fieldShift","B");see("Previously opened here · practicality");absent("Previously opened here · practicality, practical");
+ p.pilotNote("F122.fieldShift","B",9,"Open");p.pilotNote("F122.fieldShift","B",10,"Open");p.plan();absent("Secondary reading observations");
+ p.pilot("F120.port","B");see("trans<mark>port</mark>er");
+ p.pilotNote("F120.port","B",6,"Needed support");p.pilotNote("F120.port","B",7,"Independent");p.plan();
+ see("Other word part · Needed support");see("Target letters in reading · Independent");see("Meaningful parts · Open");
+ absent("family choice");absent("<b>Practice</b>");
+}
 for(const [key,r] of Object.entries(b.focus.secondary)){
   for(const [f,v] of Object.entries(r.forms)){
     const t=fresh(); t.pilotMenu(); see(r.title);
     t.pilot(key,f); see(v.cue); see(v.note); see(v.answer); see(v.question);
+    see('<details class="review"><summary>Private reading key');absent("<details open");
+    if(v.reading_parts){
+      const [a,m,z]=v.reading_parts;assert.equal(a+m+z,v.read[0]);see(a+"<mark>"+m+"</mark>"+z);
+      see("Other word part");see("Target letters in reading");absent("Second word reading");
+    }else{
+      v.read.forEach((word,i)=>see(word+" · main beat "+v.reading_beats[i]));
+      see("First word reading");see("Second word reading");see("First word stress");see("Second word stress");
+    }
     t.pilotView(key,f,"words"); v.read.forEach(see); absent(v.cue); absent(v.answer); absent(v.passage); absent(r.title);
+    absent("Private reading key");absent("main beat ");absent("<mark>");absent(v.note);
     t.pilotPause(key,f); absent(v.answer);t.pilot(key,f);see("Previously opened");
     t.pilotView(key,f,"text");see(v.passage);absent(v.note);absent(v.answer);absent(v.question);absent(r.title);
     t.pilot(key,f); t.pilotNote(key,f,0,"Independent");t.pilotNote(key,f,5,"Needed support");t.plan();

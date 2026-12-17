@@ -14,6 +14,84 @@ class EchoCourseTests(unittest.TestCase):
         self.course = echo_course.read_json(echo_course.DOC / "course.json")
         self.checks = echo_course.read_json(echo_course.DOC / "checks.json")
 
+    def test_derivation_keys_and_sentence_disclosure(self):
+        section = self.checks["focus"]["derivation"]
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_derivation(section, roots, set())
+        for key, changes, error in [
+                ("F110.join", {"part": ["", "miss", "tate"]}, "reviewed spelling"),
+                ("F112.il", {"link": "egible"}, "family key"),
+                ("F112.look", {"link": "let"}, "family key"),
+                ("F113.inter", {"gloss": "interschool"}, "meaning key"),
+                ("F115.able", {"line": "Is the [drinkable] water safe?"}, "plain sentence"),
+                ("F116.ion", {"part": ["injec", "tion", ""]}, "reviewed spelling"),
+                ("F116.apply", {"line": "We studied refraction."}, "plain sentence"),
+                ("F119.plural", {"line": "The lectures mention refraction."}, "disclosed another"),
+                ("F119.past", {"word": "capture"}, "reviewed spelling")]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, error):
+                changed = copy.deepcopy(section)
+                changed["cards"][key]["forms"]["A"][0].update(changes)
+                echo_course.validate_derivation(changed, roots, set())
+        for key in ("F112.bridge", "F119.rhythm", "F119.family"):
+            changed = copy.deepcopy(section)
+            changed["cards"][key]["modes"]["spell"] = "pair"
+            with self.assertRaisesRegex(ValueError, "directions"):
+                echo_course.validate_derivation(changed, roots, set())
+
+    def test_endings_and_expansion_keys(self):
+        section = self.checks["focus"]["endings"]
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_endings(section, roots, set())
+        for key, edit, error in [
+                ("F097.nouns", {"sound": "/z/"}, "base and ending"),
+                ("F099.finalE", {"stem": "cag", "part": ["cag", "es", ""]}, "base and ending"),
+                ("F102.afterD", {"sound": "/d/"}, "base and ending"),
+                ("F104.double", {"stem": "tagg"}, "consonant choice"),
+                ("F104.x", {"change": "Double"}, "consonant choice"),
+                ("F108.meaning", {"full": "he has"}, "contraction expansion"),
+                ("F108.not", {"omitted": "no"}, "contraction expansion"),
+                ("F108.have", {"line": "By now we've seen what she’s done."}, "disclosed"),
+                ("F101.voice", {"line": "A door [banged] shut."}, "unmarked"),
+                ("F097.nouns", {"line": "The bunks hold quilts."}, "disclosed"),
+                ("F099.review", {"line": "A dancer stomps then stops to reel."}, "disclosed")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(section)
+                bank["cards"][key]["forms"]["A"][0].update(edit)
+                with self.assertRaisesRegex(ValueError, error):
+                    echo_course.validate_endings(bank, roots, set())
+        for key in ("F099.review", "F099.dictate", "F102.review", "F102.dictate"):
+            for form in section["cards"][key]["forms"].values():
+                self.assertEqual(len({item["sound"] for item in form}), 3)
+            bank = copy.deepcopy(section)
+            bank["cards"][key]["forms"]["B"].pop()
+            with self.assertRaisesRegex(ValueError, "form"):
+                echo_course.validate_endings(bank, roots, set())
+
+    def test_syllable_forms_and_report_guardrails(self):
+        section = self.checks["focus"]["syllables"]
+        roots = echo_course.MIXED_GROUPS["F077.families"].split()
+        echo_course.validate_syllables(section, roots, set())
+        for key, edit, error in [
+                ("F088.closed", {"part": ["f", "lat", "bed"]}, "reviewed spelling"),
+                ("F092.ia", {"cue": "a bias about a vial"}, "cue disclosure"),
+                ("F095.double", {"word": "bridal", "cue": "a bridal shop"}, "reviewed spelling")]:
+            with self.subTest(key=key):
+                bank = copy.deepcopy(section)
+                bank["cards"][key]["forms"]["A"][0].update(edit)
+                with self.assertRaisesRegex(ValueError, error):
+                    echo_course.validate_syllables(bank, roots, set())
+        for edit, error in [({"word": "miner"}, "transfer word"),
+                            ({"line": "The [sandbank] appeared. It was dry."}, "plain report"),
+                            ({"key": "a handbell"}, "report disclosure")]:
+            bank = copy.deepcopy(section)
+            bank["reports"]["F088"]["A"].update(edit)
+            with self.assertRaisesRegex(ValueError, error):
+                echo_course.validate_syllables(bank, roots, set())
+        bank = copy.deepcopy(section)
+        bank["lessons"]["F094"]["line"] = "A carver at work."
+        with self.assertRaisesRegex(ValueError, "prompt in instruction"):
+            echo_course.validate_syllables(bank, roots, set())
+
     def validate_alternatives(self, bank):
         roots = echo_course.MIXED_GROUPS["F077.families"].split()
         echo_course.validate_alternatives(bank, roots, set())
@@ -524,6 +602,26 @@ class EchoCourseTests(unittest.TestCase):
                 cards = copy.deepcopy(focus["secondary"])
                 cards[key]["forms"]["A"][field] = invalid
                 with self.assertRaisesRegex(ValueError, why):
+                    echo_course.validate_secondary(cards, focus["review_cards"])
+
+    def test_private_reading_keys_follow_the_display(self):
+        focus = self.checks["focus"]
+        forms = [r for c in focus["secondary"].values() for r in c["forms"].values()]
+        self.assertEqual(sum("reading_parts" in r for r in forms), 40)
+        self.assertEqual(sum("reading_beats" in r for r in forms), 12)
+        cases = [
+            ("F120.port", "A", "reading_parts", ["p", "ort", "er"], "isolated reading span"),
+            ("F121.hydro", "B", "reading_parts", ["", "hydro", "plane"], "isolated reading span"),
+            ("F122.fieldShift", "B", "reading_beats", [1, 3], "displayed stress order"),
+            ("F123.family", "A", "reading_beats", [3, 2], "displayed stress order"),
+            ("F123.fieldSteady", "A", "reading_beats", [True, 1], "displayed stress order"),
+            ("F121.geo", "B", "reading_beats", [1, 1], "private key"),
+        ]
+        for key, form, field, value, reason in cases:
+            with self.subTest(key=key, form=form, field=field):
+                cards = copy.deepcopy(focus["secondary"])
+                cards[key]["forms"][form][field] = value
+                with self.assertRaisesRegex(ValueError, reason):
                     echo_course.validate_secondary(cards, focus["review_cards"])
 
     def test_subject_links_and_private_keys(self):

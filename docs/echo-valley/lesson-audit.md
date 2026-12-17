@@ -4,6 +4,12 @@
 
 **Review baseline** · 12 December 2026, revision `ab1a325`. This is a desk review of the authored English content, with a separate reproducible check of word reuse. It is not a learner study. Later changes to the shared game can affect which prompts appear in play.
 
+**Follow-up on row 6.** The [longer-word fieldbook](focused-checks.md#syllables-and-longer-words) now has draft replacements for F088 and F091–F095 and an extension for F090. F089 retains its separate check for joining two closed parts. The original decisions below are the review record. The [roadmap](roadmap.md#revision-and-extension-register) tracks the remaining trials and revisions.
+
+**Follow-up on row 7.** The [ending checks](focused-checks.md#word-endings-and-contractions) cover F097–F102, F104 and F108. The original F108 examples overlap with practice, so the new contraction sentences support contextual observation only. Mixed reading and spelling use different words. The [revision register](roadmap.md#revision-and-extension-register) keeps the original audit decisions and identifies the remaining work.
+
+**Follow-up on row 8.** The [prefix and family checks](focused-checks.md#prefixes-and-word-families) address F110, F112, F113, F115, F116 and F119. The [audit script](../../scripts/echo_course_audit.py) now compares every original ID with the actual draft sections. Four IDs have two sources. The original Hold, Revise and Extend rows below remain unchanged so a reviewer can compare the draft with its original teaching question.
+
 ## Read the decisions
 
 | Decision | Oral | Letters | Word lessons | Total | What it means |
