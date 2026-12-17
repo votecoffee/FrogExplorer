@@ -507,3 +507,12 @@ original contact positions. Forward, backward, and remote walking
 use the same stride phase to time the motion.
 
 [Manzano et al. high-speed White’s tree frog hand sequence, Figure 5](https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/j.1469-7580.2008.00929.x#page=7)
+
+## Standing contacts during resizing
+
+As a standing tree frog changes size, each contact is checked
+against the reach of its own shoulder or hip chain. The check
+includes the offset from the wrist or ankle to the pad. When the
+shrinking limb can no longer reach its old contact, the modifier
+probes the surface beneath its resting foot position and settles
+the pad onto the new contact.

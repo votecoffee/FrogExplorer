@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 const TIP_CLEARANCE_M = .0087
 const FULL_CORRECTION_M = .055
 const MAX_CORRECTION_M = .10
+const LIMB_REACH_MARGIN = .00005
 const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_BODY_CLEARANCE = .016
@@ -274,7 +275,18 @@ func sample_standing(pilot:CharacterBody3D,world:WoodlandWorld,size:float,delta:
 func _standing_contact_needs_reseat(limb:Limb)->bool:
  if not limb.planted:return true
  var offset=limb.anchor-stride_frame.to_global(limb.home*body_scale)
- return Vector2(offset.x,offset.z).length()>MAX_CORRECTION_M*body_scale
+ if Vector2(offset.x,offset.z).length()>MAX_CORRECTION_M*body_scale:return true
+ # Rigs with a calibrated torso offset solve the legs after moving the torso.
+ if torso>=0:return false
+ var rig=get_skeleton()
+ var upper=rig.get_bone_global_pose(limb.upper).origin
+ var joint=rig.get_bone_global_pose(limb.joint).origin
+ var end=rig.get_bone_global_pose(limb.end).origin
+ var tip=rig.get_bone_global_pose(limb.tip).origin
+ var limits=_limb_reach_limits(upper.distance_to(joint),joint.distance_to(end))
+ # The pad sits beyond the wrist or ankle, where the two-bone solve ends.
+ var reach=upper.distance_to(rig.to_local(limb.anchor)-(tip-end))
+ return reach<limits.x or reach>limits.y
 
 func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,reseat:=false):
  var rig=get_skeleton()
@@ -436,6 +448,9 @@ func _anchor_weight(limb:Limb,tip:Vector3)->float:
  var error=tip.distance_to(limb.anchor)/body_scale
  return limb.weight*(1.0-smoothstep(FULL_CORRECTION_M,MAX_CORRECTION_M,error))
 
+func _limb_reach_limits(first:float,second:float)->Vector2:
+ return Vector2(absf(first-second)+LIMB_REACH_MARGIN,first+second-LIMB_REACH_MARGIN)
+
 func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=Quaternion.IDENTITY):
  if weight<=0.0:return
  var upper=rig.get_bone_global_pose(limb.upper)
@@ -454,8 +469,8 @@ func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=
  # Keep the knee or elbow on the animated side of the limb.
  var pole=first-axis*first.dot(axis)
  if pole.length_squared()<.00000001:return
- var distance=clampf(reach.length(),absf(first_length-second_length)+.00005,
-  first_length+second_length-.00005)
+ var limits=_limb_reach_limits(first_length,second_length)
+ var distance=clampf(reach.length(),limits.x,limits.y)
  var along=(first_length*first_length-second_length*second_length+distance*distance)/(2.0*distance)
  var bend=sqrt(maxf(0.0,first_length*first_length-along*along))
  var new_first=axis*along+pole.normalized()*bend
