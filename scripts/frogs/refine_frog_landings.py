@@ -70,22 +70,30 @@ def align(initial, desired):
 
 
 def brace_arm(pose, rig, bones, contact, pads, reach, pin, peel):
-    upper, forearm, hand = bones
-    shoulder, elbow, wrist = pose[bones, :3, 3]
+    wrist = pose[bones[-1], :3, 3]
     pad = pose[pads, :3, 3].mean(axis=0)
     wrist_target = wrist + reach + pin * (contact - pad - reach) + (0.0, peel, 0.0)
+    return solve_limb(pose, rig, bones, wrist_target)
+
+
+def solve_limb(pose, rig, bones, target, end_rotation=None, bend_rotation=None):
+    upper, forearm, hand = bones
+    shoulder, elbow, wrist = pose[bones, :3, 3]
     original_axis = wrist - shoulder
     pole = (elbow - shoulder) - (elbow - shoulder) @ original_axis / (original_axis @ original_axis) * original_axis
-    bend, settled = arm_bend(shoulder, elbow, wrist, wrist_target, pole)
+    if bend_rotation is not None:
+        pole = bend_rotation.apply(pole)
+    bend, settled = arm_bend(shoulder, elbow, wrist, target, pole)
 
     lift = align(elbow - shoulder, bend - shoulder)
     flex = align(lift.apply(wrist - elbow), settled - bend)
     accumulated = flex * lift
     rotations = Rotation.from_matrix(pose[:, :3, :3])
+    final_basis = rotations[hand] if end_rotation is None else end_rotation * rotations[hand]
     return (
         (rotations[rig.parents[upper]].inv() * lift * rotations[upper]).as_quat(),
         ((lift * rotations[rig.parents[forearm]]).inv() * accumulated * rotations[forearm]).as_quat(),
-        ((accumulated * rotations[rig.parents[hand]]).inv() * rotations[hand]).as_quat(),
+        ((accumulated * rotations[rig.parents[hand]]).inv() * final_basis).as_quat(),
     )
 
 

@@ -421,3 +421,26 @@ Start with the tree frog feeding-mechanics GLBs from commit `a354f1b`.
 ```text
 python scripts/frogs/refine_frog_landings.py JAW_GLB_DIR LANDING_GLB_DIR
 ```
+
+## Hind-leg tuck and rear pad contact
+
+White’s tree frog carries its rear pads above the level landing
+plane through forefoot touchdown. Its knees have room to finish
+folding as the rear pads come down into the crouch. The red-eyed
+tree frog turns its knees outward through the tightest part of
+the ankle fold, then sets its rear pads into the standing pose
+earlier in the recovery.
+
+The hind-leg solver preserves the upper and lower leg lengths
+and uses the standing positions of the central rear pads as the
+endpoints. The front and rear contacts are timed in the same
+`Big_Jump` clip.
+
+[Leopard frog hind-limb flexion during hopping and landing](https://onlinelibrary.wiley.com/doi/abs/10.1002/%28SICI%291097-4687%28199610%29230%3A1%3C1%3A%3AAID-JMOR1%3E3.0.CO%3B2-N) ·
+[Bijma et al. Amazon milk frog branch landing, supplementary video 4](https://link.springer.com/article/10.1007/s00359-016-1069-0)
+
+Start with the tree frog forelimb landing GLBs from commit `3f6a5cd`.
+
+```text
+python scripts/frogs/refine_frog_hind_recovery.py LANDING_GLB_DIR HIND_GLB_DIR
+```
