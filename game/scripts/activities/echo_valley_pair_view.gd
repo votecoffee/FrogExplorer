@@ -99,6 +99,8 @@ func _start(next: Dictionary) -> void:
  _helper()
 
 func _helper() -> void:
+ if not records.can_turn(visit,visit.turn):
+  return
  var row: Dictionary = visit.rows[visit.turn]
  var task := records.task(visit)
  var correcting := row.has("mark")
@@ -219,6 +221,8 @@ func _mark(mark: String) -> void:
   _record(visit)
 
 func _save_presentation(mark := "") -> bool:
+ if not records.can_turn(visit,visit.turn):
+  return false
  # A failed write keeps the learner card closed. Restore the same exposure
  # state so a retry cannot invalidate an unused word or a concurrent check.
  var state = panel.journal.course
@@ -293,6 +297,8 @@ func _record(previous: Dictionary) -> void:
    heading = "Turn %d · %s" % [i + 1, records.stimulus(visit,i) if row.get("opened",false) else "Not presented"]
   _label(heading + (" · Prior exposure" if row.get("replay",false) else ""),21)
   _label(Visits.MARKS.get(row.get("mark"),"Open") + " · " + row.get("mode","Open"))
+  if row.get("knownStem",false):
+   _label("Base encountered earlier · Whole word tracked separately")
   var parts := records.parts(visit)
   if row.has("parts"):
    for part in parts.size():
@@ -306,7 +312,7 @@ func _record(previous: Dictionary) -> void:
    _label("First response · " + response)
   if row.has("mark"):
    _button("Correct turn %d" % [i + 1], _turn.bind(i))
-  elif i == 0 or visit.rows[0].has("mark"):
+  elif records.can_turn(visit,i):
    next = _button("Continue turn %d" % [i + 1], _turn.bind(i))
  var finish := _button("Pause or finish", _menu)
  if Visits.complete(visit):
@@ -317,7 +323,7 @@ func _after_visit() -> void:
  _teaching(visit.key,_record.bind(visit))
 
 func _turn(index: int) -> void:
- if index > 0 and not visit.rows[0].has("mark"):
+ if not records.can_turn(visit,index):
   return
  visit.turn = index
  _helper()

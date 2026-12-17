@@ -66,14 +66,27 @@ func _seen(word: String, exposures: Dictionary) -> bool:
    return true
  return false
 
+func can_turn(visit: Dictionary, index: int) -> bool:
+ if index < 0 or index >= visit.rows.size():
+  return false
+ for earlier in index:
+  if not visit.rows[earlier].has("mark"):
+   return false
+ return true
+
+func _expose(visit: Dictionary, course: RefCounted, word: String) -> void:
+ course.record_exposure(stimulus(visit,visit.turn) if visit.direction == "read" else word)
+
 func present(visit: Dictionary, course: RefCounted) -> void:
+ if not can_turn(visit,visit.turn):
+  return
  var row: Dictionary = visit.rows[visit.turn]
  if _opened(row):
   return
  if visit.has("direction"):
   var word: String = visit.pair[visit.turn]
   row.replay = _seen(word,course.exposures)
-  course.record_exposure(stimulus(visit,visit.turn) if visit.direction == "read" else word)
+  _expose(visit,course,word)
  row.opened = true
  row.day = Time.get_date_string_from_system()
 
@@ -164,7 +177,7 @@ func _restore_visit(saved: Variant) -> Dictionary:
  var day: Variant = saved.get("day")
  var rows: Variant = saved.get("rows")
  if not (id is int or id is float) or id < _next_id or id > 2147483647 or id != int(id) or (
-  not (turn is int or turn is float) or (turn != 0 and turn != 1) or not rows is Array):
+  not rows is Array or rows.size() > 3 or not (turn is int or turn is float) or turn < 0 or turn >= rows.size() or turn != int(turn)):
   return {}
  if not _valid_day(day) or not saved.get("revision") is String or saved.revision.length() != 64:
   return {}
@@ -203,6 +216,9 @@ func _restore_visit(saved: Variant) -> Dictionary:
     observations.append(observation if observation in PART_OPTIONS else "Open")
    clean.parts = observations
   visit.rows.append(clean)
- if rows.size() == 2 and not visit.rows[0].has("mark") and (turn == 1 or not visit.rows[1].is_empty()):
+ if not can_turn(visit,visit.turn):
   return {}
+ for i in visit.rows.size():
+  if not visit.rows[i].is_empty() and not can_turn(visit,i):
+   return {}
  return visit

@@ -17,9 +17,12 @@ func back() -> void:
   "handoff": panel.course_view.show_home()
   _: super()
 
+func _instructions() -> String:
+ return "Private · Choose a lesson and one feature. Reserve the other form for a later day. Reading and spelling share the same words. No score or automatic placement."
+
 func _menu() -> void:
  _begin("menu",caption,"Word Study Course")
- _label("Private · Choose a lesson and one feature. Reserve the other form for a later day. Reading and spelling share the same words. No score or automatic placement.")
+ _label(_instructions())
  var resume := _resume_button()
  _label("%s · Form %s" % [Visits.DIRECTIONS[direction],form],22)
  var switch := _button("Switch to " + ("spelling" if direction == "read" else "reading"), _switch_direction)
@@ -51,6 +54,12 @@ func _more_features(_id: String) -> void:
 func _preview(key: String) -> void:
  _preview_pair(key,false)
 
+func _preview_help(kind: String, _count: int) -> void:
+ if kind == "label":
+  _label("Use these pretend signs only if the learner has not seen them before. Accept a plausible blend.")
+ else:
+  _label("Confirm that both spoken words are familiar. Check earlier activities, paper and other devices. Choose practice if either word has been shown or tested or you need to supply a word, vowel or meaning.")
+
 func _preview_pair(key: String, external: bool) -> void:
  var card: Dictionary = bank.cards[key]
  var kind: String = card.modes[direction]
@@ -73,10 +82,7 @@ func _preview_pair(key: String, external: bool) -> void:
  for item: Dictionary in card.forms[form]:
   pair.append(item.get("line",item.word))
  _label("Private preview · " + " / ".join(pair),22)
- if kind == "label":
-  _label("Use these pretend signs only if the learner has not seen them before. Accept a plausible blend.")
- else:
-  _label("Confirm that both spoken words are familiar. Check earlier activities, paper and other devices. Choose practice if either word has been shown or tested or you need to supply a word, vowel or meaning.")
+ _preview_help(kind,pair.size())
  var seen := bank.seen_words(key,form,panel.journal.course.exposures)
  var early := bank.too_soon(key,form,Time.get_date_string_from_system())
  if form == "B":
@@ -85,12 +91,15 @@ func _preview_pair(key: String, external: bool) -> void:
   _label("Earlier encounter · " + " / ".join(seen))
  var start: Button
  if kind == "context":
-  start = _button("Read in context",_start_words.bind(key,false))
+  start = _button("Read in context" if direction == "read" else "Rebuild in context",_start_words.bind(key,false))
  else:
   if kind == "word":
    _label("Keep each observation with its word. Choose practice voluntarily.")
   if seen.is_empty() and not early:
-   start = _button("Later day, both unused · begin" if form == "B" else "Both unused · begin",_start_feature.bind(key,true,external))
+   var label := "All three unused · begin" if pair.size() == 3 else "Both unused · begin"
+   if form == "B":
+    label = "Later day, " + label.to_lower()
+   start = _button(label,_start_feature.bind(key,true,external))
   var practice := _button("Practice or prior exposure",_start_feature.bind(key,false,external))
   if start == null:
    start = practice
@@ -124,7 +133,7 @@ func _summary() -> void:
  if not visit.seen.is_empty():
   _label("Earlier encounter · " + " / ".join(visit.seen))
  match _outcome():
-  "Rehearsal only": _label("Use these examples for teaching. Reserve a different pair for another day.")
+  "Rehearsal only": _label("Use these examples for teaching. Reserve different words for another day.")
   "Observed twice": _label("Both attempts were independent. Check the feature in a new setting later.")
   "Leave open": _label("Review differences in the parts, help given, language and access before choosing practice.")
   "Check the ending separately", "Check the surrounding letters separately": _label("Keep the vowel decision open.")

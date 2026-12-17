@@ -687,7 +687,11 @@ for 35 more features, including different readings of the same spelling,
 written r and related words such as *wear* and *wears*.
 [Syllables and longer words](docs/echo-valley/game-guide.md#syllables-and-longer-words)
 adds 22 checks and 14 short reports. Track the first grouping, a later
-correction and understanding separately. A helper can pause, correct
+correction and understanding separately.
+[Word endings and contractions](docs/echo-valley/game-guide.md#word-endings-and-contractions)
+adds 29 checks for spoken and written endings, doubling and contractions.
+Try a three-word review, then dictate a different set of words.
+A helper can pause, correct
 a record or choose practice. These visits leave scores and placement
 unchanged. Typed notes stay in the session unless explicitly saved.
 
@@ -696,7 +700,7 @@ panels are marked as rehearsal when they come up in a course check.
 Choose **Focused checks** for specific spelling patterns or **Join two
 closed written parts** for longer words. The joining check starts with
 the whole word. A helper can then check the two parts separately.
-For apostrophes, choose **More than one, no ownership**, **One owner**,
+For number and ownership, choose **More than one, no ownership**, **One owner**,
 or **Several owners, regular plural**. A helper can offer a written choice
 or paper dictation and check the meaning separately.
 Focused results keep each visit, with matching practice available for

@@ -5,6 +5,7 @@ const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_vi
 const PlayView = preload("res://scripts/activities/echo_valley_play_view.gd")
 const FirstStepsView = preload("res://scripts/activities/echo_valley_first_steps_view.gd")
 const SyllableView = preload("res://scripts/activities/echo_valley_syllable_view.gd")
+const EndingView = preload("res://scripts/activities/echo_valley_ending_view.gd")
 const AlternativeView = preload("res://scripts/activities/echo_valley_alternative_view.gd")
 const VowelView = preload("res://scripts/activities/echo_valley_vowel_view.gd")
 const ConsonantView = preload("res://scripts/activities/echo_valley_consonant_view.gd")
@@ -48,6 +49,7 @@ var secondary := SecondaryView.new()
 var play := PlayView.new()
 var first_steps := FirstStepsView.new()
 var syllables := SyllableView.new()
+var endings := EndingView.new()
 var alternatives := AlternativeView.new()
 var vowels := VowelView.new()
 var consonants := ConsonantView.new()
@@ -89,6 +91,9 @@ func show_home() -> void:
  if not state.catalog.syllable_cards.is_empty():
   syllables.panel = panel
   _button("Syllables and longer words · with a helper", syllables.enter)
+ if not state.catalog.ending_cards.is_empty():
+  endings.panel = panel
+  _button("Word endings and contractions · with a helper", endings.enter)
  if not state.catalog.review_cards.is_empty():
   _button("Guided practice · with a helper", _show_guided_practice)
   for source: String in GUIDED_SECTIONS:
@@ -122,6 +127,9 @@ func show_home() -> void:
 func back() -> void:
  if panel.mode.begins_with("course_syllable_"):
   syllables.back()
+  return
+ if panel.mode.begins_with("course_ending_"):
+  endings.back()
   return
  if panel.mode.begins_with("course_alternative_"):
   alternatives.back()
@@ -283,7 +291,7 @@ func _show_plan(selected_unit := "") -> void:
  var chosen: Button
  if not state.play.choices.is_empty():
   chosen = _button("Chosen play activities", play.show_choices)
- for section in [first_steps,consonants,vowels,alternatives,syllables]:
+ for section in [first_steps,consonants,vowels,alternatives,syllables,endings]:
   if not state[section.section].choices.is_empty():
    var button := _button(section.plan_heading, section.show_choices)
    if chosen == null:
@@ -427,7 +435,7 @@ func _remove_goal(goal: String, subject_vocabulary: bool, unit_key: String) -> v
  _show_plan(unit_key)
 
 const GUIDED_SECTIONS := {"vowels":"Long vowels & final e","alternatives":"Alternating vowels and r practice",
- "syllables":"Longer word practice"}
+ "syllables":"Longer word practice","endings":"Word ending practice"}
 
 func _show_guided_practice(selected := "", source := "") -> void:
  var heading: String = GUIDED_SECTIONS.get(source,"Guided practice")
