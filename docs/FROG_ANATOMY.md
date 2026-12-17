@@ -32,3 +32,26 @@ python scripts/frogs/reshape_frogs.py BASE_GLB_DIR CANDIDATE_GLB_DIR
 Review the silhouettes and foot contacts in motion. The runtime loader uses
 the existing asset names, and the published checksums are in
 `config/runtime_assets.lock.json`.
+
+## Facial and digit contours
+
+The next geometry pass sculpts White’s shoulder roll and the fold over its
+eardrum. It adds forefinger membranes weighted across the existing digit
+joints. In the bullfrog, the eardrum is flatter against the cheek and the
+raised fold arcs over and around its rear edge. Red-eyed tree frog pads
+are elongated along the digits, with their underside contact height intact.
+The American toad has clearer L-shaped cranial ridges and a dip before the
+paired parotoid glands.
+
+[Australian Museum White’s tree frog profile](https://australian.museum/learn/animals/frogs/green-tree-frog/) ·
+[Washington Department of Fish and Wildlife bullfrog profile](https://wdfw.wa.gov/species-habitats/invasive/rana-catesbeiana) ·
+[Project Anuran red-eyed tree frog account](https://biology.ed.ac.uk/sites/default/files/2024-06/Anuran%20Davis%202003.pdf#page=27) ·
+[Illinois Natural History Survey American toad photographs](https://herpetology.inhs.illinois.edu/resources/species-lists/ilspecies/american-toad/)
+
+Use the output of the first anatomy pass, or start from the four GLBs in
+commit `f66c78f`. The contour pass keeps the animation data and embedded
+textures and writes a new directory of GLBs.
+
+```text
+python scripts/frogs/refine_frog_contours.py ANATOMY_GLB_DIR FINAL_GLB_DIR
+```

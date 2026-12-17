@@ -303,12 +303,12 @@
     {
       "path": "assets/frogs/american_toad.glb",
       "size": 23484640,
-      "sha256": "e588ad8ff238a0833bcbe4e8e8a1dba20f1064590e169bbea61ff4e640d40ced"
+      "sha256": "e891b3bcd1cfa8bab18d5fc9000fdb09f4e3f18204c0b33b866cf002b1290cbf"
     },
     {
       "path": "assets/frogs/bullfrog.glb",
-      "size": 18703020,
-      "sha256": "c1225b16d78e3192497ca4732d83b2d7a43885316f81de3b1f40a3be7a87db0e"
+      "size": 18703024,
+      "sha256": "5802d00d0600277c7cf2ed667842b919943bad23f857905a64c87fdb66a14856"
     },
     {
       "path": "assets/frogs/montane.glb",
@@ -317,8 +317,8 @@
     },
     {
       "path": "assets/frogs/red_eye_original.glb",
-      "size": 14735492,
-      "sha256": "289a3d76588058d23a2e238d454aa57ec9f36a63c6085ece40e2a6902d537528"
+      "size": 14735496,
+      "sha256": "ac8291c909152eae32b0c15ac6c5cc07bc3958bfdb9483e1b8ffc34a3fd1903b"
     },
     {
       "path": "assets/frogs/toad.glb",
@@ -327,8 +327,8 @@
     },
     {
       "path": "assets/frogs/whites.glb",
-      "size": 19078888,
-      "sha256": "4f7413af55ac9436d266d652a135d2018dc6489f86ba56b7cc7f28baa5947a98"
+      "size": 19171744,
+      "sha256": "be4b57875cc4d4b1ba6416178aeccb3566953d6310b044c43e34387ae90dc00b"
     },
     {
       "path": "assets/woodland/eastern_chipmunk.glb",
