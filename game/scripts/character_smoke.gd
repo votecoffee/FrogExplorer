@@ -661,16 +661,28 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   "Switching back to a frog restores the independent fly score")
 
 
+func observe_wildlife_call(pilot: FrogPilot, pose := Callable()) -> bool:
+ var cue := CallPlayback.new(pilot.sound)
+ var length := cue.stream.get_length() if cue.stream else 0.
+ var duration := float(pilot.animal_avatar.controls.get("call_time",maxf(.45,length)))
+ var seen := false
+ key(KEY_V);key(KEY_V,false)
+ # Sample the pose through the physics window. Audio may start or finish
+ # on a render frame before the next physics sample.
+ for tick in ceili((duration+.18)*Engine.physics_ticks_per_second):
+  await physics_frame
+  if pilot.action_name=="Wildlife_Call" and pilot.action_timer>0.:
+   seen = seen or not pose.is_valid() or pose.call()
+  elif seen and cue.observed():
+   break
+ return cue.played() and seen
+
 func check_bird_actions(pilot: FrogPilot, id: StringName) -> void:
  pilot.reset_position()
  await wait(.18)
  var avatar := pilot.animal_avatar
  var head: Node3D = avatar.rig.head
- var call := CallPlayback.new(pilot.sound)
- key(KEY_V);key(KEY_V,false)
- await wait(.12)
- check(call.played() and pilot.action_name=="Wildlife_Call","V plays the call for "+str(id))
- await wait(.48)
+ check(await observe_wildlife_call(pilot),"V plays the call for "+str(id))
  key(KEY_F);key(KEY_F,false)
  await wait(.16)
  var lowered: bool = head.rotation.x<-.55 if id==&"Chickadee" else avatar.rig.neck.rotation.x<-1.
@@ -1299,11 +1311,18 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.20)
  var possum := pilot.animal_avatar
  var jaw: Node3D = possum.rig.jaw
- var call := CallPlayback.new(pilot.sound)
- key(KEY_V);key(KEY_V,false)
- await wait(.14)
- check(call.played() and pilot.action_name=="Wildlife_Call" and jaw.rotation.x<-.4,"The opossum gapes and hisses on V")
- await wait(.34)
+ var chest: Node3D = possum.rig.body
+ var standing := chest.position.y
+ var paws := PackedVector3Array()
+ for paw: Node3D in possum.rig.paws:paws.append(paw.global_position)
+ var display := func() -> bool:
+  if jaw.rotation.x>-.48 or chest.position.y>standing-.014:return false
+  for i in paws.size():
+   if paws[i].distance_to(possum.rig.paws[i].global_position)>.006:return false
+  return true
+ check(await observe_wildlife_call(pilot,display),"The opossum plants its paws, crouches and gapes through its hiss")
+ check(absf(jaw.rotation.x)<.02 and absf(chest.position.y-standing)<.006,
+  "The opossum closes its jaw and releases the crouch after hissing")
  key(KEY_F);key(KEY_F,false)
  await wait(.19)
  check(possum.rig.head.rotation.x<-.24,"The opossum lowers its muzzle to forage")
@@ -1424,6 +1443,11 @@ func check_opossum(pilot: FrogPilot) -> void:
   closed = closed and leg.digits.rotation.x<-.05 and leg.knuckles.rotation.x<-.35
   if leg.thumb:closed = closed and leg.thumb.rotation.y*leg.side<-.32
  check(opened.size()==2 and closed,"Both opposing toes open during reach and close around the bark on contact")
+ var trunk_hiss := func() -> bool:
+  if pilot.mode!="CLIMB" or jaw.rotation.x>-.48:return false
+  return possum.ground_stride.legs.all(func(leg):
+   return leg.contact.is_finite() and leg.palm.global_position.distance_to(leg.contact)<.004)
+ check(await observe_wildlife_call(pilot,trunk_hiss),"The opossum hisses from the trunk while keeping all four grips")
 
  var landing := false
  var clearance := INF

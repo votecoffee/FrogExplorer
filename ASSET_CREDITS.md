@@ -295,6 +295,8 @@ and [Tierchenwelt](https://www.tierchenwelt.de/beuteltiere/618-opossum-beutelrat
 The resting cheek and folded toes also reference the
 [side view in WorldAtlas](https://www.worldatlas.com/articles/which-is-the-only-marsupial-found-in-north-america.html).
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
+The defensive gape draws on [Tree and J. Hensdill's photograph](https://commons.wikimedia.org/wiki/File:Baby_opossum.jpg)
+and the [Pennsylvania Game Commission's description of the crouched display](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/opossum).
 Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
 The bundled `virginia_opossum.glb` adapts Mint's
 [Virginia opossum](https://mint.gg/free-3d-models/virginia-opossum)

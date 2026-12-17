@@ -112,16 +112,21 @@ def save_retriever_bark():
 def save_opossum_hiss():
     noise = random.Random(814)
     fast = slow = throat = 0.0
-    duration = .36
+    duration = .38
+    breath_start = .055
 
     def sample(t):
         nonlocal fast, slow, throat
+        # The warning pose opens the jaw before the first audible breath.
+        onset = t - breath_start
+        if onset <= 0.0:
+            return 0.0
         white = noise.uniform(-1.0, 1.0)
         fast += .65 * (white - fast)
         slow += .12 * (white - slow)
         throat += .018 * (white - throat)
-        breath = (fast - slow) * (.83 + .17 * math.sin(math.tau * 37 * t))
-        envelope = min(1.0, t / .045, (duration - t) / .11)
+        breath = (fast - slow) * (.83 + .17 * math.sin(math.tau * 37 * onset))
+        envelope = min(1.0, onset / .025, (duration - t) / .105)
         return (breath + .51 * (slow - throat)) * envelope * .44
 
     write_native_stream("opossum_hiss.tres", pcm16(duration, sample))
