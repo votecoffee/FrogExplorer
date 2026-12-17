@@ -112,7 +112,7 @@ static func _diet(id: String) -> StringName:
   "north-american-beaver","north-american-porcupine","cicada","aphid","jewel-beetle":return &"Bark"
   "groundhog","elk-bull","bull-moose","caribou","green-grasshopper","green-katydid","garden-snail","house-cricket":return &"Goose"
   "wood-duck","white-swan":return &"Duck"
-  "hovering-hummingbird","honey-bee","swallowtail-butterfly","aedes-dengue-mosquito":return &"Nectar"
+  "hovering-hummingbird","honey-bee","swallowtail-butterfly",InsectFlight.MONARCH,"aedes-dengue-mosquito":return &"Nectar"
   "black-bear","raccoon","black-crow","common-housefly":return &"Opossum"
   "common-earthworm":return &"Litter"
   "luna-moth",InsectFlight.CECROPIA:return &""
@@ -123,7 +123,8 @@ static func entries() -> Array:
  # Keep optional additions after previous roster slots for saved players and LAN peers.
  var groups := [["Mammal",LAND],["Bird",FLIERS],["Fish",SWIMMERS],["Invertebrate",SMALL],
   ["Reptile",REPTILES],["Bird",{"robin":[.91,"Sing","Pull earthworm","Look for worms",7.3]}],
-  ["Invertebrate",{InsectFlight.CECROPIA:[.57,"Wing rustle","Warm flight muscles","Fan wings",7.55]}]]
+  ["Invertebrate",{InsectFlight.CECROPIA:[.57,"Wing rustle","Warm flight muscles","Fan wings",7.55]}],
+  ["Invertebrate",{InsectFlight.MONARCH:[.58,"Wing rustle","Sip nectar","Bask",8.55]}]]
  for category: Array in groups:
   var group: String = category[0]
   var types: Dictionary = category[1]
@@ -148,6 +149,7 @@ static func entries() -> Array:
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
    if id=="luna-moth":controls.feed_time = 1.16
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
+   if id==InsectFlight.MONARCH:controls.feed_time = 1.13
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
    if id==Models.Diamondback.SOURCE:controls.feed_time = Models.Diamondback.FEED_TIME
    if id==Models.SoilMotion.SNAIL:controls.feed_time = Models.SoilMotion.SNAIL_MEAL
@@ -168,6 +170,7 @@ static func entries() -> Array:
    var size := span*scale_factor
    controls.reach = clampf(size*.40,.076,.44)
    var kind := &"cecropia-moth" if id==InsectFlight.CECROPIA else StringName(id)
+   if id==InsectFlight.MONARCH:kind = &"monarch-butterfly"
    var entry := {"id":kind,"source":source,"title":profile.title,"speed":actions[0],
     "group":group,"scale":scale_factor,"climbs":climb,"controls":controls,"aquatic":{}}
    if swimming!="none":

@@ -89,6 +89,8 @@ uniform vec4 insect_right;
 uniform vec4 insect_limbs;
 uniform vec2 insect_step;
 varying float insect_membrane;
+varying float monarch_hind;
+varying float monarch_top;
 uniform int arthropod_kind;
 uniform float arthropod_reach[8];
 uniform float arthropod_lift[8];
@@ -275,6 +277,8 @@ vec2 crane_segment(vec2 point, vec2 root, vec2 new_root, vec2 original, vec2 pos
 void vertex() {
  source_position = VERTEX;
  insect_membrane = 0.0;
+ monarch_hind = 0.0;
+ monarch_top = NORMAL.z;
  web_texture = 0.0;
  // Local +Z points toward the muzzle on the mammal and hawk scans.
  if (player_head != vec2(0.0)) {
@@ -537,6 +541,11 @@ void vertex() {
    float trailing_tip = smoothstep(0.24,0.68,-source_position.y);
    wing = max(wing,trailing_tip*rear*smoothstep(0.024,0.123,span)*.88);
    wing *= 1.0-smoothstep(0.44,0.63,source_position.y)*(1.0-smoothstep(0.21,0.39,span));
+   if (insect_profile == 7) {
+    wing = CUSTOM0.y;
+    rear = CUSTOM0.x;
+    monarch_hind = rear;
+   }
    if (insect_profile == 6) {
     // Trim the long hook at the atlas forewing tip and retain the original wing membrane.
     float auricle = smoothstep(0.298,0.422,source_position.y) *
@@ -1732,6 +1741,25 @@ float cecropia_crescent(vec2 point, vec2 center, vec2 radii, float angle) {
  return outer*inner;
 }
 
+
+float monarch_margin(vec2 pt, bool hind) {
+ const vec2 fore[11] = vec2[11](vec2(0.085,0.130),vec2(0.270,0.330),
+  vec2(0.415,0.464),vec2(0.595,0.551),vec2(0.732,0.579),vec2(0.876,0.575),
+  vec2(0.954,0.516),vec2(0.890,0.322),vec2(0.878,0.098),vec2(0.821,0.020),vec2(0.120,-0.037));
+ const vec2 rear[11] = vec2[11](vec2(0.087,0.004),vec2(0.376,0.043),
+  vec2(0.538,0.040),vec2(0.648,-0.028),vec2(0.753,-0.093),vec2(0.783,-0.230),
+  vec2(0.699,-0.447),vec2(0.565,-0.564),vec2(0.506,-0.564),vec2(0.412,-0.522),vec2(0.102,-0.161));
+ float nearest = 1.0;
+ for (int i=0; i<11; i++) {
+  int j = (i+1)%11;
+  vec2 a = hind ? rear[i] : fore[i];
+  vec2 b = hind ? rear[j] : fore[j];
+  vec2 edge = b-a;
+  nearest = min(nearest,length(pt-a-edge*clamp(dot(pt-a,edge)/dot(edge,edge),0.0,1.0)));
+ }
+ return nearest;
+}
+
 void fragment() {
  vec3 coat = texture(color_map, UV).rgb;
  if (motion == 16 && snake_travel) coat = mix(coat,COLOR.rgb,COLOR.a);
@@ -1968,6 +1996,46 @@ void fragment() {
   SPECULAR = 0.16;
   BACKLIGHT = ALBEDO * 0.078 * insect_membrane;
   RIM = 0.032 * insect_membrane;
+ }
+
+ if (insect_profile == 7) {
+  vec2 q = vec2(abs(source_position.x),source_position.y);
+  bool hind = monarch_hind > 0.5;
+  float margin = monarch_margin(q,hind);
+  float radius = length(q-vec2(0.084,hind ? -0.08 : 0.02));
+  float angle = atan(q.y - (hind ? -0.08 : 0.02),q.x-0.084);
+  float border = mix(0.052,0.119,smoothstep(0.30,0.84,q.x));
+  float dark = 1.0 - smoothstep(border-0.008,border+0.006,margin);
+  float grain = fract(sin(dot(q,vec2(1561.3,773.39)))*21786.322);
+  float spread = clamp(radius/0.91,0.0,1.0);
+  float radial = angle + (hind ? -0.19 : 0.16)*spread*spread;
+  float line = abs(sin(radial*(hind ? 13.3 : 15.7)+(hind ? 0.63 : 0.51)));
+  float thick = mix(0.17,0.064,smoothstep(0.11,0.73,radius));
+  float vein = 1.0-smoothstep(thick,thick+0.069,line);
+  float cell = abs(sin(radial*24.7+2.67*spread));
+  vein = max(vein,(1.0-smoothstep(0.041,0.103,cell))*smoothstep(0.54,0.81,spread)*float(!hind)*0.61);
+  float angle_scaled = angle + (hind ? 0.79 : 0.32)*q.x;
+  float spots_a = smoothstep(0.81,0.999,abs(sin(angle_scaled*41.0+1.12)))
+   *(1.0-smoothstep(0.005,0.017,abs(margin-0.026)));
+  float spots_b = smoothstep(0.87,0.999,abs(sin(angle_scaled*38.0+0.61)))
+   *(1.0-smoothstep(0.007,0.022,abs(margin-0.072)));
+  float tip_patch = (1.0-smoothstep(0.83,1.13,length((q-vec2(0.792,0.474))/vec2(0.074,0.035))))*float(!hind);
+  float ivory = (spots_a + 0.88*spots_b + .82*tip_patch) * smoothstep(0.18,0.31,q.x);
+  float dorsal = smoothstep(-0.10,0.50,monarch_top);
+  float scale_grain = 0.88+0.11*grain+0.12*dot(coat,vec3(0.213,0.715,0.072));
+  vec3 ink = vec3(0.027,0.021,0.019);
+  vec3 amber = mix(vec3(0.49,0.103,0.022),vec3(0.74,0.208,0.042),spread);
+  amber = mix(amber*vec3(0.88,1.18,1.48),amber,dorsal);
+  vec3 pigment = mix(amber,ink,max(dark,vein));
+  pigment = mix(pigment,vec3(0.81,0.77,0.66),min(1.0,ivory)*max(dark,tip_patch));
+  float thorax_dot = smoothstep(0.86,0.99,sin(source_position.y*94.0+0.32*cos(source_position.x*146.0)))
+   *smoothstep(0.035,0.072,abs(source_position.x));
+  vec3 chitin = mix(ink*0.68,vec3(0.49,0.45,0.38),0.61*thorax_dot);
+  ALBEDO = mix(chitin,pigment,insect_membrane)*scale_grain;
+  ROUGHNESS = 0.87;
+  SPECULAR = 0.21;
+  BACKLIGHT = ALBEDO*0.092*insect_membrane;
+  RIM = 0.035*insect_membrane;
  }
  if (arthropod_kind == 2 || arthropod_kind == 3) {
   float shell = smoothstep(-0.17,0.045,source_position.y) *

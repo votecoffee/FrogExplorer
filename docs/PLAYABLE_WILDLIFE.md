@@ -336,7 +336,8 @@ The startup smoke test verifies the existing frog motion libraries.
 ## Woodland Pond feeding
 
 The game uses representative foods for wildlife that feeds. Adult Cecropia
-and luna moths use **Y / F** to warm their wings.
+and luna moths use **Y / F** to warm their wings. Monarchs open their wings
+to bask with **B / G** and uncoil the proboscis toward nearby nectar with **Y / F**.
 
 For the wild species, references include the Missouri
 Department of Conservation on [opossum fruit](https://mdc.mo.gov/discover-nature/field-guide/virginia-opossum)

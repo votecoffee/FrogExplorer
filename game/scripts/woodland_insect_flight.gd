@@ -9,6 +9,8 @@ const FLY := "common-housefly"
 const MOSQUITO := "aedes-dengue-mosquito"
 const MOTH := "luna-moth"
 const CECROPIA := "atlas-moth"
+const MonarchMotion := preload("res://scripts/woodland_monarch_motion.gd")
+const MONARCH := MonarchMotion.SOURCE
 const CecropiaMotion := preload("res://scripts/woodland_cecropia_motion.gd")
 const BUTTERFLY := "swallowtail-butterfly"
 const FITS := {
@@ -37,6 +39,11 @@ const FITS := {
   "stroke":.82,"mid":.083,"rest":.044,"spread":.054,"park":.042,"twist":.28,
   "tint":Vector3.ONE,"accel":3.52,"sink":.245,"cruise":1.34,
  },
+ MONARCH:{
+  "kind":7,"hinge":Vector3(.076,.04,.080),"span":Vector2(.065,.207),"cadence":8.55,
+  "stroke":1.00,"mid":.24,"rest":1.11,"spread":.045,"park":.036,"twist":.21,
+  "tint":Vector3.ONE,"accel":4.27,"sink":.092,"cruise":1.57,
+ },
  BUTTERFLY:{
   "kind":5,"hinge":Vector3(.071,.170,.071),"span":Vector2(.041,.167),"cadence":10.9,
   "stroke":.96,"mid":.29,"rest":1.21,"spread":.045,"park":.085,"twist":.27,
@@ -53,6 +60,7 @@ var drive := 0.
 var contact := 0.
 var pose := Vector2.ZERO
 var cecropia: CecropiaMotion
+var monarch: MonarchMotion
 var warm_phase := 0.
 var warm_tick := false
 var wing_pose := Vector2.ZERO
@@ -68,6 +76,9 @@ func bind(visual: MeshInstance3D, id: String) -> void:
  if source==CECROPIA:
   cecropia = CecropiaMotion.new()
   cecropia.bind(visual)
+ elif source==MONARCH:
+  monarch = MonarchMotion.new()
+  monarch.bind(visual)
  sample(0.,0.,0.,0.,0.,0.,0.)
 
 func sample(delta: float, cycle: float, lift: float, landing: float, turn: float,
@@ -86,13 +97,18 @@ func sample(delta: float, cycle: float, lift: float, landing: float, turn: float
  var flutter := .42 + .58 * smoothstep(.10,.72,.50+.50*sin(seconds*TAU*2.17))
  var airborne := drive
  if source==BUTTERFLY:airborne *= flutter
- var range_scale := float(fit.stroke)*(airborne+.36*display*(1.-drive))*(1.-.26*contact)
+ if monarch:
+  var glide := smoothstep(.61,.82,cos(seconds*1.79))*(1.-contact)*minf(1.,2.*drive)
+  airborne *= lerpf(1.,.21,glide)
+  monarch.sample(seconds,drive,landing,inspect,walk)
+ var display_flutter := .041 if monarch else .36
+ var range_scale := float(fit.stroke)*(airborne+display_flutter*display*(1.-drive))*(1.-.26*contact)
  var middle := lerpf(float(fit.rest),float(fit.mid),drive)
- if source==BUTTERFLY:
+ if source in [BUTTERFLY,MONARCH]:
   # Forewing and hindwing cup on the upstroke. The closed tips brush
   # together during a short clap before the stronger downstroke.
   middle = lerpf(middle,middle+.35,contact)
-  middle -= .62*display*(1.-drive)
+  middle -= (.97 if monarch else .62)*display*(1.-drive)
  if cecropia:middle += .31*contact-.24*display*(1.-drive)
  var sweep := lerpf(float(fit.park),float(fit.spread),drive)
  for side: float in [-1.,1.]:
@@ -134,6 +150,9 @@ func route(t: float) -> Vector3:
   CECROPIA:
    clock += .24*sin(t*1.81)
    height = .44+.32*sin(t*1.41)+.13*sin(t*4.12)
+  MONARCH:
+   clock += .17*sin(t*2.10)
+   height = .43+.40*sin(t*1.43)+.12*sin(t*4.42)
   BUTTERFLY:
    clock += .21*sin(t*2.65)
    height = .51+.38*sin(t*1.70)+.10*sin(t*5.3)

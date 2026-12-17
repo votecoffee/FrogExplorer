@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 73 types.
+## Run after importing the local model pack. --require-models asserts all 74 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -223,6 +223,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    expect(pilot.bird_flight.approaching and absf(a.animal.rotation.z)>.06,name+" bank and approach")
    if a.imported and a.imported.raptor:check_raptor_pose(a)
    if a.imported and a.imported.insect:check_insect_pose(a)
+   if a.imported and a.imported.insect and a.imported.insect.monarch:check_monarch(a)
    if a.imported and a.imported.small_bird:check_small_bird_pose(a,name)
   "bound":
    expect(pilot.jump_phase==FrogPilot.JumpPhase.CROUCH,name+" jump")
@@ -905,6 +906,23 @@ func check_insect_jump(avatar: Wildlife) -> void:
   stages[4].w>.04 and stages[5].is_zero_approx(),name+" cocks, extends, tucks, and reaches in the player jump")
 
 
+func check_monarch(avatar: Wildlife) -> void:
+ var driver := avatar.imported.insect
+ var fit = driver.monarch
+ var duration: float = avatar.controls.feed_time
+ expect(fit.legs.size()==6 and fit.antennae.size()==2 and fit.reach<.05,
+  "Monarch mounts its clubbed antennae, four walking legs, brush legs and coiled proboscis")
+ var target: Vector3 = fit.model.to_global(Vector3(0.,.477,-.259))
+ fit.nectar_target = target
+ for tick in 29:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-tick*.016)
+ expect(fit.reach>.95 and fit.grip>.96 and fit.model.to_global(fit.tip).distance_to(target)<.009,
+  "Monarch extends its proboscis to a nectar target on planted tarsi")
+ for tick in 15:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.57)
+ expect(fit.reach<.05 and driver.wing_pose.x<.33,"Monarch recoils its proboscis and opens the wings to bask")
+
+
 func check_insect_pose(avatar: Wildlife) -> void:
  var insect := avatar.imported.insect
  var name: String = avatar.profile.title
@@ -1372,7 +1390,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==73),"complete roster")
+ expect(checked>=6 and (not all_models or checked==74),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

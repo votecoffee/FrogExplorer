@@ -14,6 +14,7 @@ const PROFILES := {
  "honey-bee":{"volume":-27.0,"reach":5.5,"unit_size":.75,"wing_hz":230.0,"buzz":Vector3(.30,.12,.052),"warble":.033},
  "common-housefly":{"volume":-31.0,"reach":3.5,"unit_size":.51,"wing_hz":180.0,"buzz":Vector3(.21,.19,.094),"warble":.096},
  "aedes-dengue-mosquito":{"volume":-39.0,"reach":1.9,"unit_size":.24,"wing_hz":435.0,"buzz":Vector3(.31,.062,.019),"warble":.026},
+ "blue-morpho-butterfly":{"volume":-41.0,"reach":1.36,"unit_size":.24,"event":&"wing","duration":.063},
  "swallowtail-butterfly":{"volume":-37.0,"reach":1.45,"unit_size":.26,"event":&"wing","duration":.053},
  "atlas-moth":{"volume":-38.0,"reach":1.55,"unit_size":.27,"event":&"wing","duration":.077},
  "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
@@ -163,7 +164,7 @@ static func _synthesize(source: String) -> AudioStreamWAV:
      var end := float(settings.duration)
      var envelope := smoothstep(.0,.009,time)*(1.0-smoothstep(.035,end,time))
      amplitude = envelope*(.63*air+.12*(grain-air)+.084*sin(TAU*(112.0*time-235.0*time*time)))
-    "swallowtail-butterfly","luna-moth":
+    "swallowtail-butterfly","luna-moth","blue-morpho-butterfly":
      var grain := random.randf_range(-1.0,1.0)
      var luna := source=="luna-moth"
      air = lerpf(air,grain,.15 if luna else .27)

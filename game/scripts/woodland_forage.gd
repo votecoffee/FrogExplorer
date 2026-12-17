@@ -25,6 +25,7 @@ const REACH := {
  &"Chickadee":.105, &"Duck":.51, &"Goose":.76,
 }
 const REGROW := 22.
+const NECTAR_CENTER := Vector3(0.,.039,0.)
 static var meshes := {}
 var sites: Array[MeshInstance3D] = []
 var by_species := {}
@@ -202,7 +203,7 @@ static func make_food(kind: StringName) -> MeshInstance3D:
       Color("#cc76a9") if flower else Color("#976536").darkened(.08*(i%4)))
     if flower:
      Forms.tube(surface,[Vector3.ZERO,Vector3.UP*.035],[.003,.003],Color("#688738"),6)
-     Forms.cluster(surface,Vector3.UP*.039,Vector3(.021,.012,.021),0.,Color("#f1ac35"))
+     Forms.cluster(surface,NECTAR_CENTER,Vector3(.021,.012,.021),0.,Color("#f1ac35"))
    &"GoldenRetriever":
     var dough := Color("#ca8645")
     Forms.tube(surface,[Vector3(-.040,.014,0),Vector3(.040,.014,0)],[.018,.018],dough,10,.64)

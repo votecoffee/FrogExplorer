@@ -3,6 +3,8 @@ extends "res://scripts/woodland_animal_rig.gd"
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Sprites = preload("res://scripts/woodland_small_sprites.gd")
 const Wings = preload("res://scripts/woodland_insect_sprites.gd")
+const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
+const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
@@ -154,9 +156,32 @@ func _add_flier(group: Array[Dictionary], label: String, home: Vector2,
   if actor.model != null:
    for child: Node3D in fallback:
     child.hide()
+ if label=="MonarchButterfly":_mount_monarch(actor,group.size())
  actor.home = home
  actor.phase = group.size()*2.37
  group.append(actor)
+
+func _mount_monarch(actor: Dictionary, index: int) -> void:
+ var resident: Node3D = actor.node
+ var fallback := resident.get_children()
+ var source := InsectFlight.MONARCH
+ var visual := Models.add(resident,source,InsectFlight.MonarchMotion.SPAN,Models.DORSAL_FRONT,
+  Vector3.ONE*.5,Models.WINGS)
+ if not visual:return
+ for child: Node3D in fallback:child.hide()
+ var wing := InsectFlight.new()
+ wing.bind(visual,source)
+ var voice := InsectSounds.new()
+ voice.name = "MonarchWingContact"
+ voice.configure(source,hash([source,index]))
+ visual.add_child(voice)
+ actor.model = visual
+ actor.monarch = wing
+ actor.voice = voice
+ actor.wing_base_y = visual.position.y
+ actor.foot_offset = wing.monarch.footing().y
+ actor.wing_cycle = 0.
+
 
 func _process(delta: float) -> void:
  seconds += delta
@@ -166,9 +191,9 @@ func _process(delta: float) -> void:
  _march_ants()
  _roll_pillbugs()
  _inch_worms()
- _fly(moths,true)
- _fly(butterflies,false)
- _fly(checkerspots,false)
+ _fly(moths,true,delta)
+ _fly(butterflies,false,delta)
+ _fly(checkerspots,false,delta)
  for actor in checkerspot_larvae:
   Checkerspot.crawl(actor,seconds)
  _forage_bumblebees()
@@ -239,12 +264,12 @@ func _inch_worms() -> void:
   if actor.model != null:
    Models.pose(actor.model,-time*10.0)
 
-func _fly(group: Array[Dictionary], luna: bool) -> void:
+func _fly(group: Array[Dictionary], luna: bool, delta: float) -> void:
  var period := 10.6 if luna else 8.4
  for actor in group:
   var time: float = seconds+actor.phase
   if actor.has("nectar_stops"):
-   _visit_flowers(actor,time)
+   _visit_flowers(actor,time,delta)
    continue
   var beat := fposmod(time,period)
   var return_time := period-2.7
@@ -257,7 +282,9 @@ func _fly(group: Array[Dictionary], luna: bool) -> void:
   var flutter := .65+.35*cos(time*3.0)
   var flap := lerpf(.44 if luna else .82,sin(time*(49.0 if luna else 37.0))*flutter,flight)
   _flap(actor.wings,flap)
-  if actor.get("model") != null:
+  if actor.has("monarch"):
+   _pose_monarch(actor,delta,time,flight,0.,.039)
+  elif actor.get("model") != null:
    Models.pose(actor.model,flap)
 
 func _nearby_flower(home: Vector2, species: StringName, reach: float = 2.9) -> Vector3:
@@ -273,7 +300,7 @@ static func _nearest_bloom(flowers: Dictionary, species: StringName, home: Vecto
    best_distance = distance
  return nearest
 
-func _visit_flowers(actor: Dictionary, time: float) -> void:
+func _visit_flowers(actor: Dictionary, time: float, delta: float) -> void:
  var stops: PackedVector3Array = actor.nectar_stops
  var leg := floori(time/NECTAR_LEG)%2
  var beat := fposmod(time,NECTAR_LEG)
@@ -291,7 +318,32 @@ func _visit_flowers(actor: Dictionary, time: float) -> void:
  # Land facing along the approach and turn toward the next flower before liftoff.
  insect.rotation.y = _yaw(-direction)+PI*smoothstep(.80,NECTAR_STOP,beat)
  var wingbeat := sin(time*TAU*8.9)*.96
- _flap(actor.wings,lerpf(.96,wingbeat,smoothstep(.0,.25,arc)))
+ var lift := smoothstep(.0,.25,arc)
+ _flap(actor.wings,lerpf(.96,wingbeat,lift))
+ if actor.has("monarch"):
+  var sip := smoothstep(.09,.33,beat)*(1.-smoothstep(1.25,NECTAR_STOP,beat))
+  _pose_monarch(actor,delta,time,lift,sip,clearance,to_global(perch))
+
+
+func _pose_monarch(actor: Dictionary, delta: float, time: float, lift: float, sip: float,
+ clearance: float, blossom := Vector3.INF) -> void:
+ var wing: InsectFlight = actor.monarch
+ var insect: Node3D = actor.node
+ var visual: MeshInstance3D = actor.model
+ var voice: InsectSounds = actor.voice
+ var previous: float = actor.wing_cycle
+ var phase := fposmod(time*TAU*float(wing.fit.cadence),TAU)
+ actor.wing_cycle = phase
+ var settled := 1.-smoothstep(.02,.39,lift)
+ var support: float = -clearance/insect.scale.y-float(actor.foot_offset)
+ visual.position.y = float(actor.wing_base_y)+support*settled
+ wing.monarch.nectar_target = blossom
+ var arrive := smoothstep(.30,.76,lift)*(1.-smoothstep(.78,1.,lift))
+ var bask := .62*(1.-smoothstep(.015,.43,sip))*settled
+ wing.sample(delta,phase,lift,arrive,.22*sin(time*4.31)*lift,sip,bask)
+ if delta>0.:
+  var downstroke := phase>=PI and (previous<PI or phase<previous)
+  voice.advance_event(delta,lift>.38 and insect.is_visible_in_tree(),downstroke,maxf(.18,lift))
 
 static func _bee_flower_stops(flowers: Dictionary, species: StringName, patch: Vector2, reach: float) -> PackedVector3Array:
  var stops := PackedVector3Array()

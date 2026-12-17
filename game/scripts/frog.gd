@@ -793,6 +793,11 @@ func request_action(action):
   if action=="catch_fly":
    action_timer=float(animal_avatar.controls.get("feed_time",.45))
    food_index = food_target()
+   if animal_avatar.profile.id==&"monarch-butterfly":
+    var mouth = animal_avatar.imported.insect.monarch
+    mouth.nectar_target = Vector3.INF
+    if food_index>=0:
+     mouth.nectar_target = woodland.forage.sites[food_index].to_global(Wildlife.Forage.NECTAR_CENTER)
    if animal_avatar.profile.id==&"PaintedTurtle":
     animal_avatar.turtle_meal = Vector3.INF
     animal_avatar.turtle_swallow = false

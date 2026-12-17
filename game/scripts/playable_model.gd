@@ -175,10 +175,10 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if InsectFlight.FITS.has(source):
   insect = InsectFlight.new()
   insect.bind(visual,source)
-  if insect.cecropia:
-   foot_y = -insect.cecropia.footing().y
+  if insect.cecropia or insect.monarch:
+   foot_y = -insect.cecropia.footing().y if insect.cecropia else -insect.monarch.footing().y
    insect_foley = Catalog.Insects.new()
-   insect_foley.name = "CecropiaWingContact"
+   insect_foley.name = "WingContact"
    insect_foley.configure(source,hash(source))
    visual.add_child(insect_foley)
  elif RaptorFlight.FITS.has(source):
@@ -460,8 +460,9 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     if insect_foley:
      var downstroke := beat>=PI and (prior_beat<PI or beat<prior_beat)
      var audible := root.is_visible_in_tree() and action!="Wildlife_Call"
-     var gain := maxf(.17,maxf(lift,.41*insect.cecropia.warmth))
-     insect_foley.advance_event(delta,audible and (flying or warm>.26),
+     var warming := insect.cecropia!=null and warm>.26
+     var gain := maxf(.17,maxf(lift,.41*warm if warming else 0.))
+     insect_foley.advance_event(delta,audible and (flying or warming),
       (flying and downstroke) or insect.warm_tick,gain)
     pitch += insect.pose.x
     bank += insect.pose.y

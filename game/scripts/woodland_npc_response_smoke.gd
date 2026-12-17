@@ -5,6 +5,11 @@ const Motion := preload("res://scripts/woodland_woodpecker_motion.gd")
 const CHECK_MODELS := ["diamondback-rattlesnake","garden-snail","honey-bee","red-headed-woodpecker","pileated-woodpecker","river-otter","fox-squirrel"]
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
+const SmallFauna := preload("res://scripts/woodland_small_fauna.gd")
+
+class MonarchFixture extends SmallFauna:
+ func _ready() -> void:
+  set_process(false)
 const WATERFOWL := ["mallard-duck","canada-goose","wood-duck"]
 var game: Node3D
 var checks := 0
@@ -225,6 +230,39 @@ func _cecropia(stage: Node3D, require_models: bool) -> void:
  moth.free()
 
 
+func _monarch_rest_and_feed(stage: Node3D, require_models: bool) -> void:
+ var fixture := MonarchFixture.new()
+ stage.add_child(fixture)
+ fixture._add_flier(fixture.butterflies,"MonarchButterfly",Vector2.ZERO,SmallFauna.Wings.woodland_wing(false),Color("#302523"),.86)
+ var actor: Dictionary = fixture.butterflies[0]
+ if not actor.has("monarch"):
+  _check(not require_models and actor.wings[0].visible,"Monarch keeps the bundled wings when its optional source is absent")
+  fixture.free()
+  return
+ var bloom := Vector3(.15,.30,-.4)
+ actor.nectar_stops = PackedVector3Array([bloom,bloom+Vector3(.6,.13,-.4)])
+ var driver: InsectFlight = actor.monarch
+ for i in 36:fixture._visit_flowers(actor,.016*i,.016)
+ var foot: Vector3 = actor.node.to_global(driver.monarch.footing())
+ var tip: Vector3 = actor.model.to_global(driver.monarch.tip)
+ _check(absf(foot.y-bloom.y)<.003 and tip.distance_to(bloom)<.012 and driver.monarch.reach>.85,
+  "Resident monarch plants its tarsi on the authored bloom and reaches the nectar")
+ _check(actor.node.position.is_equal_approx(bloom+Vector3.UP*.018),
+  "The fitted monarch shares the original route and flower-stop position")
+ var sound := false
+ for i in 41:
+  fixture._visit_flowers(actor,2.22+.016*i,.016)
+  sound = sound or actor.voice.playing
+ _check(driver.drive>.90 and driver.monarch.reach<.02 and sound
+  and actor.node.position.y>bloom.y+.15,"Resident monarch coils its proboscis in flight and sounds a wing contact")
+ var card: Dictionary = Guide.read_catalog(Guide.CATALOG).get("Monarch butterfly",{})
+ var photo := false
+ for item: Dictionary in card.get("content",[]):
+  if item.type=="photo" and Guide.photo_texture(item.file,false)!=null:photo = true
+ _check(photo and card.scientific_name=="Danaus plexippus","The Monarch keeps its native field guide and offline reference photo")
+ fixture.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -287,5 +325,6 @@ func _run() -> void:
  var moth_stage := Node3D.new()
  root.add_child(moth_stage)
  _cecropia(moth_stage,"--require-models" in OS.get_cmdline_user_args())
+ _monarch_rest_and_feed(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

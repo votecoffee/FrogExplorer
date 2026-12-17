@@ -73,6 +73,7 @@ const ANIMAL_NAMES := {
 }
 const OPTIONAL_ANIMAL_NAMES := {
  "cecropia-moth":"Cecropia moth",
+ "monarch-butterfly":"Monarch butterfly",
  "robin":"American robin",
  "diamondback-rattlesnake":"Eastern diamondback rattlesnake",
  "AmericanRedSquirrel":"American red squirrel",

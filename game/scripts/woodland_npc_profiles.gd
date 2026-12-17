@@ -18,6 +18,7 @@ const PROFILES := {
  "black-bear": ["American black bear",1.68,Behavior.WALK,Models.WALK,.74,5.5],
  "black-crow": ["Crow",.47,Behavior.WALK,Models.BODY,.82,1.6,{"hop":.084,"hop_speed":1.12}],
  "black-garden-ant": ["Ant",.021,Behavior.WALK,Models.CRAWL,.045,.26],
+ "blue-morpho-butterfly": ["Monarch butterfly",.098,Behavior.HOVER,Models.WINGS,1.44,1.02,{"anchor":Vector3(.5,.5,.5),"rotation":Models.DORSAL_FRONT}],
  "blue-jay": ["Blue jay",.32,Behavior.HOP,Models.BODY,.92,1.0,{"hop":.087,"anchor":Vector3(.5,.147,.5)}],
  "bobcat": ["Bobcat",.84,Behavior.WALK,Models.WALK,.69,4.0],
  "bull-moose": ["Moose",2.41,Behavior.WALK,Models.WALK,.82,5.5],

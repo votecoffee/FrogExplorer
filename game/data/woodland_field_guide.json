@@ -3691,7 +3691,17 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Orange wings have black veins and white spots along their margins. Caterpillars feed on milkweeds, and many eastern adults migrate to central Mexico."
+          "text": "Orange wings have black veins and two rows of pale spots along their margins. Caterpillars feed on milkweeds, and many eastern adults migrate to central Mexico."
+        },
+        {
+          "type": "text",
+          "title": "Feeding",
+          "text": "Look for the adult unfurling a coiled proboscis to draw nectar from flowers such as milkweed and aster."
+        },
+        {
+          "type": "link",
+          "title": "U.S. Fish and Wildlife Service · Monarch",
+          "url": "https://www.fws.gov/species/monarch-danaus-plexippus"
         },
         {
           "type": "link",

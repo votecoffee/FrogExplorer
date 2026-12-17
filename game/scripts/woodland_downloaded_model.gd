@@ -14,6 +14,7 @@ const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
 const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
 const GroundhogSkin := preload("res://scripts/woodland_groundhog_skin.gd")
 const MouseSkin := preload("res://scripts/woodland_field_mouse_mesh.gd")
+const MonarchMotion := preload("res://scripts/woodland_monarch_motion.gd")
 const SquirrelSkin := preload("res://scripts/woodland_squirrel_mesh.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
@@ -104,6 +105,7 @@ static func _source_mesh(path: String) -> Mesh:
      var source := path.get_file().get_basename()
      mesh = _clean_downloaded_mesh(mesh,source)
      if source==SoilMotion.WORM:mesh = SoilMotion.fit_worm(mesh)
+     if source==MonarchMotion.SOURCE:mesh = MonarchMotion.fitted_mesh(mesh)
      if source=="groundhog":
       mesh = GroundhogSkin.fitted_mesh(mesh)
      if source==MouseSkin.SOURCE:

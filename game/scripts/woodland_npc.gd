@@ -264,6 +264,9 @@ func _ready() -> void:
   var feet := float(profile.get("perch_foot",0.0))
   landing_height = -small_bird.footing().y if small_bird else -(bounds.position.y+bounds.size.y*feet)
   if wing_insect and wing_insect.cecropia:landing_height = -wing_insect.cecropia.footing().y
+  if wing_insect and wing_insect.monarch:
+   landing_height = -wing_insect.monarch.footing().y
+   if flower_landing:landing_activity = &"visiting_flower"
  if MammalCalls.PROFILES.has(species):
   mammal_voice = MammalCalls.new()
   mammal_voice.name = "MammalCall"
