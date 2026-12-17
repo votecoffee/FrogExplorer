@@ -712,7 +712,7 @@ The downloads are static textured meshes. FrogExplorer supplies movement such as
 
 The optional `red-squirrel` profile fits the downloaded model to an American red squirrel, shortening the ear tufts and narrowing the plume. It rolls a spruce cone between its paws, pauses to watch an approaching player and gives a synthesized descending trill. The player can hear it once per encounter. [SUNY ESF · feeding and identification](https://www.esf.edu/aec/adks/mammals/redsquirrel.php) · [Kluane Red Squirrel Project · territorial calls](https://pmc.ncbi.nlm.nih.gov/articles/PMC9832554/)
 
-The caribou is available as a preconfigured NPC at `res://animals/caribou.tscn`. The scene faces local −Z and its origin is at hoof level. Its walk cycle plays quiet synthesized hoof contacts, and it settles into a lookout pose at rest. The movement-driven visual rig is also available as `res://animals/caribou_rig.tscn`.
+The caribou is available as a preconfigured NPC at `res://animals/caribou.tscn`. The scene faces local −Z and its origin is at hoof level. Its fitted walk and trot use positional hoof clicks. Resident caribou can graze during stops and lift their heads when approached. The movement-driven visual rig is also available as `res://animals/caribou_rig.tscn`.
 
 The garden snail glides with a rigid shell, and the grasshopper launches by straightening its hind legs before landing.
 

@@ -30,6 +30,7 @@ var forager: Models.ForagerMotion
 var beaver: BeaverMotion
 var crane: Catalog.CraneMotion
 var owl: Catalog.OwlMotion
+var soil: Models.SoilMotion
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
 var small_bird: Models.SmallBirdFlight
@@ -111,6 +112,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
+ if source in [Models.SoilMotion.WORM,Models.SoilMotion.SNAIL]:
+  soil = Models.SoilMotion.new()
+  soil.bind(visual,source)
  if Catalog.OwlMotion.FITS.has(source):
   owl = Catalog.OwlMotion.new()
   owl.bind(visual,source)
@@ -289,8 +293,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    else:
     Models.pose(visual,step,.23)
     coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),air,.34*feed if source=="wild-coyote" else 0.,0.))
-   if source=="caribou":
-    coat.set_shader_parameter("forepaw_stamp",display*absf(sin(left*9.)))
    var crouch := source=="pine-marten"
    if not cervid and not forager:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
@@ -327,14 +329,15 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    coat.set_shader_parameter("stridulation",rub)
    coat.set_shader_parameter("weevil_probe",maxf(feed,accent))
    if motion==Models.HOPPER:Models.pose(visual,jump if jumping else 0.,time)
-   if motion==Models.SNAIL:
-    coat.set_shader_parameter("snail_graze",maxf(feed,accent))
-    coat.set_shader_parameter("snail_retract",maxf(display,brace))
-   if motion==Models.WORM:
-    coat.set_shader_parameter("motion_weight",maxf(drive,maxf(maxf(brace,display),accent)))
-    Models.pose(visual,step+3.*display+brace*1.8)
+   if soil:
+    var crawl := mode in ["LAND","WADE","CLIMB"] and not jumping
+    var travel := pace*.26*delta if climbing else speed*delta
+    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+    soil.sample(delta,travel,crawl,maxf(display,brace),feed,.78*signal_power,meal_age)
+    pitch = 0.
+    yaw = 0.
    if source=="green-praying-mantis":pitch -= .22*feed
-   if not arthropod:
+   if not arthropod and not soil:
     bank += wave*.17
     yaw += .18*wave
   Models.FISH:
@@ -525,7 +528,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  if cervid:
   var planted := not jumping and is_zero_approx(jump) and mode in ["LAND","WADE"]
   var paddle := Vector2(swim.x,pace if swimming else -1.)
-  cervid.sample(delta,speed*delta,planted,feed,wave,paddle,Vector2(jump,float(jumping)))
+  var paw_age := 1.18-left if cervid.caribou and action=="Wildlife_Display" and left>0. else -1.
+  cervid.sample(delta,speed*delta,planted,feed,wave,paddle,Vector2(jump,float(jumping)),paw_age)
   bounce = 0.
   pitch = 0.
   yaw = 0.

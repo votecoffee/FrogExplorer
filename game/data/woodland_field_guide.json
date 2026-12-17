@@ -1609,18 +1609,36 @@
           "credit": "Christian Fischer",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:ElodeaCanadensis.jpg",
-          "text": "Foliage of common waterweed.",
+          "text": "The leaves sit directly on the stem, usually three at each joint.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Submerged shallows of lakes, ponds, and slow streams."
+          "text": "Rooted beds in lakes, ponds, and quiet stretches of streams. The stems can tangle into dense cover for small fish and aquatic invertebrates."
+        },
+        {
+          "type": "photo",
+          "file": "common-waterweed-river-bed.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2024-07-26_12_48_25_Water_weed_growing_in_the_Delaware_River_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "Branched shoots growing over the bed of the Delaware River.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Short leaves commonly form whorls of three along a wiry stem. Detached stem pieces can grow into new shoots."
+          "text": "Look for blunt-ended, translucent leaves. Most circle the stem in groups of three, with some paired leaves lower down. The groups bunch close together near the tip. The teeth along the leaf edge are easiest to see with magnification."
+        },
+        {
+          "type": "photo",
+          "file": "common-waterweed-shoot-tip.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_Waterweed_(Elodea_canadensis)_-_Thunder_Bay,_Ontario.jpg",
+          "text": "Closely spaced leaf whorls at the tip of a shoot from Thunder Bay, Ontario.",
+          "detail": "shoot tip"
         },
         {
           "type": "photo",
@@ -1632,9 +1650,24 @@
           "detail": "flower"
         },
         {
+          "type": "text",
+          "title": "Roots and winter buds",
+          "text": "Fine roots can grow from the stem joints. Detached shoots can take root, and compact winter buds can survive on the bed and start new growth."
+        },
+        {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/elodea/canadensis/"
+        },
+        {
+          "type": "link",
+          "title": "Washington Department of Ecology aquatic plant identification",
+          "url": "https://fortress.wa.gov/ecy/gispublic/AppResources/lakes/AquaticPlantGuide/descriptions/elocan.html"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR aquatic plant guide",
+          "url": "https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/canada_waterweed.html"
         }
       ]
     },
@@ -1647,18 +1680,41 @@
           "credit": "Patrick Hacker",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/334647234",
-          "text": "Foliage of coontail.",
+          "text": "A close look at one ring of forked leaves. The tiny teeth lie mostly along one edge of each narrow segment.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Still or slow freshwater, often among other submerged vegetation."
+          "text": "Suspended in quiet lakes, ponds, marsh pools and slow streams. Dense beds shelter young fish and aquatic invertebrates."
+        },
+        {
+          "type": "photo",
+          "file": "coontail-underwater.jpg",
+          "credit": "Dariusz Kowalczyk",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Jezioro_Powsinkowskie,_zdj%C4%99cie_podwodne_2.jpg",
+          "text": "A tangle of coontail suspended underwater in Powsinek Lake, Poland.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Forked, toothed leaves form crowded whorls with a bushy tip. It has no true roots and may float loose or lodge in soft sediment."
+          "text": "The stiff leaves usually fork once or twice and circle the stem in whorls. The upper whorls pack together to form a bushy tip. Coontail has no true roots. The stems drift, lodge among other plants or settle into soft mud, and fragments can grow into new shoots."
+        },
+        {
+          "type": "photo",
+          "file": "coontail-fragment.jpg",
+          "credit": "Marilynn Miller",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_200831025.jpg",
+          "text": "A stranded shoot in Minnesota shows long gaps between the lower leaf whorls and the brushlike tips.",
+          "detail": "growth habit"
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Tiny male and female flowers grow underwater in the angles between leaves and stems. The one-seeded fruit usually has one spine at its tip and two near its base."
         },
         {
           "type": "photo",
@@ -1666,7 +1722,7 @@
           "credit": "Christian Fischer",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_(inflorescence).jpg",
-          "text": "Flowers or flowering structures of coontail.",
+          "text": "The pale clusters tucked along the stem are male flowers.",
           "detail": "flower"
         },
         {
@@ -1675,13 +1731,23 @@
           "credit": "Stefan.lefnaer",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Ceratophyllum_demersum_s._str._sl100.jpg",
-          "text": "Fruits, seeds or spore structures of coontail.",
+          "text": "The pink young fruit sits in a leaf whorl. The curved tip will persist as the terminal spine.",
           "detail": "fruit"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/ceratophyllum/demersum/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200007091"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR aquatic plant guide",
+          "url": "https://www.dnr.state.mn.us/aquatic_plants/submerged_plants/coontail.html"
         }
       ]
     },
@@ -1853,7 +1919,7 @@
         {
           "type": "text",
           "title": "Crawling",
-          "text": "Waves of muscle contraction pass along the body. Segments lengthen and shorten while tiny bristles anchor portions of the worm to the ground."
+          "text": "Watch a wave pass from the head toward the tail. Lengthening segments become thinner, and shortening segments thicken as they pull the body forward. Tiny bristles grip the ground during each pull."
         },
         {
           "type": "link",
@@ -6989,12 +7055,22 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Look for large, rounded hooves and a pale neck. Both sexes can grow antlers."
+          "text": "Look for large, rounded hooves, prominent dewclaws and a pale neck. Both sexes can grow antlers."
         },
         {
           "type": "text",
           "title": "Habitat",
           "text": "Forest-dwelling caribou in Ontario use mature evergreen forests and peatlands."
+        },
+        {
+          "type": "text",
+          "title": "Hooves and feeding",
+          "text": "Listen for the clicks as a caribou walks. Its broad hooves spread on soft ground and act like scoops when it paws through snow to reach lichens."
+        },
+        {
+          "type": "link",
+          "title": "Environment and Climate Change Canada · Caribou assessment",
+          "url": "https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/caribou-2014/chapter-2.html"
         },
         {
           "type": "link",
@@ -7389,7 +7465,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A mottled brown shell coils over a soft body. The eyes are on the longer pair of tentacles. The broad foot glides over a film of mucus."
+          "text": "A mottled brown shell coils over a soft body. The eyes are on the longer pair of tentacles. Waves of contraction along the broad foot move it over a film of mucus. When disturbed, the snail draws its tentacles inward as it withdraws toward the shell."
         },
         {
           "type": "text",

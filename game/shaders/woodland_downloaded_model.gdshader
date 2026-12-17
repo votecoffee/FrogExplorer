@@ -64,6 +64,9 @@ uniform vec4 search_patch;
 uniform float search_sweep;
 uniform float weevil_probe;
 uniform float aphid_kick;
+uniform vec4 worm_fitted;
+uniform vec4 snail_fitted;
+uniform vec2 snail_feelers;
 uniform float snail_graze;
 uniform float snail_retract;
 uniform float wing_tuck;
@@ -155,6 +158,8 @@ uniform vec2 cervid_muzzle;
 uniform vec4 cervid_reach;
 uniform vec4 cervid_lift;
 uniform vec4 cervid_curl;
+uniform vec4 cervid_load;
+uniform bool caribou_fit;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
 uniform bool forager_fit;
@@ -535,10 +540,22 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, angle);
   BINORMAL.xz = rotated(BINORMAL.xz, angle);
  } else if (motion == 3) {
-  // A contraction starts near the head and travels rearward, narrowing each extending segment.
-  float pulse = 4.6 * VERTEX.z + amount;
-  VERTEX.z += 0.090 * motion_weight * sin(pulse);
-  VERTEX.y = floor_y + (VERTEX.y - floor_y) * (1.0 + 0.25 * motion_weight * cos(pulse));
+  // The straightened source keeps its ring UVs. Scale the radius by the local axial strain.
+  float u = clamp(source_position.z/1.895+0.5,0.0,1.0);
+  float wave = worm_fitted.x + 8.230973*u;
+  float strain = 1.0+0.378*worm_fitted.y*cos(wave);
+  float radius = inversesqrt(strain)*(1.0+0.15*worm_fitted.z);
+  float nose = smoothstep(0.70,1.0,u);
+  float side = 0.069*sin(5.6*u+worm_fitted.x)*worm_fitted.y+
+   0.15*sin(4.2*u)*worm_fitted.z+0.085*nose*worm_fitted.w;
+  VERTEX.x = radius*source_position.x+side;
+  VERTEX.z = source_position.z*(1.0-0.31*worm_fitted.z)+0.087*worm_fitted.y*sin(wave)+0.098*nose*worm_fitted.w;
+  float above = max(0.0,source_position.y-floor_y);
+  VERTEX.y = floor_y+radius*above+0.046*nose*worm_fitted.w;
+  float turn = atan(0.203*cos(5.6*u+worm_fitted.x)*worm_fitted.y+0.332*cos(4.2*u)*worm_fitted.z);
+  NORMAL.xz = rotated(NORMAL.xz,-turn);
+  TANGENT.xz = rotated(TANGENT.xz,-turn);
+  BINORMAL.xz = rotated(BINORMAL.xz,-turn);
  } else if (motion == 4) {
   // The head follows the feeding motion, with the blend ending at the chest.
   float neck = smoothstep(0.06, 0.51, VERTEX.y) * smoothstep(-0.22, 0.24, VERTEX.z);
@@ -906,6 +923,12 @@ void vertex() {
   float roll = cervid_curl[foot];
   vec2 planted = rotated(source_position.yz-sole,roll)+sole+offset;
   VERTEX.yz = mix(VERTEX.yz,planted,toe*leg);
+  // Spread the broad hoof tip under load while leaving the ankle and dewclaws in place.
+  if (caribou_fit) {
+   float hoof_axis = sign(source_position.x)*joint.x;
+   float hoof_tip = toe*leg*smoothstep(joint.y-0.072,joint.y+0.046,source_position.z);
+   VERTEX.x += (source_position.x-hoof_axis)*0.24*cervid_load[foot]*hoof_tip;
+  }
   float twist = mix(angle,roll,toe)*leg;
   float torso = smoothstep(joint.z-0.055,joint.z+0.33,y);
   VERTEX.y += mix(cervid_trunk.y,cervid_trunk.x,smoothstep(-0.50,0.30,source_position.z))*torso;
@@ -1349,31 +1372,39 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, glance);
   BINORMAL.xz = rotated(BINORMAL.xz, glance);
  } else if (motion == 13) {
-  // The shell stays rigid as pedal waves travel along the exposed foot.
-  float pedal = amount - 5.0 * VERTEX.z;
-  float exposed = max(smoothstep(0.25, 0.61, VERTEX.z),
-   1.0 - smoothstep(-0.76, -0.52, VERTEX.z));
-  float foot = exposed * smoothstep(floor_y + 0.01, floor_y + 0.13, VERTEX.y) *
-   (1.0 - smoothstep(-0.34, -0.19, VERTEX.y));
-  VERTEX.y += 0.035 * foot * second * (1.0 + sin(pedal));
-  float head = smoothstep(0.35, 0.78, source_position.z);
-  VERTEX.z += 0.075 * head * second * (0.55 + 0.45 * sin(amount));
-  float feeler = head * smoothstep(0.04, 0.56, source_position.y);
-  VERTEX.x += 0.095 * feeler * (1.0 - snail_retract) * sin(0.48 * amount + step(0.0, VERTEX.x) * 1.37);
-  VERTEX.z -= 0.15 * head * snail_retract;
-  if (snail_retract > 0.0) {
-   // Shorten both tentacle pairs along their axes into the withdrawing head.
-   float side = sign(source_position.x);
-   float upper = head * smoothstep(0.045, 0.165, source_position.y);
-   vec3 eye_root = vec3(side * 0.086, 0.073, 0.694 - 0.12 * snail_retract);
-   VERTEX = mix(VERTEX, eye_root + 0.115 * (VERTEX - eye_root), snail_retract * upper);
-   float lower = smoothstep(0.79, 0.91, source_position.z) *
-    smoothstep(0.11, 0.21, abs(source_position.x)) *
-    (1.0 - smoothstep(-0.10, 0.01, source_position.y));
-   vec3 lower_root = vec3(side * 0.135, -0.173, 0.747 - 0.13 * snail_retract);
-   VERTEX = mix(VERTEX, lower_root + 0.28 * (VERTEX - lower_root), snail_retract * lower);
-  }
-  VERTEX.y -= 0.075 * snail_graze * head * (1.0 - smoothstep(-0.23, 0.04, source_position.y));
+  vec3 rest = source_position;
+  // Rear-to-front waves in the muscular foot, with the sole kept on its surface.
+  float pedal = sin(snail_fitted.x-10.8*rest.z);
+  float sole = (1.0-smoothstep(-0.49,-0.418,rest.y))*snail_fitted.y;
+  VERTEX.x += sign(rest.x)*0.029*sole*pedal*smoothstep(0.10,0.28,abs(rest.x));
+  VERTEX.y += 0.028*sole*(0.5+0.5*pedal)*smoothstep(floor_y+0.004,floor_y+0.087,rest.y);
+  float side = sign(rest.x);
+  float head = smoothstep(0.34,0.70,rest.z);
+  float upper = smoothstep(0.073,0.176,rest.y)*smoothstep(0.59,0.71,rest.z);
+  float lower = smoothstep(0.77,0.89,rest.z)*smoothstep(0.10,0.23,abs(rest.x))*
+   (1.0-smoothstep(-0.134,-0.102,rest.y));
+  float shortness = mix(snail_feelers.x,snail_feelers.y,step(0.0,rest.x));
+  vec3 ocular = vec3(side*0.095,0.076,0.684);
+  vec3 tactile = vec3(side*0.147,-0.159,0.763);
+  vec3 eye = VERTEX-ocular;
+  eye.xy = rotated(eye.xy,side*snail_fitted.z);
+  VERTEX = mix(VERTEX,ocular+eye*(1.0-0.895*shortness),upper);
+  VERTEX = mix(VERTEX,tactile+(VERTEX-tactile)*(1.0-0.66*snail_retract),lower);
+  vec2 neck = vec2(-0.377,0.32);
+  float neck_flesh = head*smoothstep(floor_y+0.045,-0.285,rest.y);
+  float bend = 0.70*snail_graze*neck_flesh;
+  VERTEX.yz = rotated(VERTEX.yz-neck,bend)+neck;
+  VERTEX.y -= 0.026*snail_graze*head;
+  float withdrawal = snail_fitted.w*head;
+  VERTEX.z -= 0.91*snail_fitted.w*max(0.0,VERTEX.z-0.328);
+  VERTEX.y = mix(VERTEX.y,-0.328,0.91*withdrawal);
+  VERTEX.x *= 1.0-0.46*withdrawal;
+  float tail = (1.0-smoothstep(-0.79,-0.51,rest.z))*(1.0-smoothstep(-0.46,-0.409,rest.y));
+  VERTEX.z = mix(VERTEX.z,-0.53,snail_fitted.w*tail);
+  VERTEX.y = max(floor_y,VERTEX.y);
+  NORMAL.yz = rotated(NORMAL.yz,bend);
+  TANGENT.yz = rotated(TANGENT.yz,bend);
+  BINORMAL.yz = rotated(BINORMAL.yz,bend);
  } else if (motion == 14) {
   // A planted hoof moves backward at the travel rate. It lifts for the return stroke.
   float fore = step(-0.25, VERTEX.z);
@@ -1451,6 +1482,33 @@ void fragment() {
  ALBEDO = coat * albedo_gain;
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
+ if (motion == 3) {
+  ALBEDO *= vec3(0.89,0.74,0.72);
+  ROUGHNESS = 0.71;
+  SPECULAR = 0.31;
+ }
+ if (motion == 13) {
+  float shell_front = -0.36+0.66*clamp(source_position.z+0.47,0.0,1.0);
+  float shell = smoothstep(shell_front-0.05,shell_front+0.03,source_position.y)*
+   (1.0-smoothstep(0.24,0.37,source_position.z));
+  ALBEDO *= mix(vec3(0.77,0.76,0.71),vec3(0.78,0.74,0.69),shell);
+  ROUGHNESS = mix(0.78,0.87,shell);
+  SPECULAR = mix(0.34,0.27,shell);
+  // Keep the eyes at the tips of the long tentacles as the original mesh shortens.
+  vec3 eye_tip = vec3(sign(source_position.x)*0.271,0.601,0.902);
+  float eye = 1.0-smoothstep(0.021,0.043,length((source_position-eye_tip)*vec3(1.0,1.06,0.87)));
+  ALBEDO = mix(ALBEDO,vec3(0.036,0.027,0.018),0.89*eye);
+  ROUGHNESS = mix(ROUGHNESS,0.57,eye);
+ }
+ if (caribou_fit) {
+  // The source hoof texture contains bright highlights. Darken the keratin and keep the fur above it.
+  float hoof = 1.0-smoothstep(floor_y+0.032,floor_y+0.088,source_position.y);
+  float light_fur = smoothstep(0.32,0.8,dot(coat,vec3(0.213,0.715,0.072)));
+  ALBEDO *= mix(mix(vec3(0.94,0.81,0.69),vec3(0.88,0.83,0.75),light_fur),
+   vec3(0.46,0.40,0.34),hoof);
+  SPECULAR = mix(0.26,0.33,hoof);
+  ROUGHNESS = mix(0.94,0.79,hoof);
+ }
  if (beaver_fit) {
   float scales = (1.0-smoothstep(-0.721,-0.541,source_position.z))*
    (1.0-smoothstep(-0.431,-0.337,source_position.y));

@@ -230,6 +230,8 @@ func _woodland() -> void:
  _cardinal_flower_stages(map)
  _spatterdock_stages(map)
  _stargrass_stages(map)
+ _waterweed_growth_forms(map)
+ _coontail_reproductive_forms(map)
  _aster_flower_and_seed_heads(map)
  _wetland_seed_heads(map)
  _woodland_understory_forms(map)
@@ -469,6 +471,77 @@ func _stargrass_stages(map: WoodlandWorld) -> void:
    waterline = waterline and material.get_shader_parameter("water_wave_scale")>0.0
  _check(parts,"Water stargrass has open stars, closed sheaths and capsules across both water bodies")
  _check(waterline,"Water stargrass follows the current with submerged leaves and capsules below open flowers")
+
+func _waterweed_growth_forms(map: WoodlandWorld) -> void:
+ var groups := [
+  ^"WoodlandExpansion/AquaticPlants/SmallPond",
+  ^"WoodlandExpansion/AquaticPlants/WoodlandLake",
+  ^"WoodlandExpansion/MountainAndCoastalPlants"
+ ]
+ var ready := map.field_guide.has_subject("Common waterweed")
+ for group: NodePath in groups:
+  var bed := map.get_node(group)
+  for stage in 3:
+   var label := String(Plants.WATERWEED) if stage==0 else "%s_%d"%[Plants.WATERWEED,stage+1]
+   var batch := bed.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    ready = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var coordinates: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+   var whorls := false
+   var lower_pairs := false
+   var roots := false
+   var winter_buds := false
+   for uv in coordinates:
+    whorls = whorls or (uv.y>=0.0 and uv.y<1.0)
+    lower_pairs = lower_pairs or uv.y>=Plants.WATERWEED_PAIR_UV
+    roots = roots or is_equal_approx(uv.y,Plants.WATERWEED_ROOT_UV)
+    winter_buds = winter_buds or (uv.y>=Plants.WATERWEED_BUD_UV and uv.y<Plants.WATERWEED_PAIR_UV)
+   ready = ready and whorls and lower_pairs and roots and winter_buds==(stage==2)
+   ready = ready and material!=null and material.get_shader_parameter("waterweed_leaf")
+   ready = ready and material.get_shader_parameter("underwater_current")
+   ready = ready and mesh.get_aabb().end.y<Plants.SUBMERGED_HEIGHTS[Plants.WATERWEED]
+ _check(ready,"The pond, lake and bay grow submerged waterweed whorls, node roots and winter buds")
+
+func _coontail_reproductive_forms(map: WoodlandWorld) -> void:
+ var shores := [
+  ^"WoodlandExpansion/AquaticPlants/SmallPond",
+  ^"WoodlandExpansion/AquaticPlants/WoodlandLake",
+  ^"WoodlandExpansion/HabitatPlantBeds/ontario_barrier_bay"
+ ]
+ var ready := map.field_guide.has_subject("Coontail")
+ for shore: NodePath in shores:
+  var bed := map.get_node(shore)
+  for stage in 3:
+   var label := String(Plants.COONTAIL) if stage==0 else "%s_%d"%[Plants.COONTAIL,stage+1]
+   var batch := bed.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    ready = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+   var teeth := false
+   var anthers := false
+   var pistil := false
+   var fruit := false
+   var spines := false
+   for uv in tags:
+    teeth = teeth or is_equal_approx(uv.y,Plants.COONTAIL_DENTICLE_UV)
+    anthers = anthers or is_equal_approx(uv.y,Plants.COONTAIL_ANTHER_UV)
+    pistil = pistil or is_equal_approx(uv.y,Plants.COONTAIL_PISTIL_UV)
+    fruit = fruit or is_equal_approx(uv.y,Plants.COONTAIL_ACHENE_UV)
+    spines = spines or is_equal_approx(uv.y,Plants.COONTAIL_SPINE_UV)
+   ready = ready and teeth and anthers==(stage==1) and pistil==anthers
+   ready = ready and fruit==(stage==2) and spines==fruit
+   ready = ready and material!=null and material.get_shader_parameter("coontail_leaf")
+   ready = ready and material.get_shader_parameter("underwater_current")
+   ready = ready and material.get_shader_parameter("loose_stems")
+   var bounds := mesh.get_aabb()
+   ready = ready and bounds.position.y>=-.002 and bounds.end.y<Plants.SUBMERGED_HEIGHTS[Plants.COONTAIL]
+ _check(ready,"The pond, lake and bay have rootless coontail with toothed whorls, underwater flowers and spined fruits")
 
 func _aster_flower_and_seed_heads(map: WoodlandWorld) -> void:
  var beds := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")

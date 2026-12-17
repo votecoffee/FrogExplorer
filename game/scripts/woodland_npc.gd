@@ -8,7 +8,6 @@ const Feeding := preload("res://scripts/woodland_feeding.gd")
 const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
 const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
-const Caribou := preload("res://animals/caribou_rig.tscn")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
@@ -20,7 +19,6 @@ const Rig := preload("res://scripts/woodland_animal_rig.gd")
 const Behavior = Profiles.Behavior
 const OBSERVER_INTERVAL := .16
 const ALERT_TIME := 2.1
-const WORM_PACE := 7.8
 
 
 # Set the species to a profile key before placing the scene in Woodland Pond.
@@ -90,7 +88,7 @@ var insect_voice: InsectSounds
 var last_leaf_step := -1
 var small_contact_time := 0.0
 var aphid_startled := false
-var snail_retract := 0.0
+var soil: Models.SoilMotion
 var web_silk: ShaderMaterial
 var web_state: StringName = &""
 var web_shake := 0.0
@@ -123,12 +121,7 @@ func _ready() -> void:
   set_physics_process(false)
   return
  behavior = profile.behavior
- if species=="caribou":
-  var rig := Caribou.instantiate()
-  body.add_child(rig)
-  visual = rig.get_node_or_null("DownloadedModel") as MeshInstance3D
- else:
-  visual = Models.add(body,species,profile.span,profile.rotation,profile.anchor,profile.motion)
+ visual = Models.add(body,species,profile.span,profile.rotation,profile.anchor,profile.motion)
  if visual==null:
   set_physics_process(false)
   return
@@ -221,6 +214,9 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+  if species in [Models.SoilMotion.WORM,Models.SoilMotion.SNAIL]:
+   soil = Models.SoilMotion.new()
+   soil.bind(visual,species,insect_voice)
   if insect_voice.flight_loop:
    landing_activity = &"visiting_flower" if species=="honey-bee" else &"perched"
   elif insect_voice.event==&"wing":
@@ -404,7 +400,7 @@ func _route(delta: float) -> void:
  rest -= delta
  if profile.has("pounce") and _coyote_foraging(delta):
   return
- if species=="garden-snail" and (reaction_time>0.0 or snail_retract>.34):
+ if species==Models.SoilMotion.SNAIL and (reaction_time>0.0 or soil.retract>.34):
   rest = maxf(rest,delta)
  if rest>0.0 or radius<=0.0:
   if forager and forager.fit.skunk and reaction_time>0. and mammal_voice.playing:
@@ -430,7 +426,7 @@ func _route(delta: float) -> void:
  if profile.has("pounce"):
   speed *= lerpf(1.0,1.28,coyote_trot)
  if int(profile.motion)==Models.WORM:
-  speed *= 1.0-.70*cos(seconds*WORM_PACE)
+  speed *= soil.worm_pace()
  if is_instance_valid(fish):
   speed *= fish.pace()
  if is_instance_valid(waterfowl) and reaction_time<=0.0:
@@ -719,9 +715,12 @@ func _pose(delta: float) -> void:
  var hop_phase := leap_elapsed/leap_duration if leap_duration>0.0 else 0.0
  var ripple := sin(seconds*3.3)
  match int(profile.motion):
-  Models.SNAIL:
-   _pose_snail(delta)
-  Models.WALK,Models.CRAWL:
+  Models.SNAIL,Models.WORM:
+   var resting := supported and activity==&"resting" and reaction_time<=0.
+   var withdrawal := (1. if species==Models.SoilMotion.SNAIL else .41)*float(reaction_time>0.)
+   var probe := .49*float(resting) if species==Models.SoilMotion.WORM else 0.
+   soil.sample(delta,travel_step,supported,withdrawal,probe,0.,-1.,resting)
+  Models.WALK,Models.CRAWL,Models.CARIBOU:
    if behavior==Behavior.WEB:
     _pose_web(delta)
    elif arthropod:
@@ -752,7 +751,8 @@ func _pose(delta: float) -> void:
      feline.footfall()
     if cervid:
      var left := forage_until-seconds
-     var can_feed := activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
+     var quiet := not is_instance_valid(mammal_voice) or not mammal_voice.playing
+     var can_feed := activity==&"resting" and reaction_time<=0. and quiet
      var browse := smoothstep(.29,1.03,left) if can_feed else 0.
      cervid.sample(delta,travel_step,supported,browse,.22*alert_turn)
      cervid.footfall()
@@ -777,15 +777,6 @@ func _pose(delta: float) -> void:
      coat.set_shader_parameter(&"weevil_probe",_ground_contact(delta,.86,.21))
   Models.HOPPER:
    Models.pose(visual,hop_phase,seconds)
-  Models.WORM:
-   var phase := seconds*WORM_PACE
-   coat.set_shader_parameter(&"motion_weight",motion_weight)
-   Models.pose(visual,phase)
-   if is_instance_valid(insect_voice):
-    var contact := floori(phase/TAU)
-    var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
-    insect_voice.advance_event(delta,moving and body.is_visible_in_tree(),last_leaf_step>=0 and contact!=last_leaf_step)
-    last_leaf_step = contact
   Models.WINGS,Models.AERIAL:
    if small_bird:
     _pose_small_bird(delta)
@@ -939,17 +930,6 @@ func _pose_aphid(delta: float) -> void:
  var pulse := sin(PI*clampf(insect_voice.elapsed/.115,0.0,1.0)) if is_finite(insect_voice.elapsed) else 0.0
  var side := 1.0 if visual.to_local(threat).x>=0.0 else -1.0
  coat.set_shader_parameter(&"aphid_kick",side*pulse)
-
-
-func _pose_snail(delta: float) -> void:
- snail_retract = move_toward(snail_retract,1.0 if reaction_time>0.0 else 0.0,delta*(6.5 if reaction_time>0.0 else 1.8))
- var grazing := _ground_contact(delta,1.08,.29) if snail_retract<.10 else 0.0
- if snail_retract>=.10:
-  small_contact_time = 0.0
-  insect_voice.advance_event(delta,false,false)
- coat.set_shader_parameter(&"snail_graze",grazing)
- coat.set_shader_parameter(&"snail_retract",snail_retract)
- Models.pose(visual,seconds*4.3,motion_weight)
 
 
 func _pose_web(delta: float) -> void:

@@ -236,7 +236,8 @@ func _probe_or_graze(npc: Node3D, parameter: StringName) -> void:
  _check(not npc.insect_voice.playing and is_zero_approx(float(npc.coat.get_shader_parameter(parameter))),
   npc.species+" stops its contact sound and pose when approached")
  if npc.species=="garden-snail":
-  _check(float(npc.coat.get_shader_parameter(&"snail_retract"))>.95 and npc.body.global_position.distance_to(initial)<.002,
+  _check(npc.soil.feelers==Vector2.ONE and npc.soil.state.w>.95 and
+   float(npc.coat.get_shader_parameter(&"snail_retract"))>.95 and npc.body.global_position.distance_to(initial)<.002,
    "the snail stays put and retracts its feelers with its shell planted")
   _advance(npc,120)
   _check(is_zero_approx(float(npc.coat.get_shader_parameter(&"snail_retract")))
@@ -265,6 +266,7 @@ func _worm_contacts(npc: Node3D) -> void:
  npc.has_target = true
  npc.target = Vector2(.13,0)
  var pulses := 0
+ var anchors := {}
  var slowest := INF
  var fastest := 0.0
  for tick in 125:
@@ -275,7 +277,10 @@ func _worm_contacts(npc: Node3D) -> void:
   fastest = maxf(fastest,motion)
   if is_zero_approx(npc.insect_voice.elapsed):
    pulses += 1
- _check(pulses>=3 and fastest>slowest*4.0 and slowest>0.0,
+   anchors[npc.soil.contact] = true
+   _check(npc.insect_voice.global_position.is_equal_approx(npc.visual.to_global(npc.soil.tone_point)),
+    "the worm's soil cue follows the current anchor")
+ _check(pulses>=3 and anchors.size()==2 and fastest>slowest*4.0 and slowest>0.0,
   "the worm alternates slow anchor phases and forward motion with damp contact cues")
  npc.rest = .8
  _advance(npc,6)
