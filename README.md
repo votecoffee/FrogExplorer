@@ -679,6 +679,9 @@ In the [offline fieldbook](docs/echo-valley/course.md#compare-two-helper-sheets)
 two helpers can print matching sheets for a visit, record the same response
 independently and check where their labels differed. The private review
 keeps reading, spelling and individual word parts separate.
+To rehearse first, choose [Practice observing](docs/echo-valley/course.md#practice-observing).
+One or two helpers can try 24 fictional cases and discuss the worked
+labels without changing learner records.
 
 For an unscored activity, choose **Word Study Course → Story and sound
 play**. A helper can offer a story, two-line page, picture choice, blank

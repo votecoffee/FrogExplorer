@@ -56,6 +56,79 @@ const activate=(win,key,direction="read",letter="A",later=false)=>{
   controls.notice.textContent=""; win.setup(id,key); win.start();
 };
 const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
+// Helpers can rehearse the same fictional response without entering a player
+// record, a form exposure or the review denominator. Inspect the case data only
+// inside this test so the UI must still wait for the final choice.
+{
+ const p={scrollTo(){}};
+ const source=code.replace("Object.assign(window,{rehearsalMenu,",
+  "window.inspectTraining=()=>({rehearsals,visitStarts,exposed:[...exposed]});Object.assign(window,{rehearsalMenu,");
+ vm.runInNewContext(source,{document,window:p,console});
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"first","private play words");
+ p.sheetStart("A","F043.long",1);p.sheetFinish(0,0);p.sheetEntry(0,1);p.sheetFinish(0,1);
+ p.includeSheets(0,true);const tally=app.innerHTML;
+ p.plan();const plan=app.innerHTML;
+ const {rehearsals:cases,visitStarts,exposed}=p.inspectTraining();
+ assert.equal(cases.length,24);
+ assert.equal(new Set(cases.map(c=>c.id)).size,cases.length);
+ assert.deepEqual(new Set(cases.map(c=>c.key)),new Set(visitStarts.flatMap(group=>group[3])));
+ for(const key of new Set(cases.map(c=>c.key))){
+  const tasks=cases.filter(c=>c.key===key).map(c=>c.task);
+  if(tasks.includes("Read"))assert.ok(tasks.includes("Spell"));
+ }
+ p.visitMenu("B");see("Practice observing");see("rehearsalMenu(1,'B')");
+ p.sheetMenu("B");see("rehearsalMenu(1,'B')");
+ controls.practiceNotice={textContent:""};
+ let decisions=0;
+ for(const count of [1,2]){
+  p.rehearsalMenu(count,"B");
+  see("Practice observing");see("visitMenu('B')");absent("private play words");
+  for(const c of cases)see("rehearse('"+c.id+"',"+count+",'B')");
+  for(const c of cases){
+   p.rehearse(c.id,count,"B");see(c.key+" · "+c.task);
+   assert.ok(app.innerHTML.replace(/<[^>]*>/g,"").includes(c.scene));
+   if(c.id==="R12"){see('<b class="spelled">C A P</b>');see('<b class="spelled">P E L E</b>')}
+   absent("private play words");absent(c.reason);absent(c.next);absent("Worked label");
+   assert.equal((app.innerHTML.match(/<select /g)||[]).length,c.fields.length);
+   const untouched=app.innerHTML;
+   p.rehearsalFinish(c.id,0);assert.equal(app.innerHTML,untouched);
+   assert.ok(controls.practiceNotice.textContent.includes(c.fields[0][1]));
+   p.rehearsalHandoff(c.id);p.rehearse("other",count,"B");p.rehearse(c.id,0,"B");
+   p.rehearsalPick(c.id,0,0,"invalid");p.rehearsalPick(c.id,0,-1,"Open");p.rehearsalPick(c.id,1,0,"Open");
+   p.rehearsalPick("other",0,0,"Open");p.rehearsalFinish(c.id,0);assert.equal(app.innerHTML,untouched);
+   const answer=side=>c.fields.forEach(([,name,label],j)=>{
+    see(name);see('value="'+label+'"');p.rehearsalPick(c.id,side,j,label);
+   });
+   if(count===1)answer(0);
+   else c.fields.forEach((f,j)=>p.rehearsalPick(c.id,0,j,"Open"));
+   p.rehearsalFinish(c.id,0);
+   if(count===2){
+    see("Pass the screen");absent(c.scene);absent("Worked label");absent("<select");absent("My plan");
+    p.rehearsalFinish(c.id,1);p.rehearsalHandoff("unknown");see("Pass the screen");
+    p.rehearsalHandoff(c.id);see("Helper 2 of 2");absent("Helper 1");absent("selected");absent(c.reason);
+    p.rehearsalFinish(c.id,1);absent("Compare the observations");
+    answer(1);p.rehearsalPick(c.id,0,0,c.fields[0][2]);p.rehearsalFinish(c.id,1);
+    assert.equal((app.innerHTML.match(/Helper 1 · Open/g)||[]).length,c.fields.length);
+    assert.equal((app.innerHTML.match(/Helpers differ/g)||[]).length,c.fields.filter(f=>f[2]!=="Open").length);
+   }else{
+    decisions+=c.fields.length;
+    assert.equal((app.innerHTML.match(/Matches the example/g)||[]).length,c.fields.length);
+   }
+   see(c.reason);see(c.next);absent("private play words");absent("<select");
+   for(const [,,label] of c.fields)see("Worked label · "+label);
+   p.rehearsalMenu(count,"B");p.rehearsalFinish(c.id,0);absent(c.reason);
+  }
+ }
+ assert.equal(decisions,72);
+ p.rehearse("R12",1,"A");cases[11].fields.forEach((_,i)=>p.rehearsalPick("R12",0,i,"Open"));
+ p.rehearsalFinish("R12",0);see("Discuss this choice");see("Written vowel");see("Final e");
+ p.rehearse("R12",1,"A");p.rehearsalFinish("R12",0);absent("Worked label");
+ p.rehearsalMenu();p.sheetAgreement();assert.equal(app.innerHTML,tally);
+ p.plan();assert.equal(app.innerHTML,plan);assert.deepEqual(p.inspectTraining().exposed,exposed);
+ const clean=fresh();clean.rehearsalHandoff("R12");clean.rehearsalFinish("R12",0);absent("Worked label");
+ delete controls.practiceNotice;
+}
+console.log("OK: 24 fictional cases across 14 starting activities, 72 labels, solo and paired rehearsal, private handoff and unchanged visits");
 // Compare two transcribed paper records without accessing the underlying session.
 {
  const p=fresh(),before=()=>app.innerHTML;

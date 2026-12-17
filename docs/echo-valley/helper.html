@@ -99,6 +99,13 @@ li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-rad
 .tally h2,.tally h3,.tally thead{break-after:avoid}.tally h2{font-size:14pt}
 .tally th,.tally td{padding:2.8pt}.tally tr,.tally li{break-inside:avoid}
 }
+.rehearsalMode{margin:14px 0}.rehearsalList button{display:block;width:100%;text-align:left;margin-top:9px}
+.rehearsalList button small{margin-top:4px}.rehearsalList button:focus-visible{position:relative}
+.rehearsalResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:10px;margin:16px 0}
+.rehearsalResults article{padding:14px;margin:0;border-top:4px solid var(--pine)}
+.rehearsalResults p{margin-bottom:5px}.rehearsalResults b{color:var(--pine)}
+#practiceNotice{color:#852812}.spelled{white-space:nowrap}
+@media print{.rehearsalResults{grid-template-columns:1fr 1fr}.rehearsalResults article{padding:9px}}
 </style>
 <header><div><span class="brand">Echo Valley</span><span class="tag">PHONICS &nbsp; / &nbsp; FIELD BOOK 01</span></div></header>
 <main id="app"><p>Build the offline fieldbook with scripts/echo_course.py and open the resulting HTML file.</p></main>
@@ -983,6 +990,7 @@ function visitMenu(f="A"){
   (f==="B"?'<aside>Later visit only. Check the printed record. Use B after teaching, on a different day, if the examples are still unused.</aside>':"")+
   '<div class="row">'+btn(f==="A"?"Later day · Form B":"Back to Form A","visitMenu('"+(f==="A"?"B":"A")+"')")+
   btn("Check letter history","firstMenu('"+f+"')")+btn("All focused checks","focusMenu()")+
+  btn("Practice observing","rehearsalMenu(1,'"+f+"')")+
   btn("Compare two helper sheets","sheetMenu('"+f+"')")+'</div></section>'+
   '<div class="visits">'+visitStarts.map(([band,goal,hint,keys])=>'<article><small>'+band+'</small><h2>'+goal+'</h2><p>'+hint+'</p>'+
    keys.map(k=>visitActivity(k,f)).join("")+'</article>').join("")+'</div>');
@@ -1042,6 +1050,238 @@ function visitAdvice(v,result){
 }
 Object.assign(window,{visitMenu});
 
+// Fictional helper training. These examples have no form and never present a live card.
+// Each field names the zero-based section, its label on the paper sheet and the worked response.
+const rehearsals=[
+ {id:"R01",key:"O01.detail",task:"Play",title:"An event in a story",
+  scene:"A child hears a familiar story about a trip along a river. Asked what happened at the dock, the child silently acts out tying a rope. No hint or second question follows.",
+  fields:[[0,"Response mode","Gesture or action"],[0,"Support or skip","Without an added cue"],[1,"Support or skip","Open"]],
+  reason:"The action communicates a remembered event. No one supplied the gesture. The second invitation was never given.",
+  next:"Record the action in the child's own terms. Later invite a detail from a different story in a familiar language."},
+ {id:"R02",key:"O05.choose",task:"Play",title:"Two named pictures",
+  scene:"Both pictures have been named as part of the usual prompt. Asked which rhymes with bee, the child uses an agreed eye gaze to choose the tree instead of the car. Nobody repeats or narrows the choices.",
+  fields:[[0,"Response mode","Point or gaze"],[0,"Support or skip","Without an added cue"]],
+  reason:"The agreed gaze selects one picture. Naming both pictures was part of the task. No extra clue pointed to the answer.",
+  next:"Use another familiar pair later. Choosing a rhyme and producing one aloud are separate tasks."},
+ {id:"R03",key:"O05.choose",task:"Play",title:"A second invitation",
+  scene:"The child asks to hear the first prompt again. The helper repeats it exactly. The child points to a picture. When offered another turn, the child clearly declines.",
+  fields:[[0,"Response mode","Point or gaze"],[0,"Support or skip","Repeated prompt"],[1,"Support or skip","Skipped"]],
+  reason:"Repeating changed the support available on the first turn. The second invitation was offered and declined.",
+  next:"Stop now. Preserve the request for repetition alongside the response. Offer a shorter choice on a different day."},
+ {id:"R04",key:"O09.two",task:"Play",title:"Joining two sounds",
+  scene:"The helper gives the sounds in we separately. After a pause, the helper joins them while sliding two counters together. The child then says the whole word. No print is shown.",
+  fields:[[0,"Response mode","Speech"],[0,"Support or skip","Modeled together"],[1,"Response mode","Open"]],
+  reason:"The child spoke after hearing the completed blend. This does not establish an independent blend or a letter skill.",
+  next:"Practice sliding counters together. On another day, offer fresh sounds and wait before giving a model."},
+ {id:"R05",key:"LM",task:"Give the sound · lowercase",title:"One letter, two responses",
+  scene:"Looking at lowercase m, a learner gives its name. The helper then supplies the sound. Only after hearing it does the learner repeat the sound aloud.",
+  fields:[[0,"Response mode","Speech"],[0,"Observation","With support"]],
+  reason:"The requested action was giving the sound. Record the name as the first response and the supplied sound as a cue.",
+  next:"Practice the sound with a familiar example. Check naming separately and leave the spelling history unchanged."},
+ {id:"R06",key:"LM",task:"Form from memory · uppercase",title:"Writing from memory",
+  scene:"Asked to form uppercase M from memory, a learner tries to use a pencil but cannot hold it steadily. The helper ends the writing task. The learner later points to M on a separate page.",
+  fields:[[0,"Response mode","Paper"],[0,"Observation","Access or motor barrier"]],
+  reason:"This record concerns the paper attempt. The later selection may show recognition, but it cannot settle formation from memory.",
+  next:"Agree on an accessible way to form the letter. Keep recognition, formation and movement separate."},
+ {id:"R07",key:"F001",task:"Read",title:"A short label in a work log",
+  scene:"An older reader knows the spoken word pan and the three letter sounds. This is the first presentation. The reader gives each sound in order, then says the whole word with the first two sounds reversed. No one helps.",
+  fields:[[0,"Spoken familiarity","Known word"],[0,"Observation","Target difficulty"],[1,"Observation","Open"]],
+  reason:"The reader retrieved the sounds. The change came while joining them in sequence. Only one response is available.",
+  next:"Offer a different unused item before teaching if the reader wants to continue. Otherwise practice sweeping through the sounds in order."},
+ {id:"R08",key:"F001",task:"Spell",title:"A word on a sign",
+  scene:"A learner read mat on a sign in an earlier lesson. Today the helper dictates it without showing print. The learner independently writes all three letters correctly on paper.",
+  fields:[[0,"Prior exposure","Previously seen"],[0,"Response mode","Paper"],[0,"Observation","Observed independently"]],
+  reason:"The writing was unaided, but the learner had already seen this spelling. The response and its history answer different questions.",
+  next:"Use this word for practice. Reserve another familiar word with known mappings for a fresh spelling check."},
+ {id:"R09",key:"F014.start",task:"Read",title:"The start of a word",
+  scene:"A learner reading thatch uses a different first sound from the helper. The same sound occurs in the learner's everyday speech. The helper is unsure how this community pronounces the opening.",
+  fields:[[0,"Response mode","Speech"],[0,"Observation","Unclear or language difference"]],
+  reason:"The helper lacks a reliable comparison for the local pronunciation. A difference alone cannot identify a decoding difficulty.",
+  next:"Consult a familiar speaker. If useful, check the written opening separately without requiring an accent change."},
+ {id:"R10",key:"F014.start",task:"Spell",title:"A typed response",
+  scene:"The helper dictates the whole word throb, familiar in speech and unused in print. With keyboard suggestions off, the learner types T H R O B without help. The helper stops there.",
+  fields:[[0,"Response mode","Tiles or keyboard"],[0,"Observation","Observed independently"],[1,"Observation","Open"]],
+  reason:"The opening th is present in the full spelling. This card focuses on the opening. No second word was offered.",
+  next:"Try the opening in another familiar word later. Check a final sound separately if needed."},
+ {id:"R11",key:"F043.long",task:"Read",title:"A word in a stage direction",
+  scene:"A reader knows fade in speech. On the first uncued reading the reader says fad. Both consonant sounds are intact. The helper does not ask for a spelling.",
+  fields:[[0,"Vowel sound","Changed"],[0,"Other sounds","Observed"],[0,"Observation","Target difficulty"]],
+  reason:"The vowel changed while the consonant sounds stayed in place. The reading tells us nothing about how the learner would write final e.",
+  next:"Listen to a second unused example before deciding. In practice compare the vowel with and without the final letter."},
+ {id:"R12",key:"F043.long",task:"Spell",title:"Two spellings on paper",
+  scene:"Both spoken words are familiar and unused. For cape the learner writes C A P. For pale the learner writes P E L E. Neither response receives help.",
+  fields:[[0,"Written vowel","Observed"],[0,"Final e","Changed"],[1,"Written vowel","Changed"],[1,"Final e","Observed"]],
+  reason:"Only the first spelling omits final e. Only the second replaces the vowel letter. These are different decisions even though both words changed.",
+  next:"Keep the pattern open. Compare the middle letter and the last letter separately with tiles, then try a new spelling later."},
+ {id:"R13",key:"F088.closed",task:"Read",title:"Two parts in a field note",
+  scene:"While reading catfish independently, the reader uses a short u in the first part. When asked for each part, the reader makes the same change and reads fish correctly. The helper gives no model.",
+  fields:[[0,"First word","Changed"],[0,"Second word","Observed"],[0,"Join","Open"]],
+  reason:"The first part was unstable even in isolation. The two parts were never both intact, so the join cannot be evaluated.",
+  next:"Practice the first part separately. Try joining two secure parts later."},
+ {id:"R14",key:"F088.closed",task:"Spell",title:"An equipment list",
+  scene:"Asked to spell laptop as one word, the learner writes L A P, a clear space, then T O P. The learner spells each smaller word correctly without help. Both are familiar.",
+  fields:[[0,"First spelling","Observed"],[0,"Second spelling","Observed"],[0,"Join","Changed"]],
+  reason:"Each smaller spelling is intact. Only the boundary in this closed compound changed.",
+  next:"Compare a compound written as one word with a phrase. Invite a different compound on another list."},
+ {id:"R15",key:"F094.ar",task:"Read",title:"A familiar local vowel",
+  scene:"The reader pronounces carpet without a separate r sound. A familiar speaker confirms this is another usual local vowel for the same word. The weaker second syllable and other sounds are intact.",
+  fields:[[0,"Strong vowel","Observed"],[0,"Weak part","Observed"],[0,"Local vowel","Another familiar vowel"]],
+  reason:"A familiar local realization is acceptable. This reading does not reveal whether the learner would write the r.",
+  next:"Keep the reading intact. Check written r with a different dictated example if that question matters."},
+ {id:"R16",key:"F094.ar",task:"Spell",title:"A supply order",
+  scene:"The helper privately dictates garlic. The learner writes G A L I C without help. The learner usually speaks without a separate r sound in the first syllable.",
+  fields:[[0,"Vowel letter","Observed"],[0,"Written r","Changed"],[0,"Other letters","Observed"]],
+  reason:"The a and surrounding letters are present. This is a written r observation. The local pronunciation is acceptable.",
+  next:"Look for another independent spelling before deciding. In practice, point out where written r stays in the strong syllable."},
+ {id:"R17",key:"F110.re",task:"Read",title:"An instruction on a sketch",
+  scene:"A learner reads redraw accurately in a sentence and names draw as the related action. The learner only explains the meaning after the helper demonstrates doing the action again.",
+  fields:[[0,"Observation","Observed independently"],[0,"Meaning in this text","Explained with help"],[0,"Family connection","Related word given"]],
+  reason:"The helper demonstrated the meaning after the accurate reading. Only the explanation used that clue.",
+  next:"Demonstrate two stages of a familiar action. Later ask what re adds to another action without demonstrating it first."},
+ {id:"R18",key:"F110.re",task:"Spell",title:"A phone message",
+  scene:"The learner has practiced the base dial but has never seen the full word redial. In private dictation the learner writes R D I A L independently. The base stays intact.",
+  fields:[[0,"Prior exposure","Unused"],[0,"Opening letters","Changed"],[0,"Remaining letters","Observed"]],
+  reason:"The whole spelling is new even though the base was familiar. The missing e belongs to the opening.",
+  next:"Note prior work with the base. Build the opening separately and attach it to another familiar action."},
+ {id:"R19",key:"F113.inter",task:"Read",title:"A route between cities",
+  scene:"A reader says intercity accurately using a familiar regional pronunciation. In this route description the reader says it means travel within just one town. Nobody asks for a related word.",
+  fields:[[0,"Pronunciation","Local variation"],[0,"Observation","Observed independently"],[0,"Meaning in this text","Different meaning"],[0,"Family connection","Open"]],
+  reason:"The local pronunciation preserves the word. The explanation changes the relationship. An unasked family question stays open.",
+  next:"Sketch two cities and the route between them. Ask what the opening contributes in a new example."},
+ {id:"R20",key:"F113.inter",task:"Spell",title:"A joint event",
+  scene:"A learner writes I N T E C L U B for interclub without help. Asked about the connection, the learner names the base only after a helper supplies it. The first spelling remains visible.",
+  fields:[[0,"Opening letters","Changed"],[0,"Remaining letters","Observed"],[0,"Family connection","With help"]],
+  reason:"The r is missing from the prefix. The base is intact on paper. A later cue helped name the connection.",
+  next:"Keep the base visible and rebuild the prefix. Check the full spelling before asking for related words next time."},
+ {id:"R21",key:"F116.ion",task:"Read",title:"A change in a procedure",
+  scene:"In a notice about the adoption of a new rule, a learner reads adoption clearly. The learner identifies adopt as the verb but asks to skip the meaning question.",
+  fields:[[0,"Ending in speech","Observed"],[0,"Family connection","Related word given"],[0,"Meaning in this text","Skipped"]],
+  reason:"The word and its verb were produced. The meaning question was explicitly declined, unlike a question that was never asked.",
+  next:"Respect the stop. Offer a separate discussion about the rule later if the learner wants it."},
+ {id:"R22",key:"F116.ion",task:"Spell",title:"Where the base ends",
+  scene:"On hearing detection in a sentence, a learner writes D E T E C I O N independently. Asked afterward for the related verb, the learner says detect without help.",
+  fields:[[0,"Added ion","Observed"],[0,"Verb including final t","Changed"],[0,"Family connection","Related word given"]],
+  reason:"The letters ion are present. The missing t belongs to detect. Identifying the verb afterward does not repair the initial spelling.",
+  next:"Build detect first and attach ion without losing the t. Return to the whole word before trying another process noun."},
+ {id:"R23",key:"F121.hydro",task:"Subject reading",title:"A material that holds water",
+  scene:"A student reads hydrogel accurately without help, including the hydro part. The helper supplies the meaning before the student explains it. The passage and spelling tasks are never presented.",
+  fields:[[0,"Whole-word reading","Independent"],[0,"Target letters in reading","Independent"],[0,"Meaning","Needed support"],[0,"Passage reading","Open"]],
+  reason:"The first reading came before the explanation. The meaning used a cue. No passage was offered.",
+  next:"Discuss how the material holds water. Use a new text later to check how the student applies that meaning."},
+ {id:"R24",key:"F123.fieldSteady",task:"Subject reading",title:"A word and its relative",
+  scene:"A reader independently reads invent and inventor with the main beat on the second syllable in both. Asked to build another related word, the reader requests a model and repeats it. No passage is shown.",
+  fields:[[0,"First word stress","Independent"],[0,"Second word stress","Independent"],[0,"Build a related word","Needed support"],[0,"Passage reading","Open"]],
+  reason:"The strong beat was maintained in both readings. Repeating a supplied form gives a different kind of evidence.",
+  next:"Practice building a related word together. Save a different pair and passage for a separate visit."}
+];
+// Only the current fictional exercise is held. No learner journal, exposure or observer tally is used.
+let rehearsal=null;
+function rehearsalMenu(count=1,f="A"){
+ if(![1,2].includes(count)||!["A","B"].includes(f))return;
+ rehearsal=null;
+ const mode=n=>'<button aria-pressed="'+(n===count)+'" class="'+(n===count?"go":"")+
+  '" onclick="rehearsalMenu('+n+',\''+f+'\')">'+(n===1?"One helper":"Two helpers")+'</button>';
+ draw('<section><small>HELPER TRAINING · FICTIONAL CASES</small><h1>Practice observing</h1>'+
+  '<p>Choose one situation. Use only what the description tells you. The examples are for helpers and are separate from Forms A and B. Do not present them as a test.</p>'+
+  '<div class="row rehearsalMode">'+mode(1)+mode(2)+'</div><p>'+
+  (count===1?'Record your choices, then read the worked response.':'Take turns on the same screen. The first helper finishes and covers the screen before handing it over. Compare after both have answered.')+
+  ' Leaving a case clears the choices. Nothing enters My plan or the agreement tally.</p>'+
+  '<div class="row">'+btn("Back to first visits","visitMenu('"+f+"')")+btn("Compare two helper sheets","sheetMenu('"+f+"')")+'</div></section>'+
+  '<div class="visits rehearsalList">'+visitStarts.map(([band,goal,,keys])=>'<article><small>'+safe(band)+'</small><h2>'+safe(goal)+'</h2>'+
+   rehearsals.filter(c=>keys.includes(c.key)).map(c=>btn(safe(c.id+" · "+c.title)+'<small>'+safe(c.key+" · "+c.task)+'</small>',
+    "rehearse('"+c.id+"',"+count+",'"+f+"')")).join("")+'</article>').join("")+'</div>',false);
+}
+function rehearsalFields(c){
+ if(!sheetKeys.includes(c.key)||!sheetTasks(c.key).includes(c.task))return [];
+ const sections=sheetSections(c.key,c.task);
+ const fields=[];
+ for(const [t,name,answer] of c.fields){
+  const section=sections[t],field=section?.fields.find(x=>x.name===name);
+  if(!field||!(answer==="Open"||field.values.includes(answer)))return [];
+  fields.push({label:section.name+" · "+name,values:["Open",...field.values],answer});
+ }
+ return fields;
+}
+function rehearse(id,count,f){
+ const c=rehearsals.find(item=>item.id===id);
+ if(!c||![1,2].includes(count)||!["A","B"].includes(f))return;
+ const fields=rehearsalFields(c);
+ if(!fields.length){
+  rehearsal=null;
+  draw('<section><h1>Check this example</h1><p>The task or its labels have changed. Choose another case.</p>'+
+   btn("All cases","rehearsalMenu("+count+",'"+f+"')")+'</section>',false);
+  return;
+ }
+ rehearsal={c,fields,count,f,side:0,stage:"entry",rows:Array.from({length:count},()=>fields.map(()=>""))};
+ rehearsalEntry();
+}
+function rehearsalExit(){
+ return btn("All cases","rehearsalMenu("+rehearsal.count+",'"+rehearsal.f+"')");
+}
+function rehearsalScene(c){
+ const scene=safe(c.scene).replace(/\b[A-Z](?: [A-Z]){2,}\b/g,letters=>'<b class="spelled">'+letters+'</b>');
+ return '<small>HELPER TRAINING · FICTIONAL CASE '+c.id+'</small><h1>'+safe(c.title)+'</h1>'+
+  '<h3>'+safe(c.key+" · "+c.task)+'</h3><p>'+scene+'</p>';
+}
+function rehearsalEntry(){
+ const {c,side,fields,count}=rehearsal;
+ const call="'"+c.id+"',"+side;
+ const finish=count===2&&!side?"Finish and cover screen":"Compare with worked response";
+ draw('<section class="review"><div class="row">'+rehearsalExit()+'</div>'+rehearsalScene(c)+
+  '<h2>Helper '+(side+1)+' of '+count+'</h2><p>Pick one label per question. Use Open when no response was requested or recorded. Choose Skipped only for an explicit skip.</p>'+
+  '<div class="grid">'+fields.map((field,j)=>'<label>'+safe(field.label)+
+   '<select id="practiceField'+j+'" onchange="rehearsalPick('+call+','+j+',this.value)"><option value="">Choose a label</option>'+
+   field.values.map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join("")+'</select></label>').join("")+'</div>'+
+  '<p id="practiceNotice" role="alert"></p>'+btn(finish,"rehearsalFinish("+call+")",true)+'</section>',false);
+}
+function rehearsalPick(id,side,j,value){
+ const r=rehearsal;
+ if(r?.stage!=="entry"||r.c.id!==id||r.side!==side||!Number.isInteger(j)||!r.fields[j]||
+   (value!==""&&!r.fields[j].values.includes(value)))return;
+ r.rows[side][j]=value;
+ const notice=document.getElementById("practiceNotice");
+ if(notice)notice.textContent="";
+}
+function rehearsalFinish(id,side){
+ const r=rehearsal;
+ if(r?.stage!=="entry"||r.c.id!==id||r.side!==side)return;
+ const missing=r.rows[side].indexOf("");
+ if(missing!==-1){
+  const notice=document.getElementById("practiceNotice");
+  if(notice)notice.textContent="Choose a label for "+r.fields[missing].label+". Use Open if nothing was recorded.";
+  document.getElementById("practiceField"+missing)?.focus();
+  return;
+ }
+ if(side+1<r.count){
+  r.stage="cover";
+  draw('<section><h1>Pass the screen to the second helper</h1><p>Keep the first choices private. Read the same case independently.</p>'+
+   btn("Begin as helper 2","rehearsalHandoff('"+id+"')",true)+rehearsalExit()+'</section>',false);
+  return;
+ }
+ r.stage="review";
+ const {c,fields,rows,count,f}=r;
+ const next=rehearsals[rehearsals.indexOf(c)+1];
+ draw('<section class="review">'+rehearsalScene(c)+'<h2>Compare the observations</h2>'+
+  '<p>Review the first response and when any help occurred. These worked labels are for discussion. No score is given.</p>'+
+  '<div class="rehearsalResults">'+fields.map((field,j)=>{
+   const picks=rows.map(row=>row[j]);
+   const agree=picks.every(v=>v===field.answer);
+   const message=agree?"Matches the example":count===2&&picks[0]!==picks[1]?"Helpers differ":"Discuss this choice";
+   return '<article><h3>'+safe(field.label)+'</h3>'+picks.map((v,i)=>'<p>Helper '+(i+1)+' · '+safe(v)+'</p>').join("")+
+    '<p><b>Worked label · '+safe(field.answer)+'</b></p><small>'+message+'</small></article>';
+  }).join("")+'</div><h3>Why these labels fit</h3><p>'+safe(c.reason)+'</p><h3>What to try next</h3><p>'+safe(c.next)+'</p>'+
+  '<div class="row">'+rehearsalExit()+(next?btn("Next case","rehearse('"+next.id+"',"+count+",'"+f+"')",true):"")+
+  btn("Try again","rehearse('"+c.id+"',"+count+",'"+f+"')")+btn("Print discussion","print()")+'</div></section>',false);
+}
+function rehearsalHandoff(id){
+ const r=rehearsal;
+ if(r?.stage!=="cover"||r.c.id!==id)return;
+ r.side=1;
+ r.stage="entry";
+ rehearsalEntry();
+}
+Object.assign(window,{rehearsalMenu,rehearse,rehearsalPick,rehearsalFinish,rehearsalHandoff});
+
 // Two paper records of one presentation. Never inspect or modify a learner log.
 const sheetPairs=[], sheetKeys=[...new Set([...visitStarts.flatMap(start=>start[3]),...Object.keys(b.focus.secondary)])];
 function sheetTasks(key){
@@ -1057,7 +1297,7 @@ function sheetMenu(f="A",key=sheetKeys[0]){
  draw('<section class="review"><small>PRIVATE · PAPER RECORDS</small><h1>Compare two helper sheets</h1>'+
   '<p>Choose a card and form. Print two blank sheets before the visit. Both helpers record the same presentation independently. Match the visit code, revision, form and task on paper before entering labels. Leave names off both sheets.</p>'+
   '<p>These comparisons stay in this tab until reload. They never change My plan. Print the review before closing.</p>'+
-  '<div class="row">'+btn("Try a worked example","sheetExample()")+btn("Review agreement","sheetAgreement()")+btn("Back to first visits","visitMenu(\''+f+'\')")+'</div></section>'+
+  '<div class="row">'+btn("Practice observing","rehearsalMenu(1,'"+f+"')")+btn("Try a worked example","sheetExample()")+btn("Review agreement","sheetAgreement()")+btn("Back to first visits","visitMenu(\''+f+'\')")+'</div></section>'+
   (sheetPairs.length?'<section><h2>Review this tab</h2><div class="row">'+sheetPairs.map((v,n)=>
     btn(safe(sheetTitle(n))+(v.done.every(Boolean)?" · Compare":" · Resume"),"sheetResume("+n+")")).join("")+'</div></section>':"")+
   '<section class="review"><h2>Prepare or enter sheets</h2><label>Card on both sheets<select onchange="sheetMenu(\''+f+'\',this.value)">'+
