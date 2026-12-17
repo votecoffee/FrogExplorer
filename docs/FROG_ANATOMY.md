@@ -286,3 +286,25 @@ Start with the tree frog limb-attachment GLBs from commit `1ce9039`.
 ```text
 python scripts/frogs/refine_frog_heels.py ATTACHMENT_GLB_DIR HEEL_GLB_DIR
 ```
+
+## Forefoot contours and landing brace
+
+White’s tree frog has a fuller palm where the wrist meets the fan of
+fingers. An oval cushion sits on the underside near the first finger,
+and smaller cushions sit beneath the finger joints. The red-eyed tree
+frog has a smoother wrist-to-palm transition and more discreet rounded
+cushions along the finger shafts.
+
+In Big_Jump the front digits spread as the frog braces on descent and
+relax through recovery. The wrist and the red-eye’s central contact ray
+keep their authored paths through the brace.
+
+[White’s tree frog forelimb and hand anatomy](https://doi.org/10.1111/j.1469-7580.2008.00929.x) ·
+[Duellman’s red-eyed tree frog hand description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=121) ·
+[High-speed study of an arboreal frog landing on a branch](https://link.springer.com/article/10.1007/s00359-016-1069-0)
+
+Start with the tree frog heel-profile GLBs from commit `901b12d`.
+
+```text
+python scripts/frogs/refine_frog_forefeet.py HEEL_GLB_DIR FOREFOOT_GLB_DIR
+```

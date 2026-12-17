@@ -104,7 +104,7 @@ def update_rotation(editor, action, track, key_index, samples, change):
     elif interpolation == "STEP" and np.allclose(values, values[0]):
         original = Rotation.from_quat(values[0])
     else:
-        raise ValueError("Expected a linear or stationary rotation sampler in Climb")
+        raise ValueError(f"Expected a linear or stationary rotation sampler in {action['name']}")
     orientations = (original * change).as_quat()
     for j in range(1, len(orientations)):
         if orientations[j - 1] @ orientations[j] < 0:
