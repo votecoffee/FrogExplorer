@@ -129,6 +129,11 @@ uniform vec3 raptor_ankle;
 uniform vec2 raptor_talons;
 uniform vec2 raptor_head;
 uniform vec2 raptor_tail;
+uniform int kingfisher;
+uniform vec4 kingfisher_head;
+uniform vec3 kingfisher_flight;
+uniform float kingfisher_bow;
+uniform vec2 kingfisher_step;
 uniform vec4 falcon_face;
 uniform vec4 falcon_pose;
 uniform vec3 falcon_body;
@@ -361,6 +366,40 @@ void vertex() {
   BINORMAL.xz = rotated(BINORMAL.xz, angle.y);
  }
 
+
+ if (kingfisher > 0) {
+  float neck = smoothstep(0.29, 0.55, source_position.y + 0.14 * source_position.z);
+  float shoulder = smoothstep(-0.18, 0.56, source_position.y);
+  float nod = kingfisher_head.x * neck;
+  float turn = kingfisher_head.y * neck;
+  vec2 hinge = vec2(0.47, 0.20);
+  float bill = smoothstep(0.34, 0.59, source_position.z)
+   * (1.0-smoothstep(0.594,0.638,source_position.y));
+  float jaw = 0.36 * kingfisher_head.w * bill;
+  vec2 lip = vec2(0.61, 0.40);
+  VERTEX.yz = rotated(VERTEX.yz - lip, jaw) + lip;
+  VERTEX.yz = rotated(VERTEX.yz - hinge, nod) + hinge;
+  VERTEX.xz = rotated(VERTEX.xz - vec2(0.0, hinge.y), turn) + vec2(0.0, hinge.y);
+  VERTEX.y -= kingfisher_bow * shoulder;
+  float toe = (1.0 - smoothstep(-0.62, -0.48, source_position.y))
+   * smoothstep(-0.35, -0.22, source_position.z) * smoothstep(0.06,0.115,abs(source_position.x));
+  float curl = toe * (0.87*kingfisher_flight.x - 0.28*kingfisher_flight.y);
+  vec2 hock = vec2(-0.54, -0.073);
+  VERTEX.yz = rotated(VERTEX.yz - hock, curl) + hock;
+  float foot_side = sign(source_position.x);
+  VERTEX.y += toe * (0.103 * kingfisher_flight.x + max(0.0, foot_side * kingfisher_step.y));
+  VERTEX.z += toe * foot_side * kingfisher_step.x;
+  float tail = 1.0 - smoothstep(-0.71, -0.59, source_position.z);
+  float tail_lift = (0.57*kingfisher_flight.z + 0.09*kingfisher_flight.x)*tail;
+  vec2 rump = vec2(-0.50,-0.62);
+  VERTEX.yz = rotated(VERTEX.yz - rump, tail_lift) + rump;
+  NORMAL.yz = rotated(NORMAL.yz, jaw + nod + curl + tail_lift);
+  TANGENT.yz = rotated(TANGENT.yz, jaw + nod + curl + tail_lift);
+  BINORMAL.yz = rotated(BINORMAL.yz, jaw + nod + curl + tail_lift);
+  NORMAL.xz = rotated(NORMAL.xz, turn);
+  TANGENT.xz = rotated(TANGENT.xz, turn);
+  BINORMAL.xz = rotated(BINORMAL.xz, turn);
+ }
  if (falcon_pose.w > 0.0) {
   vec2 hinge = falcon_face.xy;
   // The diagonal base of the neck keeps the shoulder feathers out of the bill turn.
@@ -1721,6 +1760,35 @@ void fragment() {
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
 
+
+ if (kingfisher > 0) {
+  // Keep source feather variation and remap the Common Kingfisher colors to the Belted Kingfisher.
+  vec3 pt = source_position;
+  float detail = 0.66 + 0.89*dot(coat,vec3(0.213,0.715,0.072));
+  float chest = smoothstep(-0.304,0.08,pt.z + 0.64*pt.y)
+   * smoothstep(-0.20,0.11,pt.z+0.45*pt.y-0.36*abs(pt.x));
+  float neck = smoothstep(0.18,0.33,pt.y)*(1.0-smoothstep(0.54,0.67,pt.y));
+  float white = chest*(1.0-smoothstep(0.50,0.64,pt.y)) + 0.74*neck*smoothstep(0.018,0.105,pt.z);
+  white = min(1.0,white) * smoothstep(-0.57,-0.43,pt.y);
+  float breast_band = smoothstep(0.13,0.188,pt.y+0.26*abs(pt.x))
+   * (1.0-smoothstep(0.27,0.323,pt.y+0.26*abs(pt.x)));
+  float rusty_band = smoothstep(-0.238,-0.177,pt.y+0.36*abs(pt.x))
+   * (1.0-smoothstep(-0.094,-0.045,pt.y+0.36*abs(pt.x)));
+  float loral = smoothstep(0.25,0.34,pt.z)*smoothstep(0.57,0.614,pt.y)
+   * (1.0-smoothstep(0.674,0.737,pt.y))*(1.0-smoothstep(0.134,0.172,abs(pt.x)));
+  float beak = smoothstep(0.34,0.45,pt.z);
+  float eye = smoothstep(0.59,0.71,pt.y)*(1.0-smoothstep(0.78,0.84,pt.y))
+   * smoothstep(0.15,0.22,abs(pt.x))*(1.0-smoothstep(0.05,0.12,abs(pt.z-0.21)));
+  float dark = (1.0-smoothstep(0.020,0.14,dot(coat,vec3(0.213,0.715,0.072))))*eye;
+  vec3 blue = vec3(0.092,0.146,0.190);
+  vec3 plumage = mix(blue,vec3(0.68,0.66,0.59),max(white,loral));
+  plumage = mix(plumage,blue*0.72,white*breast_band);
+  if (kingfisher==2) plumage = mix(plumage,vec3(0.43,0.116,0.063),white*rusty_band);
+  plumage = mix(plumage,vec3(0.025,0.027,0.029),max(beak,dark));
+  float feet = (1.0-smoothstep(-0.58,-0.48,pt.y))*smoothstep(-0.34,-0.20,pt.z);
+  ALBEDO = mix(plumage*detail,vec3(0.107,0.087,0.070)*detail,feet);
+  SPECULAR = mix(0.26,0.48,max(dark,beak));
+ }
  if (ground_bird_kind == 7) {
   // Fit American robin feather tracts in bind space, retaining the source feather texture.
   vec3 pt = source_position;

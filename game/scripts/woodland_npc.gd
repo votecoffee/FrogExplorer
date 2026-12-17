@@ -2,6 +2,7 @@ extends Node3D
 
 const Profiles := preload("res://scripts/woodland_npc_profiles.gd")
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
+const Kingfisher := preload("res://scripts/woodland_kingfisher_motion.gd")
 const FalconPerch := preload("res://scripts/woodland_falcon_perch.gd")
 const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
@@ -65,6 +66,7 @@ var crane_meal := -1.
 var forage_until := 0.
 var raptor_pose := false
 var falcon: FalconPerch
+var kingfisher: Kingfisher
 var wing_insect: InsectFlight
 var arthropod: Models.ArthropodGait
 var travel_step := 0.0
@@ -143,6 +145,9 @@ func _ready() -> void:
  if species==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,true)
+ if species==Kingfisher.SOURCE:
+  kingfisher = Kingfisher.new()
+  kingfisher.bind_perch(visual)
  raptor_pose = RaptorFlight.FITS.has(species)
  if raptor_pose:RaptorFlight.configure_coat(coat,species)
  if FalconPerch.FITS.has(species):
@@ -961,6 +966,11 @@ func _pose(delta: float) -> void:
    if owl:
     owl.sample(delta,0.,false,0.,-1.,-1.,bird_call_lift,alert_turn,true)
     bird_voice.global_position = visual.to_global(owl.mouth)
+   elif kingfisher:
+    Models.pose(visual,0.)
+    var cue := HoppingBirdCalls.note_accent(Kingfisher.RATTLE.syllables,bird_voice.call_age*bird_voice.pitch_scale)
+    kingfisher.inspect_perch(seconds,cue,alert_turn)
+    bird_voice.position = kingfisher.mouth
    elif falcon:
     Models.pose(visual,0.)
     var cue := HoppingBirdCalls.note_accent(bird_voice.profile.syllables,bird_voice.call_age*bird_voice.pitch_scale)

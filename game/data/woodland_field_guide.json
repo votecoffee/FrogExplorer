@@ -639,6 +639,21 @@
           "text": "A shaggy crest and long dagger-like bill stand out. Both sexes have a blue-gray breast band, and females have an additional rusty band."
         },
         {
+          "type": "text",
+          "title": "Fishing",
+          "text": "Look for a plunge from a perch or a hover. After catching a fish, a kingfisher may beat it against the perch, then turn it to swallow headfirst."
+        },
+        {
+          "type": "text",
+          "title": "Call",
+          "text": "Listen for a dry, rolling rattle from a perch or as the bird flies past."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Belted Kingfisher sounds",
+          "url": "https://www.allaboutbirds.org/guide/Belted_Kingfisher/sounds"
+        },
+        {
           "type": "link",
           "title": "Cornell Lab · Life history",
           "url": "https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory"

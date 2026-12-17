@@ -16,6 +16,7 @@ const PlayerRodent = preload("res://scripts/playable_rodent.gd")
 const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
+const KingfisherMotion = Edge.Kingfisher
 const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
 const OPOSSUM_FEED_TIME := .90
@@ -75,6 +76,11 @@ const CONTROLS := {
   "x":"flight","swim":"dabble","climb":false,"voice":"canada-goose",
   "feed":"Graze on grass","call":"Honk",
   "gestures":[["Wildlife_WingStretch",1.10,"Stretch wings"]],
+ },
+ &"BeltedKingfisher":{
+  "x":"flight","swim":"none","climb":false,"voice":KingfisherMotion.SOURCE,
+  "call":"Rattle","feed":"Handle a fish","feed_time":KingfisherMotion.FISH_TIME,
+  "gestures":[["Wildlife_Scan",KingfisherMotion.SCAN_TIME,"Scan the water"]],"diet":&"",
  },
  &"GoldenRetriever":{
   "x":"bound","swim":"surface","climb":false,"voice":"retriever_bark.tres",
@@ -237,6 +243,9 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
+ if source==KingfisherMotion.SOURCE:
+  voices[source] = KingfisherMotion.voice()
+  return voices[source]
  var spec: Dictionary = LOCAL_VOICES.get(source,BirdCalls.CALLS.get(source,{}))
  if source=="cottontail-thump":
   voices[source] = PlayerGrazer.thumps()
@@ -337,6 +346,11 @@ func configure(index: int) -> void:
   add_child(animal)
  var bounds: AABB = imported.bounds if imported else _mesh_bounds(animal,Transform3D.IDENTITY)
  if rig.has("original_bounds"):bounds = rig.original_bounds
+ var kingfisher: KingfisherMotion = rig.get("kingfisher")
+ if kingfisher and kingfisher.model:
+  var fitted := kingfisher.model.transform*kingfisher.model.mesh.get_aabb()
+  var foot := (kingfisher.model.transform*Vector3(0.,KingfisherMotion.CLAW_Y,0.)).y
+  bounds = AABB(Vector3(fitted.position.x,foot,fitted.position.z),Vector3(fitted.size.x,fitted.end.y-foot,fitted.size.z))
  animal.scale *= float(profile.scale)
  resting_y = 0. if rodent else -bounds.position.y*animal.scale.y
  if id==&"PaintedTurtle":
@@ -640,6 +654,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
   return
+ if rig.has("kingfisher"):
+  _pose_kingfisher(delta,moving,flying,jumping,action,remaining,flight_pose)
+  return
  if grazer:
   grazer.animate(delta,movement,swimming,jumping,jump_sample,swim_pose,action,remaining,floor_probe,
    _waterline_height() if swimming else 0.,mode=="LAND",surface_depth)
@@ -785,6 +802,23 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
+
+func _pose_kingfisher(delta: float, speed: float, flying: bool, jumping: bool, action: String,
+  remaining: float, flight_pose: Vector4) -> void:
+ var bird: KingfisherMotion = rig.kingfisher
+ bird.elapsed += delta
+ var watch := _wildlife_action(remaining,KingfisherMotion.SCAN_TIME) if action=="Wildlife_Scan" else 0.
+ var age := KingfisherMotion.FISH_TIME-remaining if action=="Wildlife_Feed" and remaining>0. and not flying and speed<.28 else -1.
+ var cue := 0.
+ if action=="Wildlife_Call":
+  cue = Catalog.Songs.note_accent(KingfisherMotion.RATTLE.syllables,KingfisherMotion.voice().get_length()-remaining)
+ var plunge := smoothstep(.09,.37,-flight_pose.y)*(1.-flight_pose.w) if flying else 0.
+ var air := Vector4(flight_pose.z*(1.-.85*plunge),1.-.93*plunge,plunge,flight_pose.w) if flying else Vector4.ZERO
+ bird.sample(delta,bird.elapsed,air,watch,age,false,cue,not jumping,minf(speed,1.) if not flying else 0.)
+ animal.position.y = resting_y+bird.shuffle+.008*sin(bird.phase)*air.x
+ animal.rotation.x = flight_pose.y if flying else 0.
+ animal.rotation.z = flight_pose.x if flying else 0.
+
 
 func _capture_turtle_bank_pose() -> void:
  turtle_bank_time = 0.

@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 71 types.
+## Run after importing the local model pack. --require-models asserts all 72 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -104,6 +104,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+ if avatar.rig.has("kingfisher"):
+  var kingfisher: Wildlife.KingfisherMotion = avatar.rig.kingfisher
+  result.append_array([kingfisher.pose,kingfisher.morsel.visible,kingfisher.morsel.transform])
  if avatar.rig.has("neck"):
   result.append_array([avatar.rig.neck.transform,avatar.rig.head.transform])
  for wing: Node3D in avatar.wings:result.append(wing.transform)
@@ -125,6 +128,12 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ elif a.rig.has("kingfisher"):
+  var bird: Wildlife.KingfisherMotion = a.rig.kingfisher
+  var source := Wildlife.KingfisherMotion.SOURCE
+  if Wildlife.Catalog.available(source):
+   expect(bird.model!=null and bird.model.is_visible_in_tree() and bird.model.get_meta("source_model")==source,
+    name+" matching GLB")
  else:
   var source: String = entry.get("source","mallard-duck" if entry.id==&"Duck" else "canada-goose")
   if Wildlife.Catalog.available(source):
@@ -178,6 +187,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.diamondback:check_diamondback_pose(a)
  if a.imported and a.imported.woodpecker:check_woodpecker_pose(a,name)
  if a.imported and a.imported.ground_bird:check_ground_bird_pose(a,name)
+ if a.rig.has("kingfisher"):check_kingfisher(a,name)
  for command in [[KEY_V,JOY_BUTTON_A,"Wildlife_Call"],[KEY_F,JOY_BUTTON_Y,"Wildlife_Feed"],[KEY_G,JOY_BUTTON_B,""]]:
   action(pilot,command[0],command[1])
   var clip: String = pilot.action_name
@@ -1146,11 +1156,39 @@ func check_raptor_pose(avatar: Wildlife) -> void:
    name+" settles back onto the original perched model")
 
 
+func check_kingfisher(avatar: Wildlife, name: String) -> void:
+ var bird: Wildlife.KingfisherMotion = avatar.rig.kingfisher
+ var duration := Wildlife.KingfisherMotion.FISH_TIME
+ var taps := 0
+ for tick in 141:
+  avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-tick*.01)
+  if bird.contact:taps += 1
+ expect(taps==2 and bird.knock.playing and not bird.morsel.visible,name+" taps its fish twice and swallows")
+ var note := Wildlife.KingfisherMotion.voice().get_length()
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",note-.027)
+ var open := bird.pose.w
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",note-.062)
+ expect(open>.14 and bird.pose.w<.01,name+" moves its bill on the rattle and closes it between bursts")
+ for index in 14:
+  avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(0.,-.37,.77,0.))
+ expect(bird.spread<.20 and not bird.morsel.visible,name+" folds its wings into the plunge")
+ for index in 12:
+  avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(0.,.16,.67,1.))
+ expect(bird.spread>.95 and bird.wings[0].visible,name+" opens its remiges for approach")
+
+
 func check_meal(pilot: FrogPilot) -> void:
  var a := pilot.animal_avatar
  var kind: StringName = a.profile.id
  var diet: StringName = a.controls.get("diet",kind)
  var forage := pilot.woodland.forage
+ if diet==&"" and kind==&"BeltedKingfisher":
+  var timers := forage.timers.duplicate()
+  action(pilot,KEY_F,JOY_BUTTON_Y)
+  a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.54)
+  expect(a.rig.kingfisher.morsel.visible and pilot.food_target()==-1 and forage.timers==timers,
+   "Kingfisher handles a fish without consuming a shared forage site")
+  return
  if diet==&"":
   var timers := forage.timers.duplicate()
   action(pilot,KEY_F,JOY_BUTTON_Y)
@@ -1288,7 +1326,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail"] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher"] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1307,7 +1345,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==71),"complete roster")
+ expect(checked>=6 and (not all_models or checked==72),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

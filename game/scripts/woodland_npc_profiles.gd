@@ -26,6 +26,7 @@ const PROFILES := {
  "channel-catfish": ["Channel catfish",.72,Behavior.FISH,Models.FISH,.44,4.6,{"depth":0.0}],
  "cicada": ["Cicada",.047,Behavior.HOST,Models.CRAWL,0,0],
  "common-earthworm": ["Earthworm",.069,Behavior.WALK,Models.WORM,.019,.18],
+ "common-kingfisher": ["Belted kingfisher",.39,Behavior.PERCH,Models.BODY,0.,0.,{"anchor":Vector3(.5,.169,.49)}],
  "common-housefly": ["Fly",.050,Behavior.HOVER,Models.AERIAL,2.6,.38,{"anchor":Vector3(.5,.31,.49),"sweep":.40}],
  "common-sturgeon": ["Sturgeon",.91,Behavior.FISH,Models.FISH,.44,5.3,{"depth":0.0}],
  "cow-elk": ["Elk",1.93,Behavior.WALK,Models.WALK,.82,4.9],

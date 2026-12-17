@@ -3,6 +3,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Forage = preload("res://scripts/woodland_forage.gd")
 const Grazer = preload("res://scripts/woodland_grazer.gd")
+const Kingfisher := preload("res://scripts/woodland_kingfisher_motion.gd")
 const Rodent = preload("res://scripts/woodland_rodent.gd")
 const DEER_PATROL := Vector2(2.34,1.39)
 const DARK := Color("#302b29")
@@ -128,7 +129,11 @@ func kingfisher_model(index: int = 0, female: bool = true) -> Dictionary:
   _link(foot,DARK,Vector3.ZERO,Vector3(0,-.025,-.011),.016)
   _link(foot,Color("#857567"),Vector3(0,-.026,-.011),Vector3(side*.013,-.031,-.041),.012)
   feet.append(foot)
- return {"node":bird,"head":head,"crest":crest,"wings":wings,"feet":feet}
+ var rig := {"node":bird,"head":head,"crest":crest,"wings":wings,"feet":feet}
+ var motion := Kingfisher.new()
+ motion.bind(rig,female)
+ rig.kingfisher = motion
+ return rig
 
 func _process(delta: float) -> void:
  seconds += delta
@@ -300,7 +305,8 @@ func _fly_kingfishers(delta: float) -> void:
   actor.clock += delta
   var phase := fposmod(float(actor.clock),KINGFISHER_PERIOD)
   var perch: Vector3 = actor.perch
-  if delta>0.0 and phase<KINGFISHER_REST and nearest_frog(to_global(perch),frog_positions,1.0).is_finite():
+  var alarm := phase<KINGFISHER_REST and nearest_frog(to_global(perch),frog_positions,1.0).is_finite()
+  if delta>0.0 and alarm:
    actor.clock += KINGFISHER_REST-phase
    phase = KINGFISHER_REST
   var flight := phase-KINGFISHER_REST
@@ -310,17 +316,8 @@ func _fly_kingfishers(delta: float) -> void:
   if awake:
    heading = (_kingfisher_position(actor,flight+.014)-_kingfisher_position(actor,flight-.014)).normalized()
   _face(bird,Vector2(heading.x,heading.z))
-  var tucked := smoothstep(.76,.96,flight)*(1.0-smoothstep(1.24,1.52,flight))
-  var wing_out := smoothstep(.0,.26,flight)*(1.0-smoothstep(3.45,3.74,flight))*(1.0-tucked)
   bird.rotation.x = clampf(asin(clampf(heading.y,-1.0,1.0)),-1.25,.96) if awake else 0.0
-  actor.head.rotation.y = .32*sin(seconds*1.57)*(1.0-float(awake))
-  actor.crest.rotation.x = .21*tucked
-  for side in 2:
-   var hand := -1.0 if side==0 else 1.0
-   actor.wings[side].scale = Vector3(lerpf(.42,1.13,wing_out),1.0,lerpf(1.0,1.57,wing_out))
-   actor.wings[side].rotation.y = -hand*.93*(1.0-wing_out)
-   actor.wings[side].rotation.z = hand*(-.23+.83*sin(flight*TAU*5.2)*wing_out)
-   actor.feet[side].rotation.x = .84*wing_out
+  actor.kingfisher.resident(delta,seconds,flight,to_global(actor.strike),alarm,awake)
   var ripple := clampf((flight-1.10)/.68,0.0,1.0)
   var ring: MeshInstance3D = actor.ring
   ring.visible = flight>=1.10 and ripple<1.0 and is_finite(ring.position.y)

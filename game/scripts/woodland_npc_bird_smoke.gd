@@ -3,8 +3,9 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
+const Edge := preload("res://scripts/woodland_edge_fauna.gd")
 const CARDS := ["Northern cardinal","Eastern bluebird","Blue jay","Crow","House sparrow","Quail","Pileated woodpecker",
- "Red-headed woodpecker","American kestrel","Peregrine falcon","Bald eagle","American robin"]
+ "Red-headed woodpecker","American kestrel","Peregrine falcon","Bald eagle","American robin","Belted kingfisher"]
 var checks := 0
 var failures := PackedStringArray()
 
@@ -162,6 +163,34 @@ func _check_falcon(npc: Node3D) -> void:
   _check(falcon.body.z<-.14,npc.species+" pumps the tail while watching")
 
 
+func _check_resident_kingfisher(stage: Node3D, require_models: bool) -> void:
+ var builder := Edge.new()
+ var rig := builder.kingfisher_model()
+ var node: Node3D = rig.node
+ builder.remove_child(node)
+ builder.free()
+ stage.add_child(node)
+ var bird: Edge.Kingfisher = rig.kingfisher
+ _check(is_instance_valid(bird.model) or not require_models,"kingfisher mounts the reviewed source mesh")
+ var impact := Vector3(.0,-.10,-2.)
+ bird.resident(.016,0.,.00,impact,true,true)
+ _check(bird.rattle.playing,"an approached kingfisher rattles as it leaves")
+ for tick in 22:
+  bird.resident(.016,.74+tick*.016,.74+tick*.016,impact,false,true)
+ _check(bird.spread<.30 and not bird.morsel.visible,"resident tucks its wings before water entry")
+ bird.resident(.016,1.12,1.12,impact,false,true)
+ _check(bird.splash.playing and absf(bird.splash.global_position.y-impact.y-.095)<.008,
+  "kingfisher splash sounds at the dive point")
+ bird.resident(.016,1.49,1.49,impact,false,true)
+ _check(bird.morsel.visible and bird.dive_caught,"kingfisher clears the water with fish in bill")
+ var taps := 0
+ for tick in 131:
+  var age := 3.75+tick*.01
+  bird.resident(.01,age,age,impact,false,false)
+  if bird.contact:taps += 1
+ _check(taps==2 and bird.knock.playing and not bird.morsel.visible,"resident taps prey twice and swallows after landing")
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -171,6 +200,7 @@ func _run() -> void:
  var stage := Node3D.new()
  root.add_child(stage)
  var guide := Guide.read_catalog(Guide.CATALOG)
+ _check_resident_kingfisher(stage,require_models)
  var signatures := {}
  for source: String in Calls.PROFILES:
   _check_streams(source,signatures)

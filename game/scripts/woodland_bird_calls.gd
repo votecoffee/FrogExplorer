@@ -36,6 +36,12 @@ const CALLS := {
   "harmonics":Vector4.ZERO,"roughness":.87,"bright_noise":true,"volume":-24.0,
   "reach":7.5,"ambient":false,"head_angle":.23,"start_cooldown":0.0,
  },
+ "common-kingfisher": {
+  "syllables":[[0.,.049,1540,2370,2050],[.075,.055,1545,2470,1810],[.151,.053,1710,2630,1900],
+   [.225,.052,1605,2400,1890],[.305,.066,1550,2370,1750],[.393,.075,1460,2250,1680]],
+  "harmonics":Vector4(.265,.32,.18,.065),"roughness":.60,"bright_noise":true,"flutter":37.,
+  "volume":-20.,"reach":18.,"ambient":false,"start_cooldown":0.,
+ },
  "american-kestrel": {
   "syllables":[[0.0,.13,1750,2650,2180],[.20,.12,1840,2510,1990],[.385,.11,1700,2510,1890]],
   "harmonics":Vector4(.72,.19,.055,.015),"roughness":.19,"volume":-22.0,
