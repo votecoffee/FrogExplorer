@@ -57,6 +57,48 @@ li{margin:5px 0}mark{color:inherit;background:#cdeadc;padding:3px 7px;border-rad
 .sheetReport td,.sheetReport th{padding:3px}.sheetReport thead{color:var(--ink);background:white}.sheetReport tr{break-inside:avoid}}
 @media print{.visits{grid-template-columns:1fr 1fr;gap:6px}.visits article{padding:8px}.visits h2{font-size:14pt}.visits p,.visits h3{font-size:10pt}}
 @media print{.playPage span,.playPictures span{font-size:38pt}.playPage p{font-size:17pt}.playPictures,.playPage p{margin:5px auto}}
+.paperPair{margin:0 auto;max-width:850px;overflow-wrap:anywhere}
+.paperPair article{border-top:5px solid var(--pine);padding:22px}
+.paperPair h2{font-size:1.5rem;margin:6px 0 12px}
+.paperPair .folio{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--pine);font-weight:bold}
+.paperPair .slots{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+.paperPair .rule{border-bottom:1px solid #769089;padding-bottom:1.4em;margin-bottom:8px}
+.paperPair .choicesKey{margin:3px 0;font-weight:normal}
+.paperPair .choicesKey span{display:inline-block;max-width:100%;margin-right:9px}
+.paperPair .choicesKey b{color:var(--pine)}
+.paperPair table,.tally table{width:100%;border-collapse:collapse;table-layout:fixed}
+.paperPair th,.paperPair td,.tally th,.tally td{text-align:left;padding:6px;border-bottom:1px solid #a1b1af;vertical-align:middle}
+.paperPair thead,.tally thead{border-block:2px solid var(--pine)}
+.paperPair td{border-left:1px solid #a1b1af;text-align:center}
+.paperPair .space{width:14%;text-align:center}
+.paperPair .note{margin-top:12px;font-weight:600}
+.tally h2,.tally h3{margin-top:12px}
+.tally th:first-child{width:26%}.tally td,.tally th:not(:first-child){text-align:center}
+.tally .dispute{background:#fbf2dd}.tally .result{font-weight:bold;color:var(--pine)}
+@media screen and (max-width:660px){
+.paperPair article,.tally article{padding:12px}
+.paperPair .slots{grid-template-columns:1fr}
+.paperPair .space{width:21%}
+.tally thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.tally tbody tr{display:grid;grid-template-columns:repeat(2,1fr);margin-bottom:12px}
+.tally th:first-child{grid-column:1/-1;width:auto}
+.tally td::before{content:attr(data-title);display:block;font-weight:normal;font-size:.86rem;color:var(--dim)}
+}
+@media print{
+.paperPair,.tally{font:10pt/1.24 Arial,sans-serif;color:#122e33}
+.paperPair article{padding:0;border:none;margin:0}.paperPair article+article{break-before:page}
+.paperPair .folio{border-top:3pt solid var(--pine);padding-top:7pt;font-size:11pt}
+.paperPair h2{font:normal 17pt/1.2 Georgia,serif;margin:6pt 0}
+.paperPair p{margin:5pt 0}.paperPair .rule{padding-bottom:15pt;margin-bottom:5pt}
+.paperPair .compact .choicesKey{display:inline;margin-left:8pt}
+.paperPair .compact .space{width:12%}
+.paperPair th,.paperPair td{padding:3.5pt 4pt}.paperPair .note{margin:9pt 0 4pt}
+.tally article,.tally section{padding:5pt;margin:4pt 0;break-inside:auto}
+.tally article+article{break-before:page}.tally .record{display:block;padding:8pt 0 16pt}
+.tally h1,.tally h2,.tally h3,.tally p,.tally ul{margin:3pt 0}
+.tally h2,.tally h3,.tally thead{break-after:avoid}.tally h2{font-size:14pt}
+.tally th,.tally td{padding:2.8pt}.tally tr,.tally li{break-inside:avoid}
+}
 </style>
 <header><div><span class="brand">Echo Valley</span><span class="tag">PHONICS &nbsp; / &nbsp; FIELD BOOK 01</span></div></header>
 <main id="app"><p>Build the offline fieldbook with scripts/echo_course.py and open the resulting HTML file.</p></main>
@@ -1013,15 +1055,17 @@ function sheetMenu(f="A",key=sheetKeys[0]){
  if(!sheetKeys.includes(key)||!["A","B"].includes(f))return;
  const title=k=>(playCards[k]||secondary[k]||early.words[k]||edgeCards[k])?.title||"Letter m";
  draw('<section class="review"><small>PRIVATE · PAPER RECORDS</small><h1>Compare two helper sheets</h1>'+
-  '<p>Both helpers should finish their own sheet before opening this tool. Match the visit code, revision, form and task on paper. Use one presentation of one activity. Keep names and first responses on paper.</p>'+
+  '<p>Choose a card and form. Print two blank sheets before the visit. Both helpers record the same presentation independently. Match the visit code, revision, form and task on paper before entering labels. Leave names off both sheets.</p>'+
   '<p>These comparisons stay in this tab until reload. They never change My plan. Print the review before closing.</p>'+
-  '<div class="row">'+btn("Try a worked example","sheetExample()")+btn("Back to first visits","visitMenu(\''+f+'\')")+'</div></section>'+
+  '<div class="row">'+btn("Try a worked example","sheetExample()")+btn("Review agreement","sheetAgreement()")+btn("Back to first visits","visitMenu(\''+f+'\')")+'</div></section>'+
   (sheetPairs.length?'<section><h2>Review this tab</h2><div class="row">'+sheetPairs.map((v,n)=>
     btn(safe(sheetTitle(n))+(v.done.every(Boolean)?" · Compare":" · Resume"),"sheetResume("+n+")")).join("")+'</div></section>':"")+
-  '<section class="review"><h2>Start a comparison</h2><label>Card on both sheets<select onchange="sheetMenu(\''+f+'\',this.value)">'+
+  '<section class="review"><h2>Prepare or enter sheets</h2><label>Card on both sheets<select onchange="sheetMenu(\''+f+'\',this.value)">'+
   sheetKeys.map(k=>'<option value="'+k+'" '+(k===key?"selected":"")+'>'+safe(k+" · "+title(k))+'</option>').join("")+
   '</select></label><p>Form on both sheets</p><div class="row">'+["A","B"].map(form=>
-   btn("Form "+form,"sheetMenu('"+form+"','"+key+"')",f===form)).join("")+'</div><h3>Choose the recorded task</h3>'+
+   btn("Form "+form,"sheetMenu('"+form+"','"+key+"')",f===form)).join("")+'</div><h3>Before the visit</h3>'+
+  '<div class="row">'+sheetTasks(key).map((task,i)=>btn("Blank sheets · "+safe(task),"blankSheets('"+f+"','"+key+"',"+i+")")).join("")+
+  '</div><h3>After the visit · Enter both records</h3>'+
   '<div class="row">'+sheetTasks(key).map((task,i)=>btn(safe(task),"sheetStart('"+f+"','"+key+"',"+i+")")).join("")+'</div></section>');
 }
 function sheetSections(key,task){
@@ -1042,15 +1086,58 @@ function sheetSections(key,task){
   if(edgeCards[key])for(const part of pairFields({id:key,dir}))fields.push(field(part,edgeParts,["With support","Unclear"]));
   fields.push(field("Observation",Object.values(earlyMarks).filter(mark=>!early.letters[key]||mark!==earlyMarks.unfamiliar),
    [earlyMarks.help,earlyMarks.access,earlyMarks.unfamiliar,earlyMarks.unclear,earlyMarks.skip]));
+  // Follow-up questions stay separate from the first attempt. Local variations
+  // have their own labels and are never automatically held for review.
+  const followUp=([name,...options])=>fields.push(field(name,options,
+   ["With help","Explained with help","Unclear","Skipped","Unfamiliar word"]));
+  const detail=vowelDetail({id:key,dir});
+  if(detail)followUp(detail);
+  if(derivationBank.cards[key]){
+   followUp(wordDetails.interpretation);
+   followUp(wordDetails.familyLink);
+   if(dir==="read")followUp(wordDetails.rhythm);
+  }
  }
  return (early.letters[key]?["Letter action"]:["First turn","Second turn"]).map(name=>({name,fields}));
+}
+function validSheetTask(f,key,i){
+ return sheetKeys.includes(key)&&["A","B"].includes(f)&&Number.isInteger(i)&&!!sheetTasks(key)[i];
+}
+function blankSheets(f,key,i){
+ if(!validSheetTask(f,key,i))return;
+ const task=sheetTasks(key)[i], sections=sheetSections(key,task), subject=!!secondary[key];
+ const title=safe(key+" · Form "+f+" · "+task);
+ const rule=label=>'<div class="rule">'+safe(label)+'</div>';
+ const choices=field=>'<div class="choicesKey">'+field.values.map((label,n)=>
+  '<span><b>'+(n+1)+'</b> '+safe(label)+'</span>').join("")+'</div>';
+ const heading=subject?"Task":"Field and choices";
+ const layout=!subject&&sections[0].fields.length>=7?' class="compact"':"";
+ const head=sections.map(s=>'<th class="space" scope="col">'+safe(subject?"Mark":s.name)+'</th>').join("");
+ const rows=sections[0].fields.map(field=>'<tr><th scope="row">'+safe(field.name)+
+  (subject?"":choices(field))+'</th>'+"<td></td>".repeat(sections.length)+'</tr>').join("");
+ const notes=subject?'<p class="note">First responses and help by task</p>'+
+  rule("Spelling and reading")+rule("Word parts, stress and meaning")+rule("Passage and any related word"):
+  sections.map(s=>'<p class="note">'+safe(s.name)+'</p>'+rule("First response or action")+rule("Exact cue or assistance and any later response")).join("");
+ const page=side=>'<article><div class="folio"><span>Echo Valley · Private</span><span>Observer '+side+'</span></div>'+
+  '<h2>'+title+'</h2><div class="slots">'+rule("Visit code")+rule("Date")+rule("Content revision")+'</div>'+
+  rule("Language, response method and access arrangements")+
+  '<p>Watch one presentation together. Write independently. Use a code and leave names off the page. Stop on request.</p>'+
+  '<p>Write one number per box. Leave an unasked or missing observation blank. Mark a skip only when recorded.</p>'+
+  (subject?choices(sections[0].fields[0]):"")+
+  '<table'+layout+'><thead><tr><th scope="col">'+heading+'</th>'+head+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+  notes+rule("Earlier exposure, unfamiliar language or a barrier to review")+
+  '<p>Cover this sheet before comparing. Check the code, revision and task on both sheets. Keep the originals private.</p></article>';
+ draw('<section class="noPrint"><h1>Two blank helper sheets</h1>'+
+  '<p>Print single-sided. Give each observer one sheet. Use the same visit code on both. Keep the prompts separate.</p>'+
+  '<div class="row">'+btn("Print both sheets","print()",true)+btn("Back to comparisons","sheetMenu('"+f+"','"+key+"')")+
+  '</div></section><div class="paperPair">'+page(1)+page(2)+'</div>',false);
 }
 function newSheets(f,key,task,example=false){
  const sections=sheetSections(key,task);
  return {key,f,task,sections,example,done:[false,false],answers:sections.map(s=>s.fields.map(()=>["",""]))};
 }
 function sheetStart(f,key,i){
- if(!sheetKeys.includes(key)||!["A","B"].includes(f)||!Number.isInteger(i)||!sheetTasks(key)[i])return;
+ if(!validSheetTask(f,key,i))return;
  sheetEntry(sheetPairs.push(newSheets(f,key,sheetTasks(key)[i]))-1,0);
 }
 function sheetExample(){
@@ -1077,13 +1164,14 @@ function sheetResume(n){
 }
 function sheetEntry(n,side){
  const v=sheetPairs[n];if(!v||![0,1].includes(side)||v.example)return;
+ selectedSheets.delete(n);
  v.done[side]=false;
  draw('<section class="review"><small>PRIVATE · '+safe(sheetTitle(n))+'</small><h1>Observer '+(side+1)+'</h1>'+
-  '<p>Copy only this observer’s labels. Leave a missing or unasked task open. Record a skip only when marked. Compare first responses and cues on paper.</p>'+
+  '<p>Copy only this observer’s labels. Editing removes the review from the agreement tally until you include it again. Leave a missing or unasked task open. Record a skip only when marked. Compare first responses and cues on paper.</p>'+
   btn("Pause comparison","sheetMenu()")+'</section>'+
   v.sections.map((s,t)=>'<section class="review"><h2>'+s.name+'</h2><div class="grid">'+s.fields.map(({name,values},j)=>
    '<label>'+safe(name)+'<select onchange="sheetSet('+[n,side,t,j].join(",")+',this.value)">'+
-   ["",...values].map(value=>'<option value="'+safe(value)+'" '+(v.answers[t][j][side]===value?"selected":"")+'>'+safe(value||"Open")+'</option>').join("")+
+   ["",...values].map((value,k)=>'<option value="'+safe(value)+'" '+(v.answers[t][j][side]===value?"selected":"")+'>'+safe(k?k+" · "+value:"Open")+'</option>').join("")+
    '</select><span class="printOnly" id="sheet-'+t+'-'+j+'"> · '+safe(v.answers[t][j][side]||"Open")+'</span></label>').join("")+'</div></section>').join("")+
   '<div class="row">'+btn("Finish this sheet","sheetFinish("+n+","+side+")",true)+btn("Pause comparison","sheetMenu()")+'</div>');
 }
@@ -1106,9 +1194,9 @@ function sheetFinish(n,side){
 function sheetReport(n){
  const v=sheetPairs[n];if(!v||!v.done.every(Boolean))return;
  const sections=v.sections.map((s,t)=>{
-  const rows=s.fields.map(({name,hold},j)=>{
-   const [a,b]=v.answers[t][j],open=!a||!b,aside=hold.includes(a)||hold.includes(b);
-   const status=open?"Open":a!==b?"Different":"Same";
+  const rows=s.fields.map((field,j)=>{
+   const {name}=field,[a,b]=v.answers[t][j];
+   const {status,held:aside}=sheetDecision(field,[a,b]);
    return '<tr class="'+(status==="Different"?"dispute":"")+'"><th scope="row">'+safe(name)+'</th><td>'+safe(a||"Open")+'</td><td>'+
      safe(b||"Open")+'</td><td><b>'+status+'</b>'+(aside?'<br>Set aside':"")+'</td></tr>';
   });
@@ -1124,9 +1212,81 @@ function sheetReport(n){
   '<div class="record">Visit code, date and revision</div><div class="record">First response, help and disputed feature</div>'+
   '<div class="record">Proposed change and date to try it again</div></section></div><div class="row">'+
   btn("Print review","print()",true)+(v.example?"":[0,1].map(side=>btn("Edit observer "+(side+1),"sheetEntry("+n+","+side+")")).join(""))+
-  btn("All comparisons","sheetMenu()")+'</div>');
+  btn("Review agreement","sheetAgreement()")+btn("All comparisons","sheetMenu()")+'</div>');
 }
-Object.assign(window,{sheetMenu,sheetStart,sheetExample,sheetResume,sheetEntry,sheetSet,sheetFinish,sheetReport});
+// Agreement concerns two records of the same presentation. Only explicitly
+// selected, completed transcriptions contribute. No visit or learner IDs here.
+const selectedSheets=new Set();
+function sheetDecision(field,pair){
+ const [a,b]=pair;
+ return {status:!a||!b?"Open":a===b?"Same":"Different",held:field.hold.includes(a)||field.hold.includes(b)};
+}
+function readySheets(v){
+ return !!v&&!v.example&&v.done.every(Boolean);
+}
+function includeSheets(n,include){
+ if(!Number.isInteger(n)||!readySheets(sheetPairs[n])||typeof include!=="boolean")return;
+ if(include)selectedSheets.add(n);
+ else selectedSheets.delete(n);
+ sheetAgreement();
+}
+function tallySection(group,t){
+ const section=group[0].sections[t];
+ const headings=["Same / paired","Different","Only 1","Only 2","Neither","Set aside"];
+ const followUp=new Map();
+ const rows=section.fields.map((field,j)=>{
+  let same=0,different=0,first=0,second=0,neither=0,held=0;
+  for(const v of group){
+   const pair=v.answers[t][j], decision=sheetDecision(field,pair);
+   if(decision.status==="Same")same++;
+   else if(decision.status==="Different")different++;
+   else if(pair[0])first++;
+   else if(pair[1])second++;
+   else neither++;
+   if(decision.held)held++;
+   if(decision.status==="Different"||decision.held){
+    if(!followUp.has(v))followUp.set(v,[]);
+    followUp.get(v).push(field.name+" ("+decision.status.toLowerCase()+(decision.held?", set aside":"")+")");
+   }
+  }
+  const paired=same+different;
+  const counts=[paired?same+" / "+paired:"No pair",different,first,second,neither,held];
+  return '<tr'+(different?' class="dispute"':'')+'><th scope="row">'+safe(field.name)+'</th>'+
+   counts.map((count,k)=>'<td data-title="'+headings[k]+'"'+(k===0?' class="result"':'')+'>'+count+'</td>').join("")+'</tr>';
+ });
+ return '<h3>'+safe(section.name)+'</h3><table><thead><tr><th scope="col">Field</th>'+
+  headings.map(label=>'<th scope="col">'+label+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table>'+
+  (followUp.size?'<ul>'+[...followUp].map(([v,fields])=>'<li><b>Review '+(sheetPairs.indexOf(v)+1)+'</b> · '+
+   safe(fields.join(" · "))+'</li>').join("")+'</ul>':"");
+}
+function sheetAgreement(){
+ const groups=new Map(), controls=[];
+ let paused=0,examples=0;
+ sheetPairs.forEach((v,n)=>{
+  if(v.example){examples++;return}
+  if(!readySheets(v)){paused++;return}
+  const include=selectedSheets.has(n);
+  controls.push(btn((include?"Remove ":"Include ")+safe(sheetTitle(n)),"includeSheets("+n+","+!include+")",include));
+  if(!include)return;
+  const key=v.key+" · Form "+v.f+" · "+v.task;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(v);
+ });
+ const summaries=[...groups].map(([title,group])=>'<article><h2>'+safe(title)+'</h2>'+
+  '<p>Review numbers · '+group.map(v=>sheetPairs.indexOf(v)+1).join(", ")+'</p>'+
+  group[0].sections.map((_,t)=>tallySection(group,t)).join("")+
+  '<div class="record printOnly">Disputed prompt, proposed revision and date to check again</div></article>');
+ draw('<div class="tally review"><section><small>PRIVATE · PAPER RECORDS</small><h1>Observer agreement</h1>'+
+  '<p class="noPrint">Include only authorized, independently completed records. Check the visit codes on paper. Use one review per presentation and one content revision per set. Keep names and codes off the screen.</p>'+
+  '<p>Included · '+selectedSheets.size+' &nbsp; Unselected · '+(controls.length-selectedSheets.size)+
+  ' &nbsp; Paused · '+paused+' &nbsp; Examples excluded · '+examples+'</p>'+
+  '<div class="row noPrint">'+btn("Back to comparisons","sheetMenu()")+(groups.size?btn("Print agreement","print()",true):"")+
+  '</div>'+(controls.length?'<div class="row noPrint">'+controls.join("")+'</div>':"")+'</section>'+
+  (groups.size?'<section><p><b>Same / paired</b> counts exact matches out of fields with both labels. Different counts disagreements. Only 1 and Only 2 identify the sole observer with a label. Neither means two blanks. These three open columns stay outside the denominator.</p>'+
+  '<p><b>Set aside</b> overlaps the other counts. It flags a reason on either sheet for this field. Check the entire attempt for assistance, barriers, exposure or a skip. A shared skip is agreement about a skip. No result measures learner performance.</p></section>'+
+  summaries.join(""):'<section><p>No records selected. Finish both sheets and choose the reviews to include.</p></section>')+'</div>',false);
+}
+Object.assign(window,{sheetMenu,blankSheets,sheetStart,sheetExample,sheetResume,sheetEntry,sheetSet,sheetFinish,sheetReport,sheetAgreement,includeSheets});
 
 function home(){
 draw('<section><small>HELPER VIEW &nbsp; / &nbsp; START HERE</small><h1>Where shall we begin?</h1><p>Choose a familiar setting or open a specific lesson. Try one to three targets at a time. Any reader can use any route.</p><div class="grid">'+Object.entries(names).map(([k,v])=>btn(v[0]+'<small>'+v[1]+'</small>',k==="play"?"playMenu()":k==="first"?"firstMenu()":"setup('"+k+"')")).join('')+'</div>'+btn("Plan a first visit","visitMenu()",true)+btn("Focused checks","focusMenu()")+btn("Browse 163 teaching targets","library()")+'</section>'+

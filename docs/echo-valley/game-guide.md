@@ -370,7 +370,9 @@ Require `DERIVATION_VISITS`, `DERIVATION_RESTART`, `DERIVATION_INVENTORY` and `D
 
 ### Subject reading and observer review
 
-Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse the observation rules. This review is separate from student progress. Never import the pair of labels as two attempts. In particular a shared skip, cue, prior exposure or access barrier cannot count toward a placement rule.
+Use [the two-sheet comparison](course.md#compare-two-helper-sheets) to rehearse the observation rules. Print blank copies from the offline fieldbook and use one presentation in either client. This review is separate from student progress. Never import the pair of labels as two attempts. In particular a shared skip, cue, prior exposure or access barrier cannot count toward a placement rule.
+
+**Paper workflow.** The [fieldbook](helper.html) generates both copies and both entry screens from `sheetSections`. Each number is local to its row. Transcription keeps the label text. The [agreement tally](course.md#review-agreement-across-visits) uses explicitly selected pairs of completed sheets. Group by full card key, form and exact task, then keep the turn and field separate. Never transfer these counts to a player journal. The [fieldbook test](../../tests/echo_course_helper.cjs) compares printed choices with the entry labels for all 114 combinations. It checks missing and held labels, removal after editing, separate letter cases and the difference between local variation and help.
 
 Open **Word Study Course → Subject vocabulary**. Choose a family and one form. Dictate privately, show the unmarked reading words, then show the passage. Select **Return to helper** and take back the screen before opening private observations. Ask the meaning question. On a transfer card a separate prompt invites the reader to build a related word. Wait for that attempt before showing a possible response. Open **Show reading key privately** to check the first reading. Closing the key keeps any marks already entered.
 

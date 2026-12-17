@@ -60,16 +60,39 @@ In the game open **Learning Center → Word Study Course → Plan a first visit 
 
 ### Compare two helper sheets
 
-Use **Start → Plan a first visit → Compare two helper sheets** after two people have independently recorded the same presentation. For a demonstration choose **Try a worked example**. Both helpers marked a target difficulty on the second spelling, but one recorded a changed vowel and the other recorded missing final e. Compare the original spelling before deciding which feature needs practice.
+Open **Start → Plan a first visit → Compare two helper sheets** in the offline fieldbook. For a demonstration choose **Try a worked example**. Both helpers marked a difficulty on the second spelling. One marked a vowel change and the other marked a missing final e. Compare the original spelling before deciding which feature needs practice.
+
+**Before a visit.** Select the card and Form A or B. Under **Before the visit** choose **Blank sheets** for the task. For LM choose the action and case. Use **Print both sheets** and print single-sided. Give each helper one copy. The sheets contain the choices for that task. The presenting helper uses the game or the fieldbook for the prompts.
+
+**During a visit.** Agree on the visit code, content revision, language and way to respond. Present each prompt once. Both helpers write the first response, any cue and any later response independently. Use the number beside the chosen label in each row. These numbers identify choices and have no point value. Leave unasked tasks blank. Use a skip only when recorded. Stop on request. Keep names off the sheets and cover the first record before comparing.
+
+**After the visit**
 
 1. Match the visit code, card key, content revision, form, direction and turn on paper. Never pair different dates, forms or presentations. For LM also match the specific letter action and case. If the records refer to different tasks, keep them separate.
-2. Choose the card, form and task. Enter the first sheet’s labels. Keep the original response and exact assistance on paper. Select **Finish this sheet**, cover that paper and enter the second sheet. **Pause comparison** returns to a private list. All entries disappear on refresh or close.
+2. Choose the same card and form. Under **After the visit** select the recorded task. Match each number to the label beside it. Enter the first sheet’s labels. Keep the original response and exact assistance on paper. Select **Finish this sheet**, cover that paper and enter the second sheet. **Pause comparison** returns to a private list. All entries disappear on refresh or close.
 3. **Same** and **Different** refer to the two recorded labels. **Open** means at least one label is missing. **Set aside** flags a recorded reason to exclude an attempt from independent comparisons. Even two identical skips provide no evidence of performance. Check access, language, help, familiarity and exposure on paper before using any row.
 4. Print the review. Correct transcription errors using **Edit observer**. Preserve real differences, both original sheets and the proposed revision. Compare first responses and cues on paper. Record a later visit as a new comparison. The tool never fills in an unasked task, supplies a score or transfers anything to **My plan**.
 
 The 14 starting activities have 66 combinations of form and task, including all 12 LM choices across the two letter cases on each form. **Focused checks → Secondary reading pilot → Compare subject sheets** adds the other 24 subject cards to the same menu. With both forms there are 114 combinations across 38 activities. A single comparison is for one reader and one presentation. Keep counts separate by feature, direction and turn in a larger review.
 
 For a subject visit, use the [private reading key](focused-checks.md#secondary-reading-pilot) after the first attempt. In a single word, distinguish the target letters from the rest of the word. In a pair, record the reading and strongest beat of each word separately. A correct first word leaves an unasked second word open. A correct reading can stand even when the learner needs help with meaning.
+
+For F094.ar reading, record the local vowel separately. For F110.re, F113.inter and F116.ion, ask about meaning and the family connection after the first response. Record pronunciation only in reading. Accept familiar local variants. A supplied explanation can leave the first reading intact.
+
+### Review agreement across visits
+
+Use **Review agreement** only for an authorized review. For a batch, open a separate copy of the fieldbook for paper comparisons alone. Keep each learner’s activities in their own tab. Use one content revision and agreed observation protocol per batch. The tool never sees visit codes or revisions. Check them on paper to avoid duplicates, and write each review number on the corresponding pair of sheets. Record only labels in the tab.
+
+Choose **Include** for each independent comparison you verified. Worked examples and paused records are excluded. **Remove** leaves the comparison available. Editing either sheet removes its counts until you finish and select it again. Use **Print agreement** before closing. The tally and transcribed labels disappear on reload.
+
+| Column | How to read it |
+| --- | --- |
+| Same / paired | Identical labels divided by presentations with both labels for this field. “No pair” means no denominator. |
+| Different | Both helpers recorded a label and the labels differ. Check the review numbers beneath that table. |
+| Only 1, Only 2, Neither | Only the named observer entered a label, or both left it blank. These counts stay outside the denominator. |
+| Set aside | Either sheet flags a reason to check this field. The flag can overlap a match, a difference or a missing label. Look at the whole attempt for barriers, exposure and help. |
+
+For example, in five first-turn final-e spellings, three have both labels, two agree, one differs, one has only the first label and one is blank on both sheets. Report **2 / 3** with two open comparisons. Two identical skips count as agreement about a skip. They provide no evidence of the learner’s spelling. Keep a later visit, a different direction and another form separate. Record a proposed prompt change and the next trial date privately.
 
 ## Where to enter and how to adjust
 
