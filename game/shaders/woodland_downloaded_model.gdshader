@@ -174,6 +174,14 @@ uniform bool caribou_fit;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
 uniform bool forager_fit;
+uniform bool mouse_fit;
+uniform vec4 mouse_paws;
+uniform vec4 mouse_reach;
+uniform vec4 mouse_lift;
+uniform vec4 mouse_look;
+uniform vec2 mouse_tail;
+uniform vec3 mouse_neck;
+uniform vec2 mouse_arm_root;
 uniform bool bear_fit;
 uniform vec3 bear_pose;
 uniform vec4 forager_front;
@@ -897,6 +905,48 @@ void vertex() {
    TANGENT.xy = rotated(TANGENT.xy, twist);
    BINORMAL.xy = rotated(BINORMAL.xy, twist);
   }
+ } else if (mouse_fit) {
+  // The baked quadruped pose carries the paws. The source seated pose
+  // shares its hind sole, so the mouse can rise without lifting the root.
+  float sit = mouse_paws.x;
+  float grip = mouse_paws.y;
+  int foot = int(CUSTOM2.x);
+  float limb = CUSTOM2.y;
+  float sole = CUSTOM2.z;
+  float head = CUSTOM2.w;
+  float side = sign(source_position.x);
+  float tail_u = CUSTOM0.w;
+  float tail_mask = CUSTOM1.w;
+  float fore = float(foot<2);
+  vec3 planted = VERTEX;
+  planted.y += limb*mouse_lift[foot]+(1.0-limb)*(1.0-tail_mask)*
+    smoothstep(-0.844,-0.55,source_position.y)*mouse_paws.z;
+  planted.z += limb*mouse_reach[foot];
+  planted.x += tail_mask*pow(tail_u,1.25)*mouse_tail.y;
+  planted.y += tail_mask*tail_u*mouse_tail.x;
+  vec3 seated = CUSTOM0.xyz;
+  vec2 held = rotated(seated.yz-mouse_arm_root,-0.92*grip)+mouse_arm_root;
+  held += vec2(0.063+0.014*mouse_look.z*sole,0.133)*grip;
+  float arm = fore*smoothstep(0.10,0.77,limb);
+  seated.yz = mix(seated.yz,held,arm);
+  seated.x -= 0.087*side*arm*grip;
+  VERTEX = mix(planted,seated,sit);
+  NORMAL = normalize(mix(NORMAL,CUSTOM1.xyz,sit));
+  float tilt = mouse_look.x*head;
+  float yaw = mouse_look.y*head;
+  VERTEX.yz = rotated(VERTEX.yz-mouse_neck.yz,tilt)+mouse_neck.yz;
+  VERTEX.xz = rotated(VERTEX.xz-mouse_neck.xz,yaw)+mouse_neck.xz;
+  float muzzle = smoothstep(mouse_neck.z+0.20,mouse_neck.z+0.41,VERTEX.z)*head;
+  float lower_lip = (1.0-smoothstep(mouse_neck.y+0.035,mouse_neck.y+0.14,VERTEX.y))*muzzle;
+  VERTEX.y -= 0.037*mouse_look.z*lower_lip;
+  VERTEX.z += 0.014*mouse_look.w*muzzle*(0.16+0.84*sit);
+  NORMAL.yz = rotated(NORMAL.yz,tilt);
+  NORMAL.xz = rotated(NORMAL.xz,yaw);
+  TANGENT.yz = rotated(TANGENT.yz,tilt);
+  TANGENT.xz = rotated(TANGENT.xz,yaw);
+  TANGENT = normalize(TANGENT-NORMAL*dot(TANGENT,NORMAL));
+  BINORMAL = normalize(cross(NORMAL,TANGENT));
+
  } else if (forager_fit) {
   float fore = step(bear_fit ? -0.16 : 0.23,source_position.z);
   int foot = int(step(0.0,source_position.x))+2*int(1.0-fore);
@@ -1630,6 +1680,12 @@ void fragment() {
   float eye = 1.0-smoothstep(0.021,0.043,length((source_position-eye_tip)*vec3(1.0,1.06,0.87)));
   ALBEDO = mix(ALBEDO,vec3(0.036,0.027,0.018),0.89*eye);
   ROUGHNESS = mix(ROUGHNESS,0.57,eye);
+ }
+ if (mouse_fit) {
+  // Matte fur and a narrower highlight on the salmon-colored paws.
+  float skin = smoothstep(0.11,0.21,coat.r-coat.b);
+  ROUGHNESS = mix(0.91,0.67,skin);
+  SPECULAR = mix(0.24,0.32,skin);
  }
  if (caribou_fit) {
   // The source hoof texture contains bright highlights. Darken the keratin and keep the fur above it.

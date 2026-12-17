@@ -74,6 +74,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.cervid:
   var hoof := avatar.imported.cervid
   result.append_array([hoof.reach,hoof.lift,hoof.head])
+ if avatar.imported and avatar.imported.mouse:
+  var mouse := avatar.imported.mouse
+  result.append_array([mouse.upright,mouse.grip,mouse.tilt,mouse.reach,mouse.lift,mouse.tail])
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
@@ -159,6 +162,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.feline:check_feline_pose(a,name)
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
+ if a.imported and a.imported.mouse:check_field_mouse(a)
  if a.imported and a.imported.beaver:check_beaver_pose(a)
  if a.imported and a.imported.crane:check_crane_pose(a)
  if a.imported and a.imported.owl:check_owl_pose(a,name)
@@ -650,6 +654,47 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
   limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
   expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_field_mouse(avatar: Wildlife) -> void:
+ var mouse := avatar.imported.mouse
+ var arrays := mouse.visual.mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+ var pose: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM2]
+ var paws := {}
+ for i in points.size():
+  if pose[i*4+1]>.72 and absf(points[i].y-mouse.Fit.SOLE)<.048:
+   paws[int(pose[i*4])] = true
+ expect(paws.size()==4 and mouse.visual.mesh.get_aabb().position.z< -1.62,
+  "field mouse has four planted paws and its source tail trails the body")
+ var contacts := 0
+ var tail_swing := 0.
+ for i in 65:
+  avatar.animate(.016,Vector3.FORWARD*.43,"LAND",false,"",0.)
+  contacts |= mouse.contact_mask
+  tail_swing = maxf(tail_swing,mouse.tail.length())
+ expect(contacts==15 and mouse.quick>.28 and tail_swing>.10,
+  "field mouse quickens into a bound with its tail moving behind the paw cycle")
+ for i in 22:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var first := mouse.bites
+ var held := false
+ var duration: float = avatar.controls.feed_time
+ for i in 82:
+  avatar.animate(.02,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-i*.02)
+  held = held or (mouse.seed.visible and mouse.grip>.82 and mouse.upright>.78)
+ expect(held and mouse.bites-first==2 and mouse.seed_voice.playing,
+  "field mouse sits, brings the seed into both forepaws and makes two husk contacts")
+ for i in 16:avatar.animate(.025,Vector3.ZERO,"LAND",false,"Wildlife_Display",.52)
+ expect(mouse.upright>.77 and not mouse.seed.visible,"field mouse rises into the source lookout pose")
+ for i in 16:avatar.animate(.025,Vector3.FORWARD*.46,"LAND",false,"",0.)
+ expect(mouse.upright<.01 and mouse.pace>.53,"field mouse drops cleanly onto its four-paw stance")
+ var call_length := avatar.imported.sound_duration
+ var squeak := Wildlife.call_stream(avatar.controls.voice)
+ expect(squeak.get_length()>.20 and squeak.get_length()<.26,
+  "field mouse retains the three short squeaks in one phrase")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",call_length-.072)
+ var muzzle: Vector4 = mouse.coat.get_shader_parameter(&"mouse_look")
+ expect(muzzle.z>.16,"field mouse muzzle moves with the audible squeak")
 
 
 func check_cicada(avatar: Wildlife) -> void:

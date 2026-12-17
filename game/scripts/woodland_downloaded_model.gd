@@ -13,6 +13,7 @@ const SoilMotion := preload("res://scripts/woodland_soil_motion.gd")
 const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
 const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
 const GroundhogSkin := preload("res://scripts/woodland_groundhog_skin.gd")
+const MouseSkin := preload("res://scripts/woodland_field_mouse_mesh.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -56,8 +57,12 @@ static func add(parent: Node3D, source: String, span: float, rotation: Vector3,
  visual.set_meta(&"source_model", source)
  var basis := Basis.from_euler(rotation)
  var bounds := Transform3D(basis,Vector3.ZERO)*mesh.get_aabb()
- var uniform_scale := span/maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+ var measured_span := maxf(bounds.size.x,maxf(bounds.size.y,bounds.size.z))
  var pivot := bounds.position+bounds.size*anchor
+ if source==MouseSkin.SOURCE:
+  measured_span = MouseSkin.SOURCE_SPAN
+  pivot = basis*MouseSkin.CENTER
+ var uniform_scale := span/measured_span
  visual.transform = Transform3D(basis.scaled(Vector3.ONE*uniform_scale),-pivot*uniform_scale)
  if motion != 0:
   var coat := ShaderMaterial.new()
@@ -77,7 +82,7 @@ static func add(parent: Node3D, source: String, span: float, rotation: Vector3,
   visual.material_override = coat
   var spring: Vector3 = ArthropodGait.FITS.get(source,{}).get("spring",Vector3.ZERO)
   var extra_bounds := motion in [WINGS,AERIAL] or spring!=Vector3.ZERO or source=="striped-skunk"
-  var padding := 1.05 if source=="groundhog" else (.80 if extra_bounds else .38)
+  var padding := 1.05 if source in ["groundhog",MouseSkin.SOURCE] else (.80 if extra_bounds else .38)
   visual.custom_aabb = mesh.get_aabb().grow(padding)
  parent.add_child(visual)
  return visual
@@ -99,6 +104,8 @@ static func _source_mesh(path: String) -> Mesh:
      if source==SoilMotion.WORM:mesh = SoilMotion.fit_worm(mesh)
      if source=="groundhog":
       mesh = GroundhogSkin.fitted_mesh(mesh)
+     if source==MouseSkin.SOURCE:
+      mesh = MouseSkin.fitted_mesh(mesh)
      if ArthropodGait.FITS.has(source):
       mesh = ArthropodGait.fitted_mesh(mesh,source)
      source_meshes[path] = mesh

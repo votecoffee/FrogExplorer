@@ -7747,7 +7747,12 @@
         {
           "type": "text",
           "title": "Calls",
-          "text": "White-footed mice use short, high calls in confrontations. Some of their calls are above the range of human hearing."
+          "text": "White-footed mice use short, high calls in confrontations. Some calls are above the range of human hearing."
+        },
+        {
+          "type": "text",
+          "title": "Foraging and movement",
+          "text": "Seeds are a common food. A mouse can sit with a seed between its front paws to work the husk. Watch for the change from short steps to quick bounds when it moves away."
         },
         {
           "type": "link",

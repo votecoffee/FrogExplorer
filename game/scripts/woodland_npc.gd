@@ -13,6 +13,7 @@ const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
+const MouseMotion := preload("res://scripts/woodland_field_mouse_motion.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
@@ -97,6 +98,7 @@ var diamondback: Models.Diamondback
 var web_silk: ShaderMaterial
 var orb_spider: OrbSpider
 var cicada: CicadaMotion
+var mouse: MouseMotion
 var mammal_voice: MammalCalls
 var fish: FishActivity
 var waterfowl: WaterfowlFeeding
@@ -131,6 +133,9 @@ func _ready() -> void:
   set_physics_process(false)
   return
  coat = visual.material_override as ShaderMaterial
+ if species==MouseMotion.SOURCE:
+  mouse = MouseMotion.new()
+  mouse.bind(visual)
  if species==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,true)
@@ -550,7 +555,7 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
-  if (cervid or forager or ground_bird or crane) and not blocked and random.randf()<.54:
+  if (cervid or forager or ground_bird or crane or mouse) and not blocked and random.randf()<.54:
    rest = random.randf_range(2.9,4.1)
    forage_until = seconds+rest
 
@@ -737,6 +742,13 @@ func _face(direction: Vector3, delta: float, normal: Vector3) -> void:
 
 func _pose(delta: float) -> void:
  if cicada:return # Its motion follows the audio clock below the route update.
+ if mouse:
+  var quiet := activity==&"resting" and reaction_time<=0.
+  var eating := quiet and seconds<forage_until and not mammal_voice.playing
+  var cue_age := mammal_voice.call_age if mammal_voice.playing else INF
+  mouse.resident(delta,travel_step,supported,quiet,eating,alert_turn,cue_age)
+  mammal_voice.global_position = visual.to_global(mouse.snout())
+  return
  if mantis:
   var walking := supported and activity in [&"walking",&"retreating"]
   var quiet := activity==&"resting" and reaction_time<=0.

@@ -14,6 +14,7 @@ const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
 const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
+const MouseMotion := preload("res://scripts/woodland_field_mouse_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -147,6 +148,7 @@ static func entries() -> Array:
    if id==MantisMotion.SOURCE:controls.feed_time = MantisMotion.FEED_TIME
    if id==OrbSpider.SOURCE:controls.feed_time = OrbSpider.FEED_TIME
    if id==CicadaMotion.SOURCE:controls.feed_time = CicadaMotion.FEED_TIME
+   if id==MouseMotion.SOURCE:controls.feed_time = MouseMotion.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
@@ -245,6 +247,12 @@ static func voice(source: String) -> AudioStream:
    for n in [i,samples-1-i]:
     pcm.encode_s16(n*2,roundi(pcm.decode_s16(n*2)*smoothstep(0.,480.,i)))
   cue.data = pcm
+ elif source==MouseMotion.SOURCE:
+  # Keep the three original squeaks as a single phrase with time for the
+  # mouth to close after the last note.
+  var padded := cue.data
+  padded.resize(roundi(.225*cue.mix_rate)*2)
+  cue.data = padded
  elif cue.get_length()<.20:
   # Group short contacts into a drum, footfall or wingbeat phrase.
   var original := cue.data

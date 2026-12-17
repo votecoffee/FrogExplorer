@@ -35,6 +35,7 @@ var plant_feeder: Catalog.PlantFeeder
 var mantis: Catalog.MantisMotion
 var orb_spider: Catalog.OrbSpider
 var cicada: Catalog.CicadaMotion
+var mouse: Catalog.MouseMotion
 var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
@@ -129,6 +130,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   if source==Catalog.CicadaMotion.SOURCE:
    cicada = Catalog.CicadaMotion.new()
    cicada.bind(visual,arthropod)
+ if source==Catalog.MouseMotion.SOURCE:
+  mouse = Catalog.MouseMotion.new()
+  mouse.bind(visual)
  if source==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,false)
@@ -318,9 +322,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     Models.pose(visual,step,.23)
     coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),air,.34*feed if source=="wild-coyote" else 0.,0.))
    var crouch := source=="pine-marten"
-   if not cervid and not forager:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
+   if not cervid and not forager and not mouse:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
-   if source=="field-mouse":pitch += .45*display
    if canid:
     var forward := root.get_parent_node_3d().global_basis.z.normalized()
     var heading := atan2(forward.x,forward.z)
@@ -608,6 +611,18 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   bounce = 0.
   pitch *= float(swimming)
   yaw = 0.
+ if mouse:
+  var planted := not jumping and mode in ["LAND","WADE","CLIMB"]
+  var distance := pace*span*1.54*delta if climbing else speed*delta
+  var meal := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+  var cue_age := sound_duration-left if action=="Wildlife_Call" and left>0. else INF
+  mouse.sample(delta,distance,planted,meal,display,0.,cue_age,Vector2(jump,float(jumping)),
+   Vector2(swim.x,pace if swimming else -1.))
+  ground_y = 0.
+  bounce = 0.
+  if planted:
+   pitch = 0.
+   yaw = 0.
  root.position.y = (waterline if swimming else ground_y)+span*root.scale.y*(bounce+hop)
  if beaver:root.position.y = lerpf(ground_y,waterline,beaver.water)
  root.rotation = Vector3(pitch,PI+yaw,bank)

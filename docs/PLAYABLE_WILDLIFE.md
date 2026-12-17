@@ -194,6 +194,14 @@ the claws lift. Residents call while gripping bark, make brief sap
 probes, and quiet down when approached.
 [University of Florida Extension on cicada tymbals](https://ask.ifas.ufl.edu/publication/IN602)
 
+The field mouse uses a fitted four-paw stance for walking and bounding.
+Its original Downloads pose returns when it sits to look around or feed.
+**Y / F** lifts a seed between the forepaws and makes two quiet husk
+contacts. **B / G** raises the mouse to look around, and **A / V** plays
+the short squeak phrase with a matching muzzle movement. A resident
+interrupts feeding and lowers into its running stance when disturbed.
+[Animal Diversity Web on white-footed mouse diet and behavior](https://animaldiversity.org/accounts/Peromyscus_leucopus/)
+
 The eastern diamondback uses the optional `diamondback-rattlesnake`
 Downloads model. The head, skin and segmented rattle come from that
 mesh. **A / V** sounds a warning rattle, **B / G** raises the head,

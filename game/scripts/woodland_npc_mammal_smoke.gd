@@ -193,6 +193,32 @@ func _check_porcupine(npc: Node3D) -> void:
   "the porcupine resumes its retreat after chattering")
 
 
+func _check_mouse_foraging(npc: Node3D) -> void:
+ npc.rest = 2.9
+ npc.forage_until = npc.seconds+2.9
+ var original: Vector3 = npc.body.global_position
+ var held := false
+ var sounded := false
+ for i in 55:
+  _advance(npc,1)
+  var driver = npc.mouse
+  held = held or (driver.seed.visible and driver.grip>.75 and driver.upright>.75)
+  sounded = sounded or driver.seed_voice.playing
+ _check(held and sounded and npc.body.global_position.distance_to(original)<.001,
+  "the resident mouse keeps its place while it lifts and cracks a seed")
+ npc.notice(original+Vector3(.12,0.,0.))
+ _advance(npc,9)
+ _check(not npc.mouse.seed.visible and npc.mouse.upright<.08 and npc.activity==&"retreating",
+  "the field mouse drops the seed and lowers onto all four paws to retreat")
+ var heard_paw := false
+ for i in 21:
+  _advance(npc,1)
+  if npc.mouse.touchdown>=0 and npc.mouse.foot_voice.playing:
+   var landed: Vector3 = npc.visual.to_global(npc.mouse.paw_at(npc.mouse.touchdown))
+   heard_paw = heard_paw or npc.mouse.foot_voice.global_position.distance_to(landed)<.001
+ _check(heard_paw,"a mouse's retreat footfalls follow the paw that touched down")
+
+
 func _check_mouse_threshold(npc: Node3D) -> void:
  var point: Vector3 = npc.body.global_position
  npc.notice(point+Vector3(.204,0,0))
@@ -655,6 +681,9 @@ func _run() -> void:
    var threshold_mouse := _create(stage,source)
    _advance(threshold_mouse,1)
    _check_mouse_threshold(threshold_mouse)
+   var feeding_mouse := _create(stage,source)
+   _advance(feeding_mouse,1)
+   _check_mouse_foraging(feeding_mouse)
  _check(signatures.size()==Calls.PROFILES.size(),"all mammal cues have distinct waveforms")
  var catalog := Guide.read_catalog(Guide.CATALOG)
  for name: String in CARDS:
