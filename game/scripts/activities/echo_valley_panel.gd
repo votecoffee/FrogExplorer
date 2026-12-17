@@ -259,8 +259,7 @@ func _input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
   _back()
  elif event is InputEventKey and event.pressed:
-  if mode in ["course_turn_review", "course_secondary_observations", "course_find_practice", "course_play_helper", "course_first_helper"] and (
-   get_viewport().gui_get_focus_owner() is LineEdit):
+  if mode.begins_with("course_") and get_viewport().gui_get_focus_owner() is LineEdit:
    return
   var replay_key := KEY_F6 if mode in ["dictation", "spelling_check", "bee_prompt", "bee_sentence_write", "bee_lesson_write", "bee_practice_write"] else KEY_L
   if event.physical_keycode == replay_key:
