@@ -54,12 +54,7 @@ static func practice_cue(expected: PackedStringArray, results: Array, focus := P
   return ""
  var heard := PackedStringArray()
  for item: Dictionary in results:
-  if item.has("error"):
-   continue
-  var phones: Variant = item.get("phones", str(item.get("heard", "")).split(" ", false))
-  if not (phones is Array or phones is PackedStringArray):
-   continue
-  var take := _plain_phones(PackedStringArray(phones))
+  var take := _heard_phones(item)
   if take.is_empty():
    continue
   if not heard.is_empty() and "".join(heard) != "".join(take):
@@ -69,18 +64,61 @@ static func practice_cue(expected: PackedStringArray, results: Array, focus := P
   return ""
  if "".join(reference) == "".join(heard):
   return "The model heard the sounds in this example. Listen back or try the next word."
- if include_position and reference.size() == heard.size() and heard.size() > 1:
-  var differences: Array[int] = []
-  for index in reference.size():
-   if reference[index] != heard[index]:
-    differences.append(index)
-  if differences.size() == 1 and "?" not in heard[differences[0]]:
-   var index := differences[0]
+ if include_position:
+  var index := _single_difference(reference, heard)
+  if index >= 0 and "?" not in heard[index]:
    if not focus.is_empty() and index not in focus:
     return "Listen to the whole word, then practice the sound for this lesson."
    var position := "first" if index == 0 else ("last" if index == reference.size() - 1 else "middle")
    return "Listen for the %s sound /%s/ in the example, then say the whole word again." % [position, reference[index]]
  return "Listen to the whole word, then compare it with your take and try again."
+
+static func syllable_to_review(syllables: Array, results: Array) -> int:
+ var heard := PackedStringArray()
+ for item: Dictionary in results:
+  var take := _heard_phones(item)
+  # A local cue needs usable phones with the same boundaries in every result.
+  if take.is_empty() or "?" in "".join(take) or (not heard.is_empty() and heard != take):
+   return -1
+  heard = take
+ var reference := PackedStringArray()
+ var part_ends := PackedInt32Array()
+ for syllable: Dictionary in syllables:
+  reference.append_array(_plain_phones(PackedStringArray(syllable.phones)))
+  part_ends.append(reference.size())
+ if "".join(reference) == "".join(heard):
+  return -1
+ var difference := _single_difference(reference, heard)
+ if difference < 0:
+  return -1
+ # Weak-vowel alternatives can reflect ordinary pronunciation variation.
+ var weak_vowels := ["ə", "ɪ", "ɨ", "ʊ", "ɚ"]
+ if reference[difference] in weak_vowels and heard[difference] in weak_vowels:
+  return -1
+ for part in part_ends.size():
+  if difference < part_ends[part]:
+   return part
+ return -1
+
+static func _single_difference(reference: PackedStringArray, heard: PackedStringArray) -> int:
+ if reference.size() != heard.size() or heard.size() < 2:
+  return -1
+ var difference := -1
+ for index in reference.size():
+  if reference[index] == heard[index]:
+   continue
+  if difference >= 0:
+   return -1
+  difference = index
+ return difference
+
+static func _heard_phones(item: Dictionary) -> PackedStringArray:
+ if item.has("error"):
+  return PackedStringArray()
+ var phones: Variant = item.get("phones", str(item.get("heard", "")).split(" ", false))
+ if phones is Array or phones is PackedStringArray:
+  return _plain_phones(PackedStringArray(phones))
+ return PackedStringArray()
 
 static func _plain_phones(phones: PackedStringArray) -> PackedStringArray:
  var result := PackedStringArray()

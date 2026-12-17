@@ -71,6 +71,7 @@ var analysis_practice: Button
 var analyze_after_capture := false
 var speech_return := Callable()
 var speech_reading_task: Dictionary = {}
+var speech_review_part := -1
 var listening_pair_button: Button
 var listening_card: VBoxContainer
 var listening_choices: HBoxContainer
@@ -323,7 +324,7 @@ func _replay() -> void:
 
 func _back() -> void:
  if mode == "speech" and speech_return.is_valid():
-  speech_return.call()
+  _return_from_speech()
  elif mode.is_empty() or at_entrance_home:
   close()
  elif mode == "bee_prompt":
@@ -1439,7 +1440,7 @@ func _begin_round(kind: String, questions: Array[Dictionary], resume := false, r
   assisted = bool(journal.checkpoint.get("assisted", false))
  _question(kind)
 
-func _question(kind: String, decode_display := DecodeDisplay.WORD) -> void:
+func _question(kind: String, decode_display := DecodeDisplay.WORD, review_part := -1) -> void:
  var task := round_questions[cursor]
  var subtitle: String = "Spelling retry" if is_dictation_retry else TITLES[kind]
  if kind == "syllables":
@@ -1475,7 +1476,7 @@ func _question(kind: String, decode_display := DecodeDisplay.WORD) -> void:
  else:
   _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  if task.kind == "decode":
-  _decode_question(task, decode_display)
+  _decode_question(task, decode_display, review_part)
   return
  if task.kind == "story":
   if kind == "story_review":
@@ -1633,7 +1634,7 @@ func _mark_story_clues(evidence: PackedInt32Array) -> void:
  for index in evidence:
   story_lines[index].add_theme_color_override("font_color", GOLD)
 
-func _decode_question(task: Dictionary, display: DecodeDisplay) -> void:
+func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int) -> void:
  var syllables := task.has("syllables")
  var prompt := "Read the word aloud. Look for parts you can sound out." if syllables else "Sound out this made-up word. Then say it as one word."
  var instruction := _label(body, prompt, 24)
@@ -1642,11 +1643,14 @@ func _decode_question(task: Dictionary, display: DecodeDisplay) -> void:
  _record_course_print(task.word)
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
+ if review_part >= 0:
+  var review := _label(body, "Practice “%s”, then say the whole word." % task.syllables[review_part].word, 22, MINT)
+  review.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  var actions := _row(body)
  var cue: String = task.get("cue", "")
  var hint_label := "Show syllables" if syllables else "Show letter groups"
  var show_parts := func() -> void:
-  _decode_groups(groups, task, false)
+  _decode_groups(groups, task, false, review_part)
   if not cue.is_empty():
    instruction.text = cue
   else:
@@ -1658,7 +1662,7 @@ func _decode_question(task: Dictionary, display: DecodeDisplay) -> void:
   continue_reading = _button(actions, "Read it · Continue", _advance)
  _button(actions, "Skip", _skip)
  var show_reference := func() -> void:
-  _decode_groups(groups, task, true)
+  _decode_groups(groups, task, true, review_part)
   instruction.text = "Compare with the reference. Try saying the word again."
   actions.hide()
   _button(body, "Next word", _advance).grab_focus()
@@ -1684,28 +1688,29 @@ func _decode_question(task: Dictionary, display: DecodeDisplay) -> void:
  else:
   continue_reading.grab_focus()
 
-func _resume_decode(parts_open: bool, was_arcade: bool, was_study_focus: bool) -> void:
+func _resume_decode(review_part: int, parts_open: bool, was_arcade: bool, was_study_focus: bool) -> void:
  var guide := body.get_node("SpeechSoundGuide") as Control
- var show_parts := parts_open or guide.visible
+ var show_parts := parts_open or guide.visible or review_part >= 0
  var display := DecodeDisplay.REFERENCE if revealed else (DecodeDisplay.PARTS if show_parts else DecodeDisplay.WORD)
  from_arcade = was_arcade
  from_study_focus = was_study_focus
- _question("syllables", display)
+ _question("syllables", display, review_part)
 
-func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool) -> void:
+func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool, review_part := -1) -> void:
  if not task.has("syllables"):
   _spellings_for(row, task, with_phones)
   return
  _clear_sound_visuals(row)
  row.add_theme_constant_override("separation", 22)
- for syllable: Dictionary in task.syllables:
+ for part in task.syllables.size():
+  var syllable: Dictionary = task.syllables[part]
   var column := VBoxContainer.new()
   row.add_child(column)
   if syllable.has("role"):
    var role := _label(column, syllable.role, 17, MINT)
    role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
    role.autowrap_mode = TextServer.AUTOWRAP_OFF
-  var heading := _label(column, syllable.word, 30, GOLD)
+  var heading := _label(column, syllable.word, 30, MINT if part == review_part else GOLD)
   heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   heading.autowrap_mode = TextServer.AUTOWRAP_OFF
   if with_phones:
@@ -2854,6 +2859,7 @@ func _speech_recording_finished(accepted: bool) -> void:
    _analyze()
 
 func _reset_analysis() -> void:
+ speech_review_part = -1
  analyze_after_capture = false
  pronunciation.cancel()
  analysis_preview.clear()
@@ -2984,15 +2990,24 @@ func _analysis_finished(result: Dictionary) -> void:
  else:
   lines.append(_heard_line("Model heard", result))
   estimates.append(result)
- var cue := _analysis_feedback(estimates)
+ var cue := _analysis_feedback(estimates, not result.has("error"))
  if not cue.is_empty():
   lines.append(cue)
  analysis_preview.clear()
  _show_analysis(lines)
 
-func _analysis_feedback(estimates: Array) -> String:
+func _analysis_feedback(estimates: Array, locate_syllable := true) -> String:
  if not speech_reading_task.is_empty():
+  speech_review_part = -1
+  if locate_syllable:
+   speech_review_part = Pronunciation.syllable_to_review(speech_reading_task.syllables, estimates)
+  if speech_review_part >= 0:
+   var part: String = speech_reading_task.syllables[speech_review_part].word
+   analysis_practice.text = "Review “%s” in Decode Trail" % part
+   analysis_practice.show()
+   return "Try listening for “%s” in the example, then say the whole word." % part
   var reading_cue := Pronunciation.practice_cue(_speech_phones(), estimates, PackedInt32Array(), false)
+  analysis_practice.text = "Return to Decode Trail"
   analysis_practice.visible = not reading_cue.is_empty()
   return reading_cue
  var focus := curriculum.speaking_focus(selected, analysis_target)
@@ -3000,9 +3015,15 @@ func _analysis_feedback(estimates: Array) -> String:
  analysis_practice.visible = not cue.is_empty() and not curriculum.questions("speak", selected).is_empty()
  return cue
 
+func _return_from_speech(review_part := -1) -> void:
+ if speech_reading_task.is_empty():
+  speech_return.call()
+ else:
+  speech_return.call(review_part)
+
 func _practice_speech_feedback() -> void:
  if speech_return.is_valid():
-  speech_return.call()
+  _return_from_speech(speech_review_part)
   return
  var questions := curriculum.questions("speak", selected)
  var index := questions.find_custom(func(task: Dictionary) -> bool: return task.word == analysis_target)

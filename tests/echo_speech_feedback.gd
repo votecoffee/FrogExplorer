@@ -176,10 +176,44 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  _check(panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "tab"),
   "The opened syllables remain visible when returning to the word")
 
+ var beginning := {"heard":"d æ b l ə t", "phones":["d", "æ", "b", "l", "ə", "t"]}
+ var ending := {"heard":"t æ b l ə d", "phones":["t", "æ", "b", "l", "ə", "d"]}
+ var exact := {"phones":["t", "æ", "b", "l", "ə", "t"]}
+ var unknown := {"phones":["?", "æ", "b", "l", "ə", "t"]}
+ var reduced := {"phones":["t", "æ", "b", "l", "ɪ", "t"]}
+ var two_differences := {"phones":["d", "æ", "b", "l", "ə", "d"]}
+ var shifted := {"phones":["d", "æ", "bl", "ə", "t"]}
+ _check(Speech.syllable_to_review(first.syllables, [beginning, beginning]) == 0
+  and Speech.syllable_to_review(first.syllables, [ending]) == 1, "A clear difference maps to either authored syllable")
+ for estimates: Array in [[], [exact], [unknown], [reduced], [two_differences], [shifted],
+  [beginning, ending], [beginning, shifted], [beginning, {"error":"No result"}]]:
+  _check(Speech.syllable_to_review(first.syllables, estimates) == -1, "Inconclusive estimates get no targeted syllable")
+
  _press(panel, "Record this word")
- panel._analysis_finished({"heard":"d æ b l ə t", "phones":["d","æ","b","l","ə","t"]})
- _check("Expected  /t æ b l ə t/" in panel.analysis_summary.text and "whole word" in panel.analysis_summary.text
-  and panel.analysis_practice.visible, "A longer-word result gives whole-word feedback with a direct return action")
+ panel._analysis_finished(beginning)
+ _check("Expected  /t æ b l ə t/" in panel.analysis_summary.text and "listening for “tab”" in panel.analysis_summary.text
+  and panel.analysis_practice.visible, "The Lab suggests listening to the corresponding part of the reference")
+ panel._back()
+ _check(not _has_label(panel, "Practice “tab”, then say the whole word."), "Normal Back does not open a targeted review")
+
+ _press(panel, "Record this word")
+ panel._analysis_finished(ending)
+ _press(panel, "Review “let” in Decode Trail")
+ _check(panel.cursor == 0 and panel.decode_compared == 0 and not panel.revealed
+  and _has_label(panel, "Practice “let”, then say the whole word."),
+  "The action opens the later syllable in the original turn without counting a reference")
+ _press(panel, "Record this word")
+ var partial := beginning.duplicate()
+ partial["backend"] = "openpronounce"
+ panel._analysis_partial(partial)
+ panel._analysis_finished({"error":"Analysis timed out."})
+ _check("whole word" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Decode Trail",
+  "An incomplete comparison keeps the general cue without a targeted review")
+ panel._analysis_finished(beginning)
+ panel._analysis_finished({"results":[beginning, ending]})
+ _check("different sounds" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Decode Trail",
+  "Conflicting results clear a previous targeted review")
+ panel._analysis_finished(beginning)
  panel.simulate_listening = true
  var original_mute := AudioServer.is_bus_mute(0)
  AudioServer.set_bus_mute(0, true)
@@ -190,11 +224,14 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  _press(panel, "Hear example")
  _check(panel.heard == first.word and panel.decode_compared == 1,
   "Repeating the lab reference counts once for the original Decode Trail word")
- _press(panel, "Return to Decode Trail")
- _check(panel.mode == "syllables" and panel.cursor == 0 and panel.revealed and panel.decode_compared == 1,
-  "The feedback action returns with the opened reference on the same word")
+ _press(panel, "Review “tab” in Decode Trail")
+ var highlight := panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+  return label.text == "tab" and label.get_theme_color("font_color") == panel.MINT)
+ _check(panel.mode == "syllables" and panel.cursor == 0 and panel.revealed and panel.decode_compared == 1 and highlight,
+  "Choosing review preserves the open reference and highlights the selected syllable")
  _press(panel, "Next word")
- _check(panel.cursor == 1 and not panel.revealed and panel.decode_compared == 1,
+ _check(panel.cursor == 1 and not panel.revealed and panel.decode_compared == 1
+  and not _has_label(panel, "Practice “tab”, then say the whole word."),
   "The next word retains the round's previous reference count")
  _press(panel, "Hear and compare  ·  L / Y")
  _press(panel, "Record this word")
@@ -208,6 +245,10 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  panel._play_arcade("syllables", 0, true)
  _check(not panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
   return button.text == "Record this word"), "The earlier syllable and made-up-word rounds keep their existing reference flow")
+
+func _has_label(panel: Control, caption: String) -> bool:
+ return panel.body.find_children("*", "Label", true, false).any(func(label: Label) -> bool:
+  return label.text == caption)
 
 func _check_models(panel: Control) -> void:
  panel.open_station("speech")
