@@ -5,27 +5,29 @@ const Expansion = WoodlandWorld.WoodlandExpansion
 const Wetlands = WoodlandWorld.WoodlandWetlands
 const Fen = WoodlandWorld.WoodlandFen
 const Landforms = WoodlandWorld.WoodlandLandforms
+const REED_BED := &"dense_reed_bed"
 const COLORS := {
- &"hardwood_forest":Color("#79995d"),
- &"pond_marsh":Color("#52d8da"),
- &"pond_meadow":Color("#e5d16c"),
- &"woodland_creek":Color("#7cb8fb"),
- &"woodland_marsh":Color("#64e2a7"),
- &"maple_swamp":Color("#b9a4ec"),
- &"sphagnum_bog":Color("#f4a998"),
- &"marl_fen":Color("#dfbf86"),
- &"northern_white_cedar_swamp":Color("#70c9b7"),
- &"genesee_gorge":Color("#a5bdf4"),
- &"woodland_lakeshore":Color("#72aef8"),
- &"adirondack_ridge":Color("#e2ab75"),
- &"adirondack_spruce_fir":Color("#81d2a2"),
- &"adirondack_ledge":Color("#eebddb"),
- &"ontario_quiet_shore":Color("#fad4a4"),
- &"ontario_dune_woodland":Color("#b1ce7f"),
- &"ontario_barrier_beach":Color("#fff0a4"),
- &"ontario_backshore_meadow":Color("#f4a571"),
- &"ontario_barrier_bay":Color("#72dfea"),
- &"lake_ontario_shore":Color("#6699db"),
+ &"hardwood_forest":Color("#6e884e"),
+ &"pond_marsh":Color("#78d2e7"),
+ &"pond_meadow":Color("#e1b740"),
+ &"woodland_creek":Color("#4777d2"),
+ &"woodland_marsh":Color("#53bb86"),
+ REED_BED:Color("#d1ee81"),
+ &"maple_swamp":Color("#a078bf"),
+ &"sphagnum_bog":Color("#c87988"),
+ &"marl_fen":Color("#c99b78"),
+ &"northern_white_cedar_swamp":Color("#468c88"),
+ &"genesee_gorge":Color("#8686d1"),
+ &"woodland_lakeshore":Color("#498bc8"),
+ &"adirondack_ridge":Color("#bd874a"),
+ &"adirondack_spruce_fir":Color("#427c57"),
+ &"adirondack_ledge":Color("#e0a6d1"),
+ &"ontario_quiet_shore":Color("#e4c29d"),
+ &"ontario_dune_woodland":Color("#aab758"),
+ &"ontario_barrier_beach":Color("#f9df9c"),
+ &"ontario_backshore_meadow":Color("#da9860"),
+ &"ontario_barrier_bay":Color("#4eb1bd"),
+ &"lake_ontario_shore":Color("#566899"),
 }
 const LONG_EDGE := 336
 
@@ -50,6 +52,8 @@ func _init(habitats: Habitats, area: Rect2) -> void:
  size = Vector2i((area.size / maxf(area.size.x, area.size.y) * LONG_EDGE).round().max(Vector2.ONE))
  for region in habitats.regions:
   habitat_ids.append(region.id)
+  if region.id==&"woodland_marsh":
+   habitat_ids.append(REED_BED)
  for index in habitat_ids.size():
   var id := habitat_ids[index]
   _index[id] = index
@@ -67,17 +71,23 @@ static func color_for(id: StringName) -> Color:
  return COLORS.get(id, Color("#ccd9ab"))
 
 static func title_for(id: StringName) -> String:
+ if id==REED_BED:
+  return "Dense Reed Bed"
  var info: Array = Habitats.PRESENTATION.get(id, [])
  return info[0] if not info.is_empty() else String(id).capitalize()
 
+static func habitat_at(habitats: Habitats, point: Vector2) -> StringName:
+ return REED_BED if Wetlands.reed_bed_contains(point) else habitats.region_at(point)
+
 func _seed_anchors(habitats: Habitats) -> void:
- # Use stable landmarks immediately. The habitat raster finishes in the background.
+ # Stable landing pins are available while the habitat raster is building.
  var sites := {
   Habitats.DEFAULT_ZONE:Vector2(-75,36),
   &"pond_marsh":Vector2.ZERO,
   &"pond_meadow":Expansion.Trails.CONNECTORS.pond_meadow[-1],
   &"woodland_creek":Vector2(26.7,Expansion.Creek.center(26.7)),
   &"woodland_marsh":Wetlands.MARSH,
+  REED_BED:Wetlands.REED_BED,
   &"maple_swamp":Wetlands.SWAMP,
   &"sphagnum_bog":Wetlands.Bog.CENTER,
   Fen.MARL:Fen.MARL_CENTER,
@@ -97,7 +107,7 @@ func _seed_anchors(habitats: Habitats) -> void:
  for id in habitat_ids:
   if sites.has(id):
    var at: Vector2 = sites[id]
-   if bounds.has_point(at) and habitats.region_at(at)==id:
+   if bounds.has_point(at) and habitat_at(habitats,at)==id:
     anchors[at] = id
 
 func build_slice(habitats: Habitats, budget_usec := 3000) -> void:
@@ -111,7 +121,7 @@ func build_slice(habitats: Habitats, budget_usec := 3000) -> void:
   var row := _sample_row * size.x
   for x in size.x:
    var at := Vector2(bounds.position.x + (x + .5) * step.x, y)
-   var index: int = _index[habitats.region_at(at)]
+   var index: int = _index.get(habitat_at(habitats,at),0)
    _regions[row + x] = index
    _counts[index] += 1
    _centers[index] += Vector2(x,_sample_row)
@@ -138,21 +148,17 @@ func build_slice(habitats: Habitats, budget_usec := 3000) -> void:
     or (x + 1 < size.x and _regions[cell + 1] != region)
     or (_paint_row > 0 and _regions[cell - size.x] != region)
     or (_paint_row + 1 < size.y and _regions[cell + size.x] != region))
-   var shade: Color
-   if region == 0:
-    shade = Color("#243629") if border else ink.darkened(.50)
-   else:
-    shade = ink.lightened(.57) if border else ink.darkened(.40)
+   var shade := ink.lightened(.30) if border and region!=0 else ink
    var pixel := cell * 4
    _pixels[pixel] = shade.r8
    _pixels[pixel + 1] = shade.g8
    _pixels[pixel + 2] = shade.b8
-   _pixels[pixel + 3] = 255 if border else (221 if region != 0 else 190)
+   _pixels[pixel + 3] = 245 if border and region!=0 else (198 if region!=0 else 112)
   _paint_row += 1
   if Time.get_ticks_usec() >= deadline:
    return
  texture = ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, _pixels))
- # Anchor each label to a classified pixel inside the habitat.
+ # Supply a representative landing for regions without a named waypoint.
  var seeded := anchors.values()
  for index in _sites.size():
   if _distances[index] != INF and not seeded.has(habitat_ids[index]):

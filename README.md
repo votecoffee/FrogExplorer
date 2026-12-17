@@ -177,9 +177,10 @@ D-pad. The map marks the selected landing and shows its distance. Press
 **Jump here**, **Enter**, or **A** to confirm. In local split screen, use your own
 minimap. On LAN, the host can jump on the map.
 
-In Woodland Pond, the overhead map shows the full landscape with labeled
-habitats and pale gold lines for the signed trails. The lower-right
-minimap previews the same landscape and marks your position.
+In Woodland Pond, the overhead map shows color-coded habitats and pale gold
+lines for signed trails. Select a habitat or landmark in the side legend to
+preview its landing. **Tab** or the controller bumpers cycle the three wetland
+stops. The lower-right minimap previews the same landscape and marks your position.
 
 Press **O**, or choose **Start → Field Guide** on the controller. Switch
 between **Nearby**, **All species**, and **With notes** with **Tab / LB**. Use **Left / Right**

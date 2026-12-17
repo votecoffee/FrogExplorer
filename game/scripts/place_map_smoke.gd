@@ -76,11 +76,19 @@ func _pad(button: JoyButton) -> void:
  root.push_input(event)
  await process_frame
 
-func _label_names(view: Control) -> Dictionary:
+func _legend_names(legend: ItemList) -> Dictionary:
  var labels := {}
- for position: Vector2 in view.landmark_tags:
-  labels[view.place_title(position)] = true
+ for index in legend.item_count:
+  labels[legend.get_item_text(index)] = index
  return labels
+
+func _click_legend(name: String) -> void:
+ var legend: ItemList = game.place_map.legend
+ var index: int = _legend_names(legend)[name]
+ legend.select(index)
+ legend.ensure_current_is_visible()
+ await process_frame
+ await _click(legend, legend.get_item_rect(index).get_center())
 
 func _check_habitat_map() -> void:
  const Wetlands = WoodlandWorld.WoodlandWetlands
@@ -97,67 +105,77 @@ func _check_habitat_map() -> void:
  var bounds: Rect2 = game.woodland.travel_bounds
  _check(view.bounds == bounds and mini.bounds == bounds and not view.map_rect().is_equal_approx(mini.map_rect()),
   "The overhead map and HUD thumbnail share the whole landscape at their display sizes")
- var overlapping := false
- var tags: Array = view.landmark_tags.values()
- for index in tags.size():
-  for next in range(index+1,tags.size()):
-   overlapping = overlapping or tags[index].intersects(tags[next])
  var anchors: Dictionary = map.habitat_overlay.anchors
- var all_inside: bool = anchors.size() == game.woodland.wildlife_habitats.regions.size()+1
+ var all_inside: bool = anchors.size() == map.habitat_overlay.habitat_ids.size()
+ var labels := _legend_names(map.legend)
  var palette := {}
+ var matching_swatches := true
  for anchor: Vector2 in anchors:
   var id: StringName = anchors[anchor]
-  all_inside = all_inside and game.woodland.wildlife_habitats.region_at(anchor) == id
-  palette[map.HabitatOverlay.color_for(id)] = true
+  all_inside = all_inside and map.HabitatOverlay.habitat_at(game.woodland.wildlife_habitats,anchor)==id
+  var ink: Color = map.HabitatOverlay.color_for(id)
+  palette[ink] = true
+  var name: String = map.HabitatOverlay.title_for(id)
+  if labels.has(name):
+   var icon: Image = map.legend.get_item_icon(labels[name]).get_image()
+   matching_swatches = matching_swatches and icon.get_pixel(8,8).is_equal_approx(ink)
+  else:
+   matching_swatches = false
  var expected_names: Array = map.habitat_overlay.habitat_ids.map(func(id: StringName) -> String: return map.HabitatOverlay.title_for(id))
- _check(_label_names(view).has_all(expected_names) and not overlapping and all_inside and palette.size() == expected_names.size(),
-  "All %d habitats have distinct fills and non-overlapping labels on the one map" % expected_names.size())
+ var controls: Array[Node] = map.panel.find_children("*","Button",true,false)
+ _check(labels.has_all(expected_names) and matching_swatches and all_inside and palette.size()==expected_names.size()
+  and not map.legend_panel.get_global_rect().intersects(view.get_global_rect()) and controls.size()==2,
+  "All %d areas have matching legend swatches off the map and no wetland shortcut buttons" % expected_names.size())
  var before: Rect2 = view.map_rect()
  await _key(KEY_Z)
  await _pad(JOY_BUTTON_Y)
- _check(view.bounds == bounds and view.map_rect().is_equal_approx(before) and view.landmark_tags.size() == tags.size(),
-  "The former zoom inputs leave the single overhead map and its labels in place")
+ _check(view.bounds == bounds and view.map_rect().is_equal_approx(before) and _legend_names(map.legend)==labels,
+  "The former zoom inputs leave the single overhead map and its legend in place")
  var local_point: Vector2 = bounds.get_center() + Vector2(12.0,5.0)
  var round_trip: Variant = mini.position_on_map(mini.map_pixel(local_point))
  _check(round_trip is Vector2 and local_point.distance_to(round_trip) < .01,
   "The shared map extent keeps thumbnail and world coordinates aligned")
- _check(map.trail_key.is_visible_in_tree() and view.trails == map.Trails.routes() and mini.trails == view.trails
+ _check(labels.has("Signed trail") and view.trails == map.Trails.routes() and mini.trails == view.trails
   and view.trails.size() == 20,
   "The marked trail layer includes all 20 routes on the overhead map and thumbnail")
- var compact = map.View.new()
- compact.expanded = true
- compact.size = Vector2(448,318)
- compact.mouse_filter = Control.MOUSE_FILTER_IGNORE
- compact.atlas = map.habitat_overlay
- compact.set_landmarks(view.landmarks)
- compact.set_view(bounds,view.scenery,view.point,view.heading,overlay)
- root.add_child(compact)
+ map.panel.offset_left = -274
+ map.panel.offset_right = 274
+ map.panel.offset_top = -181
+ map.panel.offset_bottom = 181
  await process_frame
  await process_frame
- _check(_label_names(compact).has_all(expected_names),"The compact overhead map still labels all habitats")
- compact.free()
+ var scrollbar: VScrollBar = map.legend.get_v_scroll_bar()
+ _check(_legend_names(map.legend)==labels and scrollbar.max_value>scrollbar.page
+  and not map.legend_panel.get_global_rect().intersects(view.get_global_rect()),
+  "The compact popup scrolls the full legend alongside the unobstructed map")
+ map._resize_popup()
+ await process_frame
  var marsh: Vector2 = Wetlands.MARSH
  map._aim(marsh)
  _check("Woodland Marsh" in map.aim_label.text, "The cursor names the marsh using its gameplay habitat")
- _check(map.large_map.landmarks.get(Wetlands.REED_BED) == "Dense Reed Bed"
-  and map.large_map.landmark_at(map.large_map.map_pixel(Wetlands.REED_BED)) == Wetlands.REED_BED,
-  "The full map places a selectable pin at the reed bed")
+ _check(view.landmarks.size()==2 and view.landmark_at(view.map_pixel(Wetlands.REED_BED))==null,
+  "The map draws only the Great Oak and Gorge Falls landmark pins")
  if overlay != null:
   var bitmap := overlay.get_image()
   if bitmap != null:
    var area: Rect2 = game.woodland.travel_bounds
    var pixel := Vector2i((marsh - area.position) / area.size * Vector2(bitmap.get_size()))
    var fill := bitmap.get_pixelv(pixel)
-   var marsh_color := Color("#64e2a7").darkened(.40)
-   _check(fill.a > .85 and absf(fill.g - marsh_color.g) < .01 and absf(fill.r - marsh_color.r) < .01,
+   var marsh_color: Color = map.HabitatOverlay.color_for(&"woodland_marsh")
+   _check(fill.a>.72 and absf(fill.g-marsh_color.g)<.01 and absf(fill.r-marsh_color.r)<.01,
     "The marsh fill stays legible over the aerial view")
    var outline := false
    for delta in range(1, 16):
     var color := bitmap.get_pixelv(pixel + Vector2i(delta, 0))
-    if color.a > .98 and color.g > fill.g + .25 and color.r > fill.r + .25:
+    if color.a>.94 and color.r>fill.r+.12:
      outline = true
      break
    _check(outline, "The marsh has a distinct outline at its boundary")
+   var reed_pixel := Vector2i((Wetlands.REED_BED-area.position)/area.size*Vector2(bitmap.get_size()))
+   var reed: Color = bitmap.get_pixelv(reed_pixel)
+   var reed_color: Color = map.HabitatOverlay.color_for(map.HabitatOverlay.REED_BED)
+   _check(absf(reed.g-reed_color.g)<.06 and reed.r>reed_color.r-.02,
+    "The reed patch uses its own legend color on the habitat layer")
   else:
    _check(false, "Godot provides the habitat texture pixels for inspection")
 
@@ -167,18 +185,11 @@ func _check_wetland_stops() -> void:
  var world: WoodlandWorld = game.woodland
  var wetland_nodes := world.get_node("WoodlandExpansion/WoodlandWetlands")
  var beds: Dictionary = wetland_nodes.planting_layout()[&"DenseReedBed"]
- var names := ["Woodland Marsh", "Dense Reed Bed", "Maple Swamp"]
  await _key(KEY_U)
- _check(map.wetland_row.is_visible_in_tree() and map.wetland_buttons.size() == names.size(),
-  "The Woodland map offers three wetland jump buttons")
- if not map.wetland_row.is_visible_in_tree():return
- for index in names.size():
-  _check(map.wetland_buttons[index].text == names[index], "The map names " + names[index])
-
  var start := _at(game)
- await _click(map.wetland_buttons[0], map.wetland_buttons[0].size * .5)
+ await _click_legend("Woodland Marsh")
  _check(map.target_selected and map.visible and start.distance_to(_at(game)) < .05,
-  "A wetland button previews its landing without moving the frog")
+  "Choosing Woodland Marsh in the legend previews its landing")
  await _click_jump()
  await _wait_for_jump()
  _check(not map.visible and _at(game).distance_to(Wetlands.MARSH) < .8
@@ -188,7 +199,7 @@ func _check_wetland_stops() -> void:
  await _key(KEY_U)
  await _key(KEY_TAB)
  await _key(KEY_TAB)
- _check(map.wetland_buttons[1].button_pressed and map.target.distance_to(Wetlands.REED_LOOKOUT) < .01,
+ _check(map.wetland_index==1 and map.target.distance_to(Wetlands.REED_LOOKOUT) < .01,
   "Tab selects the named reed-bed stop and aims the map")
  await _key(KEY_ENTER)
  await _wait_for_jump()
@@ -211,10 +222,10 @@ func _check_wetland_stops() -> void:
 
  await _key(KEY_U)
  await _pad(JOY_BUTTON_LEFT_SHOULDER)
- _check(map.wetland_buttons[2].button_pressed and map.target.distance_to(Wetlands.SWAMP) < .01,
+ _check(map.wetland_index==2 and map.target.distance_to(Wetlands.SWAMP) < .01,
   "The left bumper selects the last waypoint from the start")
  await _pad(JOY_BUTTON_RIGHT_SHOULDER)
- _check(map.wetland_buttons[0].button_pressed, "The right bumper wraps to the first wetland")
+ _check(map.wetland_index==0, "The right bumper wraps to the first wetland")
  await _pad(JOY_BUTTON_LEFT_SHOULDER)
  await _pad(JOY_BUTTON_A)
  await _wait_for_jump()
@@ -223,18 +234,15 @@ func _check_wetland_stops() -> void:
   "The gamepad jumps directly to Maple Swamp")
 
  await _key(KEY_U)
- var label: Rect2 = map.large_map.landmark_tags.get(Wetlands.REED_BED, Rect2())
- _check(label.has_area(), "The landmark layout keeps a readable Dense Reed Bed label")
- if label.has_area():
-  await _click(map.large_map, label.get_center())
-  _check(map.visible and map.target_selected and map.target.distance_to(Wetlands.REED_LOOKOUT) < .02,
-   "Clicking the reed-bed label selects its overlook")
-  await _click_jump()
-  await _wait_for_jump()
-  _check(not map.visible and _at(game).distance_to(Wetlands.REED_LOOKOUT) < .55,
-   "Confirming the reed-bed label lands at its overlook")
- else:
-  await _key(KEY_ESCAPE)
+ await _click_legend("Dense Reed Bed")
+ _check(map.visible and map.target_selected and map.target.distance_to(Wetlands.REED_LOOKOUT) < .02,
+  "The Dense Reed Bed legend entry selects its overlook")
+ await _click_spot(Wetlands.REED_BED)
+ _check(map.target.distance_to(Wetlands.REED_LOOKOUT)<.02,"Clicking the small reed patch selects the dry overlook")
+ await _click_jump()
+ await _wait_for_jump()
+ _check(not map.visible and _at(game).distance_to(Wetlands.REED_LOOKOUT) < .55,
+  "Confirming the reed-bed landing jumps to its overlook")
 
 func _run() -> void:
  game = load("res://main.tscn").instantiate()
@@ -253,16 +261,15 @@ func _run() -> void:
  if not map.visible:
   await _finish()
   return
- _check(map.large_map.landmarks.get(Vector2.ZERO)=="Vernal Pond"
-  and map.large_map.landmarks.values().has("Woodland Lake")
-  and map.large_map.landmarks.values().has("Lake Ontario Shore"),"The full map names the three water features separately")
+ var legend_names := _legend_names(map.legend)
+ _check(legend_names.has_all(["Vernal Pond","Woodland Lake","Lake Ontario Shore"]),
+  "The legend names the three water features separately")
  var falls_pin := WoodlandWorld.WoodlandExpansion.Gorge.FALLS_OVERLOOK
- var falls_label: Rect2 = map.large_map.landmark_tags.get(falls_pin,Rect2())
- _check(map.large_map.landmarks.get(falls_pin)=="Gorge Falls" and falls_label.has_area(),
-  "Gorge Falls has its own visible landmark on the full map")
+ _check(map.large_map.landmarks.get(falls_pin)=="Gorge Falls" and legend_names.has("Gorge Falls"),
+  "Gorge Falls has a landmark pin and a name in the legend")
  var initial_names: Array = map.habitat_overlay.habitat_ids.map(func(id: StringName) -> String: return map.HabitatOverlay.title_for(id))
- _check(_label_names(map.large_map).has_all(initial_names),
-  "Every habitat is named on first open, while boundaries can still be drawing")
+ _check(legend_names.has_all(initial_names),
+  "Every habitat is named in the legend on the first open")
  var start := _at(game)
  await _key(KEY_ENTER)
  _check(map.visible and map.jump_button.disabled and start.distance_to(_at(game)) < .05,
@@ -314,9 +321,9 @@ func _run() -> void:
 
  if await _visit("echo_valley"):
   await _key(KEY_U)
-  _check(map.large_map.landmarks.is_empty() and not map.wetland_row.visible
-   and not map.trail_key.visible and map.large_map.habitat_layer == null and map.large_map.trails.is_empty(),
-   "Woodland habitats, trails, labels and stops are cleared on other destinations")
+  _check(map.large_map.landmarks.is_empty() and not map.legend_panel.visible and map.legend.item_count==0
+   and map.large_map.habitat_layer == null and map.large_map.trails.is_empty(),
+   "Woodland legend, habitats and trails are cleared on other destinations")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)
   await _click_spot(cup)
   await _key(KEY_ENTER)

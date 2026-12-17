@@ -1,14 +1,11 @@
 extends Control
 
-const Overlay = preload("res://scripts/woodland_map_overlay.gd")
-
 const FRAME := Color("#0d201f")
 const BORDER := Color("#6d8779")
 const PLAYER := Color("#f6f5da")
 const TARGET := Color("#ffca75")
 const TRAIL_COLOR := Color("#f5de9b")
-const LABEL_DIRECTIONS := [Vector2(1,-1),Vector2(-1,-1),Vector2(1,1),Vector2(-1,1),
- Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]
+const PIN_COLOR := Color("#f7d591")
 
 var bounds := Rect2()
 var scenery: Texture2D
@@ -19,9 +16,6 @@ var expanded := false
 var landmarks := {}
 var habitat_layer: Texture2D
 var trails: Array = []
-var landmark_tags: Dictionary = {}
-var atlas: Overlay
-var _place_titles: Dictionary = {}
 
 func set_view(area: Rect2, image: Texture2D, position_on_map: Vector2, angle: float,
   overlay: Texture2D = null) -> void:
@@ -60,8 +54,6 @@ func set_target(next: Variant) -> void:
 
 func set_landmarks(labels: Dictionary) -> void:
  landmarks = labels
- landmark_tags.clear()
- _place_titles.clear()
  queue_redraw()
 
 func set_trails(routes: Array) -> void:
@@ -71,20 +63,16 @@ func set_trails(routes: Array) -> void:
 func landmark_at(pixel: Vector2) -> Variant:
  if not map_rect().has_point(pixel):
   return null
- for location: Vector2 in landmark_tags:
-  if landmark_tags[location].has_point(pixel):
-   return location
  var nearest: Variant = null
  var distance := 7.0
- for location: Vector2 in _place_titles:
+ for location: Vector2 in landmarks:
+  if not bounds.has_point(location):
+   continue
   var gap := map_pixel(location).distance_to(pixel)
   if gap < distance:
    nearest = location
    distance = gap
  return nearest
-
-func place_title(location: Vector2) -> String:
- return _place_titles.get(location, "")
 
 func _draw_trails() -> void:
  var strokes: Array[PackedVector2Array] = []
@@ -98,91 +86,13 @@ func _draw_trails() -> void:
  for pixels in strokes:
   draw_polyline(pixels,TRAIL_COLOR,2.2 if expanded else 1.2,true)
 
-func _draw_landmarks(area: Rect2, font: Font) -> void:
- landmark_tags.clear()
- _place_titles.clear()
- var habitat_at := {}
- if atlas != null:
-  for site: Vector2 in atlas.anchors:
-   var id: StringName = atlas.anchors[site]
-   var label := Overlay.title_for(id)
-   var location := site
-   for landmark: Vector2 in landmarks:
-    if landmarks[landmark] == label:
-     location = landmark
-     break
-   _place_titles[location] = label
-   habitat_at[location] = id
+func _draw_landmarks() -> void:
  for location: Vector2 in landmarks:
-  if bounds.has_point(location):
-   _place_titles[location] = landmarks[location]
- var pins := {}
- for location: Vector2 in _place_titles:
-  pins[location] = map_pixel(location)
- # Keep outlying labels close to their pins before spreading the congested center.
- var sites := pins.keys()
- var center := area.get_center()
- sites.sort_custom(func(a: Vector2, b: Vector2) -> bool:
-  return center.distance_squared_to(pins[a]) > center.distance_squared_to(pins[b]))
- var pin_positions := pins.values()
- var usable := area.grow(-5)
- var occupied: Array[Rect2] = [Rect2(area.end.x - 30,area.position.y,30,25),
-  Rect2(_marker_position(point,area)-Vector2.ONE*9,Vector2.ONE*18)]
- var font_size := clampi(roundi(usable.size.x/37.0),10,14)
- for location: Vector2 in sites:
-  var pin: Vector2 = pins[location]
-  var label: String = _place_titles[location]
-  var extent := Vector2(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+14,font_size+8)
-  if extent.x > usable.size.x or extent.y > usable.size.y:
+  if not bounds.has_point(location):
    continue
-  var tag := _label_rect(pin,extent,usable,occupied,pin_positions)
-  if tag.has_area():
-   occupied.append(tag)
-   landmark_tags[location] = tag
- for location: Vector2 in pins:
-  var pin: Vector2 = pins[location]
-  var ink := Overlay.color_for(habitat_at[location]) if habitat_at.has(location) else TARGET
-  var tag: Rect2 = landmark_tags.get(location,Rect2())
-  if tag.has_area():
-   draw_line(pin,pin.clamp(tag.position,tag.end),ink,1.25,true)
-  draw_circle(pin,4,FRAME,true,-1,true)
-  draw_circle(pin,2.4,ink,true,-1,true)
- for location: Vector2 in landmark_tags:
-  var tag: Rect2 = landmark_tags[location]
-  var ink := Overlay.color_for(habitat_at[location]) if habitat_at.has(location) else TARGET
-  draw_rect(tag,FRAME)
-  draw_rect(tag,ink,false)
-  draw_string(font,tag.position+Vector2(7,tag.size.y*.5+font.get_ascent(font_size)*.44),
-   _place_titles[location],HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,PLAYER)
-
-func _label_rect(pin: Vector2, extent: Vector2, usable: Rect2, occupied: Array[Rect2], pins: Array) -> Rect2:
- for reach: float in [5.0,16.0,30.0,47.0,68.0,93.0,124.0]:
-  for direction: Vector2 in LABEL_DIRECTIONS:
-   var center := pin+direction.normalized()*reach+direction*extent*.5
-   var tag := Rect2((center-extent*.5).clamp(usable.position,usable.end-extent),extent)
-   if _tag_fits(tag,pin,occupied,pins):
-    return tag
- # Dense clusters can use any free slot while retaining a leader to the habitat.
- var nearest := INF
- var best := Rect2()
- for y in range(ceili(usable.position.y),floori(usable.end.y-extent.y)+1,6):
-  for x in range(ceili(usable.position.x),floori(usable.end.x-extent.x)+1,8):
-   var candidate := Rect2(Vector2(x,y),extent)
-   var distance := pin.distance_squared_to(candidate.get_center())
-   if distance < nearest and _tag_fits(candidate,pin,occupied,pins):
-    nearest = distance
-    best = candidate
- return best
-
-func _tag_fits(tag: Rect2, pin: Vector2, occupied: Array[Rect2], pins: Array) -> bool:
- var padded := tag.grow(2)
- for other in occupied:
-  if padded.intersects(other):
-   return false
- for other: Vector2 in pins:
-  if other != pin and padded.has_point(other):
-   return false
- return true
+  var pin := map_pixel(location)
+  draw_circle(pin,5,FRAME,true,-1,true)
+  draw_circle(pin,3.2,PIN_COLOR,true,-1,true)
 
 func _marker_position(location: Vector2, area: Rect2) -> Vector2:
  var inset := area.grow(-minf(9.0,minf(area.size.x,area.size.y)*.25))
@@ -201,7 +111,7 @@ func _draw() -> void:
  draw_rect(area, BORDER, false, 1)
  var font := get_theme_default_font()
  if expanded:
-  _draw_landmarks(area, font)
+  _draw_landmarks()
 
  if expanded and target is Vector2 and bounds.has_point(target):
   var cursor := map_pixel(target)

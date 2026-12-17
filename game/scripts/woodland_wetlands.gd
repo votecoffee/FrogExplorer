@@ -14,6 +14,8 @@ const SWAMP_BACKWATER := Vector2(7.46,-34.64)
 const CHANNEL := Vector2(19.46,-30.15)
 const REED_BED := Vector2(24.93,-24.55)
 const REED_LOOKOUT := Vector2(27.12,-22.90)
+const REED_RADII := Vector2(2.21,.92)
+const REED_ROTATION := .24
 const MARSH_RADII := Vector2(6.65,5.0)
 const SWAMP_RADII := Vector2(7.05,5.85)
 const TRAIL := [Vector2(28.0,-12.93),Vector2(28.68,-16.75),Vector2(28.54,-20.24),REED_LOOKOUT]
@@ -301,6 +303,9 @@ func _chokeberry_layout() -> Array[Transform3D]:
     break
  return poses
 
+static func reed_bed_contains(point: Vector2) -> bool:
+ return ((point-REED_BED).rotated(-REED_ROTATION)/REED_RADII).length_squared()<=1.0
+
 func _reed_layout(occupied: PackedVector2Array) -> Dictionary:
  var rng := RandomNumberGenerator.new()
  rng.seed = 66271
@@ -308,7 +313,7 @@ func _reed_layout(occupied: PackedVector2Array) -> Dictionary:
  for index in 340:
   var angle := rng.randf_range(0.0,TAU)
   var reach := sqrt(rng.randf_range(.0,1.0))
-  var offset := (Vector2.from_angle(angle)*Vector2(2.21,.92)*reach).rotated(.24)
+  var offset := (Vector2.from_angle(angle)*REED_RADII*reach).rotated(REED_ROTATION)
   var point := REED_BED+offset
   var foot: Transform3D = terrain_at.call(point)
   if foot.origin.y>-.034 or foot.origin.y<-.49 or foot.basis.y.y<.79:
