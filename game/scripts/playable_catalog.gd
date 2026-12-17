@@ -15,6 +15,7 @@ const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
 const MouseMotion := preload("res://scripts/woodland_field_mouse_motion.gd")
+const SquirrelMotion := preload("res://scripts/woodland_squirrel_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -214,6 +215,8 @@ static func voice(source: String) -> AudioStream:
   cue = Birds.synthesize_hum(spec.wing_hz) if spec.has("wing_hz") else Birds.synthesize(spec,hash(source))
  elif Songs.PROFILES.has(source):
   cue = Songs._make_stream(source,"contact")
+ elif source==SquirrelMotion.Fit.FOX:
+  cue = Birds.synthesize(SquirrelMotion.FOX_CHATTER,hash(source))
  elif Mammals.PROFILES.has(source):
   cue = Birds.synthesize(Mammals.PROFILES[source],hash(source))
  elif Insects.PROFILES.has(source):

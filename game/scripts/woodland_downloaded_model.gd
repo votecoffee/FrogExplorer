@@ -14,6 +14,7 @@ const CervidMotion := preload("res://scripts/woodland_cervid_motion.gd")
 const ForagerMotion := preload("res://scripts/woodland_forager_motion.gd")
 const GroundhogSkin := preload("res://scripts/woodland_groundhog_skin.gd")
 const MouseSkin := preload("res://scripts/woodland_field_mouse_mesh.gd")
+const SquirrelSkin := preload("res://scripts/woodland_squirrel_mesh.gd")
 const Surface := preload("res://shaders/woodland_downloaded_model.gdshader")
 const DIRECTORY := "res://assets/local_woodland_models/"
 const SOURCE_FORWARD := Vector3(0, PI, 0)
@@ -82,7 +83,8 @@ static func add(parent: Node3D, source: String, span: float, rotation: Vector3,
   visual.material_override = coat
   var spring: Vector3 = ArthropodGait.FITS.get(source,{}).get("spring",Vector3.ZERO)
   var extra_bounds := motion in [WINGS,AERIAL] or spring!=Vector3.ZERO or source=="striped-skunk"
-  var padding := 1.05 if source in ["groundhog",MouseSkin.SOURCE] else (.80 if extra_bounds else .38)
+  var long_pose := source in ["groundhog",MouseSkin.SOURCE] or SquirrelSkin.FITS.has(source)
+  var padding := 1.26 if long_pose else (.80 if extra_bounds else .38)
   visual.custom_aabb = mesh.get_aabb().grow(padding)
  parent.add_child(visual)
  return visual
@@ -106,6 +108,8 @@ static func _source_mesh(path: String) -> Mesh:
       mesh = GroundhogSkin.fitted_mesh(mesh)
      if source==MouseSkin.SOURCE:
       mesh = MouseSkin.fitted_mesh(mesh)
+     if SquirrelSkin.FITS.has(source):
+      mesh = SquirrelSkin.fitted_mesh(mesh,source)
      if ArthropodGait.FITS.has(source):
       mesh = ArthropodGait.fitted_mesh(mesh,source)
      source_meshes[path] = mesh

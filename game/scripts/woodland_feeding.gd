@@ -65,6 +65,9 @@ static func animate(actor: Dictionary, time: float, focus := 1.0) -> int:
   food.rotation.y += angle_difference(actor.last_roll,roll)*focus
   actor.last_roll = roll
   coat.set_shader_parameter(&"idle_time",time)
+ else:
+  var grip_turn := .11*sin(time*7.8)+.10*sin(time*3.9)
+  food.rotation.y = grip_turn*feeding
  # Count jaw closures so the nibble sound follows the existing motion.
  return floori((jaw_phase+PI*.5)/TAU)
 

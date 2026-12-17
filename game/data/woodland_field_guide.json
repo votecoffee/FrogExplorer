@@ -7101,7 +7101,7 @@
         {
           "type": "text",
           "title": "Calls",
-          "text": "Red squirrels use a rattling call to announce their territory. In the game, the squirrel pauses its meal and gives a descending trill when you get close."
+          "text": "Red squirrels give a rattling call to announce their territory. Watch the tail as well as the mouth. A strong call can be accompanied by a tail jerk."
         },
         {
           "type": "link",
@@ -7699,7 +7699,17 @@
         {
           "type": "text",
           "title": "Feeding",
-          "text": "Watch for fox squirrels holding acorns and other nuts in their forepaws as they eat. They also bury nuts for later."
+          "text": "Watch for fox squirrels holding and turning acorns with their forepaws as they eat. They also bury nuts for later."
+        },
+        {
+          "type": "text",
+          "title": "Movement",
+          "text": "On a quick bound, the forepaws reach forward and the larger hind feet follow. A raised tail and a sharp flick can be part of a warning display."
+        },
+        {
+          "type": "link",
+          "title": "Fox squirrel branch landing study",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11993264/"
         },
         {
           "type": "link",

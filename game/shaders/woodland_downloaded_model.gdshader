@@ -51,6 +51,12 @@ uniform vec2 nibble_joint;
 uniform vec2 nibble_muzzle;
 uniform float lift_forepaws;
 uniform bool cone_feeder;
+uniform bool squirrel_fit;
+uniform vec4 squirrel_status;
+uniform vec4 squirrel_reach;
+uniform vec4 squirrel_lift;
+uniform vec2 squirrel_tail;
+uniform vec3 squirrel_rump;
 uniform float idle_time;
 uniform float motion_weight = 1.0;
 uniform float alert_turn;
@@ -1498,6 +1504,31 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz, glance);
   TANGENT.xz = rotated(TANGENT.xz, glance);
   BINORMAL.xz = rotated(BINORMAL.xz, glance);
+  if (squirrel_fit) {
+   // Stay in the seated source shape while holding food. The alternate
+   // pose crouches over four fitted paws without translating the actor.
+   float pose = squirrel_status.x;
+   float brush = CUSTOM0.w;
+   float limb = CUSTOM2.y;
+   int foot = int(CUSTOM2.x);
+   vec3 scurry = CUSTOM0.xyz;
+   scurry.x += brush*squirrel_tail.y*0.59;
+   scurry.y += brush*squirrel_tail.x*0.94 + limb*squirrel_lift[foot];
+   scurry.y += (1.0-limb)*(1.0-CUSTOM1.w)*smoothstep(floor_y+0.051,floor_y+0.35,scurry.y)*squirrel_status.z;
+   scurry.z += limb*squirrel_reach[foot];
+   float yaw = squirrel_status.y*head;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,nibble_joint.y),yaw)+vec2(0.0,nibble_joint.y);
+   VERTEX.xy = rotated(VERTEX.xy-squirrel_rump.xy,brush*squirrel_tail.y)+squirrel_rump.xy;
+   VERTEX.yz = rotated(VERTEX.yz-squirrel_rump.yz,brush*squirrel_tail.x)+squirrel_rump.yz;
+   VERTEX.y -= 0.038*jaw*squirrel_status.w;
+   NORMAL.xy = rotated(NORMAL.xy,brush*squirrel_tail.y);
+   NORMAL.yz = rotated(NORMAL.yz,brush*squirrel_tail.x);
+   NORMAL.xz = rotated(NORMAL.xz,yaw);
+   VERTEX = mix(VERTEX,scurry,pose);
+   NORMAL = normalize(mix(NORMAL,CUSTOM1.xyz,pose));
+   TANGENT = normalize(TANGENT-NORMAL*dot(TANGENT,NORMAL));
+   BINORMAL = normalize(cross(NORMAL,TANGENT));
+  }
  } else if (motion == 16) {
   vec3 rest = source_position;
   if (snake_travel) {

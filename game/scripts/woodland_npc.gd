@@ -14,6 +14,7 @@ const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
 const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
 const MouseMotion := preload("res://scripts/woodland_field_mouse_motion.gd")
+const SquirrelMotion := preload("res://scripts/woodland_squirrel_motion.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
@@ -99,6 +100,7 @@ var web_silk: ShaderMaterial
 var orb_spider: OrbSpider
 var cicada: CicadaMotion
 var mouse: MouseMotion
+var squirrel: SquirrelMotion
 var mammal_voice: MammalCalls
 var fish: FishActivity
 var waterfowl: WaterfowlFeeding
@@ -174,6 +176,9 @@ func _ready() -> void:
   beaver.bind(visual)
  elif behavior==Behavior.FEED:
   feeding = Feeding.mount(visual)
+  if SquirrelMotion.Fit.FITS.has(species):
+   squirrel = SquirrelMotion.new()
+   squirrel.bind(visual,true)
  if behavior==Behavior.WEB:
   web_silk = OrbWeb.add(self,web_anchors)
  if Models.WoodpeckerMotion.FITS.has(species):
@@ -908,6 +913,10 @@ func _pose(delta: float) -> void:
     mammal_voice.global_position = visual.to_global(beaver.mouth())
    else:
     bite = Feeding.animate(feeding,seconds,feeding_focus)
+    if squirrel:
+     var note := float(coat.get_shader_parameter(&"call_lift")) if mammal_voice.playing and mammal_voice.profile.has("neck") else 0.
+     squirrel.perch(delta,alert_turn,note)
+     mammal_voice.global_position = (feeding.food as Node3D).global_position
    if is_instance_valid(mammal_voice) and mammal_voice.event==&"bite":
     var audible := activity==&"feeding" and body.is_visible_in_tree()
     if audible and last_bite>=0 and bite!=last_bite and bite%2==0:

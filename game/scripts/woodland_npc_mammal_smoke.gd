@@ -439,6 +439,9 @@ func _check_feeding(npc: Node3D) -> void:
  _near(npc)
  _advance(npc,1)
  _check(npc.activity==&"alert" and _quiet(npc),label+" stops its feeding cue when approached")
+ if npc.squirrel:
+  _check(npc.mammal_voice.global_position.distance_to(npc.feeding.food.global_position)<.0002
+   and is_zero_approx(npc.squirrel.walking),label+" localizes its acorn contact at the seated paws")
  if npc.beaver:
   var at: Vector3 = npc.body.position
   _advance(npc,12)
@@ -466,7 +469,12 @@ func _check_red_squirrel(npc: Node3D) -> void:
  _advance(npc,2)
  _check(npc.mammal_voice.playing and npc.coat.get_shader_parameter(&"call_lift")>.60
   and npc.feeding_focus>0. and npc.feeding_focus<1.,"an approach interrupts feeding with a voiced head lift")
- _advance(npc,14)
+ var tail_flag := 0.
+ for tick in 14:
+  _advance(npc,1)
+  tail_flag = maxf(tail_flag,absf(npc.squirrel.tail.y))
+ _check(tail_flag>.16 and is_zero_approx(npc.squirrel.walking) and npc.body.position.is_equal_approx(start),
+  "the red squirrel throws a tail flick during the alarm while its feet stay on the perch")
  var interrupted := food.rotation.y
  _advance(npc,29)
  _check(npc.activity==&"alert" and _quiet(npc) and food.position.y<high-.06

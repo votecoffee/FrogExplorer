@@ -74,6 +74,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.cervid:
   var hoof := avatar.imported.cervid
   result.append_array([hoof.reach,hoof.lift,hoof.head])
+ if avatar.imported and avatar.imported.squirrel:
+  var squirrel := avatar.imported.squirrel
+  result.append_array([squirrel.walking,squirrel.reach,squirrel.lift,squirrel.tail,squirrel.eyes])
  if avatar.imported and avatar.imported.mouse:
   var mouse := avatar.imported.mouse
   result.append_array([mouse.upright,mouse.grip,mouse.tilt,mouse.reach,mouse.lift,mouse.tail])
@@ -163,6 +166,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  if a.imported and a.imported.cervid:check_cervid_pose(a,name)
  if a.imported and a.imported.forager:check_forager_pose(a,name)
  if a.imported and a.imported.mouse:check_field_mouse(a)
+ if a.imported and a.imported.squirrel:check_squirrel(a)
  if a.imported and a.imported.beaver:check_beaver_pose(a)
  if a.imported and a.imported.crane:check_crane_pose(a)
  if a.imported and a.imported.owl:check_owl_pose(a,name)
@@ -654,6 +658,47 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
   limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
   expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_squirrel(avatar: Wildlife) -> void:
+ var driver := avatar.imported.squirrel
+ var name: String = avatar.profile.title
+ var arrays := driver.visual.mesh.surface_get_arrays(0)
+ var travel_skin: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+ var weights: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM2]
+ var soles := {}
+ for i in range(0,weights.size(),4):
+  if weights[i+1]>.71 and absf(travel_skin[i+1]-float(driver.fit.floor))<.087:
+   soles[int(weights[i])] = true
+ expect(soles.size()==4,name+" uses four fitted paws in the crouched source pose")
+ var contacts := 0
+ var located := false
+ var speed := driver.model_scale*7.5*avatar.animal.scale.x
+ for tick in 88:
+  avatar.animate(.014,Vector3.FORWARD*speed,"LAND",false,"",0.)
+  contacts |= driver.contact_mask
+  if driver.contact_mask:
+   for emitter in driver.stride_voices:
+    for leg in 4:
+     if (driver.contact_mask&(1<<leg))!=0 and emitter.playing:
+      located = located or emitter.global_position.distance_to(driver.visual.to_global(driver.paw(leg)))<.0004
+ expect(contacts==15 and located and driver.walking>.86 and driver.gait_blend>.88,
+  name+" bounds across all four paws with sounds emitted from the contacts")
+ for tick in 24:
+  avatar.animate(.020,Vector3.ZERO,"LAND",true,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),.68)
+ expect(driver.airborne>.6 and driver.reach[0]>.29 and driver.reach[2]<-.07 and driver.contact_mask==0,
+  name+" reaches the forepaws before the hind paws on approach and makes no airborne footfall")
+ var previous := driver.snack_ticks
+ var held := false
+ for tick in 65:
+  var left := float(avatar.controls.feed_time)-.022*tick
+  avatar.animate(.022,Vector3.ZERO,"LAND",false,"Wildlife_Feed",left)
+  held = held or (driver.walking<.1 and avatar.imported.food.food.visible)
+ expect(held and driver.snack_ticks-previous>=2,name+" sits to hold food and times its gnaws")
+ var sound := Wildlife.call_stream(avatar.controls.voice)
+ if driver.source==driver.Fit.FOX:
+  var chewing := driver.bite_voice.stream
+  expect(sound.get_length()>.21 and chewing.get_length()<.13,name+" chatter has a distinct cue from its acorn bite")
 
 
 func check_field_mouse(avatar: Wildlife) -> void:

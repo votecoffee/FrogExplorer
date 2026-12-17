@@ -36,6 +36,7 @@ var mantis: Catalog.MantisMotion
 var orb_spider: Catalog.OrbSpider
 var cicada: Catalog.CicadaMotion
 var mouse: Catalog.MouseMotion
+var squirrel: Catalog.SquirrelMotion
 var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
@@ -155,6 +156,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  elif spec.motion==Models.NIBBLE:
   food = Feeding.mount(visual)
   food.food.hide()
+  if Catalog.SquirrelMotion.Fit.FITS.has(source):
+   squirrel = Catalog.SquirrelMotion.new()
+   squirrel.bind(visual)
  if spec.motion==Models.WATERFOWL:
   Dabble.configure_mesh(visual,Dabble.PROFILES[source])
   waterfowl = Models.WaterfowlStroke.new()
@@ -501,13 +505,21 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     beaver_chew.advance(delta,false,false,audible)
     pitch = 0.
     yaw = 0.
-   else:
-    food.food.visible = feed>.035
-    food.food.scale = Vector3.ONE*maxf(.001,feed)
-    Feeding.animate(food,1.52+1.52-left if feed>0. else time,feed)
-    coat.set_shader_parameter("player_tail",.48*display*sin(time*16.))
-    yaw += .29*wave
-    hop = .063*absf(scull)
+   elif squirrel:
+    var planted := not jumping and mode in ["LAND","WADE","CLIMB"]
+    var travel := pace*span*1.45*delta if climbing else speed*delta
+    var grip := feed*(1.-smoothstep(.04,.42,pace)) if planted and not climbing else 0.
+    var cue := sound_duration-left if action=="Wildlife_Call" and left>0. else INF
+    squirrel.player(delta,travel,planted,climbing,Vector2(jump,float(jumping)),grip,display,cue,
+     Vector2(swim.x,pace if swimming else -1.))
+    food.food.visible = grip>.055 and squirrel.walking<.28
+    food.food.scale = Vector3.ONE*maxf(.001,grip)
+    var bite := Feeding.animate(food,1.52+1.52-left if grip>0. else time,grip)
+    squirrel.food_contact(food.food,bite,food.food.visible and grip>.43)
+    if planted:
+     ground_y = 0.
+     pitch = 0.
+     yaw = 0.
   Models.PECK:
    var landed := mode in ["LAND","WADE"] and not jumping
    woodpecker.player(delta,action,left,climb,pace,climbing,landed,swimming,flying,step,drive)

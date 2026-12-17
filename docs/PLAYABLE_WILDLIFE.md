@@ -194,6 +194,16 @@ the claws lift. Residents call while gripping bark, make brief sap
 probes, and quiet down when approached.
 [University of Florida Extension on cicada tymbals](https://ask.ifas.ufl.edu/publication/IN602)
 
+The Eastern fox squirrel and American red squirrel keep their textured
+Downloads bodies and seated food poses. Both walk, bound and climb on
+fitted paw contacts, with the tail trailing during travel. They reach
+the front paws out during a leap. **Y / F** handles an acorn or spruce
+cone and times the quiet gnaws to each contact. **B / G** flicks the
+tail or checks behind. **A / V** chatters as the fox squirrel or trills
+as the red squirrel. Residents keep their perch while feeding and can
+twitch the tail when disturbed.
+[Fox squirrel landing study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11993264/) · [SUNY ESF on red squirrel movement and calls](https://www.esf.edu/aec/adks/mammals/redsquirrel.php)
+
 The field mouse uses a fitted four-paw stance for walking and bounding.
 Its original Downloads pose returns when it sits to look around or feed.
 **Y / F** lifts a seed between the forepaws and makes two quiet husk
