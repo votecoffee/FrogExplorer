@@ -594,7 +594,9 @@ func _saplings() -> void:
  var young_birch := Trees.bark_material(Trees.BIRCH,bark_color,bark_normal,null,true) as ShaderMaterial
  young_birch.set_shader_parameter("juvenile_bark",true)
  var skins := {
-  Trees.BIRCH:young_birch, Trees.MAPLE:Trees.bark_material(Trees.MAPLE,bark_color,bark_normal,bark_moss,true)
+  Trees.BIRCH:young_birch,
+  Trees.MAPLE:Trees.bark_material(Trees.MAPLE,bark_color,bark_normal,bark_moss,true),
+  Trees.BEECH:Trees.bark_material(Trees.BEECH,bark_color,bark_normal,bark_moss,true)
  }
  var layout := sapling_placements()
  for species: StringName in Trees.SAPLING_SPECIES:

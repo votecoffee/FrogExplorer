@@ -21,7 +21,7 @@ PHOTOS = {
     "eastern-hemlock": ("eastern-hemlock-bark", (.20, .06, .90, .89), (105, 89, 76)),
     "northern-white-cedar": ("northern-white-cedar-bark-closeup", (.15, .08, .91, .90), (126, 111, 88)),
     "sugar-maple": ("sugar-maple-bark", (.34, .12, .70, .62), (118, 108, 98)),
-    "american-beech": ("american-beech-bark-closeup", (.62, .42, .94, .90), (143, 143, 134)),
+    "american-beech": ("american-beech-bark-closeup", (.67, .26, .96, .66), (145, 151, 150)),
     "shagbark-hickory": ("shagbark-hickory-bark", (.40, .26, .69, .84), (127, 117, 100)),
     "tulip-tree": ("tulip-tree-bark", (.17, .43, .72, .96), (124, 119, 107)),
     "american-sycamore": ("american-sycamore-bark", (.07, .10, .90, .87), (151, 142, 121)),

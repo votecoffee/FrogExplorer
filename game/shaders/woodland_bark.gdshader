@@ -63,6 +63,15 @@ float bark_hash(vec2 cell) {
  return fract((p.x + p.y) * p.z);
 }
 
+float wrapped_bark_noise(vec2 uv, float circumference) {
+ vec2 cell = floor(uv);
+ vec2 blend = smoothstep(0.0, 1.0, fract(uv));
+ float left = mod(cell.x, circumference);
+ float right = mod(cell.x + 1.0, circumference);
+ return mix(mix(bark_hash(vec2(left, cell.y)), bark_hash(vec2(right, cell.y)), blend.x),
+  mix(bark_hash(vec2(left, cell.y + 1.0)), bark_hash(vec2(right, cell.y + 1.0)), blend.x), blend.y);
+}
+
 vec2 sycamore_plates(vec2 uv) {
  // Wrap the scale pattern at the cylindrical seam.
  vec2 point = uv * vec2(10.0, 3.45);
@@ -139,18 +148,31 @@ void fragment() {
   vec2 grain_uv = vec2(UV.x, -bark_uv.y);
   float grain_depth = 1.0;
   vec2 grain_normal = vec2(0.0);
+  bool beech = hardwood_bark == 1;
   bool maple = hardwood_bark == 6 || hardwood_bark == 7;
   bool tulip = hardwood_bark == 8;
   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
   // Tube profiles carry their actual taper. Root meshes without a profile use a mature side root.
   float bark_radius = tube_uv ? (UV2.x >= 0.0 ? UV2.x : 0.18) : bole_radius;
   float bark_maturity = 0.0;
-  if (hardwood_bark == 1) {
-   float bands = sin(grain_uv.y * 21.7 + 0.82 * sin(grain_uv.x * TAU * 4.0));
-   float streak = sin(grain_uv.x * TAU * 8.0 + 0.66 * sin(grain_uv.y * 2.81));
-   float mottling = 0.5 + 0.31 * streak + 0.073 * bands;
-   bark = mix(vec3(0.29, 0.30, 0.27), vec3(0.48, 0.48, 0.44), mottling);
-   grain_depth = 0.20;
+  if (beech) {
+   // Thin gray bark stays smooth. The broad stains and minute pores change color more than height.
+   bark_maturity = smoothstep(0.022, 0.205, bark_radius);
+   float mottling = 0.69 * wrapped_bark_noise(grain_uv * vec2(7.0, 1.9), 7.0)
+    + 0.31 * wrapped_bark_noise(grain_uv * vec2(23.0, 7.8) + vec2(4.2, 7.8), 23.0);
+   float lichen = smoothstep(0.54, 0.81, mottling) * bark_maturity;
+   vec2 pores = vec2(grain_uv.x * 36.0, grain_uv.y * 21.0);
+   vec2 cell = floor(pores);
+   float pore_seed = bark_hash(vec2(mod(cell.x, 36.0), cell.y));
+   vec2 pore_pos = fract(pores) - vec2(0.35 + pore_seed * 0.31, 0.30 + 0.31 * pore_seed);
+   float pore = (1.0 - smoothstep(0.08, 0.23, length(pore_pos * vec2(0.65, 2.27))))
+    * smoothstep(0.51, 0.90, pore_seed);
+   vec3 gray = mix(vec3(0.315, 0.330, 0.324), vec3(0.247, 0.261, 0.254), bark_maturity);
+   gray *= (0.86 + 0.24 * mottling) * (1.0 - 0.20 * pore);
+   gray = mix(gray, vec3(0.391, 0.409, 0.336), 0.30 * lichen);
+   float slender = 1.0 - smoothstep(0.004, 0.018, bark_radius);
+   bark = mix(gray, vec3(0.255, 0.196, 0.141) * (0.91 + 0.25 * mottling), slender);
+   grain_depth = 0.052;
   } else if (hardwood_bark == 2) {
    float plank = grain_uv.x * 17.0 + 0.15 * sin(grain_uv.y * 7.1);
    float column = mod(floor(plank), 17.0);
@@ -273,12 +295,13 @@ void fragment() {
   if (tube_uv) {
    photo_uv.y = UV.y * bark_photo_scale.y + photo_phase * 0.71;
   }
-  photo_uv += 0.105 * vec2(sin(photo_uv.y * 1.91 + UV.x * TAU),
+  float photo_warp = beech ? 0.021 : 0.105;
+  photo_uv += photo_warp * vec2(sin(photo_uv.y * 1.91 + UV.x * TAU),
    sin(UV.x * TAU * 2.0 - photo_uv.y * 0.64));
   vec4 photo = texture(bark_photo, photo_uv);
   float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
-  if (hardwood_bark == 1) {
-   photo_weight *= 0.62;
+  if (beech) {
+   photo_weight *= mix(0.055, 0.28, bark_maturity);
   } else if (hardwood_bark == 3) {
    photo_weight *= mix(0.33, 0.72, smoothstep(0.48, 3.6, region_height));
   } else if (maple) {

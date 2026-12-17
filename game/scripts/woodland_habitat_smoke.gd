@@ -247,6 +247,7 @@ func _woodland() -> void:
  _tree_surfaces(map)
  _maple_forms(map)
  _sugar_maple_leaves(map)
+ _beech_forms(map)
  _tulip_tree_forms(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
@@ -1218,6 +1219,41 @@ func _sugar_maple_leaves(map: WoodlandWorld) -> void:
  _check(attachment,"Sugar maple shoots have upward-facing green and turning blades with their own vein texture")
  _check(forms and litter.multimesh.instance_count>0 and Array(fallen).any(func(point: Vector2) -> bool:
   return point.is_equal_approx(Vector2(.99,.533))),"Two sugar maple outlines appear on shoots and carry into the leaf litter")
+
+func _beech_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/AmericanBeech") as MultiMeshInstance3D
+ var mature: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.BEECH,null,null,false)
+ var bounds := mature.get_aabb().size
+ _check(maxf(bounds.x,bounds.z)>bounds.y*.76 and bounds.distance_to(distant.get_aabb().size)<1.0,
+  "The wide American beech crown keeps the same profile at both draw distances")
+ var sapling := map.get_node(^"WoodlandExpansion/YoungTrees/AmericanBeechSaplings") as MultiMeshInstance3D
+ var young: Mesh = sapling.multimesh.mesh
+ var bark := young.surface_get_material(0) as ShaderMaterial
+ var mature_bark := mature.surface_get_material(0) as ShaderMaterial
+ var widths: PackedVector2Array = young.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(bark.get_shader_parameter("hardwood_bark")==1 and mature_bark.get_shader_parameter("hardwood_bark")==1
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.BEECH)
+  and not widths.is_empty() and Array(widths).all(func(point: Vector2) -> bool:
+   return point.x>0.0 and point.x<.05),
+  "Young beeches use the smooth bark profile and carry branch radii into their fine twigs")
+ var uvs: PackedVector2Array = young.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+ var normals: PackedVector3Array = young.surface_get_arrays(1)[Mesh.ARRAY_NORMAL]
+ var upward := Array(normals).filter(func(point: Vector3) -> bool: return point.y>.05).size()
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/BeechLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ var tooth_sites := {}
+ for point in fallen:
+  if point.x<=.55 or point.y<0.0:
+   continue
+  var vein := (point.y-.117*(point.x-.5)/.49-.047)/.068
+  var index := roundi(vein)
+  if index>=0 and index<12 and absf(vein-index)<.003:
+   tooth_sites[index] = true
+ _check(tooth_sites.size()==12 and upward>normals.size()*.70 and not uvs.is_empty()
+  and Array(uvs).all(func(point: Vector2) -> bool:
+   return point.y>=Trees.Shoots.BEECH_VEIN_UV and point.y<Trees.Shoots.BEECH_VEIN_UV+.41),
+  "Beech saplings use modeled leaves with upward faces, and fallen leaves preserve all twelve vein tips")
 
 func _tulip_tree_forms(map: WoodlandWorld) -> void:
  var batch := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/TulipTree") as MultiMeshInstance3D

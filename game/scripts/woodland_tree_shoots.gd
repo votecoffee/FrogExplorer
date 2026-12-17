@@ -7,6 +7,8 @@ const HEMLOCK := &"EasternHemlock"
 const FIR := &"BalsamFir"
 const SPRUCE := &"RedSpruce"
 const CEDAR := &"NorthernWhiteCedar"
+const BEECH := &"AmericanBeech"
+const BEECH_VEIN_UV := 5.0
 const HICKORY := &"ShagbarkHickory"
 const OAK := &"WhiteOak"
 const WILLOW := &"BlackWillow"
@@ -31,7 +33,10 @@ static func sugar_maple_tissue() -> Texture2D:
  return _sugar_tissue
 
 static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
-                   species: StringName, base_tone: Color, rng: RandomNumberGenerator) -> Vector3:
+                   species: StringName, base_tone: Color, rng: RandomNumberGenerator,
+                   shoot_scale := 1.0) -> Vector3:
+ if species==BEECH:
+  return _beech_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
  var across := direction.cross(reference).normalized()
@@ -74,6 +79,46 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  if species==TULIP:
   _tulip_bud(wood,tip,(tip-elbow).normalized(),across)
  return tip if species==HEMLOCK else elbow.lerp(tip,.50)
+
+static func _beech_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
+                          tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
+ var forward := heading.normalized()
+ var across := forward.cross(Vector3.UP).normalized()
+ var reach := rng.randf_range(.265,.383)*scale
+ var stem := PackedVector3Array([root])
+ var radii := PackedFloat32Array([.0053*scale])
+ var profile := _shape(BEECH)
+ var twig := Color("#8b7057")
+ var season := rng.randf_range(.09,.69)
+ for node in range(1,8):
+  var station := node/7.0
+  var side := 1.0 if node%2==0 else -1.0
+  var point := root+forward*reach*station+across*side*reach*(.020-.006*station)
+  point += Vector3.UP*(sin(station*PI)*.018-.036*station*station)*scale
+  stem.append(point)
+  radii.append(lerpf(.0053,.0009,station)*scale)
+  if node==7:
+   continue
+  var outward := (forward*rng.randf_range(.29,.71)+across*side+Vector3.UP*rng.randf_range(-.22,.20)).normalized()
+  var length := float(profile.length)*lerpf(.83,1.0,scale)*rng.randf_range(.81,1.25)
+  var base := point+outward*length*float(profile.petiole)+Vector3.UP*.0028
+  Forms.tube(wood,[point,base],[.00124,.00068],Color("#92934e"),5,1.0,.0,true)
+  var leaf_tone := tone.lightened(rng.randf_range(.045,.20)).darkened(rng.randf_range(.0,.10))
+  var age := clampf(season+rng.randf_range(-.25,.23),0.0,1.0)
+  _blade(leaves,profile,base,outward,length,rng.randf_range(-.49,.49),leaf_tone,BEECH_VEIN_UV+.40*age)
+  if node==5:
+   _beech_bud(wood,point,(forward+across*side*.73+Vector3.UP*.36).normalized(),.72)
+ Forms.tube(wood,stem,radii,twig,6,1.0,.022,true)
+ _beech_bud(wood,stem[-1],(stem[-1]-stem[-2]+Vector3.UP*.012).normalized(),1.0)
+ return stem[3]
+
+static func _beech_bud(wood: SurfaceTool, origin: Vector3, heading: Vector3, scale: float) -> void:
+ var length := .020*scale
+ var end := heading*length
+ var bud := Color("#9d7960")
+ Forms.tube(wood,[origin,origin+end*.23,origin+end*.55,origin+end*.81,origin+end],
+  [.0011*scale,.0025*scale,.00225*scale,.0013*scale,.00010],
+  bud,6,.83,.035,true)
 
 static func _tulip_bud(wood: SurfaceTool, tip: Vector3, heading: Vector3, across: Vector3) -> void:
  # Two smooth scales meet lengthwise on the flattened tip bud.
@@ -168,6 +213,7 @@ static func _shape(species: StringName) -> Dictionary:
  var profile: Dictionary = BLADES.data[species].duplicate()
  var sugar := species==SUGAR_MAPLE
  _triangulate_blade(profile,profile.outline,sugar)
+ profile.beech = species==BEECH
  if sugar:
   var shade := {"length":profile.length,"petiole":profile.petiole,"half_width":profile.shade_half_width}
   _triangulate_blade(shade,profile.shade_outline,true)
@@ -216,11 +262,11 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
  var points: PackedVector2Array = profile.points
  var indices: PackedInt32Array = profile.triangles
  var sugar: bool = profile.sugar_maple
+ var beech: bool = profile.get("beech",false)
  leaves.set_uv(Vector2(1,veins))
  for side: float in [1.0,-1.0]:
   leaves.set_color(tone.darkened(.075 if side<0.0 else 0.0))
-  # Sugar maple uses upward winding so the pale side faces away from the light.
-  var reverse := (side<0.0)!=sugar
+  var reverse := (side<0.0)!=(sugar or beech)
   for index in range(0,indices.size(),3):
    for corner in 3:
     var point := points[indices[index+(2-corner if reverse else corner)]]
@@ -228,6 +274,9 @@ static func _blade(leaves: SurfaceTool, profile: Dictionary, base: Vector3,
     if sugar:
      var curl := .026*point.x*point.x*sin(point.y*7.5+roll*2.7+side*.76)
      camber = length*(.051*sin(PI*point.y)*(1.0-.68*point.x*point.x)-.066*point.y*point.y+curl)
+    elif beech:
+     var rib := cos(TAU*(point.y-.117*point.x-.047)/.068)
+     camber = length*(.061*sin(PI*point.y)*(1.0-.57*point.x)-.080*point.y*point.y+.0068*rib*point.x)
     leaves.set_uv2(Vector2(.5+side*point.x*.49,point.y))
     var sweep := bow*point.y*point.y
     leaves.add_vertex(base+forward*length*point.y+side_axis*(width*point.x*side+sweep)+normal*camber)

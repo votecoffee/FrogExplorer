@@ -61,8 +61,26 @@ SUGAR_VEINS = (
     (.31, .0021, ((.381, .769), (.398, .848), (.439, .889))),
     (.32, .0020, ((.140, .521), (.116, .580), (.105, .665))),
 )
-BEECH = ((0, 0), (.09, .36), (.21, .68), (.37, .87), (.52, .82),
-         (.67, .64), (.80, .41), (.91, .18), (1, 0))
+# Broadly wedge-shaped base, long acuminate tip. Every lateral vein ends at a tooth.
+BEECH = ((0, 0), (.054, .23), (.15, .53), (.27, .79), (.43, .96), (.54, .95),
+         (.66, .83), (.75, .66), (.83, .45), (.90, .26), (.96, .10), (1, 0))
+BEECH_FIRST_VEIN = .047
+BEECH_VEIN_SPACING = .068
+BEECH_VEIN_SLOPE = .117
+
+def beech_veins():
+    result = []
+    for index in range(12):
+        foot = BEECH_FIRST_VEIN + index * BEECH_VEIN_SPACING
+        sample = foot + .08
+        for (a, lo), (b, hi) in zip(BEECH, BEECH[1:]):
+            if a <= sample <= b:
+                width = lo + (hi - lo) * (sample - a) / (b - a) + .035
+                result.append((foot, foot + BEECH_VEIN_SLOPE * width, width))
+                break
+    return result
+
+BEECH_VEINS = beech_veins()
 HICKORY = ((0, 0), (.11, .24), (.28, .62), (.44, .91), (.56, .95),
            (.69, .72), (.82, .46), (.93, .20), (1, 0))
 # Broad basal lobes and pointed upper corners enclose a wide, truncated notch.
@@ -86,7 +104,7 @@ LEAF_DIMENSIONS = {
     "sugar_maple": (29, 15.9), "beech": (25, 9.8), "hickory": (36, 5.1),
     "tulip": (29, 17.5), "sycamore": (32, 19), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
-PETIOLES = {"maple": .38, "sugar_maple": .53, "tulip": .53, "sycamore": .27, "cottonwood": .51}
+PETIOLES = {"maple": .38, "sugar_maple": .53, "beech": .089, "tulip": .53, "sycamore": .27, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
@@ -128,7 +146,13 @@ def leaf_outline(species):
                     for a, b, c in zip(before, joint, after)
                 ))
         return rounded + [points[-1]]
-    if species in ("birch", "beech", "hickory", "cottonwood", "willow", "basswood"):
+    if species == "beech":
+        serrated = [(0, 0), (.044, .191)]
+        for _, along, width in BEECH_VEINS:
+            serrated.extend(((along - .021, width - .074), (along, width),
+                             (along + .023, width - .083)))
+        return serrated + [(.884, .287), (.932, .158), (.971, .066), (1, 0)]
+    if species in ("birch", "hickory", "cottonwood", "willow", "basswood"):
         # The coarse cottonwood teeth stand out against its triangular blade.
         points = LEAF_OUTLINES[species]
         tooth, notch = {"birch": (.095, .035), "cottonwood": (.075, .040),
@@ -198,6 +222,11 @@ def broad_leaf(draw, species, joint, angle, length, width, rng, variant=0):
             for along, spread in ((.16, .39), (.51, .88)):
                 line(draw, [at(0), at(along * .46, side * spread * .50),
                             at(along, side * spread)], base_tone + 21, .42)
+            continue
+        if species == "beech":
+            for foot, along, width in BEECH_VEINS:
+                line(draw, [at(foot), at(foot + .028 * width, side * width * .25),
+                            at(along, side * width)], base_tone - 27, .32)
             continue
         if species == "tulip":
             line(draw, [at(0), at(.234, side * .52), at(.511, side * .93)], base_tone + 23, .43)

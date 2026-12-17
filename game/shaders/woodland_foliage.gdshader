@@ -150,6 +150,7 @@ void fragment() {
  bool pickerel_fruit = pickerelweed && abs(UV2.y + 1.55) < 0.004;
  bool tulip_blade = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 4.0) < 0.01 && UV2.y >= 0.0;
  bool sugar_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 3.0 && UV.y < 3.5 && UV2.y >= 0.0;
+ bool beech_blade = (attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 5.0 && UV.y < 5.5 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -695,6 +696,30 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (beech_blade) {
+  // The leaf mesh and crown atlas use the same slant and spacing for twelve pairs of veins.
+  float along = UV2.y;
+  float width = abs(UV2.x - 0.5) / 0.49;
+  float order = (along - 0.117 * width - 0.047) / 0.068;
+  float softness = fwidth(order);
+  float pairs = 1.0 - smoothstep(0.020, 0.110 + min(0.18, softness), abs(fract(order + 0.5) - 0.5));
+  pairs *= smoothstep(-0.16, 0.04, order) * (1.0 - smoothstep(11.0, 11.20, order))
+   * (1.0 - smoothstep(0.20, 0.7, softness));
+  float midrib = 1.0 - smoothstep(0.012, 0.040 + min(0.10, fwidth(width)), width);
+  float grain = sin(width * 29.1 + along * 17.9) * sin(along * 51.3 - width * 17.4);
+  float season = smoothstep(5.14, 5.43, UV.y + 0.036 * grain + 0.037 * width);
+  vec3 green = tone * vec3(0.77, 0.87, 0.67);
+  vec3 copper = mix(vec3(0.57, 0.434, 0.113), vec3(0.51, 0.316, 0.075), width * 0.45);
+  tone = mix(green, copper, season) * (0.96 + 0.080 * grain + 0.043 * width);
+  if (FRONT_FACING) {
+   tone *= 1.0 - pairs * (0.11 + 0.047 * grain);
+   tone = mix(tone, tone * vec3(1.26, 1.29, 1.03), midrib * 0.50);
+  } else {
+   tone = mix(tone, mix(vec3(0.45, 0.53, 0.334), vec3(0.59, 0.476, 0.265), season), 0.34);
+   tone = mix(tone, tone * vec3(1.16, 1.18, 1.08), max(midrib * 0.73, pairs * (0.43 + 0.055 * grain)));
+  }
+  leaf_detail = 0.96;
+  transmission = 0.54;
  } else if (sugar_blade) {
   vec3 tissue = texture(sugar_maple_tissue, UV2).rgb;
   float age = clamp((UV.y - 3.0) / 0.4, 0.0, 1.0);
@@ -921,8 +946,12 @@ void fragment() {
   || (jack_leaf && abs(UV2.y + 1.46) < 0.005)
   || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
  float gloss = tulip_blade ? max(0.24, leaf_gloss) : leaf_gloss;
- if (sugar_blade && FRONT_FACING) {
-  gloss = max(gloss, 0.17);
+ if (FRONT_FACING) {
+  if (sugar_blade) {
+   gloss = max(gloss, 0.17);
+  } else if (beech_blade) {
+   gloss = max(gloss, 0.34 * (1.0 - smoothstep(5.20, 5.40, UV.y)));
+  }
  }
  float wax = leaf_detail * gloss * (1.0 - 0.58 * underside);
  bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
