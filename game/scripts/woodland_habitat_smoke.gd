@@ -8,6 +8,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
 const Gorge = preload("res://scripts/woodland_gorge.gd")
+const Trails = preload("res://scripts/woodland_trails.gd")
 const Bumblebee = preload("res://scripts/woodland_bumblebee.gd")
 
 var game: Node3D
@@ -2480,6 +2481,71 @@ func _river_gorge(map: WoodlandWorld) -> void:
  _check(used and map.field_guide.has_subject("Belted kingfisher"),
   "The gorge kingfisher uses the selected bank and a submerged strike site and is discoverable in the Field Guide")
 
+func _habitat_trails(map: WoodlandWorld) -> void:
+ const Expansion = WoodlandWorld.WoodlandExpansion
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ var expansion := map.get_node(^"WoodlandExpansion") as Expansion
+ var all_routes := Trails.CONNECTORS.values()
+ all_routes.append_array([Expansion.TRAIL,Wetlands.TRAIL,Fen.TRAIL,Gorge.PATH,
+  Landforms.MOUNTAIN_APPROACH,Landforms.RIDGE_PATH,Landforms.BEACH_PATH])
+ var connected := [Trails.CONNECTORS.pond_east]
+ var remaining := all_routes.filter(func(path: Array) -> bool: return path!=Trails.CONNECTORS.pond_east)
+ while not remaining.is_empty():
+  var linked := remaining.filter(func(path: Array) -> bool:
+   return connected.any(func(other: Array) -> bool:
+    return (_touches_segment(path[0],other) or _touches_segment(path[-1],other)
+     or _touches_segment(other[0],path) or _touches_segment(other[-1],path))))
+  if linked.is_empty():
+   break
+  connected.append_array(linked)
+  for path: Array in linked:
+   remaining.erase(path)
+ _check(remaining.is_empty(),"Every habitat route connects to the walking network from Vernal Pond")
+ var collision := map.get_world_3d().direct_space_state
+ for id: StringName in Trails.CONNECTORS:
+  var route: Array = Trails.CONNECTORS[id]
+  var stays_clear := _dry_trail_grade(map,route)<.94
+  for index in range(1,route.size()):
+   var a: Vector2 = route[index-1]
+   var b: Vector2 = route[index]
+   var side := a.direction_to(b).orthogonal()
+   var steps := ceili(a.distance_to(b)/.29)
+   for step in steps+1:
+    var point := a.lerp(b,step/float(steps))
+    stays_clear = stays_clear and Trails.cover(point)>.95
+    for offset: float in [-.39,.39]:
+     stays_clear = stays_clear and not is_finite(map.wildlife_habitats.water_at.call(point+side*offset))
+    var ground := map.to_global(expansion.terrain_pose(point).origin)
+    var probe := PhysicsRayQueryParameters3D.create(ground+Vector3.UP*.47,ground-Vector3.UP*.040,1)
+    probe.hit_from_inside = true
+    var hit := collision.intersect_ray(probe)
+    stays_clear = stays_clear and not hit.is_empty() and hit.position.y<=ground.y+.085
+  _check(stays_clear,"%s has a continuous dry tread without solid obstacles" % id)
+ var signs := expansion.get_node(^"HabitatWayposts")
+ var readable := signs.get_child_count()==Trails.WAYPOSTS.size()
+ var directions := 0
+ for post: Node3D in signs.get_children():
+  var point := Vector2(post.position.x,post.position.z)
+  var junction: Vector2 = post.get_meta("junction")
+  readable = readable and not is_finite(map.wildlife_habitats.water_at.call(point)) and point.distance_to(junction)<1.60
+  for arm: MeshInstance3D in post.find_children("*","MeshInstance3D",false,false):
+   if not arm.has_meta("waypoint"):
+    continue
+   var target: Vector2 = arm.get_meta("waypoint")
+   var horizontal := Vector2(arm.basis.x.x,arm.basis.x.z)
+   readable = readable and horizontal.dot(junction.direction_to(target))>.999
+   readable = readable and all_routes.any(func(path: Array) -> bool:
+    return _touches_segment(junction,path) and _touches_segment(target,path))
+   readable = readable and arm.get_child_count()==2
+   directions += 1
+ _check(readable and directions>=30,"Junction wayposts stand on dry shoulders and point along the connected paths")
+
+func _touches_segment(at: Vector2, path: Array) -> bool:
+ for index in range(1,path.size()):
+  if at.distance_to(Geometry2D.get_closest_point_to_segment(at,path[index-1],path[index]))<.39:
+   return true
+ return false
+
 func _bay_perch_cover(map: WoodlandWorld) -> void:
  var lake := map.lake_wildlife
  var school: Array[Dictionary] = []
@@ -3819,6 +3885,9 @@ func _run() -> void:
  await process_frame
  _habitat_population(game.woodland)
  _river_gorge(game.woodland)
+ await physics_frame
+ await physics_frame
+ _habitat_trails(game.woodland)
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)

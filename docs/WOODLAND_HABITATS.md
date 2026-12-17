@@ -21,6 +21,19 @@ the sheltered bay, and the open Lake Ontario edge use the landform generator
 for their boundaries. The rest of the map uses the hardwood forest assignment.
 [New York ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html)
 
+## Walking between habitats
+
+The first waypost is on the south bank of Vernal Pond. Follow the worn tread
+and the wooden arrows at each fork. The arrows point along the marked route.
+
+| Route | Follow the signs |
+| --- | --- |
+| Vernal Pond to the meadow, creek and lake | Take the meadow spur south, or follow the east-bank trail to the Woodland Creek spur and Woodland Lake. |
+| Fen, cedar swamp and marsh | Take the Marl Fen fork from the pond-to-lake trail. Continue along the dry edge to the cedar swamp lookout, or cross the woodland link to the reed-bed lookout in Woodland Marsh. |
+| Marsh to gorge, bog and swamp | Follow the outer marsh bank to the gorge fork. One arm follows the west rim to the Genesee Gorge overlook. The other leads to the sphagnum bog and Maple Swamp lookouts. |
+| Vernal Pond to Adirondack Ledges | Take the west-bank trail through hardwood forest to the switchbacks through mixed woods and spruce–fir forest. |
+| Woodland Lake to Lake Ontario | Take the south-shore trail, with branches to Backshore Meadow, Barrier Bay and the dune-side Quiet Shore lookout. The main trail reaches Barrier Beach on Lake Ontario. |
+
 ## Woodland habitat rosters
 
 These rosters list selected encounters already on the map and the next

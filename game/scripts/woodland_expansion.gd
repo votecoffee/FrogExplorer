@@ -15,8 +15,10 @@ const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
+const Trails = preload("res://scripts/woodland_trails.gd")
+const Waypost = preload("res://scripts/woodland_waypost.gd")
 const PLAY_HALF := 210.0
-const TILE_SIZE := 36.0
+const TILE_SIZE := Trails.TILE_SIZE
 const TILE_HALF := TILE_SIZE / 2.0
 const STEPS := 16
 const CLEARING_STEPS := 128
@@ -233,12 +235,14 @@ func _ready() -> void:
   cover.moss_texture = floor_material.get_shader_parameter("moss_texture")
  add_child(cover)
  _mist()
- _add_sign(Vector2(5.4, 1.9), "Great Oak  •  Woodland Lake\nNortheast  ↗")
- _add_sign(Vector2(22.5, -8.2), "Great Oak  •  Woodland Lake\nFollow the shore trail  →")
+ _wayposts()
  _regional_landmarks()
- _add_sign(Vector2(28.92,-13.43), "Marsh & Maple Swamp\nFollow the narrow trail")
- _add_sign(Vector2(27.94,-22.13), "Woodland Marsh\nDense Reed Bed • Maple Swamp beyond")
- _add_sign(Vector2(18.10,-37.62), "Sphagnum Bog\nJust over the low rise")
+ _add_sign(Vector2(29.6,-20.8), "Woodland Marsh\nReed-bed lookout ahead")
+ _add_sign(Vector2(18.74,-38.15), "Sphagnum Bog\nLook for pitchers on the peat mat")
+ _add_sign(Vector2(14.15,-37.90), "Maple Swamp Lookout\nFlooded roots and shallow pools")
+ _add_sign(Vector2(3.83,-34.1), "Cedar Swamp Lookout\nWatch the shaded pools")
+ _add_sign(Vector2(24.56,-5.45), "Woodland Creek Lookout\nWatch the riffles from the bank")
+ _add_sign(Vector2(123.1,9.3), "Barrier Bay Lookout\nSheltered shallows and open water")
  lake_wildlife = LakeWildlife.new()
  lake_wildlife.name = "LakeWildlife"
  lake_wildlife.use_woodland_waterfowl_models = true
@@ -258,6 +262,8 @@ static func _terrain_steps(area: Rect2) -> int:
  if area.intersects(Fen.TRAIL_BOUNDS):
   return 48
  if area.intersects(Landforms.MOUNTAIN_BOUNDS) or area.intersects(Landforms.BAY_BOUNDS) or area.intersects(Landforms.BACKSHORE_BOUNDS):
+  return 48
+ if Trails.crosses_tile(area):
   return 48
  var lake_bounds := Rect2(LAKE_CENTER-LAKE_EXTENT,LAKE_EXTENT*2.0).grow(4.0)
  return STEPS*2 if lake_bounds.intersects(area) else STEPS
@@ -334,7 +340,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    var wetland_mask := Wetlands.sediment(point,elevation) if wetland_tile else Vector2.ZERO
    var bog_cover := Wetlands.Bog.mat_cover(point) if wetland_tile else 0.0
    var fen_soil := Fen.soil_cover(point)
-   var trail_cover := maxf(Landforms.trail_cover(point),Fen.trail_cover(point))
+   var trail_cover := maxf(Trails.cover(point),maxf(Landforms.trail_cover(point),Fen.trail_cover(point)))
    if gorge_tile:
     trail_cover = maxf(trail_cover,Gorge.trail_cover(point))
    if use_fallback:
@@ -353,7 +359,9 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     colors.append(color.lerp(mineral,fen_soil.x))
    elif Fen.AREA.has_point(point):
     colors.append(Color(fen_soil.x,fen_soil.y,trail_cover,0.0))
-   elif Wetlands.AREA.has_point(point) or Creek.REACH.has_point(point):
+   elif Wetlands.AREA.has_point(point):
+    colors.append(Color(trail_cover,wetland_mask.x,wetland_mask.y,bog_cover))
+   elif Creek.REACH.has_point(point):
     var depth := Creek.grade(point.x)-elevation
     colors.append(Color(clampf(.5+depth,0.0,1.0),wetland_mask.x,wetland_mask.y,bog_cover))
    else:
@@ -424,6 +432,8 @@ func _forest() -> void:
      continue
     var species := _grove_species(shore,rng.randf())
     var tree := _tree_placement(point,species)
+    if Trails.connector_distance(point)<1.35:
+     continue
     if Creek.bank_distance(point)<1.42 or Wetlands.contains_surface(point):
      continue
     if Gorge.contains(point) or Gorge.trail_cover(point)>.07:
@@ -764,14 +774,9 @@ func _cottonwood_placements(sites: Array, sapling: bool) -> Array[Transform3D]:
  return placements
 
 func _regional_landmarks() -> void:
- _add_sign(Vector2(-7.4,-3.1),"Adirondack Ridge\nFollow the northwest trail")
- _add_sign(Vector2(-133,-145),"Adirondack Ridge\nSwitchbacks to the overlook")
  _add_sign(Landforms.OVERLOOK+Vector2(-1.3,.45),"Adirondack Ridge\nBedrock overlook")
- _add_sign(Vector2(15.5,-3.3),"Barrier Bay\nTake the trail around the south shore")
- _add_sign(Vector2(42,2.2),"Lake Ontario Shore\nFollow the trail east to Barrier Bay")
- _add_sign(Vector2(108.3,5.0),"Backshore meadow\nWatch for the northern harrier")
- _add_sign(Vector2(118.7,.5),"Barrier Bay\nSand beach  •  Lake Ontario")
- _add_sign(Vector2(132.0,-13.0),"Quiet shore\nWatch for piping plovers from the dunes")
+ _add_sign(Vector2(130.63,-12.60),"Quiet Shore\nWatch for piping plovers from the dunes")
+ _add_sign(Landforms.BARRIER_BEACH+Vector2(.32,.86),"Barrier Beach\nLake Ontario on the north shore")
 
 func _regional_rock_fields() -> void:
  var group := Node3D.new()
@@ -1010,8 +1015,7 @@ func _river_gorge() -> void:
  river.material_override = material
  river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  gorge.add_child(river)
- _add_sign(Vector2(29.3,-37.45),"Genesee River Gorge\nNorth to the rim overlook")
- _add_sign(Gorge.OVERLOOK,"Genesee Gorge Overlook\nHemlock rim and river shelves")
+ _add_sign(Gorge.OVERLOOK+Vector2(.2,.88),"Genesee Gorge Overlook\nHemlock rim and river shelves")
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
  species: StringName = &"", custom := PackedColorArray(), tints := PackedColorArray()) -> MultiMeshInstance3D:
@@ -1675,6 +1679,9 @@ func _understory() -> void:
  var wetland := wetland_placements(true)
  for species: StringName in wetland:
   clusters[species] = wetland[species]
+ for species: StringName in clusters:
+  clusters[species] = clusters[species].filter(func(pose: Transform3D) -> bool:
+   return Trails.connector_distance(Vector2(pose.origin.x,pose.origin.z))>=.62)
  var leaves := Plants.material()
  for species: StringName in Plants.SPECIES:
   var stand: Array = clusters[species]
@@ -2483,6 +2490,18 @@ func _duckweed_placements(center: Vector2, pond_bank: Callable, water_at: Callab
     layouts.append(Transform3D(pose,Vector3(at.x,level,at.y)))
     occupied.append(at)
  return layouts
+
+func _wayposts() -> void:
+ var route_signs := Node3D.new()
+ route_signs.name = "HabitatWayposts"
+ add_child(route_signs)
+ var timber := _material(Color("#4a3120"))
+ for id: StringName in Trails.WAYPOSTS:
+  var layout: Array = Trails.WAYPOSTS[id]
+  var post := Waypost.build(layout[0],layout[2],timber)
+  post.name = id
+  post.position = terrain_pose(layout[1]).origin
+  route_signs.add_child(post)
 
 func _add_sign(point: Vector2, words: String) -> void:
  var signpost := Node3D.new()

@@ -7,7 +7,7 @@ const HEAD := -114.0
 const MOUTH := -43.0
 const OVERLOOK := Vector2(41.6,-68.0)
 const PATH := [Vector2(29.0,-37.0),Vector2(37.0,-47.0),Vector2(36.5,-55.0),Vector2(37.8,-62.5),OVERLOOK]
-const PATH_GRADES := [4.6,5.2,5.8,6.5,7.1]
+const PATH_GRADES := [.12,5.2,5.8,6.5,7.1]
 const RIFFLES := [-103.0,-88.0,-70.0,-56.0]
 
 static func center(z: float) -> float:
@@ -55,8 +55,10 @@ static func trail_cover(point: Vector2) -> float:
  return 1.0-smoothstep(.62,1.44,path_pose(point).x)
 
 static func terrain_height(point: Vector2, base: float) -> float:
+ var walk := path_pose(point)
+ var trail := 1.0-smoothstep(.66,2.45,walk.x)
  if not AREA.has_point(point):
-  return base
+  return lerpf(base,walk.y,trail)
  var z := point.y
  var distance := absf(point.x-center(z))
  var across := distance/width(z)
@@ -69,8 +71,7 @@ static func terrain_height(point: Vector2, base: float) -> float:
  var relief := 4.8+1.13*sin(z*.184)+.80*cos(z*.38)
  profile += wall*relief+steps+.22*wall*sin(point.x*2.7+z*.85)
  var height := lerpf(base,profile,edge*(1.0-smoothstep(10.7,16.3,distance)))
- var walk := path_pose(point)
- return lerpf(height,walk.y,1.0-smoothstep(.66,2.45,walk.x))
+ return lerpf(height,walk.y,trail)
 
 static func sediment(point: Vector2, elevation: float) -> Vector2:
  if not contains(point):

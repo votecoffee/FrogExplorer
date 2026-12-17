@@ -554,6 +554,7 @@ func _terrain() -> MeshInstance3D:
    surface.set_color(color)
    surface.set_uv(point*.3)
    var trail_cover := maxf(WoodlandLandforms.trail_cover(point),WoodlandFen.trail_cover(point))
+   trail_cover = maxf(trail_cover,WoodlandExpansion.Trails.cover(point))
    surface.set_uv2(Vector2(0.0,trail_cover))
    surface.set_normal(Vector3(dx,.04,dz).normalized())
    surface.add_vertex(Vector3(point.x,height,point.y))

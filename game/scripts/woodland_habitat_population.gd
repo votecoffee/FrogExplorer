@@ -7,6 +7,7 @@ const Creek = preload("res://scripts/woodland_creek.gd")
 const Gorge = preload("res://scripts/woodland_gorge.gd")
 const Wetlands = preload("res://scripts/woodland_wetlands.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
+const Trails = preload("res://scripts/woodland_trails.gd")
 const Models = preload("res://scripts/woodland_downloaded_model.gd")
 const NPC = preload("res://animals/woodland_npc.tscn")
 const GOLDEN_ANGLE := 2.399963
@@ -158,7 +159,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   var radial := Vector2.from_angle(azimuth+GOLDEN_ANGLE*index)*sqrt((float(index)+.2)/116.0)
   var point := center+radial*spread
   if medium!=Medium.WATER and (trail_distance.call(point)<.85 or Landforms.trail_cover(point)>.45
-    or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79):
+    or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79
+    or Trails.connector_distance(point)<.68):
    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue

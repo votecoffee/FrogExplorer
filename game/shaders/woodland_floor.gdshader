@@ -47,7 +47,7 @@ void vertex() {
      && all(lessThanEqual(floor_position, wetland_region.zw))) {
   wetland_masks = COLOR.gb;
   bog_cover = COLOR.a;
-  landform_cover = vec4(0.0);
+  landform_cover = vec4(0.0, 0.0, COLOR.r, 0.0);
  }
  if (exterior_tile && all(greaterThanEqual(floor_position, creek_region.xy))
      && all(lessThanEqual(floor_position, creek_region.zw))) {
