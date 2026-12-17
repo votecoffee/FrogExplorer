@@ -37,7 +37,7 @@ These checks guide practice. No grade norms, diagnostic cutoffs or equivalent fo
 
 ## Plan a first visit
 
-Open **Start → Plan a first visit** for a short menu of 14 activities. Select one question the learner cares about. Choose any setting. Only the helper sees the age bands. The larger table below gives additional choices from the full course.
+In the game open **Learning Center → Word Study Course → Plan a first visit → Open with helper**. In the offline fieldbook use **Start → Plan a first visit**. Pick one question the learner cares about. Both menus offer 14 activities. Only the helper sees the age bands. An older reader can start with an earlier pattern, and a younger reader can try a familiar subject term. The larger table below gives additional choices from the full course.
 
 | Setting | Short menu | Question to take to My plan |
 | --- | --- | --- |
@@ -48,11 +48,15 @@ Open **Start → Plan a first visit** for a short menu of 14 activities. Select 
 | Grades 6–8 | F110.re or F113.inter | Does the whole base survive? Ask about the meaning of the prefix after the attempt. |
 | Grades 9–12 | F116.ion or F121.hydro, with F123.fieldSteady for a separate visit | Can the reader recover a verb or explain a term in context? Record spelling, reading and meaning separately. |
 
-**During the visit.** For a pair, choose **Read** or **Spell**. Keep the private preview out of sight. If the spoken word is new, mark **Unfamiliar spoken word**. For prefixes and suffixes also record spoken familiarity on each turn. Preserve the learner’s first response and any assistance. Mark the named parts before judging the turn. Leave any unasked turn open. Use **Pause or finish → My plan** to review a visit. Resume only before teaching, with the same reader and mode.
+**During the visit.** For a pair, choose **Read** or **Spell**. Keep the private preview out of sight. If the spoken word is new, mark **Unfamiliar spoken word**. For prefixes and suffixes also record spoken familiarity on each turn. Preserve the learner’s first response and any assistance. Mark the named parts before judging the turn. Leave any unasked turn open. Resume only before teaching, with the same reader and mode.
+
+**Review in the game.** Choose the same player, then **Word Study Course → My Course Plan → Review first visits → Open with helper**. Find the activity, form and direction. Check the date and visit number for a pair. This list also includes attempts at the same activities opened elsewhere in the course. You can resume the next turn or correct a recorded turn. The suggestion follows the corrected record. You decide whether to keep a practice choice. Save private text explicitly if you need it after closing. Keep names out of notes.
+
+**Review in the fieldbook.** Use **Pause or finish → My plan** in the same tab. The fieldbook holds a separate record. Print privately before closing the tab. Use the fieldbook for [comparing two helper sheets](#compare-two-helper-sheets).
 
 **One example.** A reader working on an equipment list leaves off final e in both F043.long spellings. Both vowel letters and all other letters are intact. Check **Observed**, **Changed**, **Observed** on each turn and mark **Target difficulty**. The plan suggests practicing final e in spelling. If the second attempt instead changes the vowel letter, leave the pattern open. With two independent responses try an unfamiliar label built from the same pattern. There is no automatic grade change.
 
-**Later.** Print privately before closing. For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
+**Later.** For a repeated need, teach the single part, try a different example together and note any support. Use **Later day · Form B** after instruction only if its examples remain unused. Return to the same feature and direction, keep each visit separate and record any change in assistance. The helper checks earlier paper records and dates. A fresh tab cannot enforce the interval. For play and subject reading choose a next activity together.
 
 ### Compare two helper sheets
 

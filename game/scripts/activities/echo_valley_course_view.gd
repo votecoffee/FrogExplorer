@@ -2,6 +2,7 @@ extends RefCounted
 
 const State = preload("res://scripts/activities/echo_valley_course_state.gd")
 const SecondaryView = preload("res://scripts/activities/echo_valley_secondary_view.gd")
+const VisitGuideView = preload("res://scripts/activities/echo_valley_visit_guide_view.gd")
 const PlayView = preload("res://scripts/activities/echo_valley_play_view.gd")
 const FirstStepsView = preload("res://scripts/activities/echo_valley_first_steps_view.gd")
 const SyllableView = preload("res://scripts/activities/echo_valley_syllable_view.gd")
@@ -47,6 +48,7 @@ var results_from_history := false
 var return_to_review_visit: Callable
 var return_from_guided_practice: Callable
 var secondary := SecondaryView.new()
+var starter := VisitGuideView.new()
 var play := PlayView.new()
 var first_steps := FirstStepsView.new()
 var syllables := SyllableView.new()
@@ -71,6 +73,9 @@ func show_home() -> void:
   panel.back_button.grab_focus()
   return
  _button("Browse word lessons", _show_chapters).grab_focus()
+ starter.panel = panel
+ if starter.has_activities():
+  _button("Plan a first visit · with a helper",starter.enter)
  _button("My Course Plan", _show_plan)
  _button("Find practice", _open_practice_finder)
  family_view.panel = panel
@@ -130,6 +135,9 @@ func show_home() -> void:
   _button("Saved course check results", _show_history)
 
 func back() -> void:
+ if panel.mode.begins_with("course_starter_"):
+  starter.back()
+  return
  if panel.mode.begins_with("course_syllable_"):
   syllables.back()
   return
@@ -297,6 +305,9 @@ func _show_plan(selected_unit := "") -> void:
  var state: State = panel.journal.course
  var units := state.practice_units()
  var chosen: Button
+ starter.panel = panel
+ if starter.has_records():
+  chosen = _button("Review first visits · with a helper",starter.enter.bind(true))
  if not state.play.choices.is_empty():
   chosen = _button("Chosen play activities", play.show_choices)
  for section in [first_steps,consonants,vowels,alternatives,syllables,endings,derivation]:
