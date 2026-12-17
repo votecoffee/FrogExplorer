@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
-const SPECIES := [&"WhiteOak",&"EasternWhitePine",&"EasternHemlock",&"SugarMaple",
+const SPECIES := [&"WhiteOak",&"EasternWhitePine",&"EasternHemlock",&"NorthernWhiteCedar",&"SugarMaple",
  &"PaperBirch",&"AmericanSycamore",&"ShagbarkHickory",&"AmericanBeech",&"AmericanBasswood"]
 const STEM := Color("#80704b")
 
@@ -20,6 +20,8 @@ static func append(surface: SurfaceTool, species: StringName, anchor: Vector3,
    var base := _stalk(surface,anchor,forward*.004+Vector3.DOWN*.006,.0009)
    _cone(surface,base,(Vector3.DOWN+forward*.26).normalized(),across,.018*size,.0057*size,
     5,5,Color("#795639"))
+  &"NorthernWhiteCedar":
+   _white_cedar_cone(surface,anchor,forward,across,size)
   &"RedSpruce":
    var base := _stalk(surface,anchor,forward*.009+Vector3.DOWN*.009,.0012)
    _cone(surface,base,(Vector3.DOWN+forward*.16).normalized(),across,.042*size,.0108*size,
@@ -122,6 +124,35 @@ static func _cone(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Ve
    var rim := shoulder+normal*radius*.09+axis*length/rings*.45
    _rounded_scale(surface,root,shoulder,wing,rim,normal*radius*.079,
     wood.lightened(.11*sin(row*2.41+slot*3.12)))
+
+static func _white_cedar_cone(surface: SurfaceTool, anchor: Vector3, forward: Vector3, across: Vector3,
+                              size: float) -> void:
+ var axis := (Vector3.UP+forward*.46).normalized()
+ var radial := (across-axis*across.dot(axis)).normalized()
+ var base := _stalk(surface,anchor,axis*.0027*size,.00060*size)
+ var radius := .0030*size
+ var length := .0108*size
+ var tone := Color("#896544")
+ Forms.tube(surface,[base,base+axis*length*.29,base+axis*length*.70,base+axis*length*.86],
+  [radius*.31,radius*.48,radius*.41,.00049*size],tone.darkened(.27),7)
+ for pair in 4:
+  var t := pair/3.0
+  var normal := radial.rotated(axis,pair*PI*.5)
+  for sign_: float in [-1.0,1.0]:
+   var face := normal*sign_
+   var root := base+axis*(length*(.08+.47*t))+face*radius*.34
+   var shoulder := root+axis*length*.23+face*radius*(.68-.22*t)
+   var rim := shoulder+axis*length*(.28-.07*t)+face*radius*(.38-.22*t)
+   var wing := axis.cross(face).normalized()*radius*lerpf(.79,.51,t)
+   var color := tone.lightened(.075*sin(pair*3.90+sign_))
+   var curl := shoulder.lerp(rim,.63)
+   var spine := shoulder.lerp(rim,.27)
+   var outline := PackedVector3Array([root,shoulder-wing*.79,curl-wing*.68,rim,
+    curl+wing*.68,shoulder+wing*.79])
+   for edge in outline.size():
+    var next := (edge+1)%outline.size()
+    Forms.triangle(surface,outline[edge],outline[next],spine+face*radius*.21,color)
+    Forms.triangle(surface,outline[next],outline[edge],spine-face*radius*.02,color.darkened(.28))
 
 static func _rounded_scale(surface: SurfaceTool, base: Vector3, shoulder: Vector3, half_width: Vector3,
                            rim: Vector3, ridge: Vector3, tone: Color) -> void:

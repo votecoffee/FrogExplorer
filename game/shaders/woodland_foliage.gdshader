@@ -157,6 +157,7 @@ void fragment() {
  bool oak_blade = attached_leaf && UV.x >= 0.99 && UV.y >= 9.0 && UV.y < 9.5 && UV2.y >= 0.0;
  bool hemlock_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 10.0) < 0.01 && UV2.y >= 0.0;
  bool pine_needle = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 11.0) < 0.01 && UV2.y >= 0.0;
+ bool cedar_scale = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 12.0) < 0.01 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -702,6 +703,15 @@ void fragment() {
    max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
   leaf_detail = 0.95;
   transmission = 0.46;
+ } else if (cedar_scale) {
+  float center = abs(UV2.x - 0.5);
+  float tissue = smoothstep(0.06, 0.67, UV2.y) * (1.0 - 0.37 * smoothstep(0.22, 0.46, center));
+  tone *= mix(vec3(0.76, 0.82, 0.71), vec3(1.14, 1.15, 1.00), tissue);
+  if (!FRONT_FACING) {
+   tone *= vec3(0.98, 0.95, 0.83);
+  }
+  leaf_detail = 0.88;
+  transmission = 0.32;
  } else if (pine_needle) {
   float t = UV2.y;
   float width = abs(UV2.x - 0.5);
@@ -1084,6 +1094,9 @@ void fragment() {
  float gloss = tulip_blade ? max(0.24, leaf_gloss) : leaf_gloss;
  if ((hemlock_needle || pine_needle) && FRONT_FACING) {
   gloss = max(gloss, 0.26);
+ }
+ if (cedar_scale && FRONT_FACING) {
+  gloss = max(gloss, 0.29);
  }
  if (FRONT_FACING) {
   if (sugar_blade) {

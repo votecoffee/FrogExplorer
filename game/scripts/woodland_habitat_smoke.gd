@@ -248,6 +248,7 @@ func _woodland() -> void:
  _tree_surfaces(map)
  _hemlock_forms(map)
  _white_pine_forms(map)
+ _white_cedar_forms(map)
  _white_oak_forms(map)
  _maple_forms(map)
  _red_maple_leaves(map)
@@ -1244,6 +1245,40 @@ func _white_pine_forms(map: WoodlandWorld) -> void:
  var litter := map.get_node(^"WoodlandExpansion/GroundCover/PineNeedleLitter") as MultiMeshInstance3D
  _check(roots.size()==5 and live_shoots and litter.multimesh.instance_count>0,
   "White pines use five distinct triangular needles per bundle on climbable trees and scatter fallen needles below")
+
+func _white_cedar_forms(map: WoodlandWorld) -> void:
+ var grove := map.get_node(^"WoodlandExpansion/WoodlandFen/CedarSwamp/NorthernWhiteCedar") as MultiMeshInstance3D
+ var tree: Mesh = grove.multimesh.mesh
+ var distant := Trees.prototype(Trees.CEDAR,null,null,false)
+ var bark := tree.surface_get_material(0) as ShaderMaterial
+ var trunk := tree.surface_get_arrays(0)
+ var points: PackedVector3Array = trunk[Mesh.ARRAY_VERTEX]
+ var taper: PackedVector2Array = trunk[Mesh.ARRAY_TEX_UV2]
+ var split_leader := false
+ for index in points.size():
+  if is_equal_approx(taper[index].x,.008) and points[index].y>6.4 and points[index].x<-.80:
+   split_leader = true
+ _check(tree.get_surface_count()==3 and split_leader and tree.get_aabb().size.distance_to(distant.get_aabb().size)<.9
+  and bark.get_shader_parameter("hardwood_bark")==12 and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.CEDAR),
+  "Cedar Swamp trees carry forked crowns, upright cones and weathered fibrous bark")
+ var live_spray := false
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.CEDAR:
+   continue
+  var shoots: Mesh = specimen.canopy[2].mesh
+  var data := shoots.surface_get_arrays(1)
+  var tags: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+  var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+  var top := 0
+  var bottom := 0
+  for normal in normals:
+   top += int(normal.y>.40)
+   bottom += int(normal.y<-.40)
+  live_spray = shoots.get_surface_count()==3 and mini(top,bottom)>tags.size()*.13
+  live_spray = live_spray and Array(tags).all(func(uv: Vector2) -> bool:
+   return is_equal_approx(uv.y,Trees.Shoots.CEDAR_SCALE_UV))
+  break
+ _check(live_spray,"Climbable cedars carry folded scale leaves on both faces of flattened fans")
 
 func _white_oak_forms(map: WoodlandWorld) -> void:
  var grove := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/WhiteOak") as MultiMeshInstance3D

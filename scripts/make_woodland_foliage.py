@@ -451,34 +451,45 @@ def cedar_scales(draw, start, angle, length, size, tone):
     dx, dy = cos(angle), sin(angle)
     end = (start[0] + dx * length, start[1] + dy * length)
     line(draw, [start, end], tone - 29, size * 1.42)
-    scales = max(5, round(length / 2.3))
-    for row in range(1, scales):
-        stride = row / scales
-        joint = (start[0] + dx * stride * length, start[1] + dy * stride * length)
+    ranks = max(3, round(length / (2.3 * size)))
+    for row in range(ranks):
+        stride = row / ranks
+        width = size * (1.55 - .77 * stride ** 2)
+        reach = min(length * (1.0 - stride), size * 5.2)
+        x = start[0] + dx * stride * length
+        y = start[1] + dy * stride * length
+
+        def point(t, side):
+            return x + dx * t * reach - dy * side * width, y + dy * t * reach + dx * side * width
+
+        edge = [point(0, -.56), point(.47, -1.0), point(1, -.37), point(.77, 0),
+                point(1, .37), point(.47, 1.0), point(0, .56)]
+        draw.polygon(pixels(edge), fill=gray(tone - 13 + round(11 * stride)))
+        face = [point(.09, 0), point(.35, -.47), point(.76, 0), point(.35, .47)]
+        draw.polygon(pixels(face), fill=gray(tone + 6 + round(18 * stride)))
+
+
+def cedar_spray(draw, rng, variant):
+    angle = -.11 if variant == 0 else .13
+    center = (17, 138 if variant == 0 else 104)
+    main = 218
+    cedar_scales(draw, center, angle, main, 1.48, 163)
+    for pair in range(5):
         for side in (-1, 1):
-            needle(draw, joint, angle + side * .30, size * (5.6 - stride),
-                   size * (1.18 - .37 * stride), 0, tone + side * 10, True)
-
-
-def cedar_spray(draw, rng):
-    # The branchlets are flat fans covered in paired, overlapping scales.
-    line(draw, [(15, 135), (109, 130), (174, 121), (225, 113)], 140, 2.9)
-    for index in range(10):
-        x = 31 + index * 16.2
-        y = 136 - index * 2.17
-        side = -1 if index % 2 == 0 else 1
-        angle = side * rng.uniform(.72, 1.17)
-        reach = (78 - index * 4.3) * rng.uniform(.83, 1.12)
-        cedar_scales(draw, (x, y), angle, reach, 1.14, rng.randint(149, 186))
-        for row in range(8):
-            t = .20 + row * .092
-            start = (x + cos(angle) * t * reach, y + sin(angle) * t * reach)
-            direction = -1 if row % 2 else 1
-            tilt = angle + direction * rng.uniform(.40, .72)
-            length = (17.3 - 9.5 * t) * rng.uniform(.88, 1.14)
-            cedar_scales(draw, start, tilt, length, .92, rng.randint(165, 210))
-            split = (start[0] + .55 * cos(tilt) * length, start[1] + .55 * sin(tilt) * length)
-            cedar_scales(draw, split, tilt - direction * .52, length * .63, .70, rng.randint(171, 211))
+            t = .10 + pair * .176 + side * .017
+            joint = (center[0] + cos(angle) * t * main, center[1] + sin(angle) * t * main)
+            bearing = angle + side * rng.uniform(.61, 1.01)
+            length = (90 - pair * 10.7) * rng.uniform(.87, 1.11)
+            cedar_scales(draw, joint, bearing, length, 1.24, rng.randint(159, 191))
+            for branch in range(7 - pair):
+                u = .23 + branch * .107
+                start = (joint[0] + cos(bearing) * u * length, joint[1] + sin(bearing) * u * length)
+                turn = -1 if branch % 2 else 1
+                tilt = bearing + turn * rng.uniform(.35, .67)
+                reach = (27.0 - 13.0 * u) * rng.uniform(.85, 1.10)
+                cedar_scales(draw, start, tilt, reach, .86, rng.randint(172, 204))
+                split = (start[0] + .47 * cos(tilt) * reach, start[1] + .47 * sin(tilt) * reach)
+                cedar_scales(draw, split, tilt - turn * .56, reach * .62, .68, rng.randint(177, 215))
 
 
 def hemlock_spray(draw, rng, variant):
@@ -549,7 +560,7 @@ def white_pine_spray(draw, rng, variant):
 
 def conifer_spray(draw, species, rng, variant):
     if species == "cedar":
-        cedar_spray(draw, rng)
+        cedar_spray(draw, rng, variant)
         return
     if species == "hemlock":
         hemlock_spray(draw, rng, variant)

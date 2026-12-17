@@ -12,6 +12,7 @@ const HEMLOCK_PROFILE := [Vector2(0,.22),Vector2(.125,.28),Vector2(.24,.90),
 const FIR := &"BalsamFir"
 const SPRUCE := &"RedSpruce"
 const CEDAR := &"NorthernWhiteCedar"
+const CEDAR_SCALE_UV := 12.0
 const BEECH := &"AmericanBeech"
 const BEECH_VEIN_UV := 5.0
 const BASSWOOD := &"AmericanBasswood"
@@ -55,6 +56,8 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   return _hemlock_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
  if species==PINE:
   return _pine_shoot(wood,leaves,root,heading,base_tone,rng,shoot_scale)
+ if species==CEDAR:
+  return _cedar_spray(wood,leaves,root,heading,base_tone,rng,shoot_scale)
  var direction := heading.normalized()
  var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
  var across := direction.cross(reference).normalized()
@@ -73,7 +76,7 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  elif species==HICKORY:
   twig = Color("#877961")
  var reach := rng.randf_range(.28,.43)
- if species in [FIR,CEDAR]:
+ if species==FIR:
   reach *= .76
  if species in [FIR,SPRUCE]:
   reach *= .42
@@ -94,7 +97,6 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  match species:
   FIR: _fir_needles(wood,leaves,root,elbow,tip,tone,rng)
   SPRUCE: _spruce_needles(wood,leaves,root,elbow,tip,tone,twig,rng)
-  CEDAR: _cedar_fan(wood,leaves,root,elbow,tip,direction,across,tone,twig,rng)
   _: _broad_leaves(wood,leaves,root,elbow,tip,direction,across,tone,twig,species,rng)
  if species==TULIP:
   _tulip_bud(wood,tip,(tip-elbow).normalized(),across)
@@ -654,24 +656,62 @@ static func _fir_blade(leaves: SurfaceTool, base: Vector3, direction: Vector3,
   upper = next_top
   lower = next_lower
 
-static func _cedar_fan(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
-                       forward: Vector3, across: Vector3, tone: Color, twig: Color, rng: RandomNumberGenerator) -> void:
- for branch in 8:
-  var side := -1.0 if branch%2==0 else 1.0
-  var t := .14+.10*branch
-  var foot := _shoot_position(root,elbow,tip,t)
-  var heading := (forward*.78+across*side).normalized()
-  var end := foot+heading*rng.randf_range(.069,.128)*(1.0-.35*t)
-  Forms.tube(wood,[foot,end],[.0025,.00072],twig.lerp(tone,.66),4,1.0,0)
-  var lateral := heading.cross(Vector3.UP).normalized()
-  for row in 11:
-   var joint := foot.lerp(end,.06+row*.084)
-   for offset: float in [-1.0,1.0]:
-    var aim := (heading+lateral*offset*.33).normalized()
-    _needle(leaves,joint,aim,.0091,.0020,tone.lightened(rng.randf_range(.15,.32)))
+static func _cedar_spray(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, heading: Vector3,
+                        tone: Color, rng: RandomNumberGenerator, scale: float) -> Vector3:
+ var forward := heading.normalized()
+ var cross_axis := forward.cross(Vector3.UP if absf(forward.y)<.90 else Vector3.RIGHT)
+ var across := cross_axis.normalized().rotated(forward,rng.randf_range(-.25,.24))
+ var normal := across.cross(forward).normalized()
+ var length := rng.randf_range(.165,.211)*scale
+ var elbow := root+forward*length*.30+normal*.013*scale
+ var tip := root+forward*length+normal*.009*scale
+ Forms.tube(wood,[root,elbow],[.0041*scale,.0013*scale],Color("#91644d"),6,.91,.043,true)
+ _cedar_branchlet(leaves,elbow,tip,normal,tone,1.38*scale)
+ for index in 4:
+  var t := .13+.22*index
+  for side: float in [-1.0,1.0]:
+   var base := elbow.lerp(tip,t+side*.027)
+   var outward := across*side
+   var spread := lerpf(.093,.032,t)*scale*rng.randf_range(.89,1.14)
+   var end := base+(forward*.75+outward).normalized()*spread-normal*spread*.098
+   var shade := tone.lightened(rng.randf_range(.016,.092))
+   _cedar_branchlet(leaves,base,end,normal,shade,scale)
+   for fork in 2 if index<3 else 1:
+    var joint := base.lerp(end,.43+.25*fork)
+    var shoot := joint+(forward*.70+outward*(.28 if fork==0 else 1.0)).normalized()*spread*(.37-.08*fork)
+    _cedar_branchlet(leaves,joint,shoot,normal,shade.lightened(.045),.86*scale)
+ return tip
 
-static func _needle(leaves: SurfaceTool, root: Vector3, direction: Vector3,
-                    length: float, width: float, tone: Color) -> void:
- var reference := Vector3.UP if absf(direction.y)<.86 else Vector3.RIGHT
- leaves.set_uv(Vector2(.29,0))
- Forms.leaflet(leaves,root,root+direction*length,direction.cross(reference),width,length*.057,tone)
+static func _cedar_branchlet(leaves: SurfaceTool, start: Vector3, end: Vector3,
+                             normal: Vector3, tone: Color, size: float) -> void:
+ var axis := start.direction_to(end)
+ var lateral := axis.cross(normal).normalized()
+ var up := lateral.cross(axis).normalized()
+ var count := maxi(3,roundi(start.distance_to(end)/(.0037*size)))
+ for node in count:
+  var t := node/float(count)
+  var center := start.lerp(end,t)
+  var width := size*lerpf(.00181,.00080,pow(t,2.8))
+  var reach := minf(.0048*size,end.distance_to(center)*1.10)
+  var color := tone.lightened(.11*t+.037*sin(node*2.92))
+  for face: float in [-1.0,1.0]:
+   var top := up*face
+   var base := center+top*width*.42
+   _cedar_scale(leaves,base,base+axis*reach*.56,axis*reach*.44,top,width*.89,color)
+   var rim := center+axis*reach*.24+lateral*face*width*.66
+   _cedar_scale(leaves,rim,rim+axis*reach*.37,axis*reach*.39,lateral*face,width*.56,color.darkened(.064))
+
+static func _cedar_scale(leaves: SurfaceTool, base: Vector3, shoulder: Vector3, lead: Vector3,
+                         normal: Vector3, width: float, tone: Color) -> void:
+ var side := lead.cross(normal).normalized()*width
+ var heel := base+normal*width*.29
+ var tip := shoulder+lead+normal*width*.11
+ var west := shoulder-side
+ var east := shoulder+side
+ var heel_uv := Vector2(.5,0)
+ var tip_uv := Vector2(.5,1)
+ var west_uv := Vector2(0,.52)
+ var east_uv := Vector2(1,.52)
+ leaves.set_uv(Vector2(1.0,CEDAR_SCALE_UV))
+ Forms.leaf_triangle(leaves,heel,west,tip,heel_uv,west_uv,tip_uv,tone)
+ Forms.leaf_triangle(leaves,heel,tip,east,heel_uv,tip_uv,east_uv,tone)
