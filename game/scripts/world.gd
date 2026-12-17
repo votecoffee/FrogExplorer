@@ -49,6 +49,7 @@ const WoodlandLandforms = preload("res://scripts/woodland_landforms.gd")
 const WoodlandHabitats = preload("res://scripts/woodland_habitats.gd")
 const HabitatPopulation = preload("res://scripts/woodland_habitat_population.gd")
 const WoodlandCreek = preload("res://scripts/woodland_creek.gd")
+const WoodlandGorge = preload("res://scripts/woodland_gorge.gd")
 const WoodlandWetlands = preload("res://scripts/woodland_wetlands.gd")
 const WoodlandFen = preload("res://scripts/woodland_fen.gd")
 const WoodlandVisitors = preload("res://scripts/woodland_visitors.gd")
@@ -213,6 +214,11 @@ func water_level_at(x:float,z:float)->float:
  var point=Vector2(x-offset.x,z-offset.z)
  if WoodlandFen.wet_at(point,_woodland_surface):
   return offset.y+WoodlandFen.grade(point.y)
+ if WoodlandGorge.water_possible(point):
+  var river_bed: Transform3D = _woodland_surface.call(point)
+  var river_level := WoodlandGorge.grade(point.y)
+  if river_bed.origin.y<river_level:
+   return offset.y+river_level
  if WoodlandCreek.contains_surface(point):
   var level := WoodlandCreek.grade(point.x)
   var bed: Transform3D = _woodland_surface.call(point)
@@ -271,6 +277,7 @@ func _ready():
   WoodlandWetlands.habitat_contains.bind(&"sphagnum_bog"))
  wildlife_habitats.register_region(WoodlandFen.MARL,"marl_fen",WoodlandFen.habitat_contains.bind(WoodlandFen.MARL))
  wildlife_habitats.register_region(WoodlandFen.CEDARS,"cedar_swamp",WoodlandFen.habitat_contains.bind(WoodlandFen.CEDARS))
+ wildlife_habitats.register_region(WoodlandGorge.REGION,"river_gorge",WoodlandGorge.contains)
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_MIXED,"northern_mixed_forest",
   WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_MIXED))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_CONIFERS,"mountain_spruce_fir",

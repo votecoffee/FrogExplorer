@@ -7,6 +7,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
+const Gorge = preload("res://scripts/woodland_gorge.gd")
 const Wetlands = preload("res://scripts/woodland_wetlands.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
@@ -142,7 +143,7 @@ static func height_at(x: float, z: float) -> float:
  dry = Landforms.mountain_height(point,dry)
  dry = Landforms.coast_height(point,dry)
  dry = Wetlands.terrain_height(point,Creek.carve(point,dry-trail_cut(point,across)))
- return Fen.terrain_height(point,dry)
+ return Gorge.terrain_height(point,Fen.terrain_height(point,dry))
 
 static func _knoll(point: Vector2, center: Vector2, spread: Vector2, rise: float) -> float:
  return rise*(1.0-smoothstep(0.0,1.0,((point-center)/spread).length_squared()))
@@ -205,6 +206,7 @@ func _ready() -> void:
  _rocks()
  _regional_rock_fields()
  _creek()
+ _river_gorge()
  _understory()
  _regional_plants()
  _backshore_plants()
@@ -251,6 +253,8 @@ func _ready() -> void:
 static func _terrain_steps(area: Rect2) -> int:
  if area.intersects(Creek.REACH) or area.intersects(Wetlands.AREA) or area.intersects(Fen.AREA):
   return 80
+ if area.intersects(Gorge.AREA):
+  return 72
  if area.intersects(Fen.TRAIL_BOUNDS):
   return 48
  if area.intersects(Landforms.MOUNTAIN_BOUNDS) or area.intersects(Landforms.BAY_BOUNDS) or area.intersects(Landforms.BACKSHORE_BOUNDS):
@@ -298,6 +302,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
  var indices := PackedInt32Array()
  var area := Rect2(corner,Vector2.ONE*TILE_SIZE)
  var creek_tile := area.intersects(Creek.REACH)
+ var gorge_tile := area.intersects(Gorge.AREA)
  var wetland_tile := area.intersects(Wetlands.AREA)
  var fans := PackedVector4Array()
  for site: Vector4 in OUTCROP_SITES:
@@ -318,9 +323,11 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    var dz: float = ground_at.call(point.x, point.y - .15) - ground_at.call(point.x, point.y + .15)
    normals.append(Vector3(dx, .30, dz).normalized())
    uvs.append(point)
-   if creek_tile or not fans.is_empty():
+   if creek_tile or gorge_tile or not fans.is_empty():
     var mask := Creek.sediment(point,elevation) if creek_tile else Vector2.ZERO
-    if mask.x==0.0 and not fans.is_empty():
+    if Gorge.contains(point):
+     mask = Gorge.sediment(point,elevation)
+    if mask==Vector2.ZERO and not fans.is_empty():
      # Negative density marks dry talus and positive density marks creek gravel.
      mask.y = -_talus_soil(point,fans)
     ground_masks.append(mask)
@@ -328,6 +335,8 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    var bog_cover := Wetlands.Bog.mat_cover(point) if wetland_tile else 0.0
    var fen_soil := Fen.soil_cover(point)
    var trail_cover := maxf(Landforms.trail_cover(point),Fen.trail_cover(point))
+   if gorge_tile:
+    trail_cover = maxf(trail_cover,Gorge.trail_cover(point))
    if use_fallback:
     var variation := .5+.5*sin(point.x*.413)*cos(point.y*.347)
     var grass := Color(.24,.35,.17).lerp(Color(.53,.62,.37),variation)
@@ -417,6 +426,8 @@ func _forest() -> void:
     var tree := _tree_placement(point,species)
     if Creek.bank_distance(point)<1.42 or Wetlands.contains_surface(point):
      continue
+    if Gorge.contains(point) or Gorge.trail_cover(point)>.07:
+     continue
     if Wetlands.path_distance(point)<1.67 or Fen.trail_cover(point)>.06:
      continue
     if Fen.habitat_contains(point,Fen.MARL) or Fen.habitat_contains(point,Fen.CEDARS):
@@ -441,6 +452,7 @@ func _forest() -> void:
     if detailed:
      _tree_roots(roots,species,batches[species])
  _mountain_groves(grove,detailed_meshes,simple_meshes,roots)
+ _gorge_grove(grove,detailed_meshes,roots)
  _dune_cottonwoods(trailside,detailed_meshes[Trees.COTTONWOOD],roots)
  var pond_woodland := Node3D.new()
  pond_woodland.name = "VernalPondWoodland"
@@ -860,11 +872,11 @@ func _summit_pockets(stones: Node3D, bounds: AABB) -> void:
  var extents := bounds.size*.5
  for rock in ridge_scree:
   var center := Vector2(rock.origin.x,rock.origin.z)
-  if center.distance_to(Landforms.OVERLOOK)>19.0 or terrain_pose(center).origin.y<Landforms.LEDGE_HEIGHT:
+  if center.distance_to(Landforms.OVERLOOK)>22.0 or terrain_pose(center).origin.y<Landforms.LEDGE_HEIGHT:
    continue
   var species := Plants.MOUNTAIN_SANDWORT if beds[Plants.MOUNTAIN_SANDWORT].size()<=beds[Plants.TOOTHED_CINQUEFOIL].size() \
    else Plants.TOOTHED_CINQUEFOIL
-  if beds[species].size()>=34:
+  if beds[species].size()>=46:
    continue
   var start := samples.randf_range(0.0,TAU)
   var frame := rock.basis.inverse()
@@ -969,6 +981,37 @@ func _tree_placement(point: Vector2, species: StringName) -> Transform3D:
   embed = maxf(embed,support.origin.y-lower_soil-.08*height+.028)
  var foot := support.origin-Vector3.UP*embed
  return Transform3D((roots*yaw).scaled_local(scale),foot)
+
+func _gorge_grove(forest: Node3D, meshes: Dictionary, roots: Dictionary[StringName, SurfaceTool]) -> void:
+ var grove := Node3D.new()
+ grove.name = "GeneseeGorgeWoods"
+ forest.add_child(grove)
+ var state := rng.state
+ _add_specimens(grove,meshes,{
+  Trees.HEMLOCK:[Gorge.bank_point(-102.6,3.22),Gorge.bank_point(-94.1,-3.07),
+   Gorge.bank_point(-82.2,3.08),Gorge.bank_point(-70.1,3.20),Gorge.bank_point(-63.7,-3.15)],
+  Trees.SUGAR_MAPLE:[Gorge.bank_point(-98.0,-2.96),Gorge.bank_point(-91.3,3.15),
+   Gorge.bank_point(-76.8,-3.32),Gorge.bank_point(-65.8,3.12),Gorge.bank_point(-58.6,-3.19)],
+  Trees.BASSWOOD:[Gorge.bank_point(-105.6,-2.9),Gorge.bank_point(-87.2,3.12),Gorge.bank_point(-73.4,3.25)],
+  Trees.WILLOW:[Gorge.bank_point(-96.6,1.30),Gorge.bank_point(-84.2,-1.28),Gorge.bank_point(-58.3,1.33)],
+  Trees.SYCAMORE:[Gorge.bank_point(-92.7,-1.39),Gorge.bank_point(-76.1,1.29),Gorge.bank_point(-64.5,1.39)]
+ },roots)
+ rng.state = state
+
+func _river_gorge() -> void:
+ var gorge := Node3D.new()
+ gorge.name = "GeneseeRiverGorge"
+ add_child(gorge)
+ var river := MeshInstance3D.new()
+ river.name = "RiverFlow"
+ river.mesh = Gorge.water_mesh(terrain_pose)
+ var material := ShaderMaterial.new()
+ material.shader = preload("res://shaders/woodland_creek.gdshader")
+ river.material_override = material
+ river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ gorge.add_child(river)
+ _add_sign(Vector2(29.3,-37.45),"Genesee River Gorge\nNorth to the rim overlook")
+ _add_sign(Gorge.OVERLOOK,"Genesee Gorge Overlook\nHemlock rim and river shelves")
 
 func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
  species: StringName = &"", custom := PackedColorArray(), tints := PackedColorArray()) -> MultiMeshInstance3D:

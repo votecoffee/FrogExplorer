@@ -4,6 +4,9 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
+const Gorge = preload("res://scripts/woodland_gorge.gd")
+const Wetlands = preload("res://scripts/woodland_wetlands.gd")
+const Fen = preload("res://scripts/woodland_fen.gd")
 const Models = preload("res://scripts/woodland_downloaded_model.gd")
 const NPC = preload("res://animals/woodland_npc.tscn")
 const GOLDEN_ANGLE := 2.399963
@@ -82,7 +85,43 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  _site(&"ridge_tiger_lower",Landforms.RIDGE_MIXED,Vector2(-136.6,-145.8),5.2,1.16,Medium.DRY,Vector2(4.0,13.5))
  _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Vector2(-158.0,-153.3),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
  _ridge_squirrel_site(ridge_spruce)
+ _habitat_extensions(layout)
  return layout
+
+func _habitat_extensions(layout: Dictionary) -> void:
+ var plots := [
+  [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(-4.45,9.43),Vector2(2.18,1.1),Medium.DRY,Vector2(.10,1.15),29],
+  [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(4.73,9.79),Vector2(2.44,1.06),Medium.DRY,Vector2(.10,1.3),32],
+  [&"pond_meadow",Plants.COMMON_MILKWEED,Vector2(2.12,8.47),Vector2(1.63,.89),Medium.DRY,Vector2(.13,1.1),14],
+  [&"pond_meadow",Plants.ASTER,Vector2(2.38,10.35),Vector2(1.65,.82),Medium.DRY,Vector2(.07,1.2),19],
+  [&"pond_meadow",Plants.DRY_SEDGE,Vector2(-5.54,7.66),Vector2(1.40,.72),Medium.DRY,Vector2(.08,1.15),16],
+  [&"woodland_marsh",Plants.IRIS,Vector2(27.73,-24.8),Vector2(1.7,.91),Medium.BANK,Vector2(.03,.38),12],
+  [&"woodland_marsh",Plants.BUR_REED,Vector2(24.5,-23.35),Vector2(2.45,1.35),Medium.WATER,Vector2(.12,.39),14],
+  [&"maple_swamp",Plants.SENSITIVE_FERN,Vector2(11.96,-29.28),Vector2(2.15,1.15),Medium.BANK,Vector2(.07,.48),18],
+  [&"maple_swamp",Plants.JEWELWEED,Vector2(14.82,-33.82),Vector2(1.58,1.1),Medium.BANK,Vector2(.055,.39),17],
+  [&"maple_swamp",Plants.CABBAGE,Vector2(11.13,-33.97),Vector2(1.54,1.2),Medium.BANK,Vector2(.025,.31),11],
+  [Fen.MARL,Plants.CRAWES_SEDGE,Vector2(.54,-27.3),Vector2(1.38,1.28),Medium.BANK,Vector2(.012,.18),17],
+  [Fen.CEDARS,Plants.SENSITIVE_FERN,Vector2(.65,-36.76),Vector2(1.44,1.20),Medium.BANK,Vector2(.04,.31),15],
+  [Landforms.RIDGE_MIXED,Plants.FERN,Vector2(-132.0,-147.9),Vector2(2.63,2.0),Medium.DRY,Vector2(4.0,13.5),24],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-155.0,-165.2),Vector2(3.3,2.4),Medium.DRY,Vector2(14.3,28.0),30],
+  [Gorge.REGION,Plants.WATER_WILLOW,Gorge.bank_point(-97.0,.91),Vector2(.83,2.2),Medium.WATER,Vector2(.065,.29),21],
+  [Gorge.REGION,Plants.SCOURING_RUSH,Gorge.bank_point(-91.6,-1.20),Vector2(.87,2.13),Medium.BANK,Vector2(.035,.39),20],
+  [Gorge.REGION,Plants.CARDINAL,Gorge.bank_point(-74.8,-1.22),Vector2(.91,2.2),Medium.BANK,Vector2(.05,.49),14],
+  [Gorge.REGION,Plants.DOGWOOD,Gorge.bank_point(-63.4,1.31),Vector2(1.3,2.28),Medium.BANK,Vector2(.07,.58),12],
+  [Gorge.REGION,Plants.SENSITIVE_FERN,Gorge.bank_point(-84.2,-1.34),Vector2(1.25,2.38),Medium.BANK,Vector2(.06,.47),21],
+  [Gorge.REGION,Plants.FERN,Gorge.bank_point(-79.4,3.16),Vector2(1.5,2.65),Medium.DRY,Vector2(4.6,10.8),19],
+  [Gorge.REGION,Plants.GINGER,Gorge.bank_point(-94.4,-3.22),Vector2(1.48,2.34),Medium.DRY,Vector2(4.6,11.6),16],
+  [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(-1.73,10.27),Vector2(1.98,.85),Medium.DRY,Vector2(.14,1.20),24],
+  [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(6.68,7.63),Vector2(1.30,.91),Medium.DRY,Vector2(.14,1.24),18],
+ ]
+ for plot in plots:
+  _plant_plot(plot,layout)
+ _site(&"meadow_cricket",&"pond_meadow",Vector2(-3.9,9.04),1.05,.47,Medium.DRY,Vector2(.11,1.10))
+ _site(&"maple_swamp_strider",&"maple_swamp",Wetlands.SWAMP_BACKWATER,1.35,.23,Medium.WATER,Vector2(.065,.38))
+ _site(&"bog_strider",&"sphagnum_bog",Wetlands.Bog.CENTER,1.0,.18,Medium.WATER,Vector2(.08,.28))
+ _site(&"gorge_strider",Gorge.REGION,Gorge.bank_point(-96.4,-.55),1.55,.27,Medium.WATER,Vector2(.21,.96))
+ _site(&"gorge_perch",Gorge.REGION,Gorge.bank_point(-80.3,1.21),1.0,0.0,Medium.BANK,Vector2(.08,.52))
+ _site(&"gorge_strike",Gorge.REGION,Gorge.bank_point(-80.3,.34),1.14,0.0,Medium.WATER,Vector2(.33,1.15))
 
 func _ridge_squirrel_site(spruces: Array[Dictionary]) -> void:
  for spruce in spruces:
@@ -118,7 +157,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  for index in 116:
   var radial := Vector2.from_angle(azimuth+GOLDEN_ANGLE*index)*sqrt((float(index)+.2)/116.0)
   var point := center+radial*spread
-  if medium!=Medium.WATER and (trail_distance.call(point)<.85 or Landforms.trail_cover(point)>.45):
+  if medium!=Medium.WATER and (trail_distance.call(point)<.85 or Landforms.trail_cover(point)>.45
+    or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79):
    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue

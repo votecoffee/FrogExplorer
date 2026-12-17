@@ -16,6 +16,7 @@ const PRESENTATION := {
  &"northern_white_cedar_swamp":["Northern White Cedar Swamp",&"wetland"],
  &"pond_meadow":["Pond Meadow",&"meadow"],
  &"woodland_creek":["Woodland Creek",&"creek"],
+ &"genesee_gorge":["Genesee River Gorge",&"creek"],
  &"woodland_lakeshore":["Woodland Lake",&"wetland"],
  &"adirondack_ridge":["Adirondack Mixed Woods",&"forest"],
  &"adirondack_spruce_fir":["Adirondack Spruce–Fir Forest",&"ridge"],

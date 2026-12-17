@@ -34,6 +34,8 @@ func _ready() -> void:
  var edge: Vector2 = shoreline_at.call(2.78)
  var bank := (edge-lake_center).normalized()
  _kingfisher(edge+bank*.91,edge-bank*2.42,true)
+ if habitat_sites.has(&"gorge_perch") and habitat_sites.has(&"gorge_strike"):
+  _kingfisher(habitat_sites[&"gorge_perch"].center,habitat_sites[&"gorge_strike"].center,false)
  _process(0.0)
 
 func _deer(home: Vector2, size: float) -> void:

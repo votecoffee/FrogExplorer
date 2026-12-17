@@ -45,6 +45,8 @@ func _ready() -> void:
  var cricket := Sprites.sheet(Sprites.CRICKET)
  for home in CRICKET_HOMES:
   crickets.append(_critter("Cricket",crickets.size(),home,cricket,.139))
+ if habitat_sites.has(&"meadow_cricket"):
+  crickets.append(_critter("Cricket",crickets.size(),habitat_sites[&"meadow_cricket"].center,cricket,.139))
  var beetle := Sprites.sheet(Sprites.TIGER_BEETLE)
  for x: float in [143.0,149.0,155.0]:
   var home := Vector2(x,Landforms.open_shore_z(x)+1.45)
@@ -89,6 +91,12 @@ func _ready() -> void:
  for patch: Vector2 in [Vector2(-1.72,5.97),Vector2(.84,6.18)]:
   _add_bumblebee(_bee_flower_stops(meadow_flowers,Plants.VIRGINIA_MOUNTAIN_MINT,patch,.52))
  var pond: Dictionary = habitat_flowers.get(&"pond_meadow",{})
+ var meadow_home := Vector2(2.20,8.68)
+ var meadow_milkweed := _nearest_bloom(pond,Plants.COMMON_MILKWEED,meadow_home,1.69)
+ var meadow_aster := _nearest_bloom(pond,Plants.ASTER,Vector2(2.35,10.24),1.60)
+ if meadow_milkweed.is_finite() and meadow_aster.is_finite():
+  _add_flier(butterflies,"MonarchButterfly",meadow_home,monarch,Color("#302523"),.88)
+  butterflies.back().nectar_stops = PackedVector3Array([meadow_milkweed,meadow_aster])
  _add_bumblebee(_bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64))
  _add_bumblebee(_bee_flower_stops(backshore,Plants.ASTER,Vector2(118.1,20.6),.64))
  _fen_checkerspots()

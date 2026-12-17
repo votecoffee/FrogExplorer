@@ -7,6 +7,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const SummitPlants = preload("res://scripts/woodland_summit_plants.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
+const Gorge = preload("res://scripts/woodland_gorge.gd")
 const Bumblebee = preload("res://scripts/woodland_bumblebee.gd")
 
 var game: Node3D
@@ -2219,19 +2220,30 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
  _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1,
   "Pond Meadow has two workers on mint and one on asters, and Backshore Meadow has an aster worker")
  _ridge_pollinators(map)
- var coastal: Dictionary = map.small_fauna.butterflies.back()
- var backshore: Dictionary = flowers.get(&"ontario_backshore_meadow",{})
- var nectar: PackedVector3Array = coastal.get("nectar_stops",PackedVector3Array())
- var contact: bool = nectar.size()==2 and backshore.get(Plants.COMMON_MILKWEED,PackedVector3Array()).has(nectar[0]) \
-  and backshore.get(Plants.ASTER,PackedVector3Array()).has(nectar[1])
- var butterfly: Node3D = coastal.node
+ _meadow_monarch(map,&"ontario_backshore_meadow")
+ _meadow_monarch(map,&"pond_meadow")
+
+func _meadow_monarch(map: WoodlandWorld, region: StringName) -> void:
+ var flowers: Dictionary = map.small_fauna.habitat_flowers.get(region,{})
+ var monarch: Dictionary = {}
+ for candidate: Dictionary in map.small_fauna.butterflies:
+  var stops: PackedVector3Array = candidate.get("nectar_stops",PackedVector3Array())
+  if stops.size()==2 and flowers.get(Plants.COMMON_MILKWEED,PackedVector3Array()).has(stops[0]) \
+    and flowers.get(Plants.ASTER,PackedVector3Array()).has(stops[1]):
+   monarch = candidate
+   break
+ if monarch.is_empty():
+  _check(false,"A monarch in %s has milkweed and aster nectar stops on real plants" % region)
+  return
+ var nectar: PackedVector3Array = monarch.nectar_stops
+ var butterfly: Node3D = monarch.node
  var reached := {}
  var airborne := false
  var stayed := true
  for tick in 80:
   map.small_fauna._process(.125)
   var point := Vector2(butterfly.position.x,butterfly.position.z)
-  stayed = stayed and butterfly.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==&"ontario_backshore_meadow" \
+  stayed = stayed and butterfly.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==region \
    and not is_finite(map.wildlife_habitats.water_at.call(point))
   var on_flower := false
   for stop in nectar:
@@ -2239,8 +2251,8 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
     on_flower = true
     reached[stop] = true
   airborne = airborne or not on_flower
- _check(contact and stayed and reached.size()==2 and airborne,
-  "Backshore monarch lands on real common milkweed and New England aster blooms without leaving its dry meadow")
+ _check(stayed and reached.size()==2 and airborne,
+  "The monarch in %s lands on milkweed and aster blooms without leaving its dry meadow" % region)
 
 func _wetland_darners(map: WoodlandWorld) -> void:
  var wildlife := map.wildlife
@@ -2380,14 +2392,16 @@ func _habitat_population(map: WoodlandWorld) -> void:
     suitable = suitable and is_equal_approx(pose.origin.y,surface) and is_equal_approx(base,terrain.origin.y)
    if bed.medium!=Population.Medium.WATER:
     suitable = suitable and population.trail_distance.call(point)>=.85 and Landforms.trail_cover(point)<=.45
- _check(suitable and plant_count>=240 and zones.size()==12 and layers.size()==3,
-  "Habitat plantings cover twelve regions and stay within measured dry, damp-bank, and submerged bands (%d plants, %d regions)"
+ _check(suitable and plant_count>=650 and zones.has_all([&"pond_meadow",&"woodland_marsh",&"maple_swamp",
+  Fen.MARL,Fen.CEDARS,Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS,Landforms.RIDGE_LEDGE,Gorge.REGION]) and layers.size()==3,
+  "Habitat beds stay within measured dry, damp-bank and submerged bands (%d plants, %d regions)"
   % [plant_count,zones.size()])
  _check(not zones.has(&"ontario_quiet_shore") and not zones.has(&"lake_ontario_shore"),
   "The plover's open feeding strand and exposed lake stay clear of added planting beds")
  for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool",&"bay_muskrat",
              &"backshore_rabbit",&"dune_ant_west",&"dune_ant_east",&"wood-duck",
-             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote",&"red-squirrel"]:
+             &"north-american-beaver",&"american-mink",&"northern-pike",&"green-grasshopper",&"wild-coyote",&"red-squirrel",
+             &"meadow_cricket",&"maple_swamp_strider",&"bog_strider",&"gorge_strider",&"gorge_perch",&"gorge_strike"]:
   var site: Dictionary = population.animal_sites.get(key,{})
   _check(not site.is_empty() and (site.radius==0.0 or population._patrol_fits(
    site.center,site.radius,site.region,site.medium,site.band)),
@@ -2427,6 +2441,44 @@ func _habitat_population(map: WoodlandWorld) -> void:
    sheltered[entry.name] = true
  _check(added_land.has_all(["Eastern cottontail","Ant"]) and sheltered.has_all(["Water strider","Muskrat"]),
   "Dry meadow and dune animals and sheltered-water visitors spawn without optional downloads")
+
+func _river_gorge(map: WoodlandWorld) -> void:
+ const Expansion = WoodlandWorld.WoodlandExpansion
+ var expansion := map.get_node(^"WoodlandExpansion") as Expansion
+ var channel := expansion.get_node(^"GeneseeRiverGorge/RiverFlow") as MeshInstance3D
+ var previous := INF
+ var continuous := true
+ for step in 124:
+  var z := lerpf(Gorge.HEAD+1.8,-43.8,step/123.0)
+  var point := Gorge.bank_point(z,0.0)
+  var level: float = map.wildlife_habitats.water_at.call(point)
+  var bed := expansion.terrain_pose(point)
+  continuous = continuous and is_finite(level) and level>=bed.origin.y+.17 and level<=previous+.001
+  previous = level
+ var channel_floor := expansion.terrain_pose(Gorge.bank_point(-77.5,0.0)).origin.y
+ var rim := expansion.terrain_pose(Gorge.bank_point(-77.5,3.0)).origin.y
+ _check(continuous and channel.mesh.get_surface_count()==1 and rim-channel_floor>5.0
+  and map.wildlife_habitats.region_at(Gorge.bank_point(-44.0,0.0))==&"woodland_lakeshore",
+  "The Genesee Gorge cuts a continuous downhill channel through high walls into Woodland Lake")
+ var walk := true
+ for index in range(1,Gorge.PATH.size()):
+  var from: Vector2 = Gorge.PATH[index-1]
+  var to: Vector2 = Gorge.PATH[index]
+  for step in 12:
+   var point := from.lerp(to,step/11.0)
+   var ground := expansion.terrain_pose(point)
+   walk = walk and ground.basis.y.y>.80 and not is_finite(map.wildlife_habitats.water_at.call(point))
+ _check(walk and Gorge.trail_cover(Gorge.OVERLOOK)>.95,"The gorge overlook is reachable on the signed dry approach")
+ var sites := map.habitat_population.animal_sites
+ var perch: Dictionary = sites.get(&"gorge_perch",{})
+ var strike: Dictionary = sites.get(&"gorge_strike",{})
+ var used := false
+ if not perch.is_empty() and not strike.is_empty():
+  for bird in map.edge_fauna.kingfishers:
+   var destination: Vector3 = bird.strike
+   used = used or Vector2(destination.x,destination.z).is_equal_approx(strike.center)
+ _check(used and map.field_guide.has_subject("Belted kingfisher"),
+  "The gorge kingfisher uses the selected bank and a submerged strike site and is discoverable in the Field Guide")
 
 func _bay_perch_cover(map: WoodlandWorld) -> void:
  var lake := map.lake_wildlife
@@ -2508,6 +2560,9 @@ func _regional_roster(map: WoodlandWorld) -> void:
   [&"ontario_backshore_meadow","Monarch butterfly"],
   [&"ontario_backshore_meadow","Field cricket"],
   [&"ontario_barrier_bay","Yellow perch"],
+  [&"maple_swamp","Water strider"],
+  [&"sphagnum_bog","Water strider"],
+  [Gorge.REGION,"Water strider"],
  ]:
   _check(region_sites.get(item[0],{}).has(item[1]),"%s has an encounter in %s" % [item[1],item[0]])
  for fish in map.lake_wildlife.animals:
@@ -2535,6 +2590,52 @@ func _regional_roster(map: WoodlandWorld) -> void:
     and bed.data.count(0)<bed.data.size()*.90,"The "+str(info[1])+" bed contains six seconds of looped audio")
  _check(loops.size()==6 and loops.values().all(func(digest):return loops.values().count(digest)==1),
   "Forest, creek, ridge, meadow, shore and wetland each have distinct audio")
+
+func _habitat_encounters(map: WoodlandWorld) -> void:
+ var roster := {
+  &"pond_marsh":["Broadleaf cattail","Wood frog"],
+  &"pond_meadow":["Little bluestem","Monarch butterfly"],
+  &"woodland_creek":["American water-willow","Ebony jewelwing"],
+  &"woodland_marsh":["Softstem bulrush","Red-winged blackbird"],
+  &"maple_swamp":["Skunk cabbage","Water strider"],
+  &"sphagnum_bog":["Purple pitcher plant","Four-toed salamander"],
+  Fen.MARL:["Crawe's sedge","Baltimore checkerspot"],
+  Fen.CEDARS:["Northern white cedar","Northern waterthrush"],
+  Gorge.REGION:["Scouring rush","Belted kingfisher"],
+  Landforms.RIDGE_MIXED:["Christmas fern","Eastern chipmunk"],
+  Landforms.RIDGE_CONIFERS:["Balsam fir","Boreal chickadee"],
+  Landforms.RIDGE_LEDGE:["Mountain sandwort","Tricolored bumble bee"],
+  &"woodland_lakeshore":["Wild celery","Green frog"],
+  &"ontario_barrier_beach":["American beachgrass","Hairy-necked tiger beetle"],
+  &"ontario_dune_woodland":["Eastern cottonwood","Luna moth"],
+  &"ontario_quiet_shore":["","Piping plover"],
+  &"ontario_backshore_meadow":["Common milkweed","Northern harrier"],
+  &"ontario_barrier_bay":["Coontail","Yellow perch"],
+  &"lake_ontario_shore":["","Common loon"],
+  Habitats.DEFAULT_ZONE:["Wild ginger","Downy woodpecker"],
+ }
+ var active := {}
+ for entry in map.field_guide.animals:
+  var animal: Node3D = entry.node
+  if not animal.is_visible_in_tree():
+   continue
+  var at := map.to_local(animal.global_position)
+  var zone := map.wildlife_habitats.region_at(Vector2(at.x,at.z))
+  if not active.has(zone):
+   active[zone] = {}
+  active[zone][entry.name] = true
+ for zone: StringName in roster:
+  var names: Array = roster[zone]
+  var plants: Array = map.field_guide.fixed_by_species.get(names[0],[])
+  var rooted := String(names[0]).is_empty() or plants.any(func(plant: Dictionary) -> bool:
+   var at: Vector3 = plant.base
+   return map.wildlife_habitats.region_at(Vector2(at.x,at.z))==zone)
+  _check(rooted and active.get(zone,{}).has(names[1]),"A characteristic live encounter is present in %s" % zone)
+ var pitchers: Array = map.field_guide.fixed_by_species.get("Purple pitcher plant",[])
+ _check(not pitchers.is_empty() and pitchers.all(func(plant: Dictionary) -> bool:
+  var at: Vector3 = plant.base
+  return map.wildlife_habitats.region_at(Vector2(at.x,at.z))==&"sphagnum_bog"),
+  "Pitcher plants stay on the peat mat where the bog and swamp outlines meet")
 
 func _guide_key(code: Key) -> void:
  var key := InputEventKey.new()
@@ -3717,7 +3818,9 @@ func _run() -> void:
  root.add_child(game)
  await process_frame
  _habitat_population(game.woodland)
+ _river_gorge(game.woodland)
  _regional_roster(game.woodland)
+ _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _fen_flowers(game.woodland)
  _fen_checkerspots(game.woodland)

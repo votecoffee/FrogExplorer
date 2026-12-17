@@ -167,6 +167,7 @@ void fragment() {
  float bank_band = shore * (1.0 - smoothstep(0.045, 0.28, abs(elevation - 0.018)));
  vec3 landscape_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
  float slope = 1.0 - clamp(landscape_normal.y, 0.0, 1.0);
+ float gorge_wall = smoothstep(0.04, 0.72, -sediment_masks.x) * (1.0 - path);
  float debris = ground_noise(position * 1.94 + vec2(5.3, 14.1));
  float talus = max(0.0, -sediment_masks.y) * smoothstep(0.08, 0.36, elevation);
  talus *= smoothstep(0.12, 0.61, 0.68 * debris + 0.32 * detail);
@@ -302,6 +303,7 @@ void fragment() {
  float mountain = landform_cover.r * smoothstep(9.0, 24.0, elevation);
  float outcrop = max(smoothstep(0.08, 0.31, slope), smoothstep(25.0, 34.0, elevation));
  rock = max(rock, mountain * outcrop * (1.0 - path * 0.64));
+ rock = max(rock, gorge_wall);
  if (rock > 0.001) {
   vec3 projection = pow(abs(landscape_normal), vec3(3.0));
   projection /= max(0.001, projection.x + projection.y + projection.z);
@@ -312,16 +314,21 @@ void fragment() {
    + texture(bedrock_texture, rock_z).rgb * projection.z;
   float fracture = ground_noise(position * 0.41 + vec2(11.7, -2.6));
   float seams = floor_height * 2.37 + dot(position, vec2(0.19, 0.13)) + 0.87 * fracture;
+  seams = mix(seams, floor_height * 3.18 + position.y * 0.041 + 0.29 * fracture, gorge_wall);
   seams += 0.31 * sin(seams * 2.1);
   float seam_edge = fwidth(seams);
   float bed = 1.0 - smoothstep(0.022, 0.16 + min(seam_edge, 0.24), abs(fract(seams) - 0.5));
-  bed *= smoothstep(0.29, 0.79, fracture + 0.12 * detail) * (1.0 - smoothstep(0.16, 0.62, seam_edge));
+  bed *= max(0.84 * gorge_wall, smoothstep(0.29, 0.79, fracture + 0.12 * detail))
+   * (1.0 - smoothstep(0.16, 0.62, seam_edge));
   bed *= 1.0 - mountain * 0.74;
   vec3 stone_tint = mix(vec3(0.75, 0.76, 0.72), vec3(1.00, 0.89, 0.72), broad);
   stone_tint = mix(stone_tint, vec3(0.84, 0.89, 0.95), mountain);
+  stone_tint = mix(stone_tint, vec3(0.82, 0.89, 0.96), gorge_wall);
   vec3 weathered = ref * stone_tint * (0.79 + 0.24 * detail - 0.14 * bed);
   float stone_cover = smoothstep(0.26, 0.69, 0.67 * fracture + 0.33 * detail);
-  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * max(stone_cover, mountain * 0.72)));
+  weathered *= 1.0 - 0.18 * bed * gorge_wall;
+  float coverage = max(stone_cover, max(mountain * 0.72, gorge_wall));
+  floor_color = mix(floor_color, weathered, rock * (0.33 + 0.57 * coverage));
  }
 
  // Low relief from the texture rides on the terrain geometry without changing contact.

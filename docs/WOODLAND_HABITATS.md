@@ -15,7 +15,8 @@ bed and quiet, tea-colored water. Calling wood frogs and groups of jelly-covered
 eggs occupy its shallows. Green frog clutches occupy Woodland Lake's shore.
 [NYSDEC woodland pool wildlife guide](https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf)
 Woodland Creek uses the generated channel and banks for its boundary, with
-the inlet assigned to the lake. The northwest ridge, the sand barrier,
+the inlet assigned to the lake. The Genesee River Gorge enters Woodland Lake
+from the north, with a separate approach to a west-rim overlook. The northwest ridge, the sand barrier,
 the sheltered bay, and the open Lake Ontario edge use the landform generator
 for their boundaries. The rest of the map uses the hardwood forest assignment.
 [New York ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html)
@@ -28,15 +29,16 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | Current area | Current encounters | Next placement |
 | --- | --- | --- |
 | `pond_marsh` | Tussock sedge, broadleaf cattail, northern blue flag and pickerelweed in the shallows. Common green darners above open pockets and wood frogs calling and breeding at the waterline. | Put Eastern forktails on stems beside open water. Give painted turtles basking logs at the boundary of shallow and open water. |
-| `pond_meadow` | Little bluestem and butterfly weed on dry ground, common milkweed in open patches, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits both milkweeds, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
+| `pond_meadow` | The south meadow has little bluestem drifts, milkweed and New England asters in open areas, Pennsylvania sedge along the edge, and Virginia mountain mint and white turtlehead in the damp swale. A monarch visits milkweed and asters, crickets hop through dry grass, and common eastern bumble bees forage on the mint. | Pair monarch larvae with milkweed and Baltimore checkerspot caterpillars with white turtlehead. |
 | `woodland_creek` | Water striders in sheltered runs, American water-willow in shallows, and scouring rush, sedges, sensitive fern and red-osier dogwood along the banks. Male and female ebony jewelwings make short flights over shaded runs and return to American water-willow leaves. | Check depth and route continuity before adding creek chubs to a pool. |
+| `genesee_gorge` | A rocky river descends through riffles to Woodland Lake. Water-willow grows below the waterline, with scouring rush, cardinal flower, sensitive fern and red-osier dogwood on low shelves. Willows and sycamores root near the channel. Hemlock, sugar maple and basswood grow above the walls. A kingfisher dives from a bank perch and water striders use a quieter side of a run. | [Letchworth Gorge geology](https://nysm.nysed.gov/research-collections/geology/resources/letchworth-gorge) · [New York Genesee River basin habitats](https://extapps.dec.ny.gov/docs/wildlife_pdf/ontarioswtxt.pdf#page=6) · [Belted kingfisher habitat](https://www.allaboutbirds.org/guide/Belted_Kingfisher/lifehistory) |
 | `woodland_lakeshore` | Floating leaves in sheltered coves, yellow perch in open water, and water striders and belted kingfishers along the edge. | Keep open feeding lanes and extend submerged plant cover where the inlet gives way to still water. Place mudpuppies under rock or submerged wood if added. |
 | `adirondack_ridge` | The lower switchbacks pass through mixed birch, beech, sugar maple and hemlock with spruce and fir scattered among them. Bunchberry, Pennsylvania sedge and Christmas fern grow off the path. The fern clumps include scaly spring fiddleheads, broad arching fronds, and taller fertile fronds with rust-colored sori beneath the tips. Some sedge clumps carry a narrow pollen spike above shorter flowering or fruiting spikes. A chipmunk uses ground cover and a Canadian tiger swallowtail flies in a gap. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) |
 | `adirondack_spruce_fir` | Red spruce and balsam fir form the upper forest. Spruce shoots carry pointed needles on pegs and hanging cones. Fir shoots carry flattened needles with two pale bands underneath. Selected mature firs along the switchbacks have upright cones in their upper crowns. Bunchberry forms low colonies beneath the canopy, with curved leaf veins, white-bracted flower heads, and clusters of red fruit. Blueberry and bog bilberry occupy openings, and a tricolored bumble bee visits hanging bilberry flowers. Boreal chickadees perch on spruce branches and a second Canadian tiger swallowtail flies in a sunny opening. With the optional model installed, an American red squirrel handles a spruce cone beside a tree off the switchbacks. | [NYSDEC boreal chickadee assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Birds/boreal_chickadee.pdf) · [SUNY ESF red squirrel profile](https://www.esf.edu/aec/adks/mammals/redsquirrel.php) |
 | `adirondack_ledge` | Bare bedrock surrounds the overlook. Wind-stunted balsam firs, lowbush blueberry and bog bilberry grow in sheltered strips. Mountain sandwort forms tight tufts and three-toothed cinquefoil spreads through shallow soil beside granite. A second tricolored bumble bee visits the bilberry flowers. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) · [University of Minnesota Bee Atlas](https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-ternarius) |
 | `woodland_marsh` | The signed spur from the Woodland Lake trail reaches open water and a dense bed of cattail and softstem bulrush. Marsh marigold, chokeberry, and northern blue flag grow around the edges. Blue flag clumps show flowers, green fruits, and open seed capsules. A male red-winged blackbird sings from a tall cattail near the lookout, and a female perches lower in the reeds. | Add Eastern pondhawks over the open water. |
-| `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Black willow shoots carry slender, curved leaves, and a female tree has split capsules with cottony seeds. Allegheny vine climbs fallen timber. | |
-| `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plants grow on sphagnum hummocks. Round-leaved sundews sit low on damp moss. Small cranberry creeps over the open hummocks, and leatherleaf forms clumps along the higher rim. A four-toed salamander moves between fallen wood and the damp east bank. A second adult attends eggs under the moss overhang. | [Moss Lake Preserve bog flora](https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/) |
+| `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Sensitive fern, jewelweed and skunk cabbage grow on damp ground beside the pools. Water striders use a shallow western backwater. Allegheny vine climbs fallen timber. | |
+| `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plants grow on sphagnum hummocks. Round-leaved sundews sit low on damp moss. Small cranberry creeps over the hummocks, leatherleaf lines the higher rim and water striders use a gap in the mat. A four-toed salamander tends eggs under a moss overhang. | [Houghton Preserve bog flora](https://www.wnyprism.org/field-notes-2022-houghton-preserve/) · [Moss Lake Preserve bog flora](https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/) |
 | `marl_fen` | A limestone seep threads through pale marl and low Crawe’s sedge. Kalm’s lobelia and white turtlehead grow along the wet margin, with small white lady’s slipper on low hummocks. Baltimore checkerspot caterpillars crawl on turtlehead, and an adult visits Virginia mountain mint. | Add more native fen specialists as the planting fills out. |
 | `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. A northern waterthrush forages along the muddy pool edge and sings from a fallen cedar branch. | |
 | `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
@@ -85,7 +87,7 @@ muffles both layers.
 | Hardwood Forest and Dune Woodland | Leaf rustle |
 | Pond Meadow and Backshore Meadow | Cricket trills |
 | Vernal Pond, Woodland Lake and Barrier Bay | Quiet water and occasional plips |
-| Woodland Creek | Running water and burbles |
+| Woodland Creek and Genesee River Gorge | Running water and burbles |
 | Adirondack Spruce–Fir Forest and Adirondack Ledges | Gusts over exposed rock |
 | Barrier Beach, Quiet Shore and Lake Ontario Shore | Breaking and retreating waves |
 
@@ -110,6 +112,12 @@ basin and bog outline checks. Give each NPC room for its full patrol in
 suitable cover.
 
 ## Marl fen and cedar swamp design
+
+Chautauqua County's [Floating Fen Preserve](https://www.wnylc.org/floatingfen)
+is a regional peat-mat example. The game's marl fen is modeled on a
+mineral-fed limestone seep. Its open sedges and orchid hummocks sit between
+the seep and the cedar pools. The adjacent sphagnum bog has its own peat
+mat, hummocks, and carnivorous plants.
 
 The marl fen and cedar swamp occupy the hollow west of Maple Swamp.
 Follow the signed trail north from the Vernal Pond clearing to the

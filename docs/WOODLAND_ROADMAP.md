@@ -26,6 +26,10 @@
 - The trail has a shallow worn tread that cuts into the uphill side of the
   lake approach. Flat stone chips sit in the packed soil, and leaf litter
   and short Pennsylvania sedge collect along the shoulders.
+- North of Woodland Lake, the Genesee Gorge has a signed rim overlook,
+  stepped walls, wooded banks, and a channel that descends into the lake.
+  Water-willow and scouring rush occupy shallow shelves, and a belted
+  kingfisher watches a pool from a low branch.
 - A signed spur past the Great Oak reaches Woodland Marsh and Maple Swamp.
   Dense cattails and bulrushes shelter one edge of the open pool. Marsh
   marigolds grow on the muddy banks, and black willows stand in the shallows.
@@ -35,6 +39,8 @@
   purple-striped Jack-in-the-pulpit grows on the damp swamp floor. Allegheny
   vine grips broken limbs on fallen wood and hangs pale pink flowers over
   the bank. Young plants form leafy rosettes nearby.
+  The shallow west backwater shelters water striders below the dry divide
+  toward the cedar swamp.
 - Beyond Maple Swamp, Sphagnum Bog has a shallow pool surrounded by raised
   moss hummocks. Purple pitcher plants grow in clusters on the hummocks,
   with open pitchers and a few nodding red flowers. Round-leaved sundew

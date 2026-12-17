@@ -10,6 +10,7 @@ const Bog = preload("res://scripts/woodland_bog.gd")
 const AREA := Rect2(4.0,-45.0,29.8,26.1)
 const MARSH := Vector2(25.0,-27.55)
 const SWAMP := Vector2(13.65,-32.1)
+const SWAMP_BACKWATER := Vector2(7.46,-34.64)
 const CHANNEL := Vector2(19.46,-30.15)
 const REED_BED := Vector2(24.93,-24.55)
 const REED_LOOKOUT := Vector2(27.12,-22.90)
@@ -49,8 +50,10 @@ static func _outline(point: Vector2, center: Vector2, radii: Vector2, tilt: floa
  return delta.length()/(1.0+.085*sin(3.0*angle+phase)+.053*cos(5.0*angle-phase))
 
 static func basins(point: Vector2) -> Vector3:
+ var swamp := minf(_outline(point,SWAMP,SWAMP_RADII,-.29,2.27),
+  _outline(point,SWAMP_BACKWATER,Vector2(1.82,1.30),.25,1.17))
  return Vector3(_outline(point,MARSH,MARSH_RADII,.20,.60),
-  _outline(point,SWAMP,SWAMP_RADII,-.29,2.27),
+  swamp,
   _outline(point,CHANNEL,Vector2(4.35,1.98),.43,3.35))
 
 static func _nearest(basin: Vector3) -> float:
@@ -62,8 +65,9 @@ static func contains_surface(point: Vector2) -> bool:
 static func habitat_contains(point: Vector2, id: StringName) -> bool:
  if not AREA.has_point(point):
   return false
- if id==&"sphagnum_bog":
-  return Bog.basin_radius(point)<1.34
+ var peatland := Bog.basin_radius(point)<1.34
+ if id==&"sphagnum_bog" or peatland:
+  return id==&"sphagnum_bog" and peatland
  var shape := basins(point)
  if _nearest(shape)>=1.22:
   return false
