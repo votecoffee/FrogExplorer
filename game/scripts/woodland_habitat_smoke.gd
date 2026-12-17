@@ -230,6 +230,7 @@ func _woodland() -> void:
  _cardinal_flower_stages(map)
  _spatterdock_stages(map)
  _stargrass_stages(map)
+ _wild_celery_reproductive_forms(map)
  _waterweed_growth_forms(map)
  _coontail_reproductive_forms(map)
  _pondweed_waterline_forms(map)
@@ -474,6 +475,52 @@ func _stargrass_stages(map: WoodlandWorld) -> void:
    waterline = waterline and material.get_shader_parameter("water_wave_scale")>0.0
  _check(parts,"Water stargrass has open stars, closed sheaths and capsules across both water bodies")
  _check(waterline,"Water stargrass follows the current with submerged leaves and capsules below open flowers")
+
+func _wild_celery_reproductive_forms(map: WoodlandWorld) -> void:
+ var beds := [
+  ^"WoodlandExpansion/AquaticPlants/SmallPond",
+  ^"WoodlandExpansion/AquaticPlants/WoodlandLake",
+  ^"WoodlandExpansion/HabitatPlantBeds/woodland_lakeshore",
+  ^"WoodlandExpansion/HabitatPlantBeds/ontario_barrier_bay",
+ ]
+ var leaves := map.field_guide.has_subject("Wild celery")
+ var flowers_and_fruit := true
+ for bed: NodePath in beds:
+  for variant in 3:
+   var label := String(Plants.CELERY) if variant==0 else "%s_%d"%[Plants.CELERY,variant+1]
+   var batch := map.get_node_or_null(NodePath(String(bed)+"/"+label)) as MultiMeshInstance3D
+   if batch==null or batch.multimesh.instance_count==0:
+    leaves = false
+    flowers_and_fruit = false
+    continue
+   var mesh := batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var arrays := mesh.surface_get_arrays(0)
+   var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var middle_band := false
+   var margin := false
+   var on_surface := false
+   var submerged_spathe := false
+   var female := false
+   var coil := false
+   var fruit := false
+   for i in positions.size():
+    var y := positions[i].y
+    var tag := uv[i].y
+    if tag>=0.0 and y<-.20:
+     middle_band = middle_band or is_equal_approx(uv[i].x,.5)
+     margin = margin or uv[i].x<.03
+    on_surface = on_surface or (is_equal_approx(tag,Plants.CELERY_MALE_FLOWER_UV) and absf(y)<.013)
+    submerged_spathe = submerged_spathe or (is_equal_approx(tag,Plants.CELERY_MALE_SPATHE_UV) and y<-.70)
+    female = female or (is_equal_approx(tag,Plants.CELERY_FEMALE_FLOWER_UV) and absf(y)<.021)
+    coil = coil or (is_equal_approx(tag,Plants.CELERY_COIL_UV) and y<-.39 and y>-.53)
+    fruit = fruit or (is_equal_approx(tag,Plants.CELERY_FRUIT_UV) and y<-.25)
+   leaves = leaves and middle_band and margin and material!=null and material.get_shader_parameter("wild_celery")==true
+   flowers_and_fruit = flowers_and_fruit and submerged_spathe==(variant==0) and on_surface==submerged_spathe \
+    and female==(variant==1) and coil==(variant==2) and fruit==coil
+ _check(leaves,"Wild celery grows ribbon leaves with a translucent central band at all four sites")
+ _check(flowers_and_fruit,"Wild celery has submerged male spathes, floating flowers and coiled fruit stalks")
 
 func _waterweed_growth_forms(map: WoodlandWorld) -> void:
  var groups := [
@@ -1757,6 +1804,10 @@ func _habitat_population(map: WoodlandWorld) -> void:
    if Plants.SUBMERGED_HEIGHTS.has(bed.species):
     var surface: float = map.wildlife_habitats.water_at.call(point)
     suitable = suitable and pose.origin.y+pose.basis.y.y*float(Plants.SUBMERGED_HEIGHTS[bed.species])<surface
+   elif bed.species==Plants.CELERY:
+    var surface: float = map.wildlife_habitats.water_at.call(point)
+    var base := pose.origin.y-pose.basis.y.y*Plants.CELERY_STEM_DEPTH
+    suitable = suitable and is_equal_approx(pose.origin.y,surface) and is_equal_approx(base,terrain.origin.y)
    if bed.medium!=Population.Medium.WATER:
     suitable = suitable and population.trail_distance.call(point)>=.85 and Landforms.trail_cover(point)<=.45
  _check(suitable and plant_count>=240 and zones.size()==12 and layers.size()==3,

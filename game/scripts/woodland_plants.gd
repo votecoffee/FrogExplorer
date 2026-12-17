@@ -70,7 +70,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
-const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL]
+const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
@@ -87,13 +87,14 @@ const SPATTERDOCK_STEM_DEPTH := .92
 const STARGRASS_STEM_DEPTH := .72
 const PONDWEED_STEM_DEPTH := 1.04
 const WATER_MARIGOLD_STEM_DEPTH := .68
+const CELERY_STEM_DEPTH := .79
 const SURFACE_STEM_DEPTHS := {SPATTERDOCK:SPATTERDOCK_STEM_DEPTH,STARGRASS:STARGRASS_STEM_DEPTH,
- PONDWEED:PONDWEED_STEM_DEPTH,WATER_MARIGOLD:WATER_MARIGOLD_STEM_DEPTH}
-const SUBMERGED_HEIGHTS := {CELERY:.56,WATERWEED:.55,COONTAIL:.64}
+ PONDWEED:PONDWEED_STEM_DEPTH,WATER_MARIGOLD:WATER_MARIGOLD_STEM_DEPTH,CELERY:CELERY_STEM_DEPTH}
+const SUBMERGED_HEIGHTS := {WATERWEED:.55,COONTAIL:.64}
 const COONTAIL_BED_CLEARANCE := .12
 const COONTAIL_RADIUS := .34
 const SHORE_PLANT_RADII := {SPATTERDOCK:.40,BUR_REED:.40,STARGRASS:.24,PONDWEED:.38,
- BULRUSH:.28,WATER_PLANTAIN:.30,WATER_MARIGOLD:.23}
+ BULRUSH:.28,WATER_PLANTAIN:.30,WATER_MARIGOLD:.23,CELERY:.25}
 const DUCKWEED_PATCH_RADIUS := .145
 # The fronds clear the shallow wave mesh. Their root tips hang below it.
 const DUCKWEED_FROND_HEIGHT := .009
@@ -212,6 +213,12 @@ const WATER_MARIGOLD_FRUIT_UV := -2.55
 const WATER_MARIGOLD_AWN_UV := -2.56
 const WATER_MARIGOLD_BARB_UV := -2.57
 const WATER_MARIGOLD_STEM_UV := -2.58
+const CELERY_MALE_SPATHE_UV := -2.59
+const CELERY_MALE_FLOWER_UV := -2.60
+const CELERY_STALK_UV := -2.61
+const CELERY_FEMALE_FLOWER_UV := -2.62
+const CELERY_COIL_UV := -2.63
+const CELERY_FRUIT_UV := -2.64
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -300,6 +307,12 @@ static func planting_pose(support: Transform3D, yaw: float, size: float, embed: 
  var bank := Basis(Quaternion.IDENTITY.slerp(incline,tilt))
  var turn := bank*Basis(Vector3.UP,yaw)
  return Transform3D(turn.scaled_local(Vector3.ONE*size),support.origin-bank.y*embed)
+
+static func wild_celery_pose(bed: Vector3, surface: float, yaw: float, size: float) -> Transform3D:
+ # Stretch the waterline-based mesh to the sediment without widening the blades.
+ var depth := surface-bed.y
+ var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(size,depth/CELERY_STEM_DEPTH,size))
+ return Transform3D(basis,Vector3(bed.x,surface,bed.z))
 
 static func understory_colonies(species: StringName, centers: Array, surface_at: Callable,
                                 seed: int, away_from_path := Callable()) -> Array[Transform3D]:
@@ -396,7 +409,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -441,6 +454,12 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("water_plantain_leaf",true)
    detailed.set_shader_parameter("parallel_veins",true)
    detailed.set_shader_parameter("leaf_gloss",.29)
+  elif species==CELERY:
+   detailed.set_shader_parameter("wild_celery",true)
+   detailed.set_shader_parameter("underwater_current",true)
+   detailed.set_shader_parameter("submerged_stem_depth",CELERY_STEM_DEPTH)
+   detailed.set_shader_parameter("wind_strength",.043)
+   detailed.set_shader_parameter("leaf_gloss",.25)
   elif species==WATER_MARIGOLD:
    detailed.set_shader_parameter("water_marigold",true)
    detailed.set_shader_parameter("leaf_gloss",.29)
@@ -521,7 +540,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   STRAWBERRY: _strawberry(surface,rng,variant)
   PARTRIDGEBERRY: _partridgeberry(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng,variant)
-  CELERY: _wild_celery(surface,rng)
+  CELERY: _wild_celery(surface,rng,variant)
   ARROWHEAD: _arrowhead(surface,rng,variant)
   DUCKWEED: _duckweed(surface,rng,variant)
   BUR_REED: grips = WetlandPlants.bur_reed(surface,rng)
@@ -3758,41 +3777,174 @@ static func _spatterdock_fruit(surface: SurfaceTool, base: Vector3, phase: float
  _spatterdock_disk(surface,base+Vector3.UP*length+heading*length*.117,phase,width*.49,
   Vector3.UP*.002,ribs)
 
-static func _wild_celery(surface: SurfaceTool, rng: RandomNumberGenerator) -> void:
- Forms.plant_roots(surface,Vector3.ZERO,.018,.166,7,113,SOIL_TONE)
- var phase := rng.randf_range(0,TAU)
- Forms.tube(surface,[-_radial(phase)*.065-Vector3.UP*.007,Vector3.ZERO,_radial(phase)*.022],
-  [.0046,.0053,.0042],Color("#788048"),6)
+static func _wild_celery(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var root := Vector3.DOWN*CELERY_STEM_DEPTH
+ var phase := rng.randf_range(0.0,TAU)
+ var runner := _radial(phase)
+ Forms.plant_roots(surface,root,.018,.124,7,113,SOIL_TONE)
+ Forms.tube(surface,[root-runner*.077-Vector3.UP*.009,root-runner*.027-Vector3.UP*.007,root+runner*.024],
+  [.0028,.0043,.0033],Color("#777954"),6)
  for leaf in 11:
-  var heading := _radial(phase+leaf*2.399963)
-  var height := rng.randf_range(.30,.544) if leaf<7 else rng.randf_range(.13,.30)
-  var width := rng.randf_range(.005,.012)
-  var shape := Vector3(height,rng.randf_range(.093,.281),width)
-  var green := Color("#3b7036").lerp(Color("#658a40"),rng.randf_range(.04,.79))
-  _celery_ribbon(surface,heading,shape,green,phase+leaf*1.9)
+  var heading := _radial(phase+leaf*2.399963+rng.randf_range(-.17,.17))
+  var outer := leaf<7
+  var height := rng.randf_range(.35,.56) if outer else rng.randf_range(.14,.32)
+  var reach := rng.randf_range(.082,.23) if outer else rng.randf_range(.026,.11)
+  var width := rng.randf_range(.0047,.0089)*(1.0 if outer else .83)
+  var color := Color("#39633b").lerp(Color("#738b48"),rng.randf_range(.09,.69))
+  _celery_ribbon(surface,root+heading*.0032,heading,Vector3(height,reach,width),color,phase+leaf*1.9)
+ match stage:
+  0: _celery_male(surface,root,runner,phase)
+  1: _celery_surface_flower(surface,root,runner,phase)
+  2: _celery_coiled_fruit(surface,root,runner,phase)
 
-static func _celery_ribbon(surface: SurfaceTool, heading: Vector3, shape: Vector3,
-                           green: Color, phase: float) -> void:
+static func _celery_ribbon(surface: SurfaceTool, base: Vector3, heading: Vector3, shape: Vector3,
+                           tint: Color, phase: float) -> void:
  var across := heading.cross(Vector3.UP)
  var previous := PackedVector3Array()
- for row in 18:
-  var t := 1.0-pow(1.0-row/17.0,1.45)
-  var angle := t*(1.71+.58*sin(phase))
-  var bend := heading*shape.y*t*t+Vector3.UP*shape.x*sin(angle)
-  var center := bend+across*sin(t*6.8+phase)*.035*t+heading*.011
-  var tangent := (heading*(.032+shape.y*t*2.0)+Vector3.UP*shape.x*cos(angle)*1.85).normalized()
-  var side := across.rotated(tangent,t*(.35+.97*sin(t*4.7+phase)))
-  var closing := sqrt(1.0-pow(smoothstep(.92,1.0,t),2.0))
-  var spread := shape.z*maxf(.07,closing)*lerpf(.52,1.0,smoothstep(.02,.19,t))
-  var ridge := tangent.cross(side)*spread*.12
-  var current := PackedVector3Array([center-side*spread,center-side*spread*.13+ridge,
-   center+side*spread*.13+ridge,center+side*spread])
+ const ROWS := 27
+ const COLUMNS := 6
+ for row in ROWS+1:
+  var t := 1.0-pow(1.0-float(row)/ROWS,1.32)
+  var angle := t*(1.75+.39*sin(phase))
+  var sweep := shape.y*t*t
+  var center := base+heading*sweep+Vector3.UP*shape.x*sin(angle)
+  center += across*.022*sin(t*6.8+phase)*t*t
+  var tangent := (heading*(.016+2.0*shape.y*t)+Vector3.UP*shape.x*cos(angle)*1.75).normalized()
+  var side := across.rotated(tangent,t*(.33+.73*sin(t*4.7+phase)))
+  var closing := sqrt(maxf(.0007,1.0-pow(smoothstep(.955,1.0,t),2.0)))
+  var width := shape.z*closing*lerpf(.61,1.0,smoothstep(.02,.18,t))
+  width *= 1.0+.025*sin(29.0*t+phase)*smoothstep(.48,.94,t)
+  var band := PackedVector3Array()
+  for col in COLUMNS+1:
+   var u := 2.0*col/COLUMNS-1.0
+   var cupping := width*(.11-.19*u*u+.060*u*sin(21.0*t+phase))
+   band.append(center+side*width*u+tangent.cross(side)*cupping)
   if row>0:
-   for col in 3:
-    var tone := green.lightened(.18 if col==1 else -.041*col+.06*sin(t*11.0+phase))
-    Forms.triangle(surface,previous[col],current[col],previous[col+1],tone)
-    Forms.triangle(surface,previous[col+1],current[col],current[col+1],tone)
-  previous = current
+   var lower := float(row-1)/ROWS
+   var hue := tint.lerp(Color("#b1aa73"),.35*(1.0-smoothstep(.02,.16,t)))
+   for col in COLUMNS:
+    var left := float(col)/COLUMNS
+    var right := float(col+1)/COLUMNS
+    Forms.leaf_triangle(surface,previous[col],band[col],previous[col+1],
+     Vector2(left,lower),Vector2(left,t),Vector2(right,lower),hue)
+    Forms.leaf_triangle(surface,previous[col+1],band[col],band[col+1],
+     Vector2(right,lower),Vector2(left,t),Vector2(right,t),hue)
+  previous = band
+
+static func _celery_male(surface: SurfaceTool, root: Vector3, heading: Vector3, phase: float) -> void:
+ var across := heading.cross(Vector3.UP)
+ var seat := root+heading*.014+Vector3.UP*.044
+ var stem := Color("#79894f")
+ surface.set_uv2(Vector2(.5,CELERY_MALE_SPATHE_UV))
+ Forms.tube(surface,[root,root.lerp(seat,.55)-heading*.004,seat],[.0015,.00132,.00119],stem,5)
+ var axis := (Vector3.UP+heading*.73).normalized()
+ var top := seat+axis*.0147
+ var sheath := stem.lerp(Color("#b2ad74"),.36)
+ Forms.tube(surface,[seat,seat.lerp(top,.25),seat.lerp(top,.55),seat.lerp(top,.84),top],
+  [.00114,.00292,.00364,.00263,.00104],sheath,10,.78,.07)
+ for side: float in [-1.0,1.0]:
+  var base := seat.lerp(top,.64)+across*side*.00175
+  var lip := top+across*side*.00217+axis*.00188
+  var edge := axis.cross(across)*.00164
+  Forms.triangle(surface,base-edge,base+edge,lip,sheath.lightened(.14))
+ for bud in 8:
+  var ray := _radial(phase+bud*2.399963)
+  var at := top-axis*(.0007+.0011*sqrt((bud+.4)/8.0))+ray*.00113
+  Forms.cluster(surface,at,Vector3(.00057,.00059,.00057),phase+bud,Color("#c1bf91"),4,2,.11)
+ # Released flowers drift at the surface, separate from the stalk and sheath.
+ surface.set_uv2(Vector2(.5,CELERY_MALE_FLOWER_UV))
+ for floret in 6:
+  var ray := _radial(phase+floret*2.399963)
+  var center := ray*(.049+.081*sqrt((floret+.5)/6.0))+Vector3.UP*.006
+  for part in 3:
+   var out := ray.rotated(Vector3.UP,part*TAU/3.0)
+   var tangent := out.cross(Vector3.UP)*.00046
+   Forms.triangle(surface,center,center+out*.00096+tangent,center+out*.00096-tangent,Color("#dbd9b5"))
+  for anther: float in [-1.0,1.0]:
+   Forms.cluster(surface,center+across*.00023*anther+Vector3.UP*.00062,
+    Vector3(.00025,.00033,.00025),phase,Color("#e3d899"),4,2,.05)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _celery_surface_flower(surface: SurfaceTool, root: Vector3, heading: Vector3, phase: float) -> void:
+ var side := heading.cross(Vector3.UP)
+ var mouth := heading*.124+side*.014+Vector3.UP*.0067
+ var sheath := mouth-Vector3.UP*.023-heading*.006
+ var stalk := PackedVector3Array()
+ var radii := PackedFloat32Array()
+ for row in 17:
+  var t := row/16.0
+  var lean := side*.044*sin(t*PI)+heading*.036*sin(t*PI*1.95)*sin(t*PI)
+  stalk.append(root.lerp(sheath,t)+lean)
+  radii.append(lerpf(.00103,.00066,t))
+ surface.set_uv2(Vector2(.5,CELERY_STALK_UV))
+ Forms.tube(surface,stalk,radii,Color("#74884f"),5)
+ Forms.tube(surface,[sheath,sheath.lerp(mouth,.47),mouth],
+  [.00119,.00231,.00199],Color("#92975b"),8,.95,.065)
+ surface.set_uv2(Vector2(-1,-1))
+ _celery_female_flower(surface,mouth,phase)
+
+static func _celery_female_flower(surface: SurfaceTool, mouth: Vector3, phase: float) -> void:
+ var rim := mouth+Vector3.UP*.0015
+ var sepal := Color("#b6b68b")
+ var outline := [Vector2(0.0,.02),Vector2(-.62,.24),Vector2(-.91,.55),Vector2(-.86,.77),
+  Vector2(-.56,.95),Vector2(-.22,1.0),Vector2(.20,1.0),Vector2(.56,.96),Vector2(.87,.79),
+  Vector2(.91,.55),Vector2(.67,.26)]
+ for index in 3:
+  var ray := _radial(phase+index*TAU/3.0)
+  var side := ray.cross(Vector3.UP)
+  var hub := rim+ray*.00275+Vector3.UP*.0010
+  var contour := PackedVector3Array()
+  for mark: Vector2 in outline:
+   var bowl := .00129*mark.y+.00041*mark.x*mark.x
+   contour.append(mouth+ray*.0057*mark.y+side*.00262*mark.x+Vector3.UP*bowl)
+  surface.set_uv2(Vector2(.5,CELERY_FEMALE_FLOWER_UV))
+  for edge in contour.size():
+   Forms.triangle(surface,hub,contour[edge],contour[(edge+1)%contour.size()],sepal)
+  var between := ray.rotated(Vector3.UP,PI/3.0)
+  var edge := between.cross(Vector3.UP)*.00052
+  var petal := rim+between*.00178+Vector3.UP*.00082
+  Forms.triangle(surface,rim,petal-edge,petal+edge,Color("#e5e7c9"))
+  # Two curled white lobes follow the rim of each of the three sepals.
+  for fork: float in [-1.0,1.0]:
+   var foot := rim+ray*.00056
+   var elbow := rim+ray*.00213+side*fork*.00148+Vector3.UP*.00111
+   var shoulder := rim+ray*.00371+side*fork*.00131+Vector3.UP*.00141
+   var end := rim+ray*.00423+side*fork*.00031+Vector3.UP*.00113
+   Forms.tube(surface,[foot,elbow,shoulder,end],[.00043,.00064,.00070,.00033],
+    Color("#f0f0d6"),7,.53,.065)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _celery_coiled_fruit(surface: SurfaceTool, root: Vector3, heading: Vector3, phase: float) -> void:
+ var side := heading.cross(Vector3.UP)
+ var axis := (Vector3.UP+heading*.27).normalized()
+ var flat := axis.cross(side)
+ var start := root+heading*.078+side*.026+Vector3.UP*.136
+ var path := PackedVector3Array([root,root.lerp(start,.38)-heading*.018,root.lerp(start,.79)])
+ var widths := PackedFloat32Array([.00135,.00121,.00108])
+ const COIL_SEGMENTS := 105
+ for part in COIL_SEGMENTS+1:
+  var t := float(part)/COIL_SEGMENTS
+  var yaw := phase+TAU*7.45*t*(.83+.17*t)
+  var radius := lerpf(.017,.011,t)*(1.0+.085*sin(t*TAU*1.5))
+  path.append(start+axis*.222*t+(side*cos(yaw)+flat*sin(yaw))*radius)
+  widths.append(lerpf(.00105,.00085,t))
+ var seat := path[-1]+axis*.012
+ path.append(seat)
+ widths.append(.00118)
+ surface.set_uv2(Vector2(.5,CELERY_COIL_UV))
+ Forms.tube(surface,path,widths,Color("#a5a782"),7,1.0,.054)
+ var fruit_axis := (heading*.84+Vector3.UP*.82).normalized()
+ var length := .083+.011*sin(phase)
+ var bend := side*.011+Vector3.UP*.018
+ surface.set_uv2(Vector2(.5,CELERY_FRUIT_UV))
+ var skin := Color("#8d8660").lerp(Color("#aa8270"),.33+.21*sin(phase))
+ var fruit := PackedVector3Array()
+ for segment in 8:
+  var t := segment/7.0
+  fruit.append(seat+fruit_axis*length*t+bend*sin(t*PI*.83))
+ Forms.tube(surface,fruit,[.0015,.0033,.0037,.00386,.00382,.0035,.00286,.00162],skin,10,.93,.052)
+ Forms.cluster(surface,fruit[-1],Vector3(.00122,.00155,.00145),phase,skin.darkened(.17),6,3,.042)
+ surface.set_uv2(Vector2(-1,-1))
 
 static func _arrowhead(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  var stalk := Color("#678149")

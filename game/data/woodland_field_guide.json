@@ -6503,23 +6503,111 @@
           "credit": "Shanze Yoell",
           "license": "CC BY 4.0",
           "url": "https://www.inaturalist.org/observations/304297853",
-          "text": "Foliage of wild celery.",
+          "text": "Long ribbon leaves rise in a tuft from a short base rooted in the sediment.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Submerged shallows in lakes, slow rivers, and sheltered wetlands."
+          "text": "Look below the surface of freshwater lakes, ponds, sheltered bays, and quiet rivers. Dense beds give small fish cover, and waterfowl feed on the leaves, fruits, and winter buds."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Long ribbon leaves grow from the sediment. Female flowers reach the surface on long stalks that coil afterward, drawing the developing fruit underwater."
+          "text": "Each blunt-tipped ribbon has a light central band edged by darker tissue. The submerged leaves grow in basal tufts. Runners connect neighboring shoots."
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-leaf-veins.jpg",
+          "credit": "Gabriel Campbell-Martinez",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/323378176",
+          "text": "A ribbon blade has a pale strip down the middle, darker bands beside it, and many fine lengthwise veins.",
+          "detail": "leaf veins"
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-roots-and-runner.jpg",
+          "credit": "Gabriel Campbell-Martinez",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/323378219",
+          "text": "Ribbon leaves meet at the base. Fine roots descend from the crown, and a runner extends sideways.",
+          "detail": "roots and runner"
+        },
+        {
+          "type": "text",
+          "title": "Pollination at the surface",
+          "text": "Male and female flowers grow on separate plants. Tiny male flowers break free from a submerged sheath and float upward. A female flower stays connected to the rooted plant by a long stalk."
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-male-spathe.jpg",
+          "credit": "Todd Folsom",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/photos/2344983",
+          "text": "A pale, short-stalked male flower sheath sits low among the leaf bases.",
+          "detail": "male flower sheath"
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-surface-flower.jpg",
+          "credit": "Jean Sorensen",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/424992235",
+          "text": "A slender stalk holds a small female flower at the surface of quiet water.",
+          "detail": "flower at the surface"
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-female-flower.jpg",
+          "credit": "Norma Malinowski",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/87467442",
+          "text": "The female flower has three white stigmas, each divided into two curled lobes.",
+          "detail": "female flower close-up"
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "After pollination, the female stalk coils and draws the developing fruit below the surface. The slender fruit contains many seeds about 1–2 mm long."
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-fruiting-coils.jpg",
+          "credit": "Timothy McNitt",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/327125266",
+          "text": "Below the surface, tightly coiled stalks lead to long, slender fruits.",
+          "detail": "coiled fruit stalks"
+        },
+        {
+          "type": "photo",
+          "file": "wild-celery-fruit.jpg",
+          "credit": "Pierre Cartier",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/photos/555795812",
+          "text": "A gently curved mature fruit remains attached to its coiled stalk. The fruit holds many tiny seeds.",
+          "detail": "fruit close-up"
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/vallisneria/americana/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=222000447"
+        },
+        {
+          "type": "link",
+          "title": "UF/IFAS photos of the flower sheaths, fruits, and seeds",
+          "url": "https://ask.ifas.ufl.edu/publication/AG437"
+        },
+        {
+          "type": "link",
+          "title": "Photographs of floating male flowers · Neel and colleagues",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12058210/#ece371264-fig-0001"
         }
       ]
     },

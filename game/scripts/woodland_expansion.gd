@@ -986,7 +986,15 @@ func _batch(parent: Node3D, label: StringName, mesh: Mesh, transforms: Array,
   instance.layers |= LAKE_REFLECTION_SOURCES
  parent.add_child(instance)
  if field_guide and FieldGuide.PLANT_NAMES.has(taxon):
-  field_guide.add_batch(taxon,transforms,mesh.get_aabb(),taxon in Trees.SPECIES)
+  var bounds := mesh.get_aabb()
+  if taxon==Plants.CELERY:
+   var width := maxf(bounds.size.x,bounds.size.z)*.35
+   for pose: Transform3D in transforms:
+    var bed := pose*(Vector3.DOWN*Plants.CELERY_STEM_DEPTH)
+    var height := (Plants.CELERY_STEM_DEPTH+bounds.end.y)*pose.basis.y.length()
+    field_guide.add_plant(taxon,bed,height,width*pose.basis.x.length())
+  else:
+   field_guide.add_batch(taxon,transforms,bounds,taxon in Trees.SPECIES)
  return instance
 
 func _fallen_wood() -> Array[PackedVector2Array]:
@@ -1888,6 +1896,14 @@ func _add_wetland_shoot(shoots: Array, point: Vector2, level: float, cattail: bo
  pose.origin.z = point.y
  shoots.append(pose)
 
+func _wild_celery_water_material(large: bool) -> ShaderMaterial:
+ var center := Landforms.WATER_BOUNDS.get_center() if large else Vector2.ZERO
+ var origin := to_global(Vector3(center.x,0.0,center.y))
+ var material := Plants.material()
+ material.set_shader_parameter("water_wave_origin",Vector2(origin.x,origin.z))
+ material.set_shader_parameter("water_wave_scale",LAKE_WAVE_SCALE if large else 1.0)
+ return material
+
 func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection_layer: int) -> void:
  var beds := Node3D.new()
  beds.name = "AquaticPlants"
@@ -1917,12 +1933,15 @@ func add_aquatic_plants(pond_bank: Callable, water_at: Callable, pond_reflection
   var floating := surface_leaves.duplicate() as ShaderMaterial
   floating.set_shader_parameter("wind_strength",0.0)
   floating.set_shader_parameter("free_floating",true)
+  var celery := _wild_celery_water_material(large)
   for species: StringName in Plants.AQUATIC_SPECIES:
    var material: Material = leaf_material
    if species in Plants.SUBMERGED_HEIGHTS:
     material = submerged
    elif species==Plants.WATER_MARIGOLD:
     material = marigold
+   elif species==Plants.CELERY:
+    material = celery
    elif species in Plants.SURFACE_STEM_DEPTHS:
     material = surface_leaves
    elif species==Plants.DUCKWEED:
@@ -1948,6 +1967,7 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
  var forage_leaves := Plants.material()
  forage_leaves.set_shader_parameter("wind_strength",.006)
  var flowers := {}
+ var celery := _wild_celery_water_material(true)
  for region: StringName in layout:
   var group := Node3D.new()
   group.name = region
@@ -1958,7 +1978,10 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
    var host := (region==&"ontario_barrier_bay" and species==Plants.PICKEREL) \
     or (region==&"woodland_lakeshore" and species==Plants.BUR_REED)
    var centers := PackedVector3Array()
-   for batch in Plants.planting_batches(species,layout[region][species],forage_leaves if forage or host else leaves):
+   var material := forage_leaves if forage or host else leaves
+   if species==Plants.CELERY:
+    material = celery
+   for batch in Plants.planting_batches(species,layout[region][species],material):
     _batch(group,batch.label,batch.mesh,batch.poses,species)
     if forage:
      for pose: Transform3D in batch.poses:
@@ -2235,13 +2258,15 @@ func aquatic_placements(pond_bank: Callable, water_at: Callable) -> Dictionary:
      if not is_finite(depth) or depth<.025 or absf(depth-preferred_depth)>tolerance:
       continue
      var size := seed_source.randf_range(.67,1.23)
-     var shape := Vector3.ONE*size
+     var yaw := seed_source.randf_range(0.0,TAU)
+     var clearance := LILY_LANDING_CLEARANCE
      if species==Plants.CELERY:
-      shape.y = minf(shape.y,(depth-.075)/.56)
-     var basis := Basis(Vector3.UP,seed_source.randf_range(0.0,TAU)).scaled_local(shape)
-     if not large and species!=Plants.CELERY and point.distance_squared_to(lily_landing_center)<LILY_LANDING_CLEARANCE*LILY_LANDING_CLEARANCE:
+      clearance += float(Plants.SHORE_PLANT_RADII[species])*size
+     if not large and point.distance_squared_to(lily_landing_center)<clearance*clearance:
       continue
-     transforms.append(Transform3D(basis,foot))
+     var pose := Plants.wild_celery_pose(foot,surface,yaw,size) if species==Plants.CELERY \
+      else Transform3D(Basis(Vector3.UP,yaw).scaled_local(Vector3.ONE*size),foot)
+     transforms.append(pose)
    waterbody[species] = transforms
   waterbody[Plants.SPATTERDOCK] = _spatterdock_placements(center,pond_bank,water_at,large)
   waterbody[Plants.DUCKWEED] = _duckweed_placements(center,pond_bank,water_at,large)

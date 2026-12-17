@@ -122,10 +122,15 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
-  if planting.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(support.origin)<separation*separation):
+  var planting_origin := support.origin
+  if species==Plants.CELERY:
+   planting_origin.y = habitats.water_at.call(point)
+  if planting.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(planting_origin)<separation*separation):
    continue
   var size := _rng.randf_range(.68,1.16)
-  var pose := Plants.planting_pose(support,_rng.randf_range(0.0,TAU),size,.012)
+  var yaw := _rng.randf_range(0.0,TAU)
+  var pose := Plants.wild_celery_pose(support.origin,planting_origin.y,yaw,size) if species==Plants.CELERY \
+   else Plants.planting_pose(support,yaw,size,.012)
   pose.origin.x = point.x
   pose.origin.z = point.y
   if species in Plants.SUBMERGED_HEIGHTS:

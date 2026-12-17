@@ -38,6 +38,7 @@ uniform bool pondweed_leaf = false;
 uniform bool bulrush_surface = false;
 uniform bool water_plantain_leaf = false;
 uniform bool water_marigold = false;
+uniform bool wild_celery = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
@@ -363,6 +364,26 @@ void fragment() {
   // Each fruit has one narrow groove on the exposed side of its rounded back.
   float seam = min(UV2.x, 1.0 - UV2.x);
   tone *= 0.67 + 0.33 * smoothstep(0.025, 0.105 + fwidth(seam), seam);
+ } else if (wild_celery && UV2.y >= 0.0) {
+  // The translucent middle band is bordered by darker tissue on both sides.
+  float along = UV2.y;
+  float across = abs(2.0 * UV2.x - 1.0);
+  float middle = 1.0 - smoothstep(0.36, 0.53, across);
+  float line = across * 6.2 + 0.10 * sin(along * 5.9);
+  float thread = 1.0 - smoothstep(0.052, 0.16 + fwidth(line), abs(fract(line + 0.5) - 0.5));
+  float lattice = along * 121.0 + 0.75 * across;
+  float crossbar = (1.0 - smoothstep(0.069, 0.18 + fwidth(lattice), abs(fract(lattice + 0.5) - 0.5)))
+   * (1.0 - smoothstep(0.46, 0.90, fwidth(lattice)));
+  float strip = middle * (0.33 + 0.09 * thread - 0.066 * crossbar);
+  tone = mix(tone * (0.91 + 0.13 * thread), vec3(0.63, 0.70, 0.37), strip);
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.46, 0.58, 0.37), 0.23);
+  }
+  leaf_detail = 0.92;
+  transmission = 0.39;
+ } else if (wild_celery && abs(UV2.y + 2.64) < 0.004) {
+  float ribs = 0.5 + 0.5 * cos(UV.x * TAU * 9.0);
+  tone *= (0.90 + 0.14 * ribs) * (0.91 + 0.08 * smoothstep(0.01, 0.063, UV.y));
  } else if (water_marigold && UV2.y >= 0.0) {
   float along = UV2.y;
   float across = abs(2.0 * UV2.x - 1.0);
@@ -781,6 +802,10 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (wild_celery && UV2.y < -2.58 && UV2.y > -2.645) {
+  ROUGHNESS = mix(0.74, 0.58, step(0.004, abs(UV2.y + 2.62)));
+  SPECULAR = 0.29;
+ }
  if (water_marigold && UV2.y < -2.48 && UV2.y > -2.585) {
   ROUGHNESS = 0.81;
   SPECULAR = 0.24;

@@ -2552,6 +2552,7 @@ func check_field_guide(game: Node3D, pond: WoodlandWorld) -> void:
 
 func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
  const Plants = WoodlandWorld.Plants
+ const Landforms = WoodlandWorld.WoodlandLandforms
  var beds := expansion.get_node("AquaticPlants")
  var plan: Dictionary = expansion.aquatic_placements(pond._pond_shoreline,pond.water_level_at)
  var headless := DisplayServer.get_name()=="headless"
@@ -2567,6 +2568,9 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
   var center: Vector2 = expansion.LAKE_CENTER if large else Vector2.ZERO
   var world_center: Vector3 = expansion.to_global(Vector3(center.x,0.0,center.y))
   var wave_origin := Vector2(world_center.x,world_center.z)
+  var lake_center: Vector2 = Landforms.WATER_BOUNDS.get_center() if large else Vector2.ZERO
+  var world_lake_center: Vector3 = expansion.to_global(Vector3(lake_center.x,0.0,lake_center.y))
+  var celery_wave_origin := Vector2(world_lake_center.x,world_lake_center.z)
   var wave_scale: float = expansion.LAKE_WAVE_SCALE if large else 1.0
   var reflection: ReflectionProbe = pond.get_node("LakeReflection") if large else pond.pond_reflection
   var coontail_lifts := Vector2(INF,-INF)
@@ -2590,7 +2594,12 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     if species in Plants.SURFACE_STEM_DEPTHS or species==Plants.DUCKWEED:
      var material := mesh.surface_get_material(0) as ShaderMaterial
      wave_link = wave_link and material!=null and is_equal_approx(material.get_shader_parameter("water_wave_scale"),wave_scale)
-     wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==wave_origin
+     var expected_origin := celery_wave_origin if species==Plants.CELERY else wave_origin
+     wave_link = wave_link and material.get_shader_parameter("water_wave_origin")==expected_origin
+     if species==Plants.CELERY:
+      current_link = current_link and material.get_shader_parameter("underwater_current")==true
+      current_link = current_link and is_equal_approx(material.get_shader_parameter("submerged_stem_depth"),
+       Plants.CELERY_STEM_DEPTH)
      wave_link = wave_link and (material.get_shader_parameter("free_floating")==true)==(species==Plants.DUCKWEED)
      if species==Plants.WATER_MARIGOLD:
       marigold_forms = marigold_forms and material.get_shader_parameter("underwater_current")==true
@@ -2640,7 +2649,10 @@ func check_aquatic_plants(pond: WoodlandWorld, expansion: Node3D) -> void:
     elif species in Plants.SURFACE_STEM_DEPTHS:
      var stem_base := foot.y-planting.basis.y.y*float(Plants.SURFACE_STEM_DEPTHS[species])
      rooted = rooted and absf(foot.y-level)<.001 and absf(stem_base-floor_pose.origin.y)<.001
-     if species==Plants.STARGRASS and index%variants==2:
+     if species==Plants.CELERY:
+      # The female flower and released male florets sit at the surface. Fruit stays submerged.
+      rooted = rooted and (crown<level-.075 if index%variants==2 else absf(crown-level)<.029)
+     elif species==Plants.STARGRASS and index%variants==2:
       # The fruiting shoots lack open flowers and stay under the surface.
       rooted = rooted and crown<level-.008
      else:
