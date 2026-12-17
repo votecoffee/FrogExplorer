@@ -65,8 +65,9 @@ func release() -> void:
   if leg.thumb:leg.thumb.rotation = Vector3.ZERO
 
 func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable,
-          paddle := Vector4.ZERO, wading := 0.) -> void:
+          paddle := Vector4.ZERO, wading := 0.) -> int:
  if prior_origin.is_finite():release()
+ var touchdowns := 0
  var frame := animal.global_basis.orthonormalized()
  var heading := atan2(frame.z.x,frame.z.z)
  var turn := 0.0
@@ -88,7 +89,8 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
  var mount := animal.get_parent_node_3d()
  var root := mount.get_parent_node_3d() if mount else null
  var origin := root.global_position if root else animal.global_position
- for leg in legs:
+ for index in legs.size():
+  var leg := legs[index]
   var rest: Vector3 = leg.rest
   var lead := (.21 if turtle else .27) if leg.hind else 0.0
   var step := fposmod(cycle+(.5 if leg.side>0.0 else 0.0)+lead,1.0)
@@ -139,6 +141,9 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
     normal = Vector3.UP.lerp(frame.transposed()*leg.normal,grip).normalized()
   else:
    leg.contact = Vector3.INF
+  # Report a completed swing, excluding the first stance after reset.
+  if turtle and stance and not leg.stance and step<duty and speed>.012 and leg.previous_pad.is_finite():
+   if leg.contact.is_finite() or not floor_probe.is_valid():touchdowns |= 1<<index
   leg.stance = stance and water<.72
   if water>0.:
    var power_time := .30 if leg.hind else .38
@@ -173,6 +178,7 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   var palm_basis := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.RIGHT,pitch)
   _solve(leg,parent.affine_inverse()*target,parent.basis.inverse()*palm_basis)
   leg.previous_pad = (leg.palm.global_position-origin)/size
+ return touchdowns
 
 # Let submerged feet brush the bottom without changing the stroke phase
 # or stretching the two segments of a leg.

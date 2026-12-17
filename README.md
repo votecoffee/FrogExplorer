@@ -296,6 +296,7 @@ The painted turtle and Virginia opossum use the same [bundled textured
 models](docs/ASSETS.md#rebuild-the-bundled-turtle-and-opossum) in the pond and as playable characters.
 
 The painted turtle crawls on land and rows with all four feet in the pond.
+Planted feet make soft taps on dry ground and small plips in the shallows.
 In a tight turn it holds the inside feet steady. Release movement to glide.
 It slowly looks around when you stop on land. Use the right stick or
 **I / K** to dive and surface. On land, **X / Space** draws the head and feet

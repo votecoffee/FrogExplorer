@@ -202,6 +202,16 @@ const PLANTAIN_PETAL_UV := -2.45
 const PLANTAIN_ANTHER_UV := -2.46
 const PLANTAIN_BUD_UV := -2.47
 const PLANTAIN_ACHENE_UV := -2.48
+const WATER_MARIGOLD_FAN_UV := -2.49
+const WATER_MARIGOLD_TRANSITION_UV := -2.50
+const WATER_MARIGOLD_BRACT_UV := -2.51
+const WATER_MARIGOLD_BUD_UV := -2.52
+const WATER_MARIGOLD_DISC_UV := -2.53
+const WATER_MARIGOLD_RAY_UV := -2.54
+const WATER_MARIGOLD_FRUIT_UV := -2.55
+const WATER_MARIGOLD_AWN_UV := -2.56
+const WATER_MARIGOLD_BARB_UV := -2.57
+const WATER_MARIGOLD_STEM_UV := -2.58
 const CARDINAL_PETAL_UV := -3.10
 const CARDINAL_ANTHER_UV := -1.93
 const CARDINAL_CAPSULE_UV := -1.94
@@ -386,7 +396,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -430,6 +440,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==WATER_PLANTAIN:
    detailed.set_shader_parameter("water_plantain_leaf",true)
    detailed.set_shader_parameter("parallel_veins",true)
+   detailed.set_shader_parameter("leaf_gloss",.29)
+  elif species==WATER_MARIGOLD:
+   detailed.set_shader_parameter("water_marigold",true)
    detailed.set_shader_parameter("leaf_gloss",.29)
   elif species==CARDINAL:
    detailed.set_shader_parameter("cardinal_flower",true)
@@ -4648,86 +4661,220 @@ static func _water_marigold(surface: SurfaceTool, rng: RandomNumberGenerator, va
   radii.append(lerpf(.0035,.0019,t))
   if row>0:
    var fan := (.035+.029*sin(t*PI*.82))*rng.randf_range(.87,1.14)
-   _water_marigold_fans(surface,at,phase+row*.48,fan,leaf_hue.lightened(.09*t))
+   _water_marigold_fans(surface,at,phase+row*PI*.5+.12*sin(row),fan,leaf_hue.lightened(.09*t))
  var seam := path[-1]
+ var transition := seam+lean*.008+Vector3.UP*.048
+ path.append(transition)
+ radii.append(.00186)
+ for side in 2:
+  _water_marigold_transition(surface,transition,_radial(phase+side*PI+.51),leaf_hue)
  for row in 2:
-  var at := seam+lean*(.009+.012*row)+Vector3.UP*(.100+.071*row)
+  var at := seam+lean*(.009+.012*row)+Vector3.UP*(.093+.057*row)
   path.append(at)
   radii.append(.0018-.00021*row)
-  var leaf_phase := phase+.61+row*PI*.5
+  var leaf_phase := phase+.51+(row+1)*PI*.5
   for side in 2:
    var ray := _radial(leaf_phase+side*PI)
-   var length := rng.randf_range(.032,.046)*lerpf(1.0,.81,float(row))
-   var blade := at+ray*length+Vector3.UP*length*(.36-.13*row)
-   _outline_leaf(surface,WATER_MARIGOLD_LEAF,at,blade,ray.cross(Vector3.UP)*length*.22,
-    length*.077,leaf_hue.lightened(.12))
- var tip := path[-1]+lean*.026+Vector3.UP*(.084+.018*variant)
+   var length := rng.randf_range(.032,.044)*lerpf(1.0,.81,float(row))
+   var blade := at+ray*length+Vector3.UP*length*(.17-.16*row)
+   _outline_leaf(surface,WATER_MARIGOLD_LEAF,at,blade,ray.cross(Vector3.UP)*length*.218,
+    length*.054,leaf_hue.lightened(.10))
+ var tip := path[-1]+lean*(.015+.004*variant)+Vector3.UP*(.045+.010*variant)
  path.append(tip)
- radii.append(.0013)
- Forms.tube(surface,path,radii,stem,6)
+ radii.append(.00134)
+ surface.set_uv2(Vector2(.5,WATER_MARIGOLD_STEM_UV))
+ Forms.tube(surface,path,radii,stem,7)
+ surface.set_uv2(Vector2(-1,-1))
  _water_marigold_head(surface,tip,phase,variant)
 
 static func _water_marigold_fans(surface: SurfaceTool, node: Vector3, phase: float,
                                 length: float, tint: Color) -> void:
- # Two leaves divide at the stem into six main lobes with threadlike forks.
+ # Two opposite leaves divide at the stem into six main lobes.
  for leaf in 2:
   for lobe in 3:
-   var ray := _radial(phase+leaf*PI+(lobe-1)*.72)
+   var ray := _radial(phase+leaf*PI+(lobe-1)*.87)
    var edge := ray.cross(Vector3.UP)
-   var lift := -.15+.30*cos(phase+lobe*1.1)
-   var tip := node+(ray+Vector3.UP*lift)*length
-   Forms.leaflet(surface,node,tip,edge,.00146,.00056,tint)
-   for fork in 3:
-    var at := node.lerp(tip,.26+.22*fork)
+   var lift := .15*cos(phase+lobe*1.3+leaf)
+   var root_ray := ray+Vector3.UP*lift
+   var lobe_length := length*(.87+.13*cos((lobe-1)*1.1))
+   var middle := node+root_ray*lobe_length*.53+Vector3.UP*lobe_length*.061
+   var tip := node+root_ray*lobe_length-Vector3.UP*lobe_length*.14
+   _water_marigold_thread(surface,node,middle,.00053,tint)
+   _water_marigold_thread(surface,middle,tip,.00035,tint.lightened(.06))
+   for fork in 4:
+    var reach := (fork+.81)/5.0
+    var point := node.lerp(middle,reach/.53) if reach<.53 else middle.lerp(tip,(reach-.53)/.47)
     for side: float in [-1.0,1.0]:
-     var prong := (ray*.61+edge*side*.77+Vector3.UP*(lift+.19*side)).normalized()
-     var middle := at+prong*length*(.29-.035*fork)
-     var end := middle+(prong*.80+ray*.20-Vector3.UP*.19)*length*.27
-     Forms.leaflet(surface,at,middle,edge,.00104,.00033,tint)
-     Forms.leaflet(surface,middle,end,edge,.00081,.00024,tint.lightened(.06))
-     var split := middle+(prong+edge*side*.36+Vector3.UP*.14)*length*.19
-     Forms.leaflet(surface,middle,split,edge,.00076,.00022,tint.darkened(.06))
+     var prong := (ray*.68+edge*side*.66+Vector3.UP*(lift+.083*side)).normalized()
+     var elbow := point+prong*length*(.19-.021*fork)
+     var end := elbow+(prong*.90+ray*.10-Vector3.UP*.15)*length*(.22-.026*fork)
+     _water_marigold_thread(surface,point,elbow,.00032,tint)
+     _water_marigold_thread(surface,elbow,end,.00023,tint.lightened(.10))
+     var branch := elbow+(prong*.62+ray*.42+edge*.22*side+Vector3.UP*.14)*length*.14
+     _water_marigold_thread(surface,elbow,branch,.00019,tint)
+
+static func _water_marigold_thread(surface: SurfaceTool, base: Vector3, tip: Vector3,
+                                   width: float, tint: Color) -> void:
+ # A shallow fold gives the capillary tips a silhouette from above and below.
+ var side := (tip-base).cross(Vector3.UP).normalized()
+ var ridge := base.lerp(tip,.38)+Vector3.UP*width*.28
+ var left := ridge-side*width
+ var right := ridge+side*width
+ var uv := Vector2(.5,WATER_MARIGOLD_FAN_UV)
+ Forms.leaf_triangle(surface,base,left,ridge,uv,uv,uv,tint)
+ Forms.leaf_triangle(surface,base,ridge,right,uv,uv,uv,tint)
+ Forms.leaf_triangle(surface,left,tip,ridge,uv,uv,uv,tint)
+ Forms.leaf_triangle(surface,ridge,tip,right,uv,uv,uv,tint)
+
+static func _water_marigold_transition(surface: SurfaceTool, joint: Vector3, ray: Vector3, tint: Color) -> void:
+ var across := ray.cross(Vector3.UP)
+ var blade := joint+ray*.025+Vector3.UP*.011
+ var seam := joint.lerp(blade,.52)+Vector3.UP*.001
+ var uv := Vector2(.5,WATER_MARIGOLD_TRANSITION_UV)
+ # The first solid blade is cleft almost to the midrib near the waterline.
+ for side: float in [-1.0,1.0]:
+  var current := joint
+  for i in 4:
+   var t := .20+.17*i
+   var width := .0073*(1.0-.16*i)
+   var tooth := joint.lerp(blade,t+.066)+across*side*width
+   var notch := joint.lerp(blade,t+.12)+across*side*width*.29
+   Forms.leaf_triangle(surface,current,tooth,seam,uv,uv,uv,tint)
+   Forms.leaf_triangle(surface,tooth,notch,seam,uv,uv,uv,tint)
+   current = notch
+  Forms.leaf_triangle(surface,current,blade,seam,uv,uv,uv,tint)
 
 static func _water_marigold_head(surface: SurfaceTool, at: Vector3, phase: float, variant: int) -> void:
- var green := Color("#6c7939")
- Forms.cluster(surface,at,Vector3(.0048,.0039,.0048),phase,green,8,4)
+ var green := Color("#647747") if variant<2 else Color("#7c714a")
+ var throat := at+Vector3.UP*.0047
+ Forms.cluster(surface,throat,Vector3(.0059,.0048,.0059),phase,green.darkened(.07),11,4)
+ surface.set_uv2(Vector2(.5,WATER_MARIGOLD_BRACT_UV))
  for bract in 8:
-  var out := _radial(phase+bract*TAU/8)
-  var height := .0052 if variant==0 else .0009
-  Forms.leaflet(surface,at-Vector3.UP*.0032,at+out*.0064+Vector3.UP*height,
-   out.cross(Vector3.UP),.00165,.001,green.lightened(.12))
- if variant==0:
-  Forms.cluster(surface,at+Vector3.UP*.004,Vector3(.0036,.0048,.0036),phase,Color("#c8a53b"),8,4)
- elif variant==1:
-  var disk := at+Vector3.UP*.0036
-  Forms.cluster(surface,disk,Vector3(.0053,.0024,.0053),phase,Color("#c18c26"),11,4)
-  for floret in 23:
-   var ray := _radial(phase+floret*2.39996)
-   var center := disk+ray*.0046*sqrt((floret+.5)/23.0)+Vector3.UP*.0017
-   Forms.cluster(surface,center,Vector3(.00062,.0012,.00062),phase+floret,Color("#dcaa30"),5,2)
-  for ray_index in 8:
-   var ray := _radial(phase+ray_index*TAU/8.0)
-   var edge := ray.cross(Vector3.UP)
-   var base := disk+ray*.0042-Vector3.UP*.0015
-   var length := .0138+.0019*sin(ray_index*5.1)
-   var gold := Color("#e3b725").lightened(.13*sin(ray_index*3.2))
-   var shoulder := base+ray*length*.68+Vector3.UP*.0028
-   var end := base+ray*length+Vector3.UP*.0017
-   Forms.triangle(surface,base,shoulder-edge*.0027,shoulder,gold)
-   Forms.triangle(surface,base,shoulder,shoulder+edge*.0027,gold.lightened(.06))
-   Forms.triangle(surface,shoulder-edge*.0027,end-edge*.0015,shoulder,gold)
-   Forms.triangle(surface,shoulder,end-edge*.0015,end+edge*.0015,gold.lightened(.07))
-   Forms.triangle(surface,shoulder,end+edge*.0015,shoulder+edge*.0027,gold.lightened(.03))
- else:
-  for seed in 8:
-   var out := _radial(phase+seed*TAU/8.0)
-   var edge := out.cross(Vector3.UP)
-   var base := at+out*.0026
-   var end := base+out*.0055+Vector3.UP*(.0075+.0012*sin(seed*3.1))
-   Forms.tube(surface,[base,end],[.00165,.0011],Color("#644e28"),5)
-   for side: float in [-1.0,1.0]:
-    var awn := end+out*.0024+edge*side*.0019+Vector3.UP*.007
-    Forms.tube(surface,[end,awn],[.00045,.00023],Color("#4e402b"),3)
+  var ray := _radial(phase+bract*TAU/8.0)
+  var base := at+ray*.0016
+  var tip := at+ray*(.0033 if variant==0 else .0060)+Vector3.UP*(.0103 if variant==0 else .0071)
+  _water_marigold_bract(surface,base,tip,ray,.00215,green.lightened(.18))
+ for bract in 6:
+  var ray := _radial(phase+.31+bract*TAU/6.0)
+  var lift := .0062 if variant==0 else .0027
+  _water_marigold_bract(surface,at,at+ray*.0067+Vector3.UP*lift,ray,.00188,green.lightened(.06))
+ surface.set_uv2(Vector2(-1,-1))
+ match variant:
+  0:
+   surface.set_uv2(Vector2(.5,WATER_MARIGOLD_BUD_UV))
+   Forms.cluster(surface,throat+Vector3.UP*.004,Vector3(.00455,.0043,.00455),
+    phase,Color("#a4a358"),10,5,.083)
+   surface.set_uv2(Vector2(-1,-1))
+  1:
+   _water_marigold_bloom(surface,throat,phase)
+  2:
+   _water_marigold_fruit_head(surface,throat,phase)
+
+static func _water_marigold_bract(surface: SurfaceTool, base: Vector3, tip: Vector3,
+                                 ray: Vector3, width: float, tint: Color) -> void:
+ var side := ray.cross(Vector3.UP)*width
+ var shoulder := base.lerp(tip,.61)
+ var ridge := shoulder+ray*.00065
+ var left := shoulder-side
+ var right := shoulder+side
+ Forms.triangle(surface,base,left,ridge,tint.darkened(.09))
+ Forms.triangle(surface,left,tip,ridge,tint.darkened(.05))
+ Forms.triangle(surface,base,ridge,right,tint)
+ Forms.triangle(surface,ridge,tip,right,tint.lightened(.08))
+
+static func _water_marigold_bloom(surface: SurfaceTool, throat: Vector3, phase: float) -> void:
+ var disc := throat+Vector3.UP*.0032
+ Forms.cluster(surface,disc,Vector3(.00545,.0019,.00545),phase,Color("#bd8c2d"),12,4)
+ for floret in 25:
+  var angle := phase+floret*2.39996
+  var ray := _radial(angle)
+  var radius := sqrt((floret+.44)/25.0)
+  var base := disc+ray*.0048*radius-Vector3.UP*.00060
+  var shoulder := base+Vector3.UP*(.0032+.00065*(1.0-radius))
+  surface.set_uv2(Vector2(.5,WATER_MARIGOLD_DISC_UV))
+  var tint := Color("#d6a12e").lerp(Color("#edbc39"),radius)
+  Forms.tube(surface,[base,shoulder],[.00030,.00070],tint,5)
+  for tooth in 5:
+   var out := _radial(angle+tooth*TAU/5.0)
+   var side := out.cross(Vector3.UP)
+   var rim := shoulder+out*.00061
+   Forms.triangle(surface,rim-side*.00038,rim+side*.00038,
+    rim+out*.00030+Vector3.UP*.00048,tint.lightened(.11))
+  surface.set_uv2(Vector2(-1,-1))
+ for index in 8:
+  var angle := phase+index*TAU/8.0+.063*sin(index*4.03)
+  var ray := _radial(angle)
+  var base := disc+ray*.00465-Vector3.UP*.00075
+  _water_marigold_ray(surface,base,ray,.0127+.00175*sin(index*4.8+phase),index)
+
+static func _water_marigold_ray(surface: SurfaceTool, base: Vector3, ray: Vector3,
+                                length: float, index: int) -> void:
+ # The oblong ray widens at its end, with small notches in the rounded rim.
+ var across := ray.cross(Vector3.UP)
+ var outline := [Vector2(-.14,.03),Vector2(-.54,.26),Vector2(-.83,.51),Vector2(-.95,.74),
+  Vector2(-.79,.90),Vector2(-.48,.982),Vector2(-.26,.963),Vector2(0.0,1.005),
+  Vector2(.28,.977),Vector2(.49,.984),Vector2(.78,.938),Vector2(.96,.77),
+  Vector2(.88,.53),Vector2(.56,.27),Vector2(.16,.036)]
+ var color := Color("#efbe24").lerp(Color("#f7d547"),.28+.24*sin(index*2.1))
+ var hub := base+ray*length*.61+Vector3.UP*.00135
+ var points := PackedVector3Array()
+ for mark: Vector2 in outline:
+  var cup := .00145*sin(mark.y*PI*.66)+.00074*mark.x*mark.x+.00092*sin(index*2.9)*mark.y
+  points.append(base+ray*length*mark.y+across*mark.x*length*.183+Vector3.UP*cup)
+ var uv := Vector2(.61,WATER_MARIGOLD_RAY_UV)
+ for edge in points.size():
+  var next := (edge+1)%points.size()
+  surface.set_uv(Vector2(.5,.61))
+  surface.set_uv2(uv)
+  surface.set_color(color)
+  surface.add_vertex(hub)
+  for margin: int in [edge,next]:
+   var mark: Vector2 = outline[margin]
+   surface.set_uv(Vector2(.5+.5*mark.x,mark.y))
+   surface.set_uv2(Vector2(mark.y,WATER_MARIGOLD_RAY_UV))
+   surface.add_vertex(points[margin])
+ surface.set_uv(Vector2.ZERO)
+ surface.set_uv2(Vector2(-1,-1))
+
+static func _water_marigold_fruit_head(surface: SurfaceTool, center: Vector3, phase: float) -> void:
+ const FRUITS := 14
+ for fruit in FRUITS:
+  var angle := phase+fruit*2.39996
+  var radial := _radial(angle)
+  var reach := sqrt((fruit+.5)/FRUITS)
+  var seat := center+radial*.0045*reach+Vector3.UP*.0019*(1.0-reach)
+  var axis := (Vector3.UP.lerp(radial,.52*reach)).normalized()
+  var end := seat+axis*(.0109+.0014*sin(angle*3.9))
+  var tone := Color("#635039").lerp(Color("#99805a"),.37+.24*sin(angle*4.2))
+  surface.set_uv2(Vector2(.5,WATER_MARIGOLD_FRUIT_UV))
+  Forms.tube(surface,[seat,seat.lerp(end,.22),seat.lerp(end,.85),end],
+   [.00055,.00105,.00099,.00080],tone,6,.86,.056)
+  Forms.cluster(surface,end,Vector3(.00068,.00027,.00068),angle,tone.lightened(.05),6,2,.0)
+  var across := radial.cross(axis).normalized()
+  var tangent := axis.cross(across).normalized()
+  var awns := 3+fruit%3
+  for awn in awns:
+   var yaw := angle+TAU*awn/awns
+   var outward := tangent*cos(yaw)+across*sin(yaw)
+   var base := end+outward*.00058
+   var length := .0159+.0038*sin(yaw*2.14+fruit)
+   var curve := base+(axis*.27+outward*.13)*length
+   var hinge := base+(axis*.52+outward*.355)*length
+   var tip := base+(axis*.75+outward*(.66+.064*sin(yaw*1.8)))*length
+   var awn_tone := tone.lerp(Color("#b59a6d"),.39)
+   surface.set_uv2(Vector2(.5,WATER_MARIGOLD_AWN_UV))
+   Forms.tube(surface,[base,curve,hinge,tip],[.00016,.000145,.000108,.000049],awn_tone,4)
+   surface.set_uv2(Vector2(.5,WATER_MARIGOLD_BARB_UV))
+   # The hooks are restricted to the distal quarter and point back toward the fruit.
+   var back := (hinge-tip).normalized()
+   var barb_side := outward.cross(back).normalized()
+   for barb in 3:
+    var point := hinge.lerp(tip,.53+.18*barb)
+    var offset := barb_side*(.00036 if barb%2==0 else -.00036)
+    Forms.triangle(surface,point,point+back*.00023,
+     point+back*.00054+offset,awn_tone.darkened(.14))
+  surface.set_uv2(Vector2(-1,-1))
+
 
 static func _pondweed(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  var root := Vector3.DOWN*PONDWEED_STEM_DEPTH

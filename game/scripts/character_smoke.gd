@@ -103,6 +103,7 @@ func run() -> void:
  game.choose_character(game,seen[&"PaintedTurtle"])
  check_ground_stride(&"PaintedTurtle")
  await check_turtle_land(pilot)
+ await check_turtle_steps(pilot)
  await check_turtle_shore(pilot)
  await check_turtle_bank_handoff(pilot)
  await check_turtle_reverse(pilot)
@@ -1066,6 +1067,58 @@ func check_bark_reversal(avatar: FrogPilot.Wildlife) -> void:
    previous[index] = at
  check(angle>.60 and stride.turn_time<0. and not stride.facing_down and largest<.055,
   "Reversing mid-turn recovers the previous grips and resumes climbing without a paw jump")
+
+func check_turtle_steps(pilot: FrogPilot) -> void:
+ var avatar := pilot.animal_avatar
+ var controls: ExplorerControls = game.controls
+ var world := pilot.woodland
+ var shelf := WoodlandWorld.WEST_SHELF_CENTER
+ var starts := [Vector3(9.62,0,5.93),Vector3(shelf.x-.20,0,shelf.y),Vector3(0,-.09,0)]
+ for stage in starts.size():
+  var origin: Vector3 = starts[stage]
+  if stage<2:origin.y=world.ground_height(origin.x,origin.z)+.017
+  controls.neutralize()
+  pilot.reset_position(origin)
+  pilot.heading=PI*.5
+  pilot.visual_root.basis=Basis(Vector3.UP,pilot.heading)
+  await wait(.35)
+  var heard := {}
+  var correct := true
+  var landed := PackedVector3Array()
+  for voice in avatar.turtle_step_voices:landed.append(voice.global_position)
+  var speed := .50 if stage==0 else .30
+  for tick in (76 if stage!=1 else 110):
+   controls.remote_velocity=Vector4(speed,0.,0.,0.)
+   controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+   await physics_frame
+   for i in avatar.turtle_step_voices.size():
+    var voice := avatar.turtle_step_voices[i]
+    if landed[i]==voice.global_position:continue
+    landed[i]=voice.global_position
+    var leg := avatar.ground_stride.legs[i]
+    if stage<2:
+     var wet := voice.stream==WoodlandWorld.POND_PLIP
+     var surface := world.water_level_at(landed[i].x,landed[i].z)
+     correct = correct and leg.stance and wet==(stage==1)
+     if wet:correct = correct and absf(landed[i].y-surface)<.002 and pilot.mode=="WADE"
+     else:correct = correct and leg.contact.is_finite() and landed[i].distance_to(leg.contact)<.023 and pilot.mode=="LAND"
+    heard[i] = heard.get(i,false) or voice.playing
+  controls.neutralize()
+  if stage==0:
+   check(correct and heard.size()==4 and heard.values().all(func(playing):return playing),
+    "All four turtle feet make dry taps at their planted contacts")
+   await wait(.30)
+   for i in avatar.turtle_step_voices.size():landed[i]=avatar.turtle_step_voices[i].global_position
+   await wait(.25)
+   check(avatar.turtle_step_voices.all(func(voice):return not voice.playing) and
+    landed==PackedVector3Array(avatar.turtle_step_voices.map(func(voice):return voice.global_position)),
+    "The turtle stays quiet after its feet settle")
+  elif stage==1:
+   check(correct and heard.values().has(true),"Turtle steps in the shallows make small taps at the water surface")
+  else:
+   check(heard.is_empty() and pilot.mode=="SWIM","The swimming turtle makes no ground contact sounds")
+ pilot.reset_position()
+
 
 func check_turtle_shore(pilot: FrogPilot) -> void:
  var avatar := pilot.animal_avatar
