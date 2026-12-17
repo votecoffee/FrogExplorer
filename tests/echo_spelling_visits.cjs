@@ -230,6 +230,17 @@ for(const a of choices)for(const b of choices)for(const c of choices){
 assert.deepEqual(outcomes,{open:1,skip:7,help:37,whole:19,part:61,mixed:66,again:15,repeat:10});
 const click=id=>el(id).onclick();
 click("openVisits");
+// With a comparison export, verify every slot against both live and printed prompts.
+const comparePackets=new Map();
+if(process.argv[3]){
+  const page=fs.readFileSync(process.argv[3],"utf8");
+  const book=JSON.parse(page.split('<script id="library" type="application/json">')[1].split("</script>")[0]);
+  assert.equal(book.role,0);
+  for(const card of book.cards)for(const item of card.items){
+    comparePackets.set(item.target,{pattern:card.pattern,...item});
+  }
+  assert.equal(comparePackets.size,1803);
+}
 // Continue follows every set in order. Manual choices remain available for repeats.
 click("openPractice");
 // Include headings and instructions in the audit. A label like "Date"
@@ -250,8 +261,18 @@ for(const level of levels){
       for(let i=2;i<el("morePaper").children.length;i++){
         const prompt=["moreBack","moreStep","moreTip","moreFirst","moreSecond","moreHint","moreNext"]
           .map(id=>el(id).textContent).join(" ");
+        const live=["moreHint","moreFirst","moreSecond"].map(id=>el(id).textContent);
         click("moreStudy");
         const word=el("moreAnswer").textContent;
+        if(process.argv[3]){
+          const item=comparePackets.get(word);
+          assert.ok(item,word);
+          assert.deepEqual([lesson.key,index+1,i-1],[item.pattern,item.batch,item.position]);
+          assert.deepEqual(live,[item.hint,...item.lines]);
+          const row=el("morePaper").children[i].children;
+          assert.deepEqual(row.map(n=>n.textContent),[(i-1)+" · "+item.hint,...item.lines]);
+          comparePackets.delete(word);
+        }
         assert(!tokens.has(word)&&!clueWords(prompt).includes(word),lesson.key+" discloses "+word);
         click("moreRetry");
         assert(!clueWords(el("moreStep").textContent).includes(word));
@@ -262,6 +283,7 @@ for(const level of levels){
     assert(!el("moreSets").children[0].disabled);
   }
 }
+assert.equal(comparePackets.size,0);
 click("moreBack");click("moreReturn");
 assert(!el("saveVisits").disabled);
 sandbox.confirm=()=>false;
@@ -280,14 +302,14 @@ el("morePattern").value="P002";
 el("morePattern").onchange();
 assert.equal(el("moreSets").children.length,5);
 el("moreSets").children[0].onclick();
-assert.equal(el("moreFirst").textContent,"I see a ____.");
-assert.equal(el("moreSecond").textContent,"Put oil in the ____.");
+assert.equal(el("moreFirst").textContent,"Use a frying ____.");
+assert.equal(el("moreSecond").textContent,"Oil sizzles in the flat ____.");
 assert.equal(el("moreAnswer").textContent,"");
 click("moreStudy");
 assert.equal(el("moreAnswer").textContent,"pan");
 const paper=el("morePaper").children;
 assert.equal(paper.length,5);
-assert.equal(paper[2].children[2].textContent,"Put oil in the ____.");
+assert.equal(paper[2].children[2].textContent,"Oil sizzles in the flat ____.");
 assert(!/\b(pan|dam|ant)\b/i.test(JSON.stringify(paper)));
 click("moreRetry");
 assert.equal(el("moreAnswer").textContent,"");

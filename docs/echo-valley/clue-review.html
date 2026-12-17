@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echo Valley · Clue lab</title>
+<style>
+:root{--ink:#183938;--dark:#103f3e;--green:#116555;--tint:#e5f1ea;--line:#c6d8ce;--rust:#953f17}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;color:var(--ink);background:#f2f5ef}
+header{background:var(--dark);color:white}
+main,.wrap{max-width:990px;margin:auto;padding:20px clamp(14px,4vw,38px)}
+.wrap,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wrap{justify-content:space-between}
+h1,h2,p{margin:0 0 10px}h1,h2{font:normal 1.85rem/1.12 Georgia,serif}h2{font-size:1.4rem}
+.eyebrow,small{font-size:.86rem;letter-spacing:.05em;font-weight:650}
+.eyebrow{color:var(--green);margin-bottom:6px}
+section,article{background:white;padding:clamp(14px,3vw,26px);border-radius:14px;border:1px solid var(--line);margin:0 0 18px;overflow-wrap:anywhere}
+hr{border:none;border-bottom:1px solid var(--line);margin:18px 0}
+label{display:block;font-weight:550}
+input,button,select{color:inherit;max-width:100%;font:inherit;min-height:44px;padding:8px 12px;border:1px solid #819b91;border-radius:8px;background:white}
+input[type=text],select{display:block;width:100%;margin:4px 0 10px}
+button{cursor:pointer;font-weight:650;font-size:1rem}
+button.primary{background:var(--green);color:white;border-color:var(--green)}
+button:hover{box-shadow:0 0 0 2px var(--line)}
+:focus-visible{outline:3px solid #bc6728;outline-offset:3px}
+.choices{display:flex;gap:5px 20px;flex-wrap:wrap;margin:3px 0 12px}
+.choices label{display:flex;align-items:center;font-size:.95rem;min-height:38px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;margin:0 7px 0 0;accent-color:var(--green)}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.prompt{padding:12px 16px;margin-bottom:16px;background:#f4f6ee;border-left:4px solid #64937f;font:1.24rem/1.42 Georgia,serif}
+.prompt p:last-child{margin-bottom:0}
+aside{padding:12px 16px;border-radius:8px;background:var(--tint);margin:14px 0}
+#notice{color:var(--rust);margin:10px 0 0;font-weight:600}
+.flag{border-left:6px solid var(--rust)}.flag h2{color:var(--rust)}
+.response{border-top:1px solid var(--line);padding-top:9px}
+.written{display:none}
+.action{margin-top:12px;border-bottom:1px solid #809c95;padding-bottom:22px}
+[hidden]{display:none!important}
+@media print{
+ body{background:white;font-size:10pt}header{color:var(--ink);background:white}main,.wrap{padding:0}
+ h1{font-size:17pt}h2{font-size:14pt}
+ button,select,input[type=file],.screen,#notice,.tools,#controls{display:none!important}
+ section,article{break-inside:avoid;padding:10px 12px;margin-bottom:12px;border-radius:0}
+ .prompt{font-size:12pt;padding:4px 10px;margin-bottom:8px}
+ .columns{grid-template-columns:1fr 1fr}.choices{margin:0}.choices label{font-size:9pt;min-height:26px}
+ input[type=text]{display:none}
+ .written{display:block;border:1px solid #819b91;border-radius:5px;padding:4px;min-height:28px;margin:4px 0 8px;font-weight:400;white-space:pre-wrap}
+ .wrap{margin-bottom:10px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>ECHO VALLEY &nbsp; / &nbsp; CLUE LAB</b><small id="edition"></small></div></header>
+<main>
+<section id="intro">
+ <h1 id="title">Preparing packets…</h1>
+ <p id="detail"></p>
+ <div id="controls">
+  <label>Packet<select id="packet"></select></label>
+  <div class="row" id="actions">
+   <button id="load" type="button">Open responses</button>
+   <input hidden id="source" type="file" accept=".json,application/json">
+   <button id="print" type="button">Print packet</button>
+  </div>
+  <p id="notice" role="alert"></p>
+ </div>
+ <aside id="status" aria-live="polite"></aside>
+</section>
+<div id="items"></div>
+<div class="row tools" id="end"></div>
+</main>
+<script id="library" type="application/json">/*CLUE_DATA*/null</script>
+<script>
+"use strict";
+function clueReview(book){
+ const schema="echo-valley-clues-v1",cards=new Map(book.cards.map(c=>[c.code,c]));
+ const flags=["Awkward wording","Unfamiliar usage","Local speech","Other concern"];
+ const clean=s=>s.trim().toLowerCase().replace(/[‘’]/g,"'");
+ const empty=()=>({guess:"",other:"",skip:false,flags:[],note:""});
+ const marked=r=>r.skip||!!r.guess.trim();
+ const hasText=r=>marked(r)||!!r.other.trim()||r.flags.length>0||!!r.note.trim();
+ const check=(ok,message)=>{if(!ok)throw new Error(message)};
+ const keys=(x,names)=>x&&typeof x==="object"&&!Array.isArray(x)&&
+   Object.keys(x).length===names.length&&names.every(k=>Object.hasOwn(x,k));
+ function validText(s,n){
+  return typeof s==="string"&&s.length<=n&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(s);
+ }
+ function validate(record){
+  check(keys(record,["schema","edition","code","role","rows"])&&record.schema===schema,
+        "Choose an Echo Valley clue response.");
+  check(record.edition===book.edition,"This belongs to a different edition. Keep the original copies together.");
+  check([1,2].includes(record.role)&&(!book.role||record.role===book.role),"Check the helper number.");
+  const card=cards.get(record.code);
+  check(card&&keys(record.rows,card.items.map(i=>i.id)),"Check the packet code and prompt IDs.");
+  for(const {id} of card.items){
+   const r=record.rows[id];
+   check(keys(r,["guess","other","skip","flags","note"])&&validText(r.guess,48)&&validText(r.other,48)&&
+     validText(r.note,200)&&typeof r.skip==="boolean"&&Array.isArray(r.flags)&&
+     new Set(r.flags).size===r.flags.length&&r.flags.every(f=>flags.includes(f)),"Check the response at "+id+".");
+   check(!(r.skip&&(r.guess.trim()||r.other.trim())),"Remove the suggestion or clear Pass at "+id+".");
+   check(!r.other.trim()||r.guess.trim(),"Enter the first suggestion at "+id+".");
+  }
+  return record;
+ }
+ function start(code){
+  return {schema,edition:book.edition,code,role:book.role,rows:Object.fromEntries(cards.get(code).items.map(i=>[i.id,empty()]))};
+ }
+ function encode(record){return JSON.stringify(validate(record))+"\n"}
+ function decode(source){
+  check(typeof source==="string"&&source.length<=65536,"Choose a single response packet.");
+  let value;
+  try{value=JSON.parse(source)}catch{throw new Error("Could not read this response. Check the original download.")}
+  // Accept only our compact export. A repeated key must never replace a first answer.
+  check(JSON.stringify(value)===source.trim(),"Choose the unedited response download.");
+  return validate(value);
+ }
+ function progress(record){
+  return record?Object.values(record.rows).filter(marked).length:0;
+ }
+ function compare(code,one,two){
+  const card=cards.get(code);
+  if(book.role||!card||!one||!two)return;
+  for(const [n,record] of [one,two].entries()){
+   validate(record);
+   check(record.role===n+1&&record.code===code,"Match the helper numbers and packet codes.");
+   if(progress(record)!==card.items.length)return;
+  }
+  const rows=card.items.map(item=>{
+   const a=one.rows[item.id],b=two.rows[item.id],x=clean(a.guess),y=clean(b.guess);
+   const result=a.skip||b.skip?"Pass":x!==y?"Different suggestions":x===item.target?"Both named the key":"Same alternative";
+   const follow=result!=="Both named the key"||[a,b].some(r=>r.flags.length||r.note.trim()||r.other.trim());
+   return {item,a,b,result,follow};
+  });
+  const attempted=rows.filter(x=>x.result!=="Pass");
+  return {rows,attempted:attempted.length,matched:attempted.filter(x=>x.result==="Both named the key").length,
+          follow:rows.filter(x=>x.follow).length};
+ }
+ return {cards,flags,start,marked,hasText,progress,encode,decode,compare};
+}
+function launch(book){
+ const model=clueReview(book),role=book.role,drafts=new Map(),unsaved=new Set();
+ const $=id=>document.getElementById(id);
+ const picker=$("packet"),items=$("items");
+ const make=(tag,text="",cls="")=>{
+  const el=document.createElement(tag);
+  el.className=cls;el.textContent=text;return el;
+ };
+ const button=(label,action,primary=false)=>{
+  const el=make("button",label,primary?"primary":"");
+  el.type="button";el.onclick=action;return el;
+ };
+ const key=(code,slot)=>code+"/"+slot;
+ const current=()=>model.cards.get(picker.value);
+ const record=(slot=role)=>drafts.get(key(picker.value,slot));
+ function notice(message){
+  $("notice").textContent=message;
+  $("notice").scrollIntoView({block:"nearest"});
+ }
+ function download(name,content,type){
+  const url=URL.createObjectURL(new Blob([content],{type}));
+  const link=make("a");link.href=url;link.download=name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function save(){
+  try{
+   const r=record();
+   if(!Object.values(r.rows).some(model.hasText))return notice("Enter a suggestion. Use Pass if stuck.");
+   download(r.code+"-helper-"+role+".json",model.encode(r),"application/json");
+   unsaved.delete(key(r.code,role));
+   notice("Download requested. Check your copy.");
+  }catch(e){notice(e.message)}
+ }
+ function progress(){
+  const card=current(),count=card.items.length;
+  const total=slot=>model.progress(record(slot))+" / "+count;
+  const codes=Array.from(unsaved,k=>k.split("/")[0]);
+  $("status").textContent=role?card.code+" · "+total(role)+" completed"+
+    (codes.length?" · Save responses in "+codes.join(", "):""):
+    card.pattern+" · "+card.code+" · Helper 1   "+total(1)+" · Helper 2   "+total(2);
+ }
+ function edit(row,name,value){
+  row[name]=value;unsaved.add(key(picker.value,role));
+  $("notice").textContent="";progress();
+ }
+ function prompt(item){
+  const el=make("article");
+  el.append(make("div",(role?"Helper "+role+"   /   ":"")+item.id+"   /   "+item.hint,"eyebrow"));
+  const block=make("div","","prompt");
+  for(const sentence of item.lines)block.append(make("p",sentence));
+  el.append(block);items.append(el);
+  return el;
+ }
+ function entry(item,row){
+  const panel=prompt(item);
+  const field=(title,name,max=48)=>{
+   const label=make("label",title);
+   const input=make("input");
+   input.type="text";input.maxLength=max;input.autocomplete="off";input.spellcheck=false;
+   const copy=make("span",row[name],"written");copy.setAttribute("aria-hidden","true");
+   input.value=row[name];
+   input.oninput=()=>{copy.textContent=input.value;edit(row,name,input.value)};
+   label.append(input,copy);return label;
+  };
+  const fields=make("div","","columns");
+  fields.append(field("First suggestion","guess"),field("Another fit · optional","other"));
+  const choices=make("div","","choices");
+  for(const value of ["Pass",...model.flags]){
+   const label=make("label"),input=make("input");input.type="checkbox";
+   input.checked=value==="Pass"?row.skip:row.flags.includes(value);
+   input.onchange=()=>{
+    if(value==="Pass")edit(row,"skip",input.checked);
+    else edit(row,"flags",input.checked?[...row.flags,value]:row.flags.filter(f=>f!==value));
+   };
+   label.append(input,document.createTextNode(value));choices.append(label);
+  }
+  panel.append(fields,choices,field("Comment · optional","note",200));
+ }
+ function details(r){
+  return [r.skip?"Pass":r.guess,r.other&&"Another fit · "+r.other,...r.flags,r.note].filter(Boolean).join(" / ");
+ }
+ function report(card,summary){
+  const label=summary.matched+" pairs named the key out of "+summary.attempted+" with two suggestions. "+
+   (summary.rows.length-summary.attempted)+" with a pass. "+summary.follow+" need discussion.";
+  const description=make("section");
+  description.append(make("h2",card.pattern+" · "+card.title),make("p",label),
+   make("p","Check the fit of each suggestion with both sentences, the spoken meaning and the hint. A different suggestion can be valid. Keep the original responses. Repeat any changed clues with new helpers."));
+  const log=[card.pattern+" / "+card.level+" / "+card.title,card.code+" / Edition "+book.edition,label];
+  const panels=[];
+  for(const {item,a,b,result,follow} of summary.rows){
+   const heading=item.target+" · Set "+item.batch+" · "+result;
+   const panel=prompt(item);
+   panel.append(make("h2",heading));
+   const columns=make("div","","columns");
+   for(const [n,r] of [a,b].entries()){
+    const reply=make("div","","response");
+    reply.append(make("b","Helper "+(n+1)),make("p",details(r)));columns.append(reply);
+   }
+   panel.append(columns);
+   if(follow){
+    panel.className="flag";
+    panel.append(make("div","Discuss · decision, new wording and date for another check","action"));
+   }
+   log.push("",item.id+" · "+heading+(follow?" · DISCUSS":""),item.hint,...item.lines,
+      "Helper 1 · "+details(a),"Helper 2 · "+details(b),"Decision and date for another check ____________________");
+   panels.push([panel,follow]);
+  }
+  const tools=make("div","","row tools");
+  let filtered=false;
+  const toggle=button("Only items to discuss",()=>{
+   filtered=!filtered;
+   for(const [el,follow] of panels)el.hidden=filtered&&!follow;
+   toggle.textContent=filtered?"Show every item":"Only items to discuss";
+  });
+  if(summary.follow)tools.append(toggle);
+  tools.append(button("Save full comparison",()=>download(card.pattern+"-"+card.code+"-comparison.txt",log.join("\n")+"\n","text/plain"),true));
+  description.append(tools);items.prepend(description);
+ }
+ function render(){
+  const card=current();
+  items.replaceChildren();$("notice").textContent="";
+  if(role){
+   const id=key(card.code,role);
+   if(!drafts.has(id))drafts.set(id,model.start(card.code));
+   for(const item of card.items)entry(item,record().rows[item.id]);
+  }else{
+   const summary=model.compare(card.code,record(1),record(2));
+   if(summary)report(card,summary);
+   else{
+    const guide=make("section");
+    guide.append(make("h2","Assign "+card.code),make("p","Give each helper only their numbered copy and this packet code. Keep the comparison copy private. Each prompt needs a suggestion or an explicit Pass from both helpers. A blank stays open."));
+    for(const n of [1,2]){
+     const r=record(n);
+     const missing=r&&card.items.filter(i=>!model.marked(r.rows[i.id])).map(i=>i.id);
+     const state=!r?"Waiting for responses":missing.length?"Open · "+missing.join(", "):"Complete";
+     guide.append(make("p","Helper "+n+" · "+state));
+    }
+    items.append(guide);
+   }
+  }
+  progress();
+ }
+ async function load(){
+  const file=$("source").files[0];$("source").value="";
+  if(!file)return;
+  try{
+   if(file.size>65536)throw new Error("Choose a single response packet.");
+   const incoming=model.decode(await file.text());
+   const id=key(incoming.code,incoming.role),old=drafts.get(id);
+   if(old&&Object.values(old.rows).some(model.hasText)&&
+      JSON.stringify(old)!==JSON.stringify(incoming)&&
+      !confirm("Replace "+incoming.code+" · Helper "+incoming.role+" in this tab? Keep your earlier copy."))return;
+   drafts.set(id,incoming);unsaved.delete(id);
+   picker.value=incoming.code;render();
+   notice("Opened "+incoming.code+" · Helper "+incoming.role+".");
+  }catch(e){notice(e.message)}
+ }
+ const title=role?"Helper "+role:"Compare two helpers";
+ $("title").textContent=title;document.title="Echo Valley · "+title;
+ $("edition").textContent="Edition "+book.edition;
+ $("detail").textContent=role?
+  "Work independently. Pick your assigned packet. Find one spelling that fits both gaps and the hint. Suggest another fit if possible. Use Pass if stuck. Leave unfinished items blank. Save each packet separately. Open responses resumes a download. Omit identifying details.":
+  "Choose a pattern and share only its C code. Open each helper’s response download here. Importing a packet selects it. Both records must be complete for the comparison. Keep all downloads private.";
+ for(const card of book.cards){
+  const name=role?card.code:card.pattern+" · "+card.code+" · "+card.level+" · "+card.title;
+  picker.add(new Option(name,card.code));
+ }
+ picker.onchange=render;
+ $("load").onclick=()=>$("source").click();$("source").onchange=load;
+ $("print").onclick=()=>window.print();
+ if(role){
+  $("actions").prepend(button("Save responses",save,true));
+  $("end").append(button("Save responses",save,true));
+  window.addEventListener("beforeunload",event=>{
+   if(unsaved.size){event.preventDefault();event.returnValue=true}
+  });
+ }
+ $("end").append(button("Back up",()=>{picker.focus();window.scrollTo(0,0)}));
+ render();
+}
+launch(JSON.parse(document.getElementById("library").textContent));
+</script>
+</body>
+</html>

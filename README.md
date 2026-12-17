@@ -828,6 +828,10 @@ already shown in this activity. Choose a numbered set for repeats.
 offline caller, use **Save progress** before closing the tab.
 Use a keyboard, a controller in the game or a blank worksheet from the
 offline caller.
+To [review the clues with two helpers](docs/echo-valley/spelling-bee.md#review-the-clues-with-two-helpers),
+use the separate Clue Lab copies. Each helper tries both sentences without
+seeing the key. The coordinator can compare answers and flag competing spellings.
+
 Choose a single skill or mix eight skills from any of 16 levels.
 Each of the 128 skills offers [three eight-word rounds](docs/echo-valley/spelling-bee.md#practice-eight-words-at-a-time)
 with 24 different targets. Use **New round** to stay with the same skill.
