@@ -1449,19 +1449,33 @@ func check_opossum(pilot: FrogPilot) -> void:
  var paw: Node3D = possum.rig.paws[0]
  var paw_before := paw.rotation
  # Stop at a consistent stride phase with a high forepaw grip on descent.
- for tick in 17:await physics_frame
+ for tick in 17:
+  controls.remote_until=Time.get_ticks_msec()/1000.0+1.0
+  await physics_frame
  check(pilot.mode=="CLIMB" and absf(pilot.climb_phase-phase_before)>.03
   and paw.rotation.distance_to(paw_before)>.015,"The opossum cycles its grasping paws as it climbs")
  var loaded := 0
  var planted := 0
  var lifts := {}
  var opened := {}
+ var grip_voices := possum.opossum_grip_voices
+ var grip_positions := PackedVector3Array()
+ for voice in grip_voices:grip_positions.append(voice.global_position)
+ var heard_grips := {}
+ var aligned_grips := true
  for tick in 48:
   # Keep the injected command alive even if rendering runs behind physics.
   controls.remote_until=Time.get_ticks_msec()/1000.0+1.0
   await physics_frame
-  for leg in possum.ground_stride.legs:
+  for index in possum.ground_stride.legs.size():
+   var leg := possum.ground_stride.legs[index]
    var wrist: Vector3 = leg.palm.global_position
+   var voice := grip_voices[index]
+   if grip_positions[index]!=voice.global_position:
+    grip_positions[index]=voice.global_position
+    heard_grips[index]=heard_grips.get(index,false) or voice.playing
+    var bark := WoodlandWorld.bark_point(tree,voice.global_position,0.)
+    aligned_grips = aligned_grips and leg.contact.is_finite() and bark.distance_to(voice.global_position)<.003
    if leg.contact.is_finite():
     loaded+=1
     if wrist.distance_to(leg.contact)<.004:planted+=1
@@ -1472,6 +1486,8 @@ func check_opossum(pilot: FrogPilot) -> void:
   print("Climbing support samples ",planted," of ",loaded,", distinct paws lifted ",lifts.size())
  check(loaded>105 and planted>.9*loaded and lifts.size()==4,
   "All four climbing paws alternate between a fixed bark grip and a reaching stroke")
+ check(aligned_grips and heard_grips.size()==4 and heard_grips.values().all(func(heard):return heard),
+  "Each opossum paw scratches at its own contact on the trunk")
  controls.remote_move=Vector2.ZERO
  controls.remote_until=0
  await wait(.22)
@@ -1500,7 +1516,11 @@ func check_opossum(pilot: FrogPilot) -> void:
   if pilot.mode!="CLIMB" or jaw.rotation.x>-.48:return false
   return possum.ground_stride.legs.all(func(leg):
    return leg.contact.is_finite() and leg.palm.global_position.distance_to(leg.contact)<.004)
+ for index in grip_voices.size():grip_positions[index]=grip_voices[index].global_position
  check(await observe_wildlife_call(pilot,trunk_hiss),"The opossum hisses from the trunk while keeping all four grips")
+ check(grip_voices.all(func(voice):return not voice.playing) and
+  grip_positions==PackedVector3Array(grip_voices.map(func(voice):return voice.global_position)),
+  "Resting bark grips stay quiet")
 
  var landing := false
  var clearance := INF
@@ -1516,6 +1536,8 @@ func check_opossum(pilot: FrogPilot) -> void:
  var previous_view := eyes._eye_basis(1./60.).get_rotation_quaternion()
  eyes.initialized = true
  var view_step := 0.
+ var descent_taps := 0
+ var descent_height := WoodlandWorld.trunk_local_point(tree,pilot.position).y
  # Resume frame-to-frame sampling after the climb and stationary checks.
  last_tip = tip.global_position
  controls.remote_velocity=Vector4(-.30,0,0,0)
@@ -1527,6 +1549,10 @@ func check_opossum(pilot: FrogPilot) -> void:
   view_step = maxf(view_step,previous_view.angle_to(current_view))
   previous_view = current_view
   if pilot.mode=="CLIMB":
+   for index in grip_voices.size():
+    if grip_positions[index]!=grip_voices[index].global_position:
+     grip_positions[index]=grip_voices[index].global_position
+     descent_taps += 1
    if stride.turn_time>=0.:
     pivot_ticks+=1
     var grips := 0
@@ -1552,7 +1578,9 @@ func check_opossum(pilot: FrogPilot) -> void:
  eyes.free()
  check(headfirst and view_step<.18,"The first-person view turns down the trunk and levels out without a sudden flip")
  check(pivot_ticks>50 and least_grips>=2 and headfirst,
-  "The opossum keeps at least two pads planted while turning to descend headfirst")
+  "The opossum keeps at least two pads planted while turning to descend headfirst (start %.3f m, %d pivot ticks)"%
+  [descent_height,pivot_ticks])
+ check(descent_taps>=4,"The opossum sounds new grips through the turn and descent")
  check(landing and pilot.mode=="LAND" and stride.transfer.is_empty() and pilot.forward().dot(tree.basis.x)>.9,
   "Forepaws land before the hind feet release the bark and the opossum steps away from the tree")
  check(clearance>.002 and nose_height>.005 and is_finite(clearance),

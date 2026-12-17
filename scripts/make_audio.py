@@ -157,6 +157,27 @@ def save_opossum_hiss():
     write_native_stream("opossum_hiss.tres", pcm16(duration, sample))
 
 
+def save_opossum_bark_step():
+    """Synthesize a light cluster of claw taps and a short bark scrape."""
+    noise = random.Random(820)
+    grain = 0.0
+    duration = .102
+
+    def sample(t):
+        nonlocal grain
+        white = noise.uniform(-1.0, 1.0)
+        grain += .32 * (white - grain)
+        tap = 0.0
+        for onset, pitch, strength in [(0., 845., .44), (.008, 1230., .26), (.019, 668., .18)]:
+            age = t - onset
+            if age > 0.:
+                tap += strength * min(1., age / .0015) * math.exp(-age * 118.) * math.sin(math.tau * pitch * age)
+        scrape = (white - grain) * .29 * min(1., t / .006) * math.exp(-t * 48.)
+        return (tap + scrape) * min(1., (duration - t) / .023)
+
+    write_native_stream("opossum_bark_step.tres", pcm16(duration, sample))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -165,6 +186,7 @@ def main():
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
     mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
+    mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
     if args.retriever_bark:
@@ -176,6 +198,9 @@ def main():
     if args.opossum_hiss:
         save_opossum_hiss()
         return
+    if args.opossum_bark_step:
+        save_opossum_bark_step()
+        return
     if args.pond_recordings:
         pond_recordings(args.pond_recordings, args.ffmpeg)
         return
@@ -185,6 +210,7 @@ def main():
         save_retriever_bark()
         save_retriever_shake()
         save_opossum_hiss()
+        save_opossum_bark_step()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [
         (0.002, 610, 0.014, 0.36),
         (0.033, 915, 0.013, 0.12),

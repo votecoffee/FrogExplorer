@@ -301,6 +301,9 @@ The surface paddle follows [Virginia opossum swimming kinematics](https://academ
 The defensive gape draws on [Tree and J. Hensdill's photograph](https://commons.wikimedia.org/wiki/File:Baby_opossum.jpg)
 and the [Pennsylvania Game Commission's description of the crouched display](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/opossum).
 Run `python scripts/make_audio.py --opossum-hiss` to rebuild its synthesized hiss.
+The climbing paw placement draws on [Andrew C's photograph of a Virginia opossum on bark](https://commons.wikimedia.org/wiki/File:Virginia_Opossum_(Didelphis_virginiana)_(16747337145).jpg)
+and [NC Wildlife's account of the opposable hind toe](https://www.ncwildlife.gov/species/virginia-opossum).
+Run `python scripts/make_audio.py --opossum-bark-step` to rebuild the synthesized claw contact.
 The bundled `virginia_opossum.glb` adapts Mint's
 [Virginia opossum](https://mint.gg/free-3d-models/virginia-opossum)
 ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).

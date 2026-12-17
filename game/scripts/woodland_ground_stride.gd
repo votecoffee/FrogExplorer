@@ -12,6 +12,7 @@ var bark_direction := Vector3.FORWARD
 var bark_axis := Vector3.FORWARD
 var bark_effort := 0.0
 var bark_cycle := .08
+var bark_reaching := 0
 var facing_down := false
 var turn_wait := 0.
 var turn_time := -1.
@@ -56,6 +57,7 @@ func release() -> void:
  bark_axis = Vector3.FORWARD
  bark_effort = 0.0
  bark_cycle = .08
+ bark_reaching = 0
  for leg in legs:
   leg.contact = Vector3.INF
   leg.stance = false
@@ -340,6 +342,7 @@ func finish_transfer(animal: Node3D) -> void:
  bark_direction = Vector3.FORWARD
  bark_axis = Vector3.FORWARD
  bark_effort = 0.
+ bark_reaching = 0
  for leg in legs:
   leg.contact = leg.bark if up else leg.soil
   leg.normal = transfer.out if up else Vector3.UP
@@ -399,11 +402,11 @@ func _pivot_grip(leg: Dictionary, animal: Node3D, probe: Callable, size: float) 
  leg.normal = up
  var target := animal.to_local(pad+up*(.028*size*lift))
  var normal := animal.global_basis.orthonormalized().transposed()*up
- _grip(leg,target,normal,lift,direction)
+ _grip(leg,target,normal,lift,_bark_aperture(swing),direction)
 
 # Hold the loaded palms in world space, even on sloping or tapered trunks.
 # Local +Y is the outward bark normal. Local -Z follows the head.
-func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
+func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> int:
  var size := animal.global_basis.x.length()
  var frame := animal.global_basis.orthonormalized()
  var origin := animal.get_parent_node_3d().global_position
@@ -433,7 +436,7 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
    turn_time = -1.
    turn_wait = 0.
    last_phase = phase
-  return
+  return _bark_contacts(size,grip>=.999)
  if travel.length_squared()>.000001:
   bark_direction = travel.normalized()
  bark_effort = move_toward(bark_effort,smoothstep(.015,.12,travel.length()/maxf(delta,.001)),delta*9.0)
@@ -475,9 +478,30 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> void:
   else:
    target.y = .050
   target += normal*.026*lift*lift
-  _grip(leg,target,normal,lift,Basis.IDENTITY)
+  var aperture := _bark_aperture(swing) if not stance else 0.
+  _grip(leg,target,normal,lift,aperture,Basis.IDENTITY)
+ return _bark_contacts(size,probe.is_valid() and grip>=.999)
 
-func _grip(leg: Dictionary, target: Vector3, normal: Vector3, lift: float, direction: Basis) -> void:
+func _bark_contacts(size: float, attached: bool) -> int:
+ if not attached:
+  bark_reaching = 0
+  return 0
+ var landed := 0
+ for index in legs.size():
+  var leg := legs[index]
+  var mask := 1<<index
+  if not leg.contact.is_finite():
+   bark_reaching |= mask
+  elif (bark_reaching & mask)!=0 and leg.palm.global_position.distance_to(leg.contact)<.008*size:
+   landed |= mask
+   bark_reaching &= ~mask
+ return landed
+
+static func _bark_aperture(swing: float) -> float:
+ # Spread the digits even during a slow reach, then close onto the bark.
+ return smoothstep(0.,.23,swing)*(1.-smoothstep(.73,1.,swing))
+
+func _grip(leg: Dictionary, target: Vector3, normal: Vector3, lift: float, aperture: float, direction: Basis) -> void:
  var socket: Node3D = leg.socket
  var body := socket.get_parent_node_3d().transform
  # Reach from the shoulder, with the elbows and knees remaining flexed.
@@ -490,7 +514,7 @@ func _grip(leg: Dictionary, target: Vector3, normal: Vector3, lift: float, direc
  var spread := -.48 if leg.hind else -.18
  var hand := Basis(Quaternion(Vector3.UP,normal))*direction*Basis(Vector3.UP,leg.side*spread)
  # Unhook the tips before bringing the wrist up to its next purchase.
- var close := 1.-smoothstep(.05,.78,lift)
+ var close := 1.-aperture
  # Raise the wrist as the claws hook into the surface. Keep the pad
  # anchored while the last phalanges open for the next stroke.
  hand *= Basis(Vector3.RIGHT,.19+.12*lift)

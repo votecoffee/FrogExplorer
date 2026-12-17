@@ -305,7 +305,9 @@ paws take hold on the bank before the rear feet return to walking.
 [Virginia opossum swim measurements](https://doi.org/10.2307/1382382) and
 [a wading opossum photographed by Andy Reago and Chrissy McClarren](https://blogs.loc.gov/folklife/2019/08/awesome-possum/).
 
-The opossum also climbs trunks, the painted turtle dives, and waterfowl can dabble.
+On a trunk, the opossum opens its hind toes during each reach and closes
+them around the bark. Each new grip makes a short scratch where the paw lands.
+The painted turtle dives and waterfowl can dabble.
 The turtle's synthesized hiss accompanies shell withdrawal. [Virginia
 opossum species account](https://www.ncwildlife.gov/species/virginia-opossum)
 · [Painted turtle withdrawal study](https://onlinelibrary.wiley.com/doi/full/10.1111/eth.13377)
