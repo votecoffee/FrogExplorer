@@ -34,6 +34,7 @@ var soil: Models.SoilMotion
 var plant_feeder: Catalog.PlantFeeder
 var mantis: Catalog.MantisMotion
 var orb_spider: Catalog.OrbSpider
+var cicada: Catalog.CicadaMotion
 var diamondback: Models.Diamondback
 var beaver_chew: Catalog.Mammals
 var woodpecker: Models.WoodpeckerMotion
@@ -125,6 +126,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   if source==Catalog.OrbSpider.SOURCE:
    orb_spider = Catalog.OrbSpider.new()
    orb_spider.bind(visual,arthropod)
+  if source==Catalog.CicadaMotion.SOURCE:
+   cicada = Catalog.CicadaMotion.new()
+   cicada.bind(visual,arthropod)
  if source==Models.Diamondback.SOURCE:
   diamondback = Models.Diamondback.new()
   diamondback.bind(visual,false)
@@ -163,7 +167,7 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  elif RaptorFlight.FITS.has(source):
   raptor = RaptorFlight.new()
   raptor.fit_model(root,visual,source,span)
- elif profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS]:
+ elif not cicada and profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS]:
   _extend_wings()
  return {"node":root,"model":visual}
 
@@ -176,7 +180,6 @@ func _extend_wings() -> void:
  var center := bounds.get_center()+Vector3(0,bounds.size.y*(.10 if insect else .03),-.072*span)
  if crane:center = bind_pose*Catalog.CraneMotion.SHOULDER
  if spec.motion==Models.WATERFOWL:center.y = bounds.position.y+.46*bounds.size.y
- if source=="cicada":center.y += span*.16
  for side: float in [-1.,1.]:
   var shoulder := Node3D.new()
   root.add_child(shoulder)
@@ -237,7 +240,6 @@ func _wings(power: float, display: float, delta: float) -> void:
   pitch = -.62
   if spec.motion==Models.PECK:pitch = -1.03
   if source in ["barn-owl","eastern-screech-owl"]:pitch = -.81
-  if source=="cicada":pitch = -1.17
  var pivot := (wings[0].position+wings[1].position)*.5
  var lean := pitch*airborne
  if woodpecker:
@@ -354,6 +356,14 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var tug_age := maxf(0.,1.18-left) if action=="Wildlife_Display" and left>0. else INF
     var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
     orb_spider.sample(delta,travel,planted,cue_age,tug_age,meal_age)
+    pitch = 0.
+    yaw = 0.
+   elif cicada:
+    var planted := not jumping and mode in ["LAND","WADE","CLIMB"]
+    var travel := pace*arthropod.stride_meters*2.4*delta if climbing else speed*delta
+    var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
+    var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
+    cicada.sample(delta,travel,planted,airborne,beat,flight,cue_age,meal_age,display)
     pitch = 0.
     yaw = 0.
    elif arthropod:

@@ -13,6 +13,7 @@ const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
 const PlantFeeder := preload("res://scripts/woodland_plant_feeder.gd")
 const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
+const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 
 # Source, ground speed multiplier, sound, feeding action, gesture. Wing cadence
@@ -75,7 +76,7 @@ const SMALL := {
  "aedes-dengue-mosquito":[.59,"Buzz","Probe","Dart",12.],
  "aphid":[.28,"Kick","Sip sap","Raise hind leg"],
  "black-garden-ant":[.75,"Foot taps","Probe","Sweep antennae"],
- "cicada":[.43,"Buzz","Sip sap","Vibrate",11.],
+ "cicada":[.43,"Buzz","Sip sap","Flex wings",13.2],
  "common-earthworm":[.32,"Soil rustle","Probe soil","Contract"],
  "common-housefly":[.73,"Buzz","Taste","Groom forelegs",13.],
  "garden-orb-weaver-spider":[.56,"Pluck silk","Bite","Tug line"],
@@ -145,6 +146,7 @@ static func entries() -> Array:
    if id==PlantFeeder.APHID:controls.feed_time = PlantFeeder.APHID_MEAL
    if id==MantisMotion.SOURCE:controls.feed_time = MantisMotion.FEED_TIME
    if id==OrbSpider.SOURCE:controls.feed_time = OrbSpider.FEED_TIME
+   if id==CicadaMotion.SOURCE:controls.feed_time = CicadaMotion.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME

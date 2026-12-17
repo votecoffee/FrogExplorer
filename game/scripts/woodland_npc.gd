@@ -12,6 +12,7 @@ const MantisMotion := preload("res://scripts/woodland_mantis_motion.gd")
 const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const OrbSpider := preload("res://scripts/woodland_orb_spider_motion.gd")
+const CicadaMotion := preload("res://scripts/woodland_cicada_motion.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
 const HoppingBirdCalls := preload("res://scripts/woodland_hopping_bird_calls.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
@@ -95,6 +96,7 @@ var soil: Models.SoilMotion
 var diamondback: Models.Diamondback
 var web_silk: ShaderMaterial
 var orb_spider: OrbSpider
+var cicada: CicadaMotion
 var mammal_voice: MammalCalls
 var fish: FishActivity
 var waterfowl: WaterfowlFeeding
@@ -218,6 +220,9 @@ func _ready() -> void:
   insect_voice.name = "InsectSound"
   insect_voice.configure(species,random.seed)
   body.add_child(insect_voice)
+  if species==CicadaMotion.SOURCE:
+   cicada = CicadaMotion.new()
+   cicada.bind(visual,arthropod,insect_voice)
   if species==OrbSpider.SOURCE:
    orb_spider = OrbSpider.new()
    orb_spider.bind(visual,arthropod,insect_voice)
@@ -360,7 +365,11 @@ func _physics_process(delta: float) -> void:
  if is_instance_valid(insect_voice) and insect_voice.event==&"":
   var allowed := activity in [&"hovering",&"darting"] if insect_voice.flight_loop else activity==&"resting" and reaction_time<=0.0
   insect_voice.advance(delta,allowed and body.is_visible_in_tree(),flight_alert)
-  if arthropod:
+  if cicada:
+   var meal := fposmod(seconds,5.) if activity==&"feeding" and reaction_time<=0. else -1.
+   var age := insect_voice.elapsed if allowed and insect_voice.playing else INF
+   cicada.on_bark(delta,meal,age)
+  elif arthropod:
    var age := insect_voice.elapsed if allowed and insect_voice.playing else INF
    arthropod.advance(delta,travel_step,supported and leap_duration<=0.,seconds,0.,0.,age)
    if arthropod.spring!=Vector3.ZERO:
@@ -727,6 +736,7 @@ func _face(direction: Vector3, delta: float, normal: Vector3) -> void:
 
 
 func _pose(delta: float) -> void:
+ if cicada:return # Its motion follows the audio clock below the route update.
  if mantis:
   var walking := supported and activity in [&"walking",&"retreating"]
   var quiet := activity==&"resting" and reaction_time<=0.

@@ -98,6 +98,13 @@ func scrape_pose() -> float:
  return level*sin(PI*clampf(phase,0.0,1.0))
 
 
+static func cicada_pulse(age: float) -> Vector2:
+ if not is_finite(age) or age<0. or age>=1.48:return Vector2.ZERO
+ var breath := smoothstep(.025,.344,age)*(1.-smoothstep(.957,1.48,age))
+ var phrase := .73+.27*cos(TAU*(9.2*age+.13*sin(TAU*1.65*age)))
+ return Vector2(breath,breath*phrase)
+
+
 static func orthoptera_stroke(source: String, age: float) -> Vector2:
  if not is_finite(age) or age<0. or age>=float(PROFILES[source].duration):
   return Vector2.ZERO
@@ -193,10 +200,11 @@ static func _synthesize(source: String) -> AudioStreamWAV:
       var envelope := smoothstep(0.0,.0025,pulse)*(1.0-smoothstep(.011,.018,pulse))
       amplitude = envelope*(.43*sin(TAU*4800.0*pulse)+.037*sin(TAU*9600.0*pulse))
     "cicada":
-     var swell := smoothstep(.03,.37,time)*(1.0-smoothstep(.94,1.46,time))
-     var pulse := pow(.5+.5*cos(TAU*(64.0*time+8.0*time*time)),1.65)
-     var resonant := .28*sin(TAU*4080.0*time)+.14*sin(TAU*4235.0*time)+.087*sin(TAU*4710.0*time)
-     amplitude = swell*pulse*(resonant+.16*random.randf_range(-1.0,1.0))
+     var breath := cicada_pulse(time).y
+     var pulse := pow(.5+.5*cos(TAU*(81.*time+6.9*time*time)),1.85)
+     var offset := .11*sin(TAU*8.2*time)
+     var ring := .29*sin(TAU*3980.*time+offset)+.18*sin(TAU*4235.*time)+.075*sin(TAU*4565.*time)
+     amplitude = breath*(.29+.71*pulse)*ring
     "green-grasshopper":
      var scrape_time := fmod(time,scrape_timing.x)
      var envelope := smoothstep(0.0,.014,scrape_time)*(1.0-smoothstep(.050,scrape_timing.y,scrape_time))

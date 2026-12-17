@@ -629,6 +629,8 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   check_mantis_strike(avatar)
  if avatar.imported.orb_spider:
   check_orb_spider(avatar)
+ if avatar.imported.cicada:
+  check_cicada(avatar)
  if gait.fit.kind==4:
   var duration := avatar.imported.sound_duration
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.128)
@@ -648,6 +650,40 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
   wings = gait.coat.get_shader_parameter(&"orthoptera_wings")
   limbs = gait.coat.get_shader_parameter(&"orthoptera_spring")
   expect(wings.is_zero_approx() and limbs.is_zero_approx(),name+" releases the call pose at silence")
+
+
+func check_cicada(avatar: Wildlife) -> void:
+ var driver := avatar.imported.cicada
+ var mesh := driver.visual.mesh.surface_get_arrays(0)
+ var points: PackedVector3Array = mesh[Mesh.ARRAY_VERTEX]
+ var skin: PackedFloat32Array = mesh[Mesh.ARRAY_CUSTOM0]
+ var soles := {}
+ for i in points.size():
+  if skin[i*4+1]>.60 and absf(points[i].y-driver.Fit.SOLE)<.048:
+   soles[int(skin[i*4])] = true
+ expect(soles.size()==6,"cicada's six fitted tarsi reach the same level on the original body")
+ var duration := avatar.imported.sound_duration
+ avatar.animate(.025,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-.52)
+ expect(driver.thorax>.55 and is_zero_approx(driver.opening) and driver.gait.lift.count(0.)==8,
+  "cicada raises the abdomen for its audible buzz while all six legs and folded wings stay parked")
+ var feed_time: float = avatar.controls.feed_time
+ for tick in 20:
+  avatar.animate(.018,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-.48)
+ var tip := driver.rostrum.transform*Vector3(0.,-.5,0.)
+ expect(driver.probe>.98 and driver.rostrum.visible and absf(tip.y-driver.Fit.SOLE)<.005,
+  "cicada extends its rostrum to the feeding surface")
+ for tick in 28:
+  avatar.animate(.022,Vector3.FORWARD*.83,"FLY",false,"",0.,Vector4(.26,-.13,.83,.0))
+ var left := driver.panels[0]
+ var right := driver.panels[1]
+ expect(driver.opening>.92 and left.visible and right.visible and left.get_child_count()==2 and right.get_child_count()==2
+  and left.get_node("Forewing").mesh.get_surface_count()==1 and not driver.rostrum.visible
+  and absf(left.rotation.z+right.rotation.z)>.014,
+  "cicada opens the source-textured forewings and coupled hindwings and biases its beating into a turn")
+ for tick in 30:
+  avatar.animate(.022,Vector3.ZERO,"LAND",false,"",0.)
+ expect(is_zero_approx(driver.opening) and not left.visible and not right.visible,
+  "cicada folds the wings on landing and settles onto its modeled feet")
 
 
 func check_orb_spider(avatar: Wildlife) -> void:
