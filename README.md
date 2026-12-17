@@ -302,7 +302,9 @@ It slowly looks around when you stop on land. Use the right stick or
 **I / K** to dive and surface. On land, **X / Space** draws the head and feet
 under the shell. **A / V** adds a short hiss. The turtle peeks out before
 planting its feet and standing up. Move to shorten the pause.
-While basking, it rests on its shell, stretches its hind legs and looks around.
+While basking, it rests on its shell, stretches its hind legs and pauses
+between slow looks. Move or press **B / G** again to bring its feet back
+under the shell and stand.
 Press **Y / F** to snap at floating duckweed while swimming or wading.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
 On a trunk it alternates its grips and curls its tail around the side.

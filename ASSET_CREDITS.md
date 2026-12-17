@@ -329,7 +329,8 @@ The markings are drawn by the Godot shader in bind coordinates.
 The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
 The low shell and rear leg extension also reference
-[Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800).
+[Rosemary Harris' basking turtle](https://www.flickr.com/photos/138176055%40N04/52197006800)
+and [Patrick Moldowan's side view on a log](https://www.carcnet.ca/english/publications/TCH/The%20Canadian%20Herpetologist%20vol%203%20no%201%20Spring%202013.pdf#page=18).
 The defensive tuck and cautious return to standing reference
 [Bill Hubick's Midland painted turtle](https://www.billhubick.com/photos/herps/midland_painted_turtle.php),
 [a view of the folded limbs from below](https://commons.wikimedia.org/wiki/File:B2_Midland_painted_turtle_underside.jpg)

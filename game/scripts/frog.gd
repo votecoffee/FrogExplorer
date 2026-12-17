@@ -761,6 +761,14 @@ func request_action(action):
  if paused:return
  if action=="jump" and rides and rides.active():rides.jump_out();return
  if action=="reset_size":try_resize(1.0);return
+ if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle":
+  if action=="silly":
+   if action_name=="Wildlife_Play" and action_timer>0.:
+    action_timer=minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
+    return
+   if mode!="LAND" or not is_on_floor():return
+  elif action_name=="Wildlife_Play" and action in ["jump","croak","catch_fly"]:
+   action_timer=0.
  if action=="jump":
   if can_fly():
    if mode=="FLY":
@@ -1203,6 +1211,12 @@ func _physics_process(delta):
  # Let the weight return to the feet before accepting a step from a curl.
  if animal_avatar and animal_avatar.opossum_roll>.14:
   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if painted_turtle and mode in ["LAND","WADE"]:
+  var wants_step: bool = move_command.length()>.035 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1)
+  if action_name=="Wildlife_Play" and wants_step:
+   action_timer=minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
+  if animal_avatar.turtle_bask>.01:
+   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle" and mode in ["LAND","WADE"] and (
    action_name in ["Wildlife_Shell","Wildlife_Call"] and action_timer>.15):
   # Movement cuts the pause short. Give the toes time to plant before

@@ -21,6 +21,9 @@ const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
 const OPOSSUM_FEED_TIME := .90
 const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
+const TURTLE_BASK_TIME := 4.8
+const TURTLE_BASK_EXIT := .48
+const TURTLE_BASK_STEP_TIME := .24
 static var turtle_claw_tap: AudioStreamWAV
 const TURTLE_BEAK := Vector3(0,.003,-.044)
 const DUCKWEED_FROND := Vector3(0,.004,0)
@@ -56,7 +59,7 @@ const CONTROLS := {
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
   "feed":"Snap at duckweed","feed_time":TURTLE_FEED_TIME,"call":"Hiss and retract","call_time":1.60,
-  "gestures":[["Wildlife_Play",1.65,"Stretch out and bask"]],
+  "gestures":[["Wildlife_Play",TURTLE_BASK_TIME,"Stretch out and bask"]],
  },
  &"Chickadee":{
   "x":"flight","swim":"none","climb":false,"voice":"chickadee",
@@ -161,6 +164,8 @@ var paddle_effort := 0.0
 var muskrat_swim_blend := 0.0
 var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
+var turtle_bask := 0.0
+var turtle_bask_step_time := 0.0
 var turtle_steer := 0.0
 var turtle_reverse_cycle := 0.0
 var turtle_reverse_swim := 0.0
@@ -490,6 +495,8 @@ func release_footholds() -> void:
   paddle_effort = 0.
   ground_mount.transform = Transform3D.IDENTITY
  turtle_turn_cycle = 0.
+ turtle_bask = 0.
+ turtle_bask_step_time = 0.
  turtle_steer = 0.
  turtle_reverse_cycle = 0.
  turtle_reverse_swim = 0.
@@ -809,6 +816,8 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var local := frame.transposed()*movement
  var planar := Vector2(local.x,-local.z)
  if mode=="SWIM":
+  turtle_bask = 0.
+  turtle_bask_step_time = 0.
   var bank := 0.
   if floor_probe.is_valid() and -local.z>.035 and is_finite(depth) and depth<.135:
    # Sample the bank where the forefeet can reach it. Raise the head out
@@ -866,27 +875,33 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   turtle_turn_cycle = 0.0
  var stride := maxf(smoothstep(.012,.32,planar.length()),.55*absf(turn))
  var direction := planar.limit_length(.26)/.26+Vector2(.48*turn,0)
- phase = ground_stride.cycle
  var startle := action in ["Wildlife_Shell","Wildlife_Call"] and remaining>0.
  var tuck := 0.
  var fold := 0.
  var peek := 0.
- var bask := 0.
- var settle := 0.
+ var staying := mode=="LAND" and not airborne and action=="Wildlife_Play" and remaining>TURTLE_BASK_EXIT
+ var ready := staying and planar.length()<.035 and absf(turn)<.15
+ var was_basking := turtle_bask>0.
+ turtle_bask = move_toward(turtle_bask,float(ready),delta/(.75 if ready else .40))
+ # The feet have returned together. Start the crawl in the planted part
+ # of the gait instead of resuming a half-finished swing from before the bask.
+ if was_basking and turtle_bask==0.:
+  ground_stride.cycle = 0.
+  turtle_bask_step_time = TURTLE_BASK_STEP_TIME
+ phase = ground_stride.cycle
+ # The plastron takes the load first. Reverse the same pose to return
+ # the rear feet to their contacts before lifting the shell for a step.
+ var bask := smoothstep(.34,1.,turtle_bask)
+ var settle := smoothstep(0.,.34,turtle_bask)
  if startle:
   var since: float = controls.call_time-remaining
   # Pull in the head immediately. The front feet brace as the plastron
   # settles. On emergence, pause with only the eyes beyond the rim.
   tuck = smoothstep(0.,.15,since)*(.60*smoothstep(.02,.36,remaining)+.40*smoothstep(.56,.86,remaining))
-  settle = smoothstep(.02,.155,since)*smoothstep(.03,.22,remaining)
+  settle = maxf(settle,smoothstep(.02,.155,since)*smoothstep(.03,.22,remaining))
   fold = smoothstep(.085,.315,since)*smoothstep(.19,.53,remaining)
   peek = smoothstep(.29,.53,remaining)*(1.-smoothstep(.55,.82,remaining))
- var elapsed: float = controls.gestures[0][1]-remaining
- if action=="Wildlife_Play":
-  # The plastron takes the load before either foot lifts off. On the
-  # return, put the toes down before raising the shell to walking height.
-  settle = smoothstep(.0,.23,elapsed)*smoothstep(.0,.19,remaining)*(1.-stride)
-  bask = smoothstep(.06,.61,elapsed)*smoothstep(.10,.54,remaining)*(1.-stride)
+ bask *= 1.-fold
  var feed := _wildlife_action(remaining,.45) if action=="Wildlife_Feed" else 0.0
  var bite := feed*smoothstep(.21,.33,remaining)
  if airborne:
@@ -906,12 +921,20 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var watch := fposmod(quiet_time,13.7)
  var scan := smoothstep(1.4,2.8,watch)*(1.0-smoothstep(4.0,5.7,watch))
  scan -= .75*smoothstep(7.2,8.6,watch)*(1.0-smoothstep(9.5,11.2,watch))
- if bask>0.:
-  scan = bask*(.55-1.17*smoothstep(.55,1.36,elapsed))
+ if staying and bask>0.:
+  var elapsed := TURTLE_BASK_TIME-remaining
+  var left := smoothstep(.73,1.30,elapsed)*(1.-smoothstep(1.73,2.17,elapsed))
+  var right := smoothstep(2.40,3.03,elapsed)*(1.-smoothstep(3.43,4.18,elapsed))
+  scan = bask*(.51*left-.56*right)
  idle_look.y = move_toward(idle_look.y,scan,delta*5.0)
  if fold>.01 or airborne:
   ground_stride.release()
- var contacts := ground_stride.walk(animal,movement,delta,floor_probe if fold<=.01 and not airborne else Callable())
+ # A direction request can turn the shell before it has traveled far.
+ # Ease the pads into that first turn from their last planted positions.
+ var pad_speed := lerpf(2.7,.74,turtle_bask_step_time/TURTLE_BASK_STEP_TIME) if turtle_bask_step_time>0. else 0.
+ var contacts := ground_stride.walk(animal,movement,delta,floor_probe if fold<=.01 and not airborne else Callable(),
+  Vector4.ZERO,0.,pad_speed)
+ if planar.length()>.015 or absf(turn)>.08:turtle_bask_step_time = maxf(0.,turtle_bask_step_time-delta)
  if not airborne and mode in ["LAND","WADE"] and maxf(tuck,bask)<=.01:
   turtle_touchdowns = contacts
  var look := idle_look.y*(1.-tuck)+.48*peek

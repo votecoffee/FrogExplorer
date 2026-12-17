@@ -112,6 +112,10 @@ func run() -> void:
  await wait(.22)
  check(pilot.mode=="SWIM","The turtle enters swimming in the pond")
  var turtle := pilot.animal_avatar
+ key(KEY_G);key(KEY_G,false)
+ await wait(.08)
+ check(pilot.mode=="SWIM" and not (pilot.action_name=="Wildlife_Play" and pilot.action_timer>0.)
+  and turtle.turtle_bask==0.,"A swimming turtle does not start the land bask")
  var dive_start := pilot.position.y
  var cycle_start: float = pilot.swim_phase
  key(KEY_K)
@@ -1312,7 +1316,8 @@ func check_turtle_land(pilot: FrogPilot) -> void:
  var lifted := false
  var looked_left := false
  var looked_right := false
- for tick in 107:
+ var held_bask := 0
+ for tick in ceili((FrogPilot.Wildlife.TURTLE_BASK_TIME+.12)*60.):
   await physics_frame
   var extension := turtle.animal.to_local(rear.global_position).z-back_at_rest
   if extension<.003 and turtle.animal.position.y<resting_shell-.003:braced=true
@@ -1321,11 +1326,16 @@ func check_turtle_land(pilot: FrogPilot) -> void:
    lifted = lifted or (neck.position.z<neck_rest.z-.014 and neck.rotation.x>.30)
    looked_left = looked_left or neck.rotation.y>.09
    looked_right = looked_right or neck.rotation.y<-.09
+   if turtle.turtle_bask>.99 and fore_at_rest.distance_to(paddles[0].global_position)<.005:held_bask+=1
  check(lifted and reached_back,"The turtle rests on its shell and braces the forefeet before stretching back to bask")
  check(looked_left and looked_right,"The basking turtle lifts its neck and scans both sides")
+ check(held_bask>=180,"The turtle holds its low bask with the forefeet planted for at least three seconds")
  check(absf(turtle.animal.position.y-resting_shell)<.002 and
   absf(turtle.animal.to_local(rear.global_position).z-back_at_rest)<.005,
   "The turtle brings the feet back under the rim and stands after basking")
+ await check_turtle_bask_interruptions(pilot)
+ pilot.reset_position()
+ await wait(.20)
  key(KEY_V);key(KEY_V,false)
  await wait(.42)
  var origin := pilot.position
@@ -1345,6 +1355,48 @@ func check_turtle_land(pilot: FrogPilot) -> void:
  check(stopped and planted and largest<.025 and pilot.position.distance_to(origin)>.01,
   "Moving during a hiss brings the feet down before travel without popping the head forward")
  pilot.reset_position()
+
+func check_turtle_bask_interruptions(pilot: FrogPilot) -> void:
+ var turtle := pilot.animal_avatar
+ var planted_before_step := true
+ var resumed := true
+ var largest := 0.
+ for hold in [28,58]:
+  pilot.reset_position()
+  await wait(.20)
+  key(KEY_G);key(KEY_G,false)
+  for tick in hold:await physics_frame
+  var origin := pilot.position
+  var supported := false
+  var prior := PackedVector3Array()
+  for leg in turtle.ground_stride.legs:prior.append(leg.palm.global_position)
+  planted_before_step = planted_before_step and turtle.turtle_bask>.34
+  key(KEY_W)
+  for tick in 42:
+   await physics_frame
+   var delta := pilot.position-origin
+   if Vector2(delta.x,delta.z).length()>.004:
+    planted_before_step = planted_before_step and supported
+    break
+   supported = supported or (turtle.turtle_bask<=.02 and turtle.ground_stride.legs.all(func(leg):
+    return leg.contact.is_finite() and leg.palm.global_position.distance_to(leg.contact)<.008))
+   for i in prior.size():
+    var pad: Vector3 = turtle.ground_stride.legs[i].palm.global_position
+    largest=maxf(largest,pad.distance_to(prior[i]))
+    prior[i]=pad
+  key(KEY_W,false)
+  resumed = resumed and pilot.position.distance_to(origin)>.004
+ check(planted_before_step and resumed and largest<.024,
+  "Movement ends a partial or full bask after the feet replant (%.3f m largest foot movement per tick)"%largest)
+ pilot.reset_position()
+ await wait(.20)
+ key(KEY_G);key(KEY_G,false)
+ await wait(.84)
+ var was_basking := turtle.turtle_bask>.98
+ key(KEY_G);key(KEY_G,false)
+ await wait(.55)
+ check(was_basking and turtle.turtle_bask==0. and pilot.action_timer<=0.,
+  "Pressing G again brings a basking turtle back onto its feet")
 
 func bridging_bark(possum: FrogPilot.Wildlife) -> bool:
  if possum.ground_stride.transfer.is_empty():return false
@@ -1719,12 +1771,9 @@ func check_retriever(pilot: FrogPilot) -> void:
  check_retriever_transfer()
  pilot.reset_position()
  await wait(.23)
- var call := CallPlayback.new(pilot.sound)
- key(KEY_V);key(KEY_V,false)
- await wait(.09)
- check(call.played() and pilot.action_name=="Wildlife_Call" and dog.jaw.rotation.x<-.20,
+ check(await observe_wildlife_call(pilot,func():return dog.jaw.rotation.x<-.20),
   "V triggers the retriever's bark and opens its jaw")
- await wait(.42)
+ await wait(.06)
  key(KEY_F);key(KEY_F,false)
  await wait(.19)
  var first_sweep := dog.head.rotation.y

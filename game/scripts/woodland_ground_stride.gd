@@ -67,7 +67,7 @@ func release() -> void:
   if leg.thumb:leg.thumb.rotation = Vector3.ZERO
 
 func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable,
-          paddle := Vector4.ZERO, wading := 0.) -> int:
+          paddle := Vector4.ZERO, wading := 0., pad_speed := 0.) -> int:
  if prior_origin.is_finite():release()
  var touchdowns := 0
  var frame := animal.global_basis.orthonormalized()
@@ -169,9 +169,10 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
      point.y += maxf(0.,pad_height-point.y)*smoothstep(0.,.13,water)
      target = animal.to_local(point)
   var prior: Vector3 = leg.previous_pad
-  if (water>0. or wading>0.) and prior.is_finite():
+  if (water>0. or wading>0. or pad_speed>0.) and prior.is_finite():
    var next := (animal.to_global(target)-origin)/size
-   target = animal.to_local(origin+prior.move_toward(next,delta*2.7)*size)
+   var limit := pad_speed if pad_speed>0. else 2.7
+   target = animal.to_local(origin+prior.move_toward(next,delta*limit)*size)
   if leg.knuckles:leg.knuckles.rotation.x = -.50*lift*lift
   var parent := Transform3D.IDENTITY if turtle else (leg.socket.get_parent() as Node3D).transform
   var glide := (target-rest)*(.22 if turtle else .31)
