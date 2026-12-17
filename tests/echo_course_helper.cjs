@@ -87,14 +87,40 @@ const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
 }
 {
  const p=fresh();let n=0;
+ const openSheets=(f,key,i)=>{
+  see("blankSheets('"+f+"','"+key+"',"+i+")");
+  p.blankSheets(f,key,i);
+  see("Print both sheets");see(key+" · Form "+f);see("Visit code");see("Content revision");
+  absent("My plan");absent("sheetSet(");absent("<mark>");absent("main beat ");absent('value="');
+  const pages=Array.from(app.innerHTML.matchAll(/<article>(.*?)<\/article>/gs),m=>m[1]);
+  assert.equal(pages.length,2);assert.equal(pages[0].replace("Observer 1","Observer 2"),pages[1]);
+  const rows=Array.from(pages[0].matchAll(/<tr><th scope="row">(.*?)<\/th>/g),m=>m[1]);
+  const codes=html=>Array.from(html.matchAll(/<span><b>(\d+)<\/b> (.*?)<\/span>/g),m=>m[1]+" · "+m[2]);
+  p.sheetStart(f,key,i);
+  const entries=Array.from(app.innerHTML.matchAll(/<label>([^<]+)<select[^>]+>(.*?)<\/select>/g));
+  const turns=pages[0].includes("Second turn")?2:1;
+  assert.ok(rows.length);assert.equal(entries.length,rows.length*turns);
+  entries.forEach(([,name,options],index)=>{
+   const row=rows[index%rows.length];
+   assert.equal(row.split("<")[0],name);
+   const labels=Array.from(options.matchAll(/<option [^>]*>([^<]*)<\/option>/g),m=>m[1]);
+   assert.ok(labels.length>1);
+   assert.deepEqual(labels,["Open",...codes(b.focus.secondary[key]?pages[0]:row)]);
+  });
+ };
  const tasks={"O01.detail":1,"O05.choose":1,"O09.two":1,LM:12,F001:2,"F014.start":2,"F043.long":2,"F088.closed":2,
   "F094.ar":2,"F110.re":2,"F113.inter":2,"F116.ion":2,"F121.hydro":1,"F123.fieldSteady":1};
  for(const f of ["A","B"])for(const [key,total] of Object.entries(tasks)){
   for(let i=0;i<total;i++){
    p.sheetMenu(f,key);see('value="'+key+'" selected');
    see("sheetStart('"+f+"','"+key+"',"+i+")");
-   p.sheetStart(f,key,i);see("Observer 1");see(key+" · "+f);
+   openSheets(f,key,i);see("Observer 1");see(key+" · "+f);
    if(key==="LM"){see(i<6?"lowercase":"uppercase");absent("Second turn")}
+   if(key==="F094.ar")(i===0?see:absent)("Local vowel");
+   if(["F110.re","F113.inter","F116.ion"].includes(key)){
+    see("Meaning in this text");see("Family connection");
+    (i===0?see:absent)("Pronunciation");
+   }
    if(key==="F121.hydro"){see("Whole-word reading");absent("Build a related word")}
    p.sheetFinish(n,0);p.sheetEntry(n,1);see("Observer 2");p.sheetFinish(n,1);see("neither sheet has a label");
    absent("<b>Same</b>");absent("<b>Different</b>");n++;
@@ -102,7 +128,7 @@ const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
  }
  assert.equal(n,66);
  for(const key of Object.keys(b.focus.secondary).filter(k=>!tasks[k]))for(const f of ["A","B"]){
-  p.sheetMenu(f,key);see("sheetStart('"+f+"','"+key+"',0)");p.sheetStart(f,key,0);
+  p.sheetMenu(f,key);see("sheetStart('"+f+"','"+key+"',0)");openSheets(f,key,0);
   const record=b.focus.secondary[key].forms[f];
   if(record.reading_beats){see("First word stress");see("Second word reading");absent("Target letters in reading")}
   else{see("Target letters in reading");see("Other word part");absent("First word stress")}
@@ -113,6 +139,70 @@ const absent=s=>assert.ok(!app.innerHTML.includes(s),"Unexpected "+s);
  absent("Review 115");
 }
 console.log("OK: 114 observer comparisons, open tasks, held labels, disagreements, independent entry, corrections and session isolation");
+// Five records for one field. Neither blank labels nor a worked example are matches.
+{
+ const p=fresh();
+ p.beginPlay("O05.choose","A");p.playNote(0,0,"first","hidden response");p.plan();
+ const plan=app.innerHTML;
+ p.sheetExample();p.sheetAgreement();see("Examples excluded · 1");absent("Print agreement");absent("hidden response");
+ const first=app.innerHTML;
+ p.blankSheets("C","F001",0);p.blankSheets("B","LM",12);p.blankSheets("A","F122.unknown",0);
+ p.includeSheets(0,true);p.includeSheets("0",true);p.includeSheets(-1,true);assert.equal(app.innerHTML,first);
+ let next=1;
+ function record(f,key,i,fields){
+  const n=next++;p.sheetStart(f,key,i);
+  for(const observer of [0,1]){
+   if(observer)p.sheetEntry(n,observer);
+   for(const [turn,j,a,b] of fields)p.sheetSet(n,observer,turn,j,observer?b:a);
+   p.sheetFinish(n,observer);
+  }
+  p.includeSheets(n,true);
+ }
+ const spell=(...fields)=>record("A","F043.long",1,fields);
+ spell([0,4,"Observed","Observed"],[1,4,"Changed","Changed"],[0,6,"Skipped","Skipped"]);
+ spell([0,4,"With support","Changed"],[0,6,"With support","Access or motor barrier"]);
+ spell([0,4,"Unclear",""]);
+ spell([0,4,"","Changed"]);
+ spell([0,1,"Previously seen","Unused"]);
+ p.includeSheets(1,true);p.includeSheets(4,"true");
+ const counts=(field,row=0)=>{
+  const rows=Array.from(app.innerHTML.matchAll(/<tr[^>]*><th scope="row">([^<]+)<\/th>(.*?)<\/tr>/g));
+  const data=rows.filter(m=>m[1]===field)[row][2];
+  return Array.from(data.matchAll(/<td [^>]*>([^<]+)<\/td>/g),m=>m[1]);
+ };
+ see("Included · 5");see("Examples excluded · 1");see("Review numbers · 2, 3, 4, 5, 6");
+ assert.deepEqual(counts("Final e"),["1 / 2","1","1","1","1","2"]);
+ assert.deepEqual(counts("Final e",1),["1 / 1","0","0","0","4","0"]);
+ assert.deepEqual(counts("Observation"),["1 / 2","1","0","0","3","2"]);
+ assert.deepEqual(counts("Prior exposure"),["0 / 1","1","0","0","4","1"]);
+ assert.deepEqual(counts("Response mode"),["No pair","0","0","0","5","0"]);
+ see("Final e (different, set aside)");see("Observation (same, set aside)");absent("Fictional example");
+ p.sheetEntry(2,1);p.sheetAgreement();see("Paused · 1");see("Included · 4");absent("Include Review 3");
+ p.includeSheets(2,true);p.sheetAgreement();see("Included · 4");
+ p.sheetResume(2);p.sheetSet(2,1,0,4,"With support");p.sheetFinish(2,1);p.sheetAgreement();
+ see("Unselected · 1");p.includeSheets(2,true);assert.deepEqual(counts("Final e"),["2 / 2","0","1","1","1","2"]);
+ p.includeSheets(2,false);assert.deepEqual(counts("Final e"),["1 / 1","0","1","1","1","1"]);
+ record("B","F043.long",1,[]);record("A","F043.long",0,[]);
+ record("A","LM",0,[]);record("A","LM",6,[]);record("A","LM",1,[]);
+ record("A","O05.choose",0,[[1,1,"Skipped","Skipped"]]);
+ record("B","F123.fieldSteady",0,[[0,4,"Skipped","Skipped"],[0,5,"Independent","Independent"]]);
+ see("F043.long · Form A · Spell");see("F043.long · Form B · Spell");see("F043.long · Form A · Read");
+ see("Give the sound · lowercase");see("Give the sound · uppercase");see("Choose by sound · lowercase");
+ assert.equal((app.innerHTML.match(/<article>/g)||[]).length,8);
+ assert.deepEqual(counts("Support or skip",1),["1 / 1","0","0","0","0","1"]);
+ assert.deepEqual(counts("Passage reading"),["1 / 1","0","0","0","0","1"]);
+ assert.deepEqual(counts("Meaning"),["1 / 1","0","0","0","0","0"]);
+ record("A","F094.ar",0,[[0,7,"Another familiar vowel","Another familiar vowel"]]);
+ record("B","F116.ion",0,[[0,6,"Explained","Explained with help"],[0,7,"With help","With help"],[0,8,"Local variation","Local variation"]]);
+ assert.deepEqual(counts("Local vowel"),["1 / 1","0","0","0","0","0"]);
+ assert.deepEqual(counts("Meaning in this text"),["0 / 1","1","0","0","0","1"]);
+ assert.deepEqual(counts("Family connection"),["1 / 1","0","0","0","0","1"]);
+ assert.deepEqual(counts("Pronunciation"),["1 / 1","0","0","0","0","0"]);
+ absent("hidden response");p.plan();assert.equal(app.innerHTML,plan);
+ p.edgePreview("F043.long","A","spell");see("Both unused");
+ fresh().sheetAgreement();see("No records selected");absent("Include Review");absent("Print agreement");
+}
+console.log("OK: 114 pairs of printable sheets, matching label numbers, separate tasks, open and held labels, edits and opt-in counts");
 // Repeat the six-label journal scenario in tests/echo_subject_visits.gd.
 for(const key of ["F121.hydro","F123.fieldSteady"]){
  const p=fresh();

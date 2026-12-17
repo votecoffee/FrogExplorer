@@ -670,6 +670,11 @@ settings. Return through **My Course Plan → Review first visits** to
 resume or see the next step for that activity. The helper chooses what
 to practice. The game assigns no grade or score for this visit.
 
+In the [offline fieldbook](docs/echo-valley/course.md#compare-two-helper-sheets),
+two helpers can print matching sheets for a visit, record the same response
+independently and check where their labels differed. The private review
+keeps reading, spelling and individual word parts separate.
+
 For an unscored activity, choose **Word Study Course → Story and sound
 play**. A helper can offer a story, two-line page, picture choice, blank
 counters or an optional letter activity. Pick one form, allow a gesture
