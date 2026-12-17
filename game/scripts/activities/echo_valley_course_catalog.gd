@@ -2,6 +2,7 @@ extends RefCounted
 
 const Play = preload("res://scripts/activities/echo_valley_play.gd")
 const FirstSteps = preload("res://scripts/activities/echo_valley_first_steps.gd")
+const Consonants = preload("res://scripts/activities/echo_valley_consonants.gd")
 const ROOT := "res://data/echo_course/"
 const PILOT_LESSONS := ["F050", "F089"]
 const FORMS := ["A", "B"]
@@ -31,6 +32,8 @@ var play_cards: Dictionary = {}
 var play_titles: Dictionary = {}
 var first_letters: Dictionary = {}
 var first_words: Dictionary = {}
+var consonant_lessons: Dictionary = {}
+var consonant_cards: Dictionary = {}
 var review_cards: Dictionary = {}
 var observation_lessons: Dictionary = {}
 var ea_families: Dictionary = {}
@@ -62,6 +65,8 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  play_titles.clear()
  first_letters.clear()
  first_words.clear()
+ consonant_lessons.clear()
+ consonant_cards.clear()
  review_cards.clear()
  observation_lessons.clear()
  ea_families.clear()
@@ -101,6 +106,7 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  _index_focused_checks(bank.get("focus"))
  _index_play(course.get("oral"), bank.get("focus"))
  _index_first_steps(course.get("letters"), bank.get("focus"))
+ Consonants.index_bank(self,bank.get("focus"))
  error = ""
  return true
 
