@@ -39,8 +39,11 @@ BEECH = ((0, 0), (.09, .36), (.21, .68), (.37, .87), (.52, .82),
          (.67, .64), (.80, .41), (.91, .18), (1, 0))
 HICKORY = ((0, 0), (.11, .24), (.28, .62), (.44, .91), (.56, .95),
            (.69, .72), (.82, .46), (.93, .20), (1, 0))
-TULIP = ((0, 0), (.10, .34), (.25, .68), (.40, .95), (.47, .66), (.53, .62),
-         (.70, .77), (.97, .74), (.95, .52), (.87, .30), (.78, 0))
+# Broad basal lobes and pointed upper corners enclose a wide, truncated notch.
+TULIP = ((0, 0), (.038, .24), (.117, .48), (.25, .73), (.41, .92), (.517, 1.0),
+         (.527, .90), (.493, .67), (.499, .572), (.533, .548), (.591, .585),
+         (.707, .70), (.86, .772), (1.0, .758), (.944, .592), (.871, .386),
+         (.812, .202), (.781, 0))
 SYCAMORE = ((0, 0), (.04, .31), (.13, .64), (.14, .89), (.29, .75), (.36, 1),
             (.48, .70), (.53, .46), (.64, .48), (.82, .34), (.78, .24), (1, 0))
 COTTONWOOD = ((0, 0), (.045, .38), (.10, .74), (.16, .91), (.24, .95),
@@ -55,9 +58,9 @@ LEAF_OUTLINES = {
 LEAF_DIMENSIONS = {
     "oak": (31, 13), "maple": (27, 15), "birch": (20, 10.3), "willow": (30, 3.5),
     "sugar_maple": (29, 17), "beech": (25, 9.8), "hickory": (36, 5.1),
-    "tulip": (28, 16), "sycamore": (32, 19), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
+    "tulip": (29, 17.5), "sycamore": (32, 19), "cottonwood": (23, 14.1), "basswood": (26, 14.5),
 }
-PETIOLES = {"maple": .38, "sugar_maple": .39, "tulip": .38, "sycamore": .27, "cottonwood": .51}
+PETIOLES = {"maple": .38, "sugar_maple": .39, "tulip": .53, "sycamore": .27, "cottonwood": .51}
 # The close tree shoots use the same outline proportions as the canopy atlas.
 TREE_BLADES = {
     "oak": ("WhiteOak", .148),
@@ -67,7 +70,7 @@ TREE_BLADES = {
     "sugar_maple": ("SugarMaple", .116),
     "beech": ("AmericanBeech", .094),
     "hickory": ("ShagbarkHickory", .105),
-    "tulip": ("TulipTree", .134),
+    "tulip": ("TulipTree", .147),
     "sycamore": ("AmericanSycamore", .154),
     "cottonwood": ("EasternCottonwood", .108),
     "basswood": ("AmericanBasswood", .130),
@@ -166,7 +169,12 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
                 line(draw, [at(0), at(along * .46, side * spread * .50),
                             at(along, side * spread)], base_tone + 21, .42)
             continue
-        if species in ("sycamore", "tulip"):
+        if species == "tulip":
+            line(draw, [at(0), at(.234, side * .52), at(.511, side * .93)], base_tone + 23, .43)
+            line(draw, [at(.37), at(.61, side * .43), at(.968, side * .725)], base_tone + 19, .37)
+            line(draw, [at(.14, side * .32), at(.27, side * .51), at(.36, side * .79)], base_tone + 13, .24)
+            continue
+        if species == "sycamore":
             line(draw, [at(.02), at(.23, side * .40), at(.46, side * .72)], base_tone + 24, .46)
             line(draw, [at(.04), at(.18, side * .40), at(.26, side * .53)], base_tone + 14, .29)
             continue
@@ -175,7 +183,7 @@ def broad_leaf(draw, species, joint, angle, length, width, rng):
         veins = (.16, .26, .37, .48, .58, .68, .76) if species in ("beech", "birch") else (.21, .36, .50, .65)
         for t in veins:
             line(draw, [at(t), at(t + .063, side * .21), at(t + .12, side * .33)], base_tone + 19, .30)
-    end = .76 if species == "tulip" else .93
+    end = .781 if species == "tulip" else .93
     line(draw, [at(0), at(.43), at(end)], tone + 15, .49)
 
 

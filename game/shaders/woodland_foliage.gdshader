@@ -145,6 +145,7 @@ void fragment() {
  bool pickerel_guide = pickerelweed && UV2.y >= -2.101 && UV2.y <= -1.999;
  bool pickerel_lobe = pickerelweed && abs(UV2.y + 1.58) < 0.004;
  bool pickerel_fruit = pickerelweed && abs(UV2.y + 1.55) < 0.004;
+ bool tulip_blade = (attached_leaf || canopy) && UV.x >= 0.99 && abs(UV.y - 4.0) < 0.01 && UV2.y >= 0.0;
  if (canopy && UV2.y >= -3.0 && UV2.y <= -2.0) {
   vec4 spray = texture(crown_leaves, UV);
   float tissue = smoothstep(0.39, 0.87, spray.r);
@@ -672,7 +673,25 @@ void fragment() {
   tone *= 1.0 - 0.041 * vein + 0.010 * cos(TAU * lane) * smoothstep(0.08, 0.38, tip);
   leaf_detail = 0.55;
   transmission = 0.58;
- } else if ((attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 2.0 && UV2.y >= 0.0) {
+ } else if (tulip_blade) {
+  // The midrib ends at the notch. Strong lateral veins lead into the four lobes.
+  vec2 blade = vec2(abs(UV2.x - 0.5) * 2.0, UV2.y);
+  float mid = leaf_vein(blade, vec2(0.0, 0.78), 0.013);
+  float basal = leaf_vein(blade, vec2(0.94, 0.51), 0.008);
+  float upper = leaf_vein(blade - vec2(0.0, 0.37), vec2(0.72, 0.59), 0.008)
+   * smoothstep(0.36, 0.43, blade.y);
+  float branch = leaf_vein(blade - vec2(0.34, 0.157), vec2(0.48, 0.23), 0.006)
+   * smoothstep(0.33, 0.44, blade.x);
+  float tissue = sin(blade.x * 15.1 + blade.y * 12.7) * sin(blade.y * 18.0 - blade.x * 11.0);
+  tone *= 0.94 + 0.095 * blade.y + 0.04 * tissue;
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.53, 0.60, 0.44), 0.38);
+  }
+  tone = mix(tone, tone * vec3(1.15, 1.19, 1.07) + vec3(0.019, 0.022, 0.008),
+   max(mid * 0.68, max(max(basal, upper) * 0.53, branch * 0.31)));
+  leaf_detail = 0.95;
+  transmission = 0.46;
+ } else if ((attached_leaf || canopy) && UV.x >= 0.99 && UV.y >= 2.0 && UV.y < 3.5 && UV2.y >= 0.0) {
   // All five strong veins start at the maple petiole and run into separate lobes.
   bool sugar = UV.y > 2.5;
   vec2 blade = vec2(abs(UV2.x - 0.5) * 2.0, UV2.y);
@@ -880,7 +899,8 @@ void fragment() {
  bool fruit = (UV2.y < -1.5 && !jack_leaf)
   || (jack_leaf && abs(UV2.y + 1.46) < 0.005)
   || (arcuate_vein_pairs > 0 && abs(UV2.y + 1.42) < 0.012);
- float wax = leaf_detail * leaf_gloss * (1.0 - 0.58 * underside);
+ float gloss = tulip_blade ? max(0.24, leaf_gloss) : leaf_gloss;
+ float wax = leaf_detail * gloss * (1.0 - 0.58 * underside);
  bool leatherleaf_capsule = bog_evergreen == 2 && abs(UV2.y + 1.25) < 0.02;
  ROUGHNESS = fruit ? 0.34 : mix(mix(0.88, 0.65, leaf_detail) + 0.10 * underside, 0.34, wax);
  if (leatherleaf_capsule) {

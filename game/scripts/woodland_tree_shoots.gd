@@ -10,6 +10,8 @@ const CEDAR := &"NorthernWhiteCedar"
 const HICKORY := &"ShagbarkHickory"
 const OAK := &"WhiteOak"
 const WILLOW := &"BlackWillow"
+const TULIP := &"TulipTree"
+const TULIP_VEIN_UV := 4.0
 const MAPLES := [&"RedMaple",&"SugarMaple"]
 
 const FIR_BLADE_PROFILE := [Vector2(0,.24),Vector2(.21,1),Vector2(.84,.90),Vector2(1,.27)]
@@ -25,6 +27,8 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  var twig := Color("#766547")
  if species in MAPLES:
   twig = Color("#6d4839") if species==&"RedMaple" else Color("#80654d")
+ elif species==TULIP:
+  twig = Color("#795a4c")
  elif species==WILLOW:
   twig = twig.lerp(Color("#936d43"),.68)
  elif species==SPRUCE:
@@ -55,7 +59,24 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
   SPRUCE: _spruce_needles(wood,leaves,root,elbow,tip,tone,twig,rng)
   CEDAR: _cedar_fan(wood,leaves,root,elbow,tip,direction,across,tone,twig,rng)
   _: _broad_leaves(wood,leaves,root,elbow,tip,direction,across,tone,twig,species,rng)
+ if species==TULIP:
+  _tulip_bud(wood,tip,(tip-elbow).normalized(),across)
  return tip if species==HEMLOCK else elbow.lerp(tip,.50)
+
+static func _tulip_bud(wood: SurfaceTool, tip: Vector3, heading: Vector3, across: Vector3) -> void:
+ # Two smooth scales meet lengthwise on the flattened tip bud.
+ for side: float in [-1.0,1.0]:
+  var half := across*side*.0021
+  Forms.tube(wood,[tip+half*.24,tip+heading*.006+half,tip+heading*.014+half*.82,
+   tip+heading*.020+half*.29],[.0016,.0029,.0025,.0013],
+   Color("#8d6d50").lightened(side*.09),6,.61,.027)
+
+static func tulip_litter(surface: SurfaceTool, base: Vector3, tip: Vector3, tone: Color) -> void:
+ var forward := (tip-base).normalized()
+ var blade_base := base.lerp(tip,.16)
+ Forms.tube(surface,[base,blade_base],[.009,.005],tone.darkened(.31),4,1.0,0)
+ _blade(surface,_shape(TULIP),blade_base,forward,blade_base.distance_to(tip),.093,tone)
+
 
 static func finish(wood: SurfaceTool, leaves: SurfaceTool, fruit: SurfaceTool) -> ArrayMesh:
  var mesh := Forms.finish(wood)
@@ -73,10 +94,14 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
  var profile := _shape(species)
  var maple := MAPLES.find(species)
  var opposite := maple>=0
+ var tulip := species==TULIP
+ var veins := TULIP_VEIN_UV if tulip else 2.0+maple if opposite else 0.0
  var nodes := 3 if opposite or species==HICKORY else 7 if species==WILLOW else 6
  var stalk := twig.lerp(tone,.61)
  if opposite:
   stalk = Color("#95534a") if maple==0 else Color("#83804c")
+ elif tulip:
+  stalk = Color("#7c8b4f")
  for node in nodes:
   var t := lerpf(.17,.95,float(node)/(nodes-1))
   if species==OAK:
@@ -94,8 +119,11 @@ static func _broad_leaves(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3,
     _compound_leaf(wood,leaves,profile,joint,outward,length,roll,tint,stalk)
     continue
    var base := joint+outward*length*float(profile.petiole)+Vector3.UP*(.0015 if species==WILLOW else .009)
-   Forms.tube(wood,[joint,base],[.0018,.0009],stalk,4,1.0,0)
-   _blade(leaves,profile,base,outward,length,roll,tint,2.0+maple if opposite else 0.0)
+   if tulip:
+    Forms.tube(wood,[joint,joint.lerp(base,.54)+Vector3.UP*.006,base],[.0019,.0015,.0010],stalk,5,1.0,0)
+   else:
+    Forms.tube(wood,[joint,base],[.0018,.0009],stalk,4,1.0,0)
+   _blade(leaves,profile,base,outward,length,roll,tint,veins)
 
 static func _compound_leaf(wood: SurfaceTool, leaves: SurfaceTool, profile: Dictionary, joint: Vector3,
                            forward: Vector3, length: float, roll: float, tone: Color, stalk: Color) -> void:

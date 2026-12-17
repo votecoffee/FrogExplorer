@@ -246,6 +246,7 @@ func _woodland() -> void:
  _summit_plants(map)
  _tree_surfaces(map)
  _maple_forms(map)
+ _tulip_tree_forms(map)
  _peeling_bark(map)
  _close_tree_shoots(map)
 
@@ -1182,6 +1183,42 @@ func _maple_forms(map: WoodlandWorld) -> void:
  _check(leaf_species.size()==Trees.MAPLES.size(),"Climbable maples carry species-specific veins on the modeled leaves")
  _check(crown_lods and crown_widths[1]>crown_widths[0]*1.13,
   "The broad sugar maple and upright red maple retain their crown sizes across draw distances")
+
+func _tulip_tree_forms(map: WoodlandWorld) -> void:
+ var batch := map.get_node(^"WoodlandExpansion/MixedForest/TrailsideTrees/TulipTree") as MultiMeshInstance3D
+ var tree: Mesh = batch.multimesh.mesh
+ var distant := Trees.prototype(Trees.TULIP,null,null,false)
+ var wood: PackedVector3Array = tree.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ var lowest_limb := INF
+ for point in wood:
+  if Vector2(point.x,point.z).length_squared()>.65*.65:
+   lowest_limb = minf(lowest_limb,point.y)
+ var size := tree.get_aabb().size
+ _check(size.y>13.0 and size.y>1.65*maxf(size.x,size.z) and lowest_limb>size.y*.51
+  and lowest_limb<INF and size.distance_to(distant.get_aabb().size)<1.02,
+  "Tulip trees have a tall clear bole and retain their crown dimensions across draw distances")
+ var bark := tree.surface_get_material(0) as ShaderMaterial
+ var taper: PackedVector2Array = tree.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(bark.get_shader_parameter("hardwood_bark")==8
+  and bark.get_shader_parameter("bark_photo")==Trees.bark_photo(Trees.TULIP)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>.30)
+  and Array(taper).any(func(point: Vector2) -> bool: return point.x>0.0 and point.x<.015),
+  "Tulip bark uses the photographed surface and graduates from thick furrows to smooth twigs")
+ var crown_notch := false
+ var notch := Vector2(.5,.781)
+ for specimen: Dictionary in map.trees:
+  if specimen.species!=Trees.TULIP:
+   continue
+  var shoot: Mesh = specimen.canopy[2].mesh
+  var uvs: PackedVector2Array = shoot.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]
+  var blade: PackedVector2Array = shoot.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV2]
+  crown_notch = Array(uvs).all(func(point: Vector2) -> bool: return point.y==Trees.Shoots.TULIP_VEIN_UV)
+  crown_notch = crown_notch and Array(blade).any(func(point: Vector2) -> bool: return point.is_equal_approx(notch))
+  break
+ var litter := map.get_node(^"WoodlandExpansion/GroundCover/TulipTreeLeafLitter") as MultiMeshInstance3D
+ var fallen: PackedVector2Array = litter.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+ _check(crown_notch and Array(fallen).any(func(point: Vector2) -> bool: return point.is_equal_approx(notch))
+  and litter.multimesh.instance_count>0,"Living and fallen tulip leaves share their notched tip")
 
 func _dune_cottonwoods(map: WoodlandWorld) -> void:
  var grove := map.get_node("WoodlandExpansion/MixedForest/TrailsideTrees")

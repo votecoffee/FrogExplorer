@@ -23,7 +23,7 @@ PHOTOS = {
     "sugar-maple": ("sugar-maple-bark", (.34, .12, .70, .62), (118, 108, 98)),
     "american-beech": ("american-beech-bark-closeup", (.62, .42, .94, .90), (143, 143, 134)),
     "shagbark-hickory": ("shagbark-hickory-bark", (.40, .26, .69, .84), (127, 117, 100)),
-    "tulip-tree": ("tulip-tree-bark", (.10, .07, .90, .91), (117, 111, 92)),
+    "tulip-tree": ("tulip-tree-bark", (.17, .43, .72, .96), (124, 119, 107)),
     "american-sycamore": ("american-sycamore-bark", (.07, .10, .90, .87), (151, 142, 121)),
     "balsam-fir": ("balsam-fir-bark", (.292, .28, .577, .68), (138, 137, 119)),
     "eastern-cottonwood": ("eastern-cottonwood-bark", (.52, .20, .78, .66), (108, 102, 94)),

@@ -140,7 +140,11 @@ void fragment() {
   float grain_depth = 1.0;
   vec2 grain_normal = vec2(0.0);
   bool maple = hardwood_bark == 6 || hardwood_bark == 7;
-  float maple_maturity = 0.0;
+  bool tulip = hardwood_bark == 8;
+  float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
+  // Tube profiles carry their actual taper. Root meshes without a profile use a mature side root.
+  float bark_radius = tube_uv ? (UV2.x >= 0.0 ? UV2.x : 0.18) : bole_radius;
+  float bark_maturity = 0.0;
   if (hardwood_bark == 1) {
    float bands = sin(grain_uv.y * 21.7 + 0.82 * sin(grain_uv.x * TAU * 4.0));
    float streak = sin(grain_uv.x * TAU * 8.0 + 0.66 * sin(grain_uv.y * 2.81));
@@ -175,10 +179,7 @@ void fragment() {
    grain_depth = 0.27;
   } else if (maple) {
    bool sugar = hardwood_bark == 7;
-   // The tube radius follows the actual taper, so young wood stays smooth up into the crown.
-   float bole_radius = mix(wood_size.y, wood_size.z, clamp(root_height / wood_size.x, 0.0, 1.0));
-   float radius = tube_uv ? (UV2.x >= 0.0 ? UV2.x : 0.18) : bole_radius;
-   maple_maturity = smoothstep(0.047, sugar ? 0.25 : 0.22, radius);
+   bark_maturity = smoothstep(0.047, sugar ? 0.25 : 0.22, bark_radius);
    float lanes = sugar ? 12.0 : 19.0;
    float waviness = sin(grain_uv.y * 4.8 + TAU * grain_uv.x * 3.0);
    float column = grain_uv.x * lanes + 0.31 * waviness + 0.12 * sin(grain_uv.y * 13.1);
@@ -197,9 +198,33 @@ void fragment() {
     * (0.87 + 0.35 * grain - 0.26 * pore);
    vec3 mature = (sugar ? vec3(0.265, 0.227, 0.183) : vec3(0.246, 0.241, 0.224))
     * (0.78 + 0.35 * phase + 0.22 * grain + (sugar ? 0.30 : 0.09) * curl - 0.37 * seam - 0.23 * split);
-   bark = mix(young, mature, maple_maturity);
-   grain_normal = maple_maturity * vec2(-0.118 * sign(edge) * seam + 0.08 * curl, 0.069 * split);
-   grain_depth = mix(0.13, 0.68, maple_maturity);
+   bark = mix(young, mature, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.118 * sign(edge) * seam + 0.08 * curl, 0.069 * split);
+   grain_depth = mix(0.13, 0.68, bark_maturity);
+  } else if (tulip) {
+   // Furrows fork and meet again around long flat ridges on the mature trunk.
+   bark_maturity = smoothstep(0.050, 0.282, bark_radius);
+   float sway = 0.24 * sin(grain_uv.y * 5.1 + TAU * grain_uv.x * 3.0)
+    + 0.085 * sin(grain_uv.y * 17.0 - TAU * grain_uv.x * 7.0);
+   float column = grain_uv.x * 13.0 + sway;
+   float plate = bark_hash(vec2(mod(floor(column), 13.0), 41.0));
+   float fork = sin(grain_uv.y * (4.7 + 1.38 * plate) + plate * 7.6);
+   float inset = smoothstep(-0.32, 0.89, fork) * (0.29 + 0.13 * plate);
+   float edge = fract(column) - 0.5;
+   float branch_edge = fract(column - inset) - 0.5;
+   float primary = 1.0 - smoothstep(0.035, 0.15 + 0.035 * plate, 0.5 - abs(edge));
+   float secondary = (1.0 - smoothstep(0.018, 0.092, 0.5 - abs(branch_edge)))
+    * smoothstep(0.035, 0.15, inset);
+   float furrow = max(primary, 0.78 * secondary);
+   float pale = smoothstep(0.18, 0.55, furrow) * (1.0 - 0.46 * smoothstep(0.70, 0.99, furrow));
+   float grain = dot(texture(bark_color, displaced * vec2(1.10, 1.43)).rgb, vec3(0.28, 0.59, 0.13));
+   vec3 young = vec3(0.256, 0.279, 0.239) * (0.87 + 0.45 * grain);
+   vec3 plate_face = vec3(0.269, 0.255, 0.215) * (0.84 + 0.29 * plate + 0.30 * grain);
+   vec3 mature = mix(plate_face, vec3(0.400, 0.379, 0.340), 0.47 * pale) * (1.0 - 0.19 * furrow);
+   bark = mix(young, mature, bark_maturity);
+   grain_normal = bark_maturity * vec2(-0.107 * sign(edge) * primary - 0.06 * sign(branch_edge) * secondary,
+    0.040 * fork * secondary);
+   grain_depth = mix(0.19, 0.65, bark_maturity);
   } else if (hardwood_bark == 5) {
    float mature = tube_uv ? smoothstep(0.72, 1.0, COLOR.r) : 1.0;
    float fork = sin(grain_uv.y * 5.3 + TAU * grain_uv.x * 3.0);
@@ -257,7 +282,9 @@ void fragment() {
   } else if (hardwood_bark == 3) {
    photo_weight *= mix(0.33, 0.72, smoothstep(0.48, 3.6, region_height));
   } else if (maple) {
-   photo_weight *= mix(0.065, 0.76, maple_maturity);
+   photo_weight *= mix(0.065, 0.76, bark_maturity);
+  } else if (tulip) {
+   photo_weight *= mix(0.075, 0.67, bark_maturity);
   } else if (hardwood_bark == 5) {
    float mature = tube_uv ? smoothstep(0.72, 1.0, COLOR.r) : 1.0;
    float fork = sin(grain_uv.y * 5.3 + TAU * grain_uv.x * 3.0);
