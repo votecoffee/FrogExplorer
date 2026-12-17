@@ -25,6 +25,12 @@ var _next_id := 1
 func parts(_visit: Dictionary) -> Array:
  return []
 
+func detail_options(_visit: Dictionary) -> Array:
+ return []
+
+func allow_unfamiliar(visit: Dictionary) -> bool:
+ return visit.has("direction") and visit.get("kind") != "label"
+
 func stimulus(visit: Dictionary, index: int) -> String:
  return visit.pair[index]
 
@@ -167,12 +173,15 @@ func _restore_visit(saved: Variant) -> Dictionary:
    clean.day = row.day if _valid_day(row.get("day")) else day
    if visit.has("direction"):
     clean.replay = not row.get("replay") is bool or row.replay
-   if row.get("mark") in MARKS and (visit.has("direction") or row.mark != "unfamiliar"):
+   if row.get("mark") in MARKS and (allow_unfamiliar(visit) or row.mark != "unfamiliar"):
     clean.mark = row.mark
   if row.get("mode") in MODES and row.mode != "Open":
    clean.mode = row.mode
   if row.get("note") is String and not row.note.strip_edges().is_empty():
    clean.note = row.note.left(TEXT_LIMIT)
+  var detail := detail_options(visit)
+  if detail.find(row.get("detail")) > 0:
+   clean.detail = row.detail
   var labels := parts(visit)
   if not labels.is_empty() and row.get("parts") is Array and row.parts.size() == labels.size():
    var observations := []

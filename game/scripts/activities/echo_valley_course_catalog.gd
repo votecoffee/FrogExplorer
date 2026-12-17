@@ -2,6 +2,7 @@ extends RefCounted
 
 const Play = preload("res://scripts/activities/echo_valley_play.gd")
 const FirstSteps = preload("res://scripts/activities/echo_valley_first_steps.gd")
+const Vowels = preload("res://scripts/activities/echo_valley_vowels.gd")
 const Consonants = preload("res://scripts/activities/echo_valley_consonants.gd")
 const ROOT := "res://data/echo_course/"
 const PILOT_LESSONS := ["F050", "F089"]
@@ -32,6 +33,8 @@ var play_cards: Dictionary = {}
 var play_titles: Dictionary = {}
 var first_letters: Dictionary = {}
 var first_words: Dictionary = {}
+var vowel_lessons: Dictionary = {}
+var vowel_cards: Dictionary = {}
 var consonant_lessons: Dictionary = {}
 var consonant_cards: Dictionary = {}
 var review_cards: Dictionary = {}
@@ -65,6 +68,8 @@ func load_pair(course: Variant, bank: Variant) -> bool:
  play_titles.clear()
  first_letters.clear()
  first_words.clear()
+ vowel_lessons.clear()
+ vowel_cards.clear()
  consonant_lessons.clear()
  consonant_cards.clear()
  review_cards.clear()
@@ -286,6 +291,7 @@ func _index_focused_checks(section: Variant) -> void:
   return
  _index_review_cards(section.get("review_cards"), section.get("review_only"))
  _index_vowel_practice(section.get("vowels"))
+ Vowels.index_bank(self,section.get("vowels"))
  if not section.get("routes") is Dictionary:
   return
  for key: Variant in section.routes:
@@ -360,10 +366,10 @@ func _index_vowel_practice(section: Variant) -> void:
   var entry: Variant = section.lessons[id]
   if not id is String or not lessons.has(id) or review_cards.has(id) or not entry is Dictionary:
    continue
-  if _has_text(entry, ["title","model","together","repair","line","transfer"]):
+  if _has_text(entry, ["title","model","together","repair","line","transfer"]) and Vowels.protects_families(self,entry):
    review_cards[id] = {"title":entry.title,"line":entry.line,"look":entry.model,
     "teach":entry.together,"repair":entry.repair,"apply":entry.transfer}
- # Record practice exposure to these words before the vowel checks are offered.
+ # Retain earlier exposure history even if an optional check is unavailable.
  if not section.get("cards") is Dictionary:
   return
  for entry: Variant in section.cards.values():

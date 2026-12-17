@@ -37,6 +37,7 @@ const EA_MARKS := {"I":"Independent", "H":"Word needed help", "O":"Different dif
 var catalog := Catalog.new()
 var play := Catalog.Play.new(catalog.play_cards)
 var first_steps := Catalog.FirstSteps.new(catalog.first_letters, catalog.first_words)
+var vowels := Catalog.Vowels.new(catalog.vowel_lessons, catalog.vowel_cards)
 var consonants := Catalog.Consonants.new(catalog.consonant_lessons, catalog.consonant_cards)
 var word_families := WordFamilies.new()
 var draft: Dictionary = {}
@@ -658,7 +659,7 @@ func snapshot() -> Variant:
  return {"version":1,"draft":draft,"observations":observations,"focused_visits":focused_visits,
   "play":play.snapshot(),
   "first_steps":first_steps.snapshot(),
-  "consonants":consonants.snapshot(),
+  "consonants":consonants.snapshot(),"vowels":vowels.snapshot(),
   "family_recent":word_families.recent.duplicate(),
   "exposures":exposures.keys(),"recall_exposure_days":recall_exposure_days,"goals":goals,"practice_order":practice_order,
   "secondary":{"draft":secondary_draft,"records":secondary_records,"goals":secondary_goals},
@@ -669,6 +670,7 @@ func restore(value: Variant) -> void:
  play.restore(null)
  first_steps.restore(null, exposures)
  consonants.restore(null, exposures)
+ vowels.restore(null, exposures)
  word_families.restore(null)
  observations.clear()
  focused_visits = {}
@@ -726,6 +728,7 @@ func restore(value: Variant) -> void:
  play.restore(value.get("play"))
  first_steps.restore(value.get("first_steps"), exposures)
  consonants.restore(value.get("consonants"), exposures)
+ vowels.restore(value.get("vowels"), exposures)
  _restore_secondary(value.get("secondary"))
  _restore_ea(value.get("ea"))
  if value.get("practice_order") is Array:
