@@ -383,7 +383,7 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
    swim_pose.z=shade*(1.-smoothstep(.115,.21,depth))
  elif woodland and (mode=="SWIM" and (animal_avatar.swim_tuning.get("surface_only",false)
   or (animal_avatar.imported and animal_avatar.imported.mustelid))
-  or mode in ["LAND","WADE"] and (animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum"]
+  or mode in ["LAND","WADE"] and (animal_avatar.profile.id in [&"GoldenRetriever",&"Opossum",&"sandhill-crane"]
    or animal_avatar.grazer and not animal_avatar.grazer.deer)):
   depth = woodland.water_depth_at(global_position)/maxf(metrics.factor,.001)
  if action_name in ["Wildlife_Feed","Wildlife_Biscuit"] and woodland and woodland.forage:

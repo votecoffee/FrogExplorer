@@ -591,11 +591,15 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
    while site.visible and pilot.action_timer>0.:
     opened = opened or dog.jaw.rotation.x<-.12
     await physics_frame
-   var gap := dog.biscuit_mouth_position().distance_to(site.to_global(dog.BISCUIT_CENTER))
+   var lip := dog.head.to_global(Vector3(-.012,.009,-.247))
+   var gap := lip.distance_to(site.to_global(dog.BISCUIT_CENTER))
    var slip := 0.
    for paw in paws.size():slip=maxf(slip,paws[paw].distance_to(dog.legs[paw].paw.global_position))
    check(opened and not site.visible and gap<.024 and slip<.012,
     "The retriever holds its footing and reaches a biscuit to one side (%.3f m gap, %.3f m paw travel)"%[gap,slip])
+   var muzzle := (lip-dog.head.global_position).normalized()
+   check(muzzle.y<-.64 and dog.body.rotation.x>-.36,
+    "The retriever bends its neck and tips its muzzle down while keeping its shoulders up")
    var low := dog.head.global_position.y
    var beats := 0
    var was_open := false
@@ -1968,7 +1972,9 @@ func check_retriever_bow(dog: FrogPilot.Wildlife.Retriever, floor_probe: Callabl
 func check_retriever_plume(dog: FrogPilot.Wildlife.Retriever) -> void:
  # A level tail bone alone can hide a hovering or buried fringe. Sample the
  # skinned underside from the middle of the brush through the tapered end.
- var mesh := dog.coat.mesh.surface_get_arrays(0)
+ var coat := dog.coat.mesh
+ var stride := 8 if coat.surface_get_format(0)&Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS else 4
+ var mesh := coat.surface_get_arrays(0)
  var vertices: PackedVector3Array = mesh[Mesh.ARRAY_VERTEX]
  var joints: PackedInt32Array = mesh[Mesh.ARRAY_BONES]
  var weights: PackedFloat32Array = mesh[Mesh.ARRAY_WEIGHTS]
@@ -1998,7 +2004,7 @@ func check_retriever_plume(dog: FrogPilot.Wildlife.Retriever) -> void:
    skin.append(skeleton.get_bone_global_pose(bone)*skeleton.get_bone_global_rest(bone).affine_inverse())
   for i in fringe:
    var height := 0.
-   for k in range(i*4,i*4+4):
+   for k in range(i*stride,(i+1)*stride):
     height += (skin[joints[k]]*vertices[i]).y*weights[k]
    clearance = minf(clearance,height)
    if tick==56:

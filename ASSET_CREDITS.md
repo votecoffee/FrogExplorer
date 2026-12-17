@@ -186,6 +186,7 @@ The low feeding posture references [Ltshears' photograph of a golden retriever s
 by EllX6 is licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).
 FrogExplorer reduced the mesh and textures, aligned its stance, adjusted the
 material for real-time rendering, and added skin weights and a skeleton.
+The playable coat removes the chain baked into the neck scan.
 The adapted mesh is bundled as `game/assets/woodland/golden_retriever.glb`.
 The Blender conversion script is `scripts/animals/build_golden_retriever.py`.
 The walk and trot use footfall timings informed by [canine locomotion research](https://doi.org/10.1371/journal.pone.0133936).

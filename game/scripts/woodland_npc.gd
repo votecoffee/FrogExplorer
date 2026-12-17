@@ -6,6 +6,8 @@ const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
 const BeaverMotion := preload("res://scripts/woodland_beaver_motion.gd")
+const CraneMotion := preload("res://scripts/woodland_crane_motion.gd")
+const OwlMotion := preload("res://scripts/woodland_owl_motion.gd")
 const Caribou := preload("res://animals/caribou_rig.tscn")
 const OrbWeb := preload("res://scripts/woodland_orb_web.gd")
 const BirdCalls := preload("res://scripts/woodland_bird_calls.gd")
@@ -52,6 +54,9 @@ var feline: Models.FelineMotion
 var cervid: Models.CervidMotion
 var forager: Models.ForagerMotion
 var beaver: BeaverMotion
+var crane: CraneMotion
+var owl: OwlMotion
+var crane_meal := -1.
 var forage_until := 0.
 var raptor_pose := false
 var wing_insect: InsectFlight
@@ -153,6 +158,13 @@ func _ready() -> void:
   forager.bind(visual,species)
  if species=="green-praying-mantis":
   coat.set_shader_parameter(&"search_patch",Vector4(.11,.39,.18,.59))
+ if OwlMotion.FITS.has(species):
+  owl = OwlMotion.new()
+  owl.bind(visual,species,true)
+  visual.position.y -= owl.footing().y
+ if species==CraneMotion.SOURCE:
+  crane = CraneMotion.new()
+  crane.bind(visual)
  if species==BeaverMotion.SOURCE:
   beaver = BeaverMotion.new()
   beaver.bind(visual)
@@ -517,7 +529,7 @@ func _pause(aquatic: bool, blocked := false) -> void:
  else:
   rest = random.randf_range(.12,.36) if aquatic else random.randf_range(.68,2.1)
   activity = &"swimming" if aquatic else &"resting"
-  if (cervid or forager or ground_bird) and not blocked and random.randf()<.54:
+  if (cervid or forager or ground_bird or crane) and not blocked and random.randf()<.54:
    rest = random.randf_range(2.9,4.1)
    forage_until = seconds+rest
 
@@ -837,13 +849,13 @@ func _pose(delta: float) -> void:
    if is_instance_valid(mammal_voice):
     _otter_surface_voice(delta)
   Models.WADER:
-   var lift := sin(stride)
-   coat.set_shader_parameter(&"left_foot",Vector2(.17*cos(stride),.11*maxf(0.0,lift))*motion_weight)
-   coat.set_shader_parameter(&"right_foot",Vector2(-.17*cos(stride),.11*maxf(0.0,-lift))*motion_weight)
-   var nod := .18*ripple*(1.0-motion_weight)
-   if is_instance_valid(bird_voice):
-    nod = lerpf(nod,bird_voice.head_angle,bird_call_lift)
-   Models.pose(visual,nod)
+   var position := body.global_position
+   var level := float(water_at.call(position.x,position.z)) if water_at.is_valid() else -INF
+   var depth := maxf(0.,level-position.y)
+   var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not bird_voice.playing
+   crane_meal = fposmod(maxf(0.,crane_meal)+delta,1.63) if feeding else -1.
+   crane.sample(delta,travel_step,false,crane_meal,0.,bird_call_lift,depth,alert_turn)
+   bird_voice.global_position = visual.to_global(crane.mouth)
   Models.NIBBLE:
    feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
    var bite: int
@@ -879,7 +891,10 @@ func _pose(delta: float) -> void:
     ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,0.,call_lift,alert_turn)
     emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)
-   if raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
+   if owl:
+    owl.sample(delta,0.,false,0.,-1.,-1.,bird_call_lift,alert_turn,true)
+    bird_voice.global_position = visual.to_global(owl.mouth)
+   elif raptor_pose:RaptorFlight.npc_pose(coat,species,seconds,flight_alert)
    if species=="aphid":
     _pose_aphid(delta)
 

@@ -31,6 +31,8 @@ uniform bool pickerelweed = false;
 uniform bool arrowhead_leaf = false;
 uniform bool cardinal_flower = false;
 uniform bool spatterdock_leaf = false;
+uniform bool water_stargrass = false;
+uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
@@ -280,6 +282,58 @@ void fragment() {
   }
   leaf_detail = 1.0;
   transmission = 0.44;
+ } else if (new_england_aster && abs(UV2.y + 1.74) < 0.004) {
+  vec2 cell_uv = UV * vec2(19.0, 486.0);
+  vec2 tile = floor(cell_uv);
+  float phase = fract(sin(dot(tile, vec2(47.18, 91.44))) * 10468.43);
+  vec2 hair_uv = fract(cell_uv) - vec2(0.5 + (phase - 0.5) * 0.57, 0.48);
+  float line = length(vec2((hair_uv.x - 0.24 * hair_uv.y) * 5.0, hair_uv.y));
+  float antialias = 1.0 - smoothstep(0.13, 0.80, max(fwidth(cell_uv.x), fwidth(cell_uv.y)));
+  float sheen = (1.0 - smoothstep(0.096, 0.27, line)) * antialias;
+  tone *= 0.93 + 0.13 * cos(TAU * UV.x * 5.0);
+  tone = mix(tone, vec3(0.74, 0.71, 0.49), sheen * (0.31 + 0.35 * phase));
+  transmission = 0.34;
+ } else if (new_england_aster && UV2.y >= 0.0) {
+  if (UV2.y >= 4.0) {
+   // Small dark glands stand out on the green bracts under the head.
+   float t = UV2.y - 4.0;
+   vec2 grid = vec2(UV2.x * 7.0, t * 14.0);
+   vec2 cell = floor(grid);
+   float jitter = fract(sin(dot(cell, vec2(19.53, 53.41))) * 17439.37);
+   vec2 offset = fract(grid) - vec2(0.33 + 0.34 * jitter, 0.48);
+   float bead = length(offset * vec2(0.85, 1.25));
+   float detail = 1.0 - smoothstep(0.15, 0.69, max(fwidth(grid.x), fwidth(grid.y)));
+   float gland = (1.0 - smoothstep(0.076, 0.21, bead)) * detail * smoothstep(0.15, 0.67, jitter);
+   float rib = 1.0 - smoothstep(0.028, 0.071, abs(UV2.x - 0.5));
+   tone = mix(tone * (0.91 + 0.15 * t + 0.11 * rib), vec3(0.21, 0.15, 0.12), 0.58 * gland);
+   leaf_detail = 0.64;
+  } else {
+   float t = clamp(UV2.y, 0.0, 1.0);
+   float spread = abs(UV2.x - 0.5);
+   float rib = 1.0 - smoothstep(0.008, 0.019 + min(0.026, fwidth(UV2.x)), spread);
+   float arc = abs(spread - 0.285 * sin(PI * clamp(t * 1.06, 0.0, 1.0)));
+   float side_rib = (1.0 - smoothstep(0.004, 0.016 + min(0.025, fwidth(arc)), arc))
+    * smoothstep(0.01, 0.13, t) * (1.0 - smoothstep(0.83, 1.0, t));
+   vec2 pile = UV2 * vec2(211.0, 133.0);
+   float grain = sin(pile.x + 2.1 * cos(pile.y * 1.74)) * cos(pile.y * 2.71);
+   float fade = 1.0 - smoothstep(0.14, 0.74, max(fwidth(pile.x), fwidth(pile.y)));
+   vec3 veins = FRONT_FACING ? vec3(0.58, 0.70, 0.44) : vec3(0.67, 0.75, 0.52);
+   tone = mix(tone * (1.0 + 0.072 * grain * fade), veins, max(0.44 * rib, 0.27 * side_rib));
+   if (!FRONT_FACING) {
+    tone = mix(tone, vec3(0.47, 0.60, 0.41), 0.28);
+   }
+   leaf_detail = 0.91;
+   transmission = 0.43;
+  }
+ } else if (water_stargrass && UV2.y >= 0.0) {
+  // The flat ribbon has faint longitudinal veins without a raised midrib.
+  float fibers = 2.4 * UV2.x + 0.10 * sin(UV2.y * PI) + 0.47;
+  float edge = abs(fract(fibers) - 0.5);
+  float vein = (1.0 - smoothstep(0.030, 0.108 + 0.30 * fwidth(fibers), edge))
+   * (1.0 - smoothstep(0.17, 0.58, fwidth(fibers)));
+  tone *= 0.90 + 0.16 * smoothstep(0.0, 0.94, UV2.y) + 0.11 * vein;
+  leaf_detail = 0.75;
+  transmission = 0.81;
  } else if (spatterdock_leaf && UV2.y >= 0.0) {
   bool submerged = UV2.y >= 2.0;
   float t = UV2.y - (submerged ? 2.0 : 0.0);
@@ -662,6 +716,18 @@ void fragment() {
  if (spatterdock_outer_sepal || spatterdock_inner_sepal) {
   ROUGHNESS = 0.63;
   SPECULAR = 0.29;
+ }
+ if (water_stargrass && abs(UV2.y + 2.23) < 0.004) {
+  ROUGHNESS = 0.68;
+  SPECULAR = 0.27;
+  transmission = 0.40;
+ } else if (water_stargrass && abs(UV2.y + 2.24) < 0.004) {
+  ROUGHNESS = 0.63;
+  SPECULAR = 0.28;
+ }
+ if (new_england_aster && UV2.y <= -1.759 && UV2.y >= -1.791) {
+  ROUGHNESS = 0.77;
+  SPECULAR = 0.24;
  }
  if (spatterdock_capsule) {
   ROUGHNESS = 0.42;

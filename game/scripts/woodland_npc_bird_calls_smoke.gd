@@ -2,6 +2,7 @@ extends SceneTree
 
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_bird_calls.gd")
+const Crane := preload("res://scripts/woodland_crane_motion.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const MODELS := ["barn-owl","eastern-screech-owl","sandhill-crane","white-swan"]
 const CARDS := ["Barn owl","Barn swallow","Eastern screech owl","Red-tailed hawk","House sparrow",
@@ -47,16 +48,20 @@ func _near(npc: Node3D) -> void:
 func _test_owl(npc: Node3D) -> void:
  var label: String = npc.species
  var original: Vector3 = npc.body.position
+ var tufts: float = npc.owl.tufts
  npc.bird_voice.next_call = 0.0
  npc.bird_voice.cooldown = 0.0
  _advance(npc,6)
  _check(npc.bird_voice.playing and npc.activity==&"watching" and npc.body.position==original
-  and float(npc.coat.get_shader_parameter(&"call_lift"))>.3,
-  label+" calls and tilts its head without shifting its perch")
+  and npc.owl.head.w>.06 and npc.owl.talons==[Vector3.ZERO,Vector3.ZERO]
+  and npc.bird_voice.global_position.is_equal_approx(npc.visual.to_global(npc.owl.mouth)),
+  label+" calls from its fitted bill and holds its perch")
  _near(npc)
  _advance(npc,4)
  _check(not npc.bird_voice.playing and npc.activity==&"alert" and npc.body.position==original
-  and is_zero_approx(float(npc.coat.get_shader_parameter(&"call_lift"))),label+" falls quiet and watches an approach")
+  and is_zero_approx(float(npc.owl.head.w)) and absf(npc.owl.head.y)>.20
+  and (label!="eastern-screech-owl" or npc.owl.tufts<tufts-.20),
+  label+" falls quiet, turns toward the approach and lowers any feather tufts")
  npc.bird_voice.next_call = 0.0
  npc.bird_voice.cooldown = 0.0
  _advance(npc,96)
@@ -78,12 +83,40 @@ func _test_crane(npc: Node3D) -> void:
  var original: Vector3 = npc.body.position
  _advance(npc,6)
  _check(npc.activity==&"resting" and npc.bird_voice.playing and npc.body.position==original
-  and npc.rest>.8 and float(npc.coat.get_shader_parameter(&"amount"))<-.20,
+  and npc.rest>.8 and npc.crane.head.x<-.18 and npc.crane.head.z>.30,
   "the crane holds its stance and raises its bill in time with its call")
  _near(npc)
  _advance(npc,7)
  _check(npc.activity==&"retreating" and not npc.bird_voice.playing
   and npc.body.position.distance_to(original)>.025,"the crane breaks off and retreats through the shallows")
+
+
+func _test_crane_probe(npc: Node3D) -> void:
+ var crane: RefCounted = npc.crane
+ npc.rest = 0.
+ npc.has_target = true
+ npc.target = Vector2(.92,0.)
+ var waters := {}
+ for tick in 84:
+  _advance(npc,1)
+  if crane.plant>=0 and crane.step_voice.playing:
+   waters[crane.plant] = crane.step_voice.stream==Crane.WATER_STEP
+ _check(waters.size()==2 and bool(waters.get(0,false)) and bool(waters.get(1,false)),
+  "crane sounds wet steps on both feet")
+ npc.has_target = false
+ npc.rest = 3.
+ npc.forage_until = npc.seconds+3.
+ var taps := 0
+ var reach := INF
+ for tick in 47:
+  _advance(npc,1)
+  if crane.probe_tap and crane.probe_voice.playing:
+   taps += 1
+   reach = minf(reach,npc.visual.to_global(crane.mouth).y)
+ _check(taps==2 and absf(reach)<.051,"resident crane probes the surface twice in a foraging pause")
+ _near(npc)
+ _advance(npc,3)
+ _check(npc.crane_meal<0. and not crane.probe_tap,"the crane ends its probe on an approach")
 
 
 func _test_swan(npc: Node3D) -> void:
@@ -143,6 +176,7 @@ func _run() -> void:
     _test_swan(npc)
    "sandhill-crane":
     _test_crane(npc)
+    _test_crane_probe(_create(stage,source))
    _:
     _test_owl(npc)
  _check(signatures.size()==MODELS.size(),"the four new birds have distinct waveforms")

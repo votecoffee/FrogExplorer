@@ -3537,18 +3537,27 @@
           "credit": "Susan Strine",
           "license": "CC BY 2.0",
           "url": "https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/",
-          "text": "Symphyotrichum novae-angliae - Leaves in the fall in Moore County.",
+          "text": "Narrow leaves are arranged alternately along the upright stems.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Sunny moist meadows, streambanks, and open roadsides."
+          "text": "Sunny, moist meadows, streambanks, and open roadsides. Blooms from late summer into fall."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Hairy stems carry narrow leaves that clasp their bases. Late-season flower heads have many purple rays around yellow disks."
+          "text": "Look for softly hairy stems and leaves with two small lobes that clasp the stem. Green bracts with dark gland-tipped hairs surround the base of each flower head."
+        },
+        {
+          "type": "photo",
+          "file": "new-england-aster-clasping-leaves.jpg",
+          "credit": "davecz2",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Symphyotrichum_novae-angliae_clasping_leaves.jpg",
+          "text": "The bases of the narrow leaves clasp the reddish, hairy stem.",
+          "detail": "foliage"
         },
         {
           "type": "photo",
@@ -3556,13 +3565,32 @@
           "credit": "Caumasee",
           "license": "CC BY-SA 4.0",
           "url": "https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/",
-          "text": "Symphyotrichum novae-angliae flowers.",
+          "text": "Many thin purple or pink ray florets surround a disk of tiny yellow flowers. The disk can turn reddish purple as it ages.",
           "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Flower heads and fruit",
+          "text": "Each head contains many individual flowers. Bees and butterflies can visit the disk florets for late-season nectar. Each tiny fruit, called a cypsela, carries one seed and a tuft of fine bristles that catches the wind."
+        },
+        {
+          "type": "photo",
+          "file": "new-england-aster-seed-heads.jpg",
+          "credit": "Henry Nicholas Robertson",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Symphyotrichum_novae-angliae_107762948.jpg",
+          "text": "Tawny tufts remain on the dry flower heads after the purple rays fall.",
+          "detail": "fruit"
         },
         {
           "type": "link",
           "title": "NC State Extension Plant Toolbox",
           "url": "https://plants.ces.ncsu.edu/plants/symphyotrichum-novae-angliae/"
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society",
+          "url": "https://flnps.org/plants/symphyotrichum-novae-angliae-0"
         }
       ]
     },
@@ -5828,18 +5856,27 @@
           "credit": "Stari Plativky",
           "license": "CC0 1.0",
           "url": "https://www.inaturalist.org/observations/130570335",
-          "text": "Foliage of water stargrass.",
+          "text": "The thin, flat leaves attach directly to the stem, one at each node.",
           "detail": "foliage"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Submerged beds in lakes, ponds, and quiet rivers."
+          "text": "Rooted beds in shallow lakes, ponds, and slow rivers, often in water that is neutral to mildly alkaline. The leaves tend to be shorter and broader in current."
+        },
+        {
+          "type": "photo",
+          "file": "water-stargrass-river-bed.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2024-07-26_12_57_10_Water_star_grass_growing_in_the_Delaware_River_in_Ewing_Township,_Mercer_County,_New_Jersey.jpg",
+          "text": "A rooted bed in the Delaware River. The submerged leaves trail in the current, with scattered yellow stars at the surface.",
+          "detail": "habitat"
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "Narrow submerged leaves have no strong central vein. A small yellow flower with six pointed segments can open at the surface."
+          "text": "Look for smooth, translucent ribbons with no strong central vein. A single pale yellow flower opens as a six-pointed star atop a slender tube rising from a green sheath."
         },
         {
           "type": "photo",
@@ -5847,13 +5884,28 @@
           "credit": "Fritzflohrreynolds",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Heteranthera_dubia_-_Grassleaf_Mudplantain.jpg",
-          "text": "Flowers or flowering structures of water stargrass.",
+          "text": "At the surface the six narrow flower segments spread away from the center.",
           "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Closed flowers and fruit",
+          "text": "Flowers below the surface can stay closed inside the sheath and self-pollinate. The fruit is a many-seeded capsule about a centimeter long that darkens as it ripens."
         },
         {
           "type": "link",
           "title": "Native Plant Trust · Go Botany",
           "url": "https://gobotany.nativeplanttrust.org/species/heteranthera/dubia/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/water-star-grass"
+        },
+        {
+          "type": "link",
+          "title": "Maine Natural Areas Program",
+          "url": "https://www.maine.gov/dacf/mnap/features/hetdub.html"
         }
       ]
     },
@@ -6744,7 +6796,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A pale, heart-shaped face with dark eyes and no ear tufts. The back is tawny and gray, and the underparts are paler."
+          "text": "A pale, heart-shaped face with dark eyes and no ear tufts. The back is tawny and gray, and the underparts are paler. Watch for a head tilt as the owl listens. Its facial disc helps direct sound toward the ears."
         },
         {
           "type": "text",
@@ -7220,7 +7272,7 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "A small owl with yellow eyes, pointed ear tufts and streaked barklike plumage. Both gray and reddish forms occur."
+          "text": "A small owl with yellow eyes, pointed ear tufts and streaked barklike plumage. Both gray and reddish forms occur. The pointed tufts are feathers that can be raised or flattened. The ears are hidden beneath the feathers at the sides of the head."
         },
         {
           "type": "text",
@@ -8507,12 +8559,12 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Shallow marshes, wet meadows and open fields. Sandhill cranes often roost in shallow water and forage on land."
+          "text": "Shallow marshes, wet meadows and open fields. Sandhill cranes often roost in shallow water. They find seeds, insects and other food by probing wet soil, shallow water or open ground."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "A tall gray bird with long legs, a long neck and a red crown in adults. In flight, cranes hold their necks nearly straight."
+          "text": "A tall gray bird with long legs, a long neck and a red crown in adults. In flight, the crane stretches its neck forward and trails its long legs behind."
         },
         {
           "type": "text",
