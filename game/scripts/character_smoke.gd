@@ -1492,23 +1492,43 @@ func check_turtle_land(pilot: FrogPilot) -> void:
  var lifted := false
  var looked_left := false
  var looked_right := false
- var held_bask := 0
- for tick in ceili((FrogPilot.Wildlife.TURTLE_BASK_TIME+.12)*60.):
+ var timer_elapsed := ceili(FrogPilot.Wildlife.TURTLE_BASK_TIME*60.)
+ var still_after_timer := 0
+ var settled_neck := false
+ var scanned_again := false
+ var resting_position := pilot.position
+ for tick in ceili((FrogPilot.Wildlife.TURTLE_BASK_SCAN_CYCLE+1.55)*60.):
   await physics_frame
   var extension := turtle.animal.to_local(rear.global_position).z-back_at_rest
   if extension<.003 and turtle.animal.position.y<resting_shell-.003:braced=true
   if extension>.024:
    reached_back = reached_back or (braced and fore_at_rest.distance_to(paddles[0].global_position)<.005)
    lifted = lifted or (neck.position.z<neck_rest.z-.014 and neck.rotation.x>.30)
-   looked_left = looked_left or neck.rotation.y>.09
-   looked_right = looked_right or neck.rotation.y<-.09
-   if turtle.turtle_bask>.99 and fore_at_rest.distance_to(paddles[0].global_position)<.005:held_bask+=1
+   if tick<timer_elapsed:
+    looked_left = looked_left or neck.rotation.y>.09
+    looked_right = looked_right or neck.rotation.y<-.09
+   elif turtle.turtle_bask>.99 and fore_at_rest.distance_to(paddles[0].global_position)<.005:
+    still_after_timer += 1
+    settled_neck = settled_neck or (neck.position.z>neck_rest.z-.012 and neck.rotation.x<.28)
+    scanned_again = scanned_again or (settled_neck and neck.rotation.y>.09)
  check(lifted and reached_back,"The turtle rests on its shell and braces the forefeet before stretching back to bask")
  check(looked_left and looked_right,"The basking turtle lifts its neck and scans both sides")
- check(held_bask>=180,"The turtle holds its low bask with the forefeet planted for at least three seconds")
+ check(still_after_timer>415 and pilot.position.distance_to(resting_position)<.004
+  and is_equal_approx(pilot.action_timer,FrogPilot.Wildlife.TURTLE_BASK_HOLD),
+  "The turtle stays in its planted bask after the previous time limit (%.1f seconds beyond it)"%[still_after_timer/60.])
+ check(settled_neck and scanned_again,"The basking turtle relaxes its neck and resumes slow glances")
+ var left_claw := CallPlayback.new(turtle.turtle_step_voices[1])
+ var right_claw := CallPlayback.new(turtle.turtle_step_voices[3])
+ key(KEY_G);key(KEY_G,false)
+ var contact_events := 0
+ for tick in 35:
+  await physics_frame
+  if (turtle.turtle_touchdowns & 0b1010)==0b1010:contact_events += 1
  check(absf(turtle.animal.position.y-resting_shell)<.002 and
   absf(turtle.animal.to_local(rear.global_position).z-back_at_rest)<.005,
   "The turtle brings the feet back under the rim and stands after basking")
+ check(contact_events==1 and left_claw.played() and right_claw.played(),
+  "Both hind claws sound once as the turtle replants its feet")
  await check_turtle_bask_interruptions(pilot)
  pilot.reset_position()
  await wait(.20)

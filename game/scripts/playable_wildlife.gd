@@ -58,7 +58,9 @@ const OPOSSUM_SNIFF_BEATS := [.38,.81]
 const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
 const TURTLE_BASK_TIME := 4.8
+const TURTLE_BASK_HOLD := .72
 const TURTLE_BASK_EXIT := .48
+const TURTLE_BASK_SCAN_CYCLE := 10.6
 const TURTLE_BASK_STEP_TIME := .24
 const TURTLE_BREATH_TIME := .88
 const TURTLE_DIVE_TIME := .72
@@ -261,6 +263,7 @@ var muskrat_swim_blend := 0.0
 var last_animal_heading := NAN
 var turtle_turn_cycle := 0.0
 var turtle_bask := 0.0
+var turtle_bask_age := 0.0
 var turtle_bask_step_time := 0.0
 var turtle_breath_armed := false
 var turtle_breath_remaining := 0.0
@@ -707,6 +710,7 @@ func release_footholds() -> void:
   ground_mount.transform = Transform3D.IDENTITY
  turtle_turn_cycle = 0.
  turtle_bask = 0.
+ turtle_bask_age = 0.
  turtle_bask_step_time = 0.
  turtle_breath_armed = false
  turtle_breath_remaining = 0.
@@ -1199,6 +1203,7 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var planar := Vector2(local.x,-local.z)
  if mode=="SWIM":
   turtle_bask = 0.
+  turtle_bask_age = 0.
   turtle_bask_step_time = 0.
   var bank := 0.
   if floor_probe.is_valid() and -local.z>.035 and is_finite(depth) and depth<.135:
@@ -1272,11 +1277,13 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var peek := 0.
  var staying := mode=="LAND" and not airborne and action=="Wildlife_Play" and remaining>TURTLE_BASK_EXIT
  var ready := staying and planar.length()<.035 and absf(turn)<.15
- var was_basking := turtle_bask>0.
+ var prior_bask := turtle_bask
  turtle_bask = move_toward(turtle_bask,float(ready),delta/(.75 if ready else .40))
+ if ready:turtle_bask_age = fposmod(turtle_bask_age+delta,TURTLE_BASK_SCAN_CYCLE)
+ elif turtle_bask==0.:turtle_bask_age = 0.
  # The feet have returned together. Start the crawl in the planted part
  # of the gait instead of resuming a half-finished swing from before the bask.
- if was_basking and turtle_bask==0.:
+ if prior_bask>0. and turtle_bask==0.:
   ground_stride.cycle = 0.
   turtle_bask_step_time = TURTLE_BASK_STEP_TIME
  phase = ground_stride.cycle
@@ -1312,11 +1319,13 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var watch := fposmod(quiet_time,13.7)
  var scan := smoothstep(1.4,2.8,watch)*(1.0-smoothstep(4.0,5.7,watch))
  scan -= .75*smoothstep(7.2,8.6,watch)*(1.0-smoothstep(9.5,11.2,watch))
- if staying and bask>0.:
-  var elapsed := TURTLE_BASK_TIME-remaining
-  var left := smoothstep(.73,1.30,elapsed)*(1.-smoothstep(1.73,2.17,elapsed))
-  var right := smoothstep(2.40,3.03,elapsed)*(1.-smoothstep(3.43,4.18,elapsed))
+ var relaxed_neck := 0.
+ if bask>0.:
+  var left := smoothstep(.73,1.30,turtle_bask_age)*(1.-smoothstep(1.73,2.17,turtle_bask_age))
+  var right := smoothstep(2.40,3.03,turtle_bask_age)*(1.-smoothstep(3.43,4.18,turtle_bask_age))
   scan = bask*(.51*left-.56*right)
+  # Between looks the head settles closer to the shell without lifting it.
+  relaxed_neck = bask*smoothstep(4.46,5.72,turtle_bask_age)*(1.-smoothstep(7.62,9.30,turtle_bask_age))
  idle_look.y = move_toward(idle_look.y,scan,delta*5.0)
  if fold>.01 or airborne:
   ground_stride.release()
@@ -1328,8 +1337,10 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  if planar.length()>.015 or absf(turn)>.08:turtle_bask_step_time = maxf(0.,turtle_bask_step_time-delta)
  if not airborne and mode in ["LAND","WADE"] and maxf(tuck,bask)<=.01:
   turtle_touchdowns = contacts
+  # The hind claws touch down as the feet come back under the rim.
+  if mode=="LAND" and prior_bask>.34 and turtle_bask<=.34:turtle_touchdowns |= (1<<1)|(1<<3)
  var look := idle_look.y*(1.-tuck)+.48*peek
- Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look)
+ Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look,relaxed_neck)
  if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
 

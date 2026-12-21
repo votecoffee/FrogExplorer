@@ -310,9 +310,10 @@ It slowly looks around when you stop on land. Use the right stick or
 under the shell. **A / V** adds a short hiss. The turtle peeks out before
 planting its feet and standing up. Move to shorten the pause. At the surface,
 tap **X / Space** to dip the head, kick with both hind feet and glide under.
-While basking, it rests on its shell, stretches its hind legs and pauses
-between slow looks. Move or press **B / G** again to bring its feet back
-under the shell and stand.
+Press **B / G** on dry ground to bask. The turtle rests on its shell,
+stretches its hind legs and relaxes its neck between slow looks. It stays
+settled until you move or press **B / G** again. Listen for the hind claws
+touching down as it brings its feet back under the shell.
 Press **Y / F** to snap at floating duckweed while swimming or wading.
 Dive to the tops of the rooted pondweed shoots and face a leaf. Press
 **Y / F** to hold depth briefly, clip the leaf, and swallow.

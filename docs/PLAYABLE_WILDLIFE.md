@@ -344,6 +344,12 @@ The next **B / G** gesture shifts the opossum onto its haunches to groom.
 It brings each front paw to its muzzle and wipes it across that cheek with a
 soft fur brush sound. Move or press **B / G** to set the paw down and resume
 walking. [Opossum grooming description](https://www.wildlifeservices.org/PDFS/TheOpossum.pdf#page=42).
+On dry ground, **B / G** settles the Midland painted turtle onto its lower
+shell with its hind legs stretched. It rests its neck between glances and
+basks until you move or press **B / G** again. The rear claws make a quiet
+tap as the feet come back under the shell.
+[Midland painted turtles basking in Algonquin](https://commons.wikimedia.org/wiki/File:Painted_Turtles_Basking.JPG).
+
 When the Midland painted turtle comes up from a dive, it extends its neck to
 lift its nostrils through the surface. A small ripple and water sound mark
 that contact before the turtle settles into its regular float.

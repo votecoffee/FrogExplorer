@@ -1362,7 +1362,12 @@ func _physics_process(delta):
  var size=metrics.factor
  grab_cooldown=maxf(0,grab_cooldown-delta)
  var rising_to_feed: bool = retriever and action_name in ["Wildlife_Biscuit","Wildlife_Drink"] and animal_avatar.animal.sit_blend>0.
- if action_timer>0 and not rising_to_feed:action_timer=maxf(0,action_timer-delta)
+ if action_timer>0 and not rising_to_feed:
+  var holds_bask: bool = painted_turtle and action_name=="Wildlife_Play" and (
+   action_timer>Wildlife.TURTLE_BASK_EXIT and mode=="LAND" and is_on_floor())
+  action_timer = maxf(Wildlife.TURTLE_BASK_HOLD if holds_bask else 0.,action_timer-delta)
+  if painted_turtle and action_name=="Wildlife_Play" and not holds_bask:
+   action_timer = minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
  _catch_update(delta)
  var m=controls.move;var aux=controls.auxiliary
  var remote=controls.velocity_active()
