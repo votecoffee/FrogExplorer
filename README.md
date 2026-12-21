@@ -318,7 +318,9 @@ On a trunk it alternates its grips and curls its tail around the side.
 When you stop, it braces all four paws against the bark. Tap down for a short
 backward step. Hold down and it turns to descend headfirst if there is room.
 Hold up to turn back toward the canopy. Near the ground or on a narrow trunk
-it backs down instead. On the ground it sniffs and pauses to listen.
+it backs down instead. On a slow walk, the hind paws land just behind and to
+the side of the forepaws' tracks. Listen for soft ground rustles and small
+splashes in the shallows. At rest the opossum sniffs and pauses to listen.
 Press **A / V** to gape and hiss. Use **Y / F** to eat a nearby berry or sniff
 the ground for food. Move to end the search. Press **B / G** to play dead
 on land. It curls onto one side and slowly uncurls. Move to get up early.

@@ -192,6 +192,25 @@ def save_opossum_hiss():
     write_native_stream("opossum_hiss.tres", pcm16(duration, sample))
 
 
+def save_opossum_ground_step():
+    """Synthesize a small padded step with a soft litter rustle."""
+    noise = random.Random(835)
+    fast = slow = 0.0
+    duration = .098
+
+    def sample(t):
+        nonlocal fast, slow
+        white = noise.uniform(-1., 1.)
+        fast += .35 * (white - fast)
+        slow += .065 * (white - slow)
+        touch = math.sin(math.tau * 107. * t) * math.exp(-t / .017)
+        litter = math.exp(-((t-.022)/.014)**2) + .43 * math.exp(-((t-.051)/.019)**2)
+        fade = min(1., t / .005, (duration - t) / .024)
+        return fade * (.22 * touch + (fast - slow) * litter * .58)
+
+    write_native_stream("opossum_ground_step.tres", pcm16(duration, sample))
+
+
 def save_opossum_bark_step():
     """Synthesize a light cluster of claw taps and a short bark scrape."""
     noise = random.Random(820)
@@ -300,6 +319,7 @@ def main():
     mode.add_argument("--retriever-scratch", action="store_true", help="Generate only the retriever's coat scratch.")
     mode.add_argument("--turtle-pondweed-bite", action="store_true", help="Generate only the turtle's pondweed bite.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
+    mode.add_argument("--opossum-ground-step", action="store_true", help="Generate only the opossum's ground step.")
     mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
     mode.add_argument("--opossum-flank", action="store_true", help="Generate only the opossum's landing rustle.")
     mode.add_argument("--opossum-groom", action="store_true", help="Generate only the opossum's grooming brush.")
@@ -323,6 +343,9 @@ def main():
         return
     if args.opossum_hiss:
         save_opossum_hiss()
+        return
+    if args.opossum_ground_step:
+        save_opossum_ground_step()
         return
     if args.opossum_bark_step:
         save_opossum_bark_step()
@@ -348,6 +371,7 @@ def main():
         save_retriever_scratch()
         save_turtle_pondweed_bite()
         save_opossum_hiss()
+        save_opossum_ground_step()
         save_opossum_bark_step()
         save_opossum_flank()
         save_opossum_groom()

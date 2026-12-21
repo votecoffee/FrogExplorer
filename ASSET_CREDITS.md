@@ -281,6 +281,9 @@ and the [U.S. Fish and Wildlife Service photo](https://www.fws.gov/rivers/media/
 The shoulder and haunch placement and low head at a walk were checked against
 [a side-on photograph in stride](https://commons.wikimedia.org/wiki/File:Didelphis_virginiana_189957925.jpg)
 and [shoulder cineradiography](https://doi.org/10.1111/j.1469-7998.1979.tb03423.x).
+The close-set, staggered fore and hind contacts reference
+[Phil Myers' track photograph](https://animaldiversity.org/accounts/Didelphis_virginiana/pictures/collections/contributors/phil_myers/ADW_mammals/Marsupials/Didelphis_tracks6833/).
+Run `python scripts/make_audio.py --opossum-ground-step` to rebuild the synthesized paw contact.
 The muzzle, ear profile, whiskers and guard hairs also draw on
 [Mark Wilson's foraging opossum](https://www.inaturalist.org/observations/78600167).
 The berry pickup uses the muzzle posture in

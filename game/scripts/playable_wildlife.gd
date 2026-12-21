@@ -40,6 +40,7 @@ const BUMBLEBEE_FLIGHT := {
 }
 const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
+const OPOSSUM_GROUND_STEP := preload("res://assets/audio/opossum_ground_step.tres")
 const OPOSSUM_FLANK_SOUND := preload("res://assets/audio/opossum_flank.tres")
 const OPOSSUM_GROOM_SOUND := preload("res://assets/audio/opossum_groom.tres")
 const OPOSSUM_SNIFF_SOUND := preload("res://assets/audio/opossum_sniff.tres")
@@ -288,6 +289,8 @@ var opossum_roll := 0.0
 var opossum_drop_anchors := PackedVector3Array()
 var opossum_drop_voice: AudioStreamPlayer3D
 var opossum_grip_voices: Array[AudioStreamPlayer3D] = []
+var opossum_step_voices: Array[AudioStreamPlayer3D] = []
+var opossum_touchdowns := 0
 var opossum_recover := 0.0
 var opossum_groom := 0.0
 var opossum_groom_time := 0.0
@@ -535,6 +538,14 @@ func configure(index: int) -> void:
     grip_voice.unit_size = .90
     palm.add_child(grip_voice)
     opossum_grip_voices.append(grip_voice)
+    var step := AudioStreamPlayer3D.new()
+    step.name = "GroundFootfall"
+    step.stream = OPOSSUM_GROUND_STEP
+    step.top_level = true
+    step.max_distance = 5.
+    step.unit_size = .85
+    ground_stride.legs[index].palm.add_child(step)
+    opossum_step_voices.append(step)
   if id==&"PaintedTurtle":
    turtle_crop_voice = AudioStreamPlayer3D.new()
    turtle_crop_voice.name = "PondweedBite"
@@ -667,6 +678,8 @@ func release_footholds() -> void:
  opossum_drop_anchors.clear()
  if opossum_drop_voice:opossum_drop_voice.stop()
  for voice in opossum_grip_voices:voice.stop()
+ for voice in opossum_step_voices:voice.stop()
+ opossum_touchdowns = 0
  opossum_recover = 0.0
  opossum_groom = 0.
  opossum_groom_time = 0.
@@ -1486,9 +1499,30 @@ func _sound_bark_grips(grips: int) -> void:
   voice.volume_db = lerpf(-25.,-18.,ground_stride.bark_effort)-(2. if leg.hind else 0.)
   voice.play()
 
+func play_opossum_steps(woodland: WoodlandWorld, speed: float) -> void:
+ var size := animal.global_basis.x.length()
+ var effort := smoothstep(.04,.85,speed)
+ var wet := PackedVector3Array()
+ for index in opossum_step_voices.size():
+  if (opossum_touchdowns & (1<<index))==0:continue
+  var leg := ground_stride.legs[index]
+  var pad: Vector3 = leg.palm.global_position
+  if not leg.contact.is_finite() or leg.contact.distance_to(pad)>.015*size:continue
+  var sole: Vector3 = leg.contact-leg.normal*(leg.height*size)
+  if woodland.water_level_at(sole.x,sole.z)-sole.y>.009*size:
+   wet.append(sole)
+   continue
+  var voice := opossum_step_voices[index]
+  voice.global_position = sole
+  voice.volume_db = lerpf(-24.,-15.,effort)-(1.6 if leg.hind else 0.)
+  voice.pitch_scale = lerpf(.95,1.10,effort)-(.085 if leg.hind else 0.)+(.035 if leg.side>0. else 0.)
+  voice.play()
+ if not wet.is_empty():woodland.wading_footfalls(wet,size)
+
 func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool, action: String,
                    remaining: float, stroke: Vector3, climb_cycle: float, jump_sample: float, floor_probe: Callable,
                    depth: float) -> void:
+ opossum_touchdowns = 0
  var body: Node3D = rig.body
  var head: Node3D = rig.head
  var jaw: Node3D = rig.jaw
@@ -1664,8 +1698,9 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
    rig.spine[1].rotation.x -= .21*opossum_groom
    tail.rotation.x += .24*opossum_groom
    _support_opossum_tail(tail)
-  ground_stride.walk(animal,movement,delta,floor_probe,
+  var contacts := ground_stride.walk(animal,movement,delta,floor_probe,
    Vector4(opossum_front_float,opossum_rear_float,opossum_stroke,paddle_effort),shallow)
+  if mode in ["LAND","WADE"]:opossum_touchdowns = contacts
   if opossum_groom>0.:_pose_opossum_groom(body,head,jaw,prior_groom)
   return
  ground_stride.release()

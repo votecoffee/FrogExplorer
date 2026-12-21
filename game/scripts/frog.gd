@@ -411,6 +411,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
  if woodland and animal_avatar.turtle_touchdowns!=0:animal_avatar.play_turtle_steps(woodland)
+ if woodland and animal_avatar.opossum_touchdowns!=0:
+  animal_avatar.play_opossum_steps(woodland,Vector2(motion.x,motion.z).length()/metrics.factor)
  if woodland and is_physics_processing() and animal_avatar.animal is Wildlife.Strider:
   var taps: PackedVector3Array = animal_avatar.animal.ripple_points
   if not taps.is_empty():woodland.water_strider_contact(taps,animal_avatar.animal.global_basis.x.length())

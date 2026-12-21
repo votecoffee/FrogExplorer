@@ -18,6 +18,7 @@ var turn_wait := 0.
 var turn_time := -1.
 var transfer := {}
 var base_y := -INF
+var fore_prints := PackedVector3Array([Vector3.INF,Vector3.INF])
 
 func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
  turtle = is_turtle
@@ -42,7 +43,7 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
    "digits":palm.get_node_or_null("Digits"),"thumb":palm.get_node_or_null("Hallux"),
    "knuckles":palm.get_node_or_null("Digits/Knuckles"),
    "height":maxf(.005,rest.y+animal.position.y/animal.scale.y),
-   "contact":Vector3.INF,"normal":Vector3.UP,"stance":false,"previous_pad":Vector3.INF})
+   "contact":Vector3.INF,"normal":Vector3.UP,"stance":false,"previous_pad":Vector3.INF,"follow_mark":Vector3.INF})
 
 func release() -> void:
  transfer.clear()
@@ -58,7 +59,9 @@ func release() -> void:
  bark_effort = 0.0
  bark_cycle = .08
  bark_reaching = 0
+ fore_prints.fill(Vector3.INF)
  for leg in legs:
+  leg.follow_mark = Vector3.INF
   leg.contact = Vector3.INF
   leg.stance = false
   leg.previous_pad = Vector3.INF
@@ -81,6 +84,13 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
  var motion := frame.transposed()*travel/animal.scale.x
  motion.y = 0
  var speed := maxf(motion.length(),absf(turn)*.17)
+ # In a deliberate straight walk, the hind paws land beside and just
+ # behind the same-side fore prints. Let sidesteps and turns pick fresh pads.
+ var tracking := 0.
+ if not turtle:
+  tracking = smoothstep(.50,.92,-motion.z/maxf(speed,.001))*(1.-smoothstep(.12,.60,absf(turn)))
+  tracking *= smoothstep(.035,.16,speed)*(1.-smoothstep(.60,.94,speed))*(1.-smoothstep(.02,.28,wading))
+  if maxf(paddle.x,paddle.y)>.06:fore_prints.fill(Vector3.INF)
  var effort := smoothstep(.007,.14 if turtle else .28,speed)
  var length := .105 if turtle else lerpf(.192,.266,smoothstep(.18,.87,speed))*(1.-.25*wading)
  var duty := .73 if turtle else lerpf(.70,.58,smoothstep(.23,.88,speed))
@@ -100,8 +110,10 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   var sweep := minf(step,duty)-.5*duty
   var lift := 0.0
   var pitch := 0.0
+  var swing_time := 0.
   if not stance:
    var t := (step-duty)/(1.0-duty)
+   swing_time = t
    # Match velocity at toe-off and touchdown and flatten the top of the arc.
    sweep = duty*(.5-smoothstep(0,1,t))+(1.0-duty)*t*(t-1.0)*(2.0*t-1.0)
    lift = sin(PI*t)*effort
@@ -116,6 +128,16 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
    if not floor_probe.is_valid():
     target.y = maxf(target.y,leg.height-animal.position.y/animal.scale.y)
   var water := smoothstep(0.,1.,paddle.y if leg.hind else paddle.x)
+  if not turtle and leg.hind:
+   if water>=.06:leg.follow_mark=Vector3.INF
+   elif not stance and (leg.stance or not leg.previous_pad.is_finite()):
+    leg.follow_mark = fore_prints[index/2]
+   if tracking>0. and water<.06 and leg.follow_mark.is_finite():
+    var nearby := animal.to_local(leg.follow_mark)+Vector3(leg.side*.028,0,.051)
+    var correction := nearby-target
+    correction.y = 0.
+    var reach := 1. if stance else smoothstep(.22,.94,swing_time)
+    target += correction.limit_length(.074)*tracking*reach
   var shore := paddle.y-paddle.x
   # Offset the hind stroke by about a quarter of a cycle from the fore
   # stroke on the same side. The backward push is shorter than recovery.
@@ -144,9 +166,10 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   else:
    leg.contact = Vector3.INF
   # Report a completed swing, excluding the first stance after reset.
-  if turtle and stance and not leg.stance and step<duty and speed>.012 and leg.previous_pad.is_finite():
+  var planted := stance and water<.72
+  if planted and not leg.stance and step<duty and speed>.012 and leg.previous_pad.is_finite():
    if leg.contact.is_finite() or not floor_probe.is_valid():touchdowns |= 1<<index
-  leg.stance = stance and water<.72
+  leg.stance = planted
   if water>0.:
    var power_time := .30 if leg.hind else .38
    var power := smoothstep(0.,power_time,swim_step)
@@ -178,9 +201,12 @@ func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable
   var glide := (target-rest)*(.22 if turtle else .31)
   glide.y = 0
   leg.socket.position = leg.base+glide
-  var palm_basis := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.RIGHT,pitch)
+  var toe_out: float = 0. if turtle else -leg.side*(.16 if leg.hind else .045)*(1.-water)
+  var palm_basis := Basis(Quaternion(Vector3.UP,normal))*Basis(Vector3.UP,toe_out)*Basis(Vector3.RIGHT,pitch)
   _solve(leg,parent.affine_inverse()*target,parent.basis.inverse()*palm_basis)
   leg.previous_pad = (leg.palm.global_position-origin)/size
+  if not turtle and not leg.hind and (touchdowns & (1<<index))!=0 and water<.06:
+   fore_prints[index/2] = leg.contact
  return touchdowns
 
 # Let submerged feet brush the bottom without changing the stroke phase

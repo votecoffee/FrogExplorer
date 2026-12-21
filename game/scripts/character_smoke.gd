@@ -99,6 +99,7 @@ func run() -> void:
  await check_grazer_shore(pilot,seen[&"EasternCottontail"])
  game.choose_character(game,seen[&"Opossum"])
  check_ground_stride(&"Opossum")
+ await check_opossum_ground_steps(pilot,pilot.animal_avatar)
  await check_opossum(pilot)
  game.choose_character(game,seen[&"PaintedTurtle"])
  check_ground_stride(&"PaintedTurtle")
@@ -1559,6 +1560,58 @@ func bridging_bark(possum: FrogPilot.Wildlife) -> bool:
   else:front = front or point.distance_to(leg.bark)<.015
  return front and back
 
+func check_opossum_ground_steps(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
+ var world := pilot.woodland
+ var start := Vector3(11.64,0.,6.37)
+ start.y = world.ground_height(start.x,start.z)+.013
+ pilot.reset_position(start)
+ pilot.heading=0.
+ pilot.visual_root.basis=Basis.IDENTITY
+ await wait(.24)
+ var prints := PackedVector3Array([Vector3.INF,Vector3.INF])
+ var sounded := []
+ for voice in possum.opossum_step_voices:sounded.append(CallPlayback.new(voice))
+ var cue_count := 0
+ var close_pairs := 0
+ var paired_distances := Vector2.ZERO
+ var walking_ahead: Vector3 = pilot.forward()
+ var cross_track := walking_ahead.cross(Vector3.UP)
+ for tick in 188:
+  pilot.controls.remote_velocity=Vector4(.33,0.,0.,0.)
+  pilot.controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+  await physics_frame
+  for index in possum.ground_stride.legs.size():
+   if (possum.opossum_touchdowns & (1<<index))==0:continue
+   var leg: Dictionary = possum.ground_stride.legs[index]
+   var contact: Vector3 = leg.contact
+   if not contact.is_finite():continue
+   var sole: Vector3 = contact-leg.normal*(leg.height*possum.animal.global_basis.x.length())
+   if possum.opossum_step_voices[index].global_position.distance_to(sole)<.002:cue_count+=1
+   if not leg.hind:prints[index/2]=contact
+   elif prints[index/2].is_finite():
+    var offset := contact-prints[index/2]
+    var behind := -offset.dot(walking_ahead)
+    var beside := absf(offset.dot(cross_track))
+    if behind>.016 and behind<.053 and beside>.011 and beside<.031:
+     close_pairs+=1
+     paired_distances+=Vector2(behind,beside)
+ pilot.controls.neutralize()
+ var average := paired_distances/maxi(close_pairs,1)
+ check(close_pairs>=4,
+  "The opossum plants hind paws just behind and outside its fore tracks (%.3f m back, %.3f m aside)"%[average.x,average.y])
+ var voices := 0
+ for cue in sounded:
+  if cue.played():voices+=1
+ var sample := possum.opossum_step_voices[0].stream as AudioStreamWAV
+ check(voices==4 and cue_count>=11 and sample.data.count(0)<sample.data.size(),
+  "The deliberate walk sounds all four paws at their planted ground positions")
+ await wait(.36)
+ var quiet := true
+ for tick in 24:
+  await physics_frame
+  quiet=quiet and possum.opossum_touchdowns==0 and possum.opossum_step_voices.all(func(v):return not v.playing)
+ check(quiet,"Resting paws do not retrigger a step sound")
+
 func check_opossum(pilot: FrogPilot) -> void:
  pilot.reset_position()
  await wait(.20)
@@ -1929,6 +1982,8 @@ func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
  var caught_bank := false
  var landed := false
  var started_stroke := false
+ var wet_contact := false
+ var swim_silent := true
  var reach := [Vector2(INF,-INF),Vector2(INF,-INF),Vector2(INF,-INF),Vector2(INF,-INF)]
  for entering: bool in [true,false]:
   var start := Vector3(3.65 if entering else 2.55,0.,-.06)
@@ -1943,7 +1998,10 @@ func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
   for tick in 185:
    pilot.controls.remote_velocity = Vector4(.48,0.,0.,0.)
    pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+2.
+   var splash_slot: int = world.next_pond_splash_voice
    await physics_frame
+   if pilot.mode=="SWIM" and last_mode=="SWIM":
+    swim_silent=swim_silent and possum.opossum_touchdowns==0
    var origin := pilot.global_position
    var torso: Vector3 = possum.rig.body.global_position-origin
    var pads := PackedVector3Array()
@@ -1957,6 +2015,11 @@ func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
    for i in possum.ground_stride.legs.size():
     var leg: Dictionary = possum.ground_stride.legs[i]
     var point: Vector3 = leg.palm.global_position
+    if (possum.opossum_touchdowns & (1<<i))!=0 and world.next_pond_splash_voice!=splash_slot:
+     var voice: AudioStreamPlayer3D = world.pond_splash_voices[splash_slot]
+     var pad := Vector2(point.x,point.z)
+     var rippled := Vector2(voice.global_position.x,voice.global_position.z)
+     wet_contact=wet_contact or pad.distance_to(rippled)<.025
     pads.append(point-origin)
     if wet and not last_pads.is_empty():largest_paw_step = maxf(largest_paw_step,pads[i].distance_to(last_pads[i]))
     if entering and possum.opossum_rear_float>=.99 and possum.paddle_effort>.4:
@@ -1976,6 +2039,7 @@ func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
  check(started_stroke and reach.all(func(interval: Vector2):return interval.y-interval.x>.055),
   "The opossum starts paddling on entry and rows with all four paws")
  check(caught_bank and landed,"The opossum plants a forepaw on the bank while the hindquarters still float")
+ check(wet_contact and swim_silent,"Planted paws splash in the shallows without adding footsteps during swimming")
 
 
 func check_retriever(pilot: FrogPilot) -> void:
