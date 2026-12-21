@@ -219,6 +219,43 @@ func _chipmunks(land: Node3D) -> void:
   "The escape lengthens each bound, pauses in the brush and resumes short patrol steps")
  checks.check(peak_turn<.34 and land.chipmunks[0].cover_clock<0.,
   "The chipmunk turns back out of shelter without a one-frame reversal")
+ _chipmunk_pouch(land,a,b)
+
+
+func _chipmunk_pouch(land: Node3D, a: Rodent, b: Rodent) -> void:
+ checks.check(a.pouch!=null and b.pouch!=null and a.pouch.mesh.mesh.get_blend_shape_count()==2,
+  "The original chipmunk head has independent cheek-pouch shapes")
+ if not a.pouch or not b.pouch:return
+ var other_carry := b.pouch.carry
+ land.seconds = 3.74
+ var lifted := false
+ var sounded := false
+ for tick in 67:
+  land.seconds += 1./60.
+  land._dash_chipmunks(1./60.)
+  if a.pouch.previous_age>.69 and a.pouch.previous_age<.735:
+   lifted = lifted or a.nut.position.distance_to(a.head.transform*Vector3(-.019,-.023,-.030))<.009
+  sounded = sounded or a.pouch.voice.playing
+ var wave := a.pouch.voice.stream as AudioStreamWAV
+ checks.check(lifted and sounded and wave.data.count(0)<wave.data.size()
+  and a.skeleton.get_bone_pose_scale(a.nut.bone).x<.005 and a.pouch.fullness.x>.82
+  and a.pouch.fullness.y<.05,
+  "The feeding resident tucks the seed with a quiet contact and fills only one cheek")
+ checks.check(b.pouch.carry.x<=other_carry.x and b.pouch.carry.y<=other_carry.y
+  and is_equal_approx(b.pouch.mesh.get_blend_shape_value(0),b.pouch.fullness.x)
+  and is_equal_approx(b.pouch.mesh.get_blend_shape_value(1),b.pouch.fullness.y),
+  "One chipmunk loading a seed does not fill another chipmunk's cheeks")
+ land.frog_positions = PackedVector3Array([land.chipmunks[0].node.global_position+Vector3.RIGHT*.28])
+ for tick in 22:
+  land.seconds += 1./60.
+  land._dash_chipmunks(1./60.)
+ checks.check(a.pouch.fullness.x>.82 and land.chipmunks[0].cover_clock>0.
+  and a.feet[0].position.y<.12,"The resident carries the seed into cover with its paws free")
+ for tick in 103:
+  land.seconds += 1./60.
+  land._dash_chipmunks(1./60.)
+ checks.check(a.pouch.fullness.is_zero_approx(),"The resident empties its pouch after reaching its existing shelter")
+ land.frog_positions.clear()
 
 
 func _grazer_skins(edge: Node3D) -> void:

@@ -267,7 +267,7 @@
       "license": "CC0-1.0",
       "source": "https://mint.gg/free-3d-models/eastern-chipmunk",
       "credit": "Mint",
-      "changes": "Rescaled and rigged the textured mesh. Detached its acorn from the paws and chin for feeding and escape."
+      "changes": "Rescaled and rigged the textured mesh, detached its food from the paws and chin, and fitted independent cheek-pouch shapes."
     },
     {
       "path": "assets/woodland/white_tailed_doe.glb",
@@ -332,8 +332,8 @@
     },
     {
       "path": "assets/woodland/eastern_chipmunk.glb",
-      "size": 2888324,
-      "sha256": "d71ba4dfd5514cff536ba06b533ea5a51d93065ee575d2f0f26652b9010ea71b"
+      "size": 3604240,
+      "sha256": "bdcf40b03feafe2e8f7deb8e8cda293e4c6482b51ccd65715af8f2cb24688a9e"
     },
     {
       "path": "assets/woodland/eastern_cottontail.glb",

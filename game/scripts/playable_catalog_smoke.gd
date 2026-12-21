@@ -1879,6 +1879,37 @@ func exercise_rodent(pilot: FrogPilot) -> void:
  pilot.reset_position()
  await create_timer(.24).timeout
 
+func exercise_chipmunk_pouches(pilot: FrogPilot) -> void:
+ var rig := pilot.animal_avatar.rodent.rig
+ var pouch := rig.pouch
+ expect(pouch!=null,"Chipmunk has the model-fitted cheek pouches")
+ if not pouch:return
+ var world := pilot.woodland
+ var point := Vector2(4.2,3.1)
+ pilot.reset_position(Vector3(point.x,world.ground_height(point.x,point.y)+.018,point.y))
+ await create_timer(.21).timeout
+ var started := pilot.position
+ var sounded := false
+ for side in 2:
+  key(KEY_F)
+  key(KEY_F,false)
+  for frame in 83:
+   await physics_frame
+   sounded = sounded or pouch.voice.playing
+  expect(pouch.fullness[pouch.slot]>.82 and is_equal_approx(
+   pouch.mesh.get_blend_shape_value(pouch.slot),pouch.fullness[pouch.slot]),
+   "Chipmunk stows a seed visibly in cheek %d" % (side+1))
+ expect(sounded and pouch.fullness.x>.82 and pouch.fullness.y>.82 and pilot.position.distance_to(started)<.025
+  and rig.skeleton.get_bone_pose_scale(rig.nut.bone).x<.005,
+  "Chipmunk can fill both cheeks with separate seed motions and soft stowing audio")
+ key(KEY_W)
+ await create_timer(.44).timeout
+ key(KEY_W,false)
+ expect(pilot.position.distance_to(started)>.04 and pouch.fullness.x>.79 and pouch.fullness.y>.79,
+  "Chipmunk keeps its cheeks full while running with free forepaws")
+ pilot.reset_position()
+
+
 func run() -> void:
  if not "--test-session" in OS.get_cmdline_user_args():
   controls.free()
@@ -1912,6 +1943,7 @@ func run() -> void:
   if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
   if entry.id==Wildlife.Catalog.Models.ForagerMotion.RaccoonProbe.SOURCE:await exercise_raccoon(pilot)
   if entry.id==Wildlife.Catalog.InsectFlight.FLY:await exercise_housefly(pilot)
+  if entry.id==&"Chipmunk":await exercise_chipmunk_pouches(pilot)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
   visited[label] = true

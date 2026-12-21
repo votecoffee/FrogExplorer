@@ -2,6 +2,7 @@ extends RefCounted
 ## Skeletal poses shared by the bank squirrel and the smaller forest chipmunks.
 
 const Meshes := preload("res://scripts/woodland_animal_meshes.gd")
+const ChipmunkPouch := preload("res://scripts/woodland_chipmunk_pouch.gd")
 const Voice := preload("res://scripts/woodland_bird_calls.gd")
 const SQUIRREL := "res://assets/woodland/gray_squirrel.glb"
 const CHIPMUNK := "res://assets/woodland/eastern_chipmunk.glb"
@@ -46,6 +47,7 @@ var heading := NAN
 var turn := 0.
 var cycle_distance := .28
 var step_cycle := 0.
+var pouch: ChipmunkPouch
 
 
 func fit(animal: Node3D, small: bool) -> bool:
@@ -74,6 +76,9 @@ func fit(animal: Node3D, small: bool) -> bool:
  for side in ["Left","Right"]:
   feet.append(_joint(side+"Hand"))
   feet.append(_joint(side+"Foot"))
+ if chip and coat.mesh.get_blend_shape_count()==2:
+  pouch = ChipmunkPouch.new()
+  pouch.bind(coat,head,nut,[feet[0],feet[2]])
  animal.set_meta("rodent",self)
  animal.set_meta("head",head)
  animal.set_meta("tail",tail)

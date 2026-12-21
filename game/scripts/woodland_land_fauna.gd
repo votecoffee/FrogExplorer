@@ -647,7 +647,7 @@ func _dash_chipmunks(delta: float) -> void:
   var before := Vector2(node.position.x,node.position.z)
   var was_dashing: bool = actor.cover_clock>=0.0 and actor.cover_clock<=SHELTER
   var point := _chipmunk_retreat(actor,baseline,delta)
-  var sit := smoothstep(2.28,2.76,step)*(1.0-smoothstep(5.04,5.59,step))
+  var sit := smoothstep(2.28,2.76,step)*(1.0-smoothstep(4.71,5.29,step))
   var crouch := 0.0
   var gait := time*TAU*1.82
   if actor.cover_clock>=0.0:
@@ -671,6 +671,9 @@ func _dash_chipmunks(delta: float) -> void:
     sit = move_toward(actor.sit,sit,delta*(8.5 if actor.cover_clock>=0.0 else 3.2))
    actor.sit = sit
    rig.scurry(before.distance_to(point),delta,time,stride,sit,crouch)
+   if rig.pouch:
+    var age := step-3.74 if actor.cover_clock<0. else INF
+    rig.pouch.sample(delta,age,actor.cover_clock>=SHELTER)
    continue
   _ground_actor(node,point,heading)
   var rise := .031*pow(absf(sin(gait*.5)),1.35)*stride

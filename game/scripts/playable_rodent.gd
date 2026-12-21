@@ -49,7 +49,8 @@ func animate(delta: float, movement: Vector3, mode: String, jumping: bool, jump:
   rig.cycle_distance = maxf(.16*size,speed/(7.4 if chip else 5.6))
   cycle = fposmod(cycle+speed*delta/rig.cycle_distance,1.)
  effort = move_toward(effort,pace,delta*10.)
- var feed := action=="Wildlife_Feed" and remaining>.17 and not scrambling and speed<.15
+ var release := .31 if rig.pouch else .17
+ var feed := action=="Wildlife_Feed" and remaining>release and not scrambling and speed<.15
  feeding = move_toward(feeding,float(feed),delta*5.4)
  var voice := 0.
  if action=="Wildlife_Call" and remaining>0.:
@@ -72,6 +73,9 @@ func animate(delta: float, movement: Vector3, mode: String, jumping: bool, jump:
   rig.skeleton.set_bone_pose_scale(rig.nut.bone,Vector3.ONE*maxf(.0001,smoothstep(.38,.88,feeding)))
  elif look>feeding:
   rig.skeleton.set_bone_pose_scale(rig.nut.bone,Vector3.ONE*.0001)
+ if rig.pouch:
+  var packing := action=="Wildlife_Feed" and remaining>0. and not scrambling and speed<.15
+  rig.pouch.sample(delta,Rodent.ChipmunkPouch.FEED_TIME-remaining if packing else INF)
  if climbing or swimming:
   # Reach with diagonal pairs on bark. The wider return stroke clears the chest in water.
   for i in 4:

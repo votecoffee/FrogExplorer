@@ -139,6 +139,39 @@ def skin_weights(points, faces, chip):
     return field
 
 
+def cheek_weight(point, side):
+    """Keep the eye, nose, lower lip and forepaws clear of the pouch."""
+    x, y, z = point
+    radius = math.sqrt(((side*x-.025)/.034)**2 + ((y-.145)/.026)**2 + ((z+.057)/.031)**2)
+    return (1. - blend(0., 1., radius)) * blend(.006, .019, side*x)
+
+
+def cheek_targets(points, normals, joints, acorn):
+    epsilon = .00012
+    for side in (-1, 1):
+        direction = (.021*side, -.005, .004)
+        offsets, tilts = [], []
+        for point, normal, bones in zip(points, normals, joints):
+            weight = 0. if bones[0] == acorn else cheek_weight(point, side)
+            offsets.append(tuple(component*weight for component in direction))
+            if weight == 0.:
+                tilts.append((0., 0., 0.))
+                continue
+            # Transform normals by the inverse transpose of the local deformation.
+            gradient = []
+            for axis in range(3):
+                low, high = list(point), list(point)
+                low[axis] -= epsilon
+                high[axis] += epsilon
+                gradient.append((cheek_weight(high, side)-cheek_weight(low, side))/(2.*epsilon))
+            denominator = 1. + sum(x*y for x, y in zip(direction, gradient))
+            factor = sum(x*y for x, y in zip(direction, normal))/max(.25, denominator)
+            bent = [x-factor*y for x, y in zip(normal, gradient)]
+            length = math.sqrt(sum(v*v for v in bent))
+            tilts.append(tuple(v/length-base for v, base in zip(bent, normal)))
+        yield offsets, tilts
+
+
 def build(source, destination, species):
     checksum, scale, seed, rims = SOURCES[species]
     data = source.read_bytes()
@@ -243,6 +276,15 @@ def build(source, destination, species):
     primitive = doc["meshes"][0]["primitives"][0]
     primitive["attributes"] = attrs
     primitive["indices"] = accessor([(i,) for face in indices for i in face], "H", "SCALAR", 5123)
+    if chip:
+        primitive["targets"] = []
+        for offsets, tilts in cheek_targets(positions, directions, joints, names.index("Acorn")):
+            target = accessor(offsets, "3f", "VEC3")
+            doc["accessors"][target]["min"] = [min(axis) for axis in zip(*offsets)]
+            doc["accessors"][target]["max"] = [max(axis) for axis in zip(*offsets)]
+            primitive["targets"].append({"POSITION": target, "NORMAL": accessor(tilts, "3f", "VEC3")})
+        doc["meshes"][0]["weights"] = [0., 0.]
+        doc["meshes"][0].setdefault("extras", {})["targetNames"] = ["LeftPouch", "RightPouch"]
     for image, payload in zip(doc["images"], images):
         image["bufferView"] = append(payload)
     nodes = [{"name": "Coat", "mesh": 0, "skin": 0},

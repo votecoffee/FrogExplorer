@@ -92,7 +92,7 @@ const CONTROLS := {
  },
  &"Chipmunk":{
   "x":"bound","swim":"surface","climb":true,"voice":"chip-chip","call":"Chirp","call_time":PlayerRodent.CALL_DURATION,
-  "feed":"Stow a seed","feed_time":1.18,
+  "feed":"Stow a seed","feed_time":PlayerRodent.Rodent.ChipmunkPouch.FEED_TIME,
   "gestures":[["Wildlife_Lookout",1.16,"Peek around"],["Wildlife_TailFlick",.94,"Twitch tail"]],
  },
  &"Opossum":{

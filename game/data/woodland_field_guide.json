@@ -2138,7 +2138,7 @@
           "credit": "Rhododendrites",
           "license": "CC BY-SA 4.0",
           "url": "https://commons.wikimedia.org/wiki/File:Chipmunk_with_stuffed_cheeks_in_Prospect_Park_(05980).jpg",
-          "text": "Eastern chipmunk.",
+          "text": "An eastern chipmunk with a filled cheek pouch.",
           "detail": "portrait"
         },
         {
@@ -2154,7 +2154,7 @@
         {
           "type": "text",
           "title": "At Woodland Pond",
-          "text": "Watch from a little way off to see the chipmunk sit up and turn an acorn in its paws. If your frog comes too close, listen for two quick chips as it darts into the brush."
+          "text": "Watch from a little way off to see the chipmunk use its forepaws to tuck food into a cheek pouch. It carries seeds and nuts back to its burrow for storage. If your frog comes too close, listen for two quick chips as it darts into the brush."
         },
         {
           "type": "text",
@@ -2183,6 +2183,11 @@
           "type": "link",
           "title": "USA National Phenology Network",
           "url": "https://mynpn.usanpn.org/npnapps/species/Tamias/striatus"
+        },
+        {
+          "type": "link",
+          "title": "North Carolina Wildlife Resources Commission · Eastern chipmunk",
+          "url": "https://www.ncwildlife.gov/media/1392/open"
         },
         {
           "type": "link",
