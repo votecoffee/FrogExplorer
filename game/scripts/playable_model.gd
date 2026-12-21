@@ -56,6 +56,8 @@ var waterfowl: Models.WaterfowlStroke
 var fish_previous_speed := 0.
 var fish_brake := 0.
 var fish_roll := 0.
+var bass_voice: AudioStreamPlayer3D
+var bass_contacted := false
 var spec: Dictionary
 var profile: Dictionary
 var span: float
@@ -121,6 +123,16 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
+  if source==FishSwim.BASS:
+   bass_voice = AudioStreamPlayer3D.new()
+   bass_voice.name = "BassSuction"
+   bass_voice.stream = Catalog.Fish.bass_suction_cue()
+   bass_voice.position = FishSwim.BASS_MOUTH
+   bass_voice.volume_db = -28.
+   bass_voice.max_distance = 5.
+   bass_voice.unit_size = .59
+   if AudioServer.get_bus_index(Catalog.Fish.POND_BUS)>=0:bass_voice.bus = Catalog.Fish.POND_BUS
+   visual.add_child(bass_voice)
  if Models.ArthropodGait.FITS.has(source):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,source)
@@ -445,14 +457,26 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var target_speed := clampf(speed/float(profile.aquatic.speed),0.,1.)
    var decel := clampf((fish_previous_speed-target_speed)/maxf(delta,.001)*.31,0.,1.)
    fish_previous_speed = target_speed
-   fish_brake = move_toward(fish_brake,maxf(decel,maxf(feed*.66,display*.55)),delta*4.6)
+   var strike := Vector4.ZERO
+   var bass := source==FishSwim.BASS
+   if bass:
+    var age := FishSwim.BASS_FEED_TIME-left if action=="Wildlife_Feed" and left>0. else -1.
+    strike = FishSwim.bass_strike(age)
+    if age<FishSwim.BASS_CONTACT or not swimming:bass_contacted = false
+    elif age<.42 and not bass_contacted:
+     bass_contacted = true
+     if root.is_visible_in_tree():bass_voice.play()
+    if bass_voice.playing and (not swimming or not root.is_visible_in_tree()):bass_voice.stop()
+   var braking := strike.z if bass else feed
+   fish_brake = move_toward(fish_brake,maxf(decel,maxf(braking*.66,display*.55)),delta*4.6)
    # On a bank, flop from the side. In water, level out and use the fins to
    # trim the dive and to keep the head steady as the tail does the work.
    var kick := action=="Wildlife_Burst"
-   var effort := maxf(target_speed,.95*burst) if swimming else maxf(.31*target_speed,.68*burst)
-   var coil := .53*display if source=="northern-pike" else .34*wave if source=="largemouth-bass" else 0.
+   var effort := maxf(target_speed,maxf(.95*burst,.85*strike.w)) if swimming else maxf(.31*target_speed,.68*burst)
+   var coil := .53*display if source=="northern-pike" else (.24*wave+.16*strike.w*sin(step)) if bass else 0.
+   var gape := maxf(strike.x,.20*accent) if bass else maxf(feed,.62*accent)
    fish.pose(delta,effort,atan2(forward.x,forward.z),kick,
-    clampf(velocity.y*.88,-1.,1.) if swimming else 0.,fish_brake,maxf(feed,.62*accent),coil)
+    clampf(velocity.y*.88,-1.,1.) if swimming else 0.,fish_brake,gape,coil,Vector2(strike.y,strike.z))
    var scrape := absf(sin(time*40.))*signal_power if source=="channel-catfish" else 0.
    coat.set_shader_parameter("pectoral_sweep",scrape)
    var sideways := 1.39-.37*burst*sin(time*27.)+.12*wave
@@ -460,7 +484,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    fish_roll = move_toward(fish_roll,-.28*fish.turn+roll_amount*wave if swimming else sideways,delta*7.5)
    bank = fish_roll
    if swimming:
-    pitch += .12*fish.trim+.15*feed
+    pitch += .12*fish.trim+(.10*strike.x if bass else .15*feed)
    else:
     hop = maxf(.16*burst,.047*target_speed)*absf(sin(time*29.))
     ground_y = lerpf(ground_y,-bounds.position.x*root.scale.y,smoothstep(.36,1.39,absf(fish_roll)))

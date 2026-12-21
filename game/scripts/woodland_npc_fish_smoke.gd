@@ -70,16 +70,33 @@ func _check_surface(npc: Node3D) -> void:
  var was_contact := false
  var contact_height := INF
  var attack_pose := false
+ var leading_lunge := false
+ var expanding_throat := false
+ var gape_at_contact := 0.
+ var later_gills := false
  for tick in 240:
   _advance(npc,1)
   highest = maxf(highest,npc.body.global_position.y)
   attack_pose = attack_pose or (npc.activity==action.profile.effect and action.pitch>.07)
+  var gape: float = npc.coat.get_shader_parameter("fish_gape")
+  if npc.species==Fish.Swim.BASS:
+   var suction: Vector2 = npc.coat.get_shader_parameter("bass_suction")
+   leading_lunge = leading_lunge or (gape<.05 and action.pace()>1.40)
+   expanding_throat = expanding_throat or (gape>.65 and suction.x>suction.y+.22)
+   later_gills = later_gills or (suction.y>.90 and action.contacted)
   if action.contacted and not was_contact:
    contacts += 1
    contact_height = npc.body.global_position.y
+   gape_at_contact = gape
    _check(action.ripple.visible and is_zero_approx(action.voice.global_position.y),label+" plays its cue at the surface ring")
   was_contact = action.contacted
  _check(contacts==1 and attack_pose,label+" produces exactly one sound and a species-specific rising pose")
+ if label==Fish.Swim.BASS:
+  _check(leading_lunge and expanding_throat and later_gills and gape_at_contact>.55,
+   "Bass leads with a tail push, opens its jaws at water contact, then expands the gill covers")
+  var final_suction: Vector2 = npc.coat.get_shader_parameter("bass_suction")
+  _check(final_suction.is_zero_approx() and is_zero_approx(float(npc.coat.get_shader_parameter("fish_gape"))),
+   "Bass closes after swallowing and resumes normal gill motion")
  _check(highest>action.profile.crest-.025 and (highest>0.35 if label=="common-sturgeon" else highest<.035),
   label+" reaches the appropriate waterline height")
  if label=="common-sturgeon":

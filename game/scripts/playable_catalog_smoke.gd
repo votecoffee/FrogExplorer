@@ -68,6 +68,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.fish:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
+  result.append(avatar.imported.fish.coat.get_shader_parameter("fish_gape"))
+  if avatar.imported.fish.source==Wildlife.Catalog.Fish.Swim.BASS:
+   result.append(avatar.imported.fish.coat.get_shader_parameter("bass_suction"))
  if avatar.imported and avatar.imported.mustelid:
   var driver := avatar.imported.mustelid
   result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail])
@@ -1149,6 +1152,21 @@ func check_fish_pose(avatar: Wildlife) -> void:
  for tick in 11:
   avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"Wildlife_Burst",.52-.016*tick)
  expect(swimmer.burst_time<.21 and swimmer.was_bursting,name+" starts a separate tail burst")
+ if swimmer.source==Wildlife.Catalog.Fish.Swim.BASS:
+  var duration := Wildlife.Catalog.Fish.Swim.BASS_FEED_TIME
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",duration-.115)
+  var early: float = swimmer.coat.get_shader_parameter("fish_gape")
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",duration-.250)
+  var opened: float = swimmer.coat.get_shader_parameter("fish_gape")
+  var draw: Vector2 = swimmer.coat.get_shader_parameter("bass_suction")
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",duration-.326)
+  var flare: Vector2 = swimmer.coat.get_shader_parameter("bass_suction")
+  expect(is_zero_approx(early) and opened>.80 and draw.x>draw.y+.22 and flare.y>.90,
+   "Bass drives forward before the jaws open, then expands its throat and gill covers")
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",duration-.54)
+  expect(is_zero_approx(float(swimmer.coat.get_shader_parameter("fish_gape")))
+   and Vector2(swimmer.coat.get_shader_parameter("bass_suction")).is_zero_approx(),
+   "Bass closes its jaws and gill covers after the strike")
 
 
 func check_small_bird_pose(avatar: Wildlife, name: String) -> void:
@@ -1514,6 +1532,30 @@ func key(code: Key, down := true) -> void:
  event.pressed = down
  Input.parse_input_event(event)
 
+func exercise_bass(pilot: FrogPilot) -> void:
+ var model := pilot.animal_avatar.imported
+ var pond: float = pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0.,pond-.31,0.))
+ await create_timer(.25).timeout
+ var start := pilot.position
+ var facing: Vector3 = pilot.forward()
+ key(KEY_F)
+ key(KEY_F,false)
+ var mouth := 0.
+ var thrust := 0.
+ var gulp := false
+ for frame in 44:
+  await physics_frame
+  thrust = maxf(thrust,pilot.velocity.dot(facing))
+  mouth = maxf(mouth,float(model.fish.coat.get_shader_parameter("fish_gape")))
+  gulp = gulp or model.bass_voice.playing
+ var wave := model.bass_voice.stream as AudioStreamWAV
+ expect(pilot.mode=="SWIM" and (pilot.position-start).dot(facing)>.06 and thrust>.22 and mouth>.90,
+  "Bass lunges through the pond when the player strikes")
+ expect(gulp and wave.data.count(0)<wave.data.size() and not model.bass_voice.playing,
+  "Bass plays a short suction cue at the mouth and returns to quiet water")
+ pilot.reset_position()
+
 func exercise_crayfish(pilot: FrogPilot) -> void:
  var lake := Wildlife.Lake
  var rig := pilot.animal_avatar.rig
@@ -1659,6 +1701,7 @@ func run() -> void:
   pilot.animal_avatar.gesture_index=0
   exercise(pilot,entry)
   if entry.id==Wildlife.Lake.CRAYFISH_ID:await exercise_crayfish(pilot)
+  if entry.id==Wildlife.Catalog.Fish.Swim.BASS:await exercise_bass(pilot)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
   visited[label] = true

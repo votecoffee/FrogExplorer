@@ -2,11 +2,15 @@ extends RefCounted
 ## Geometry fits are in the reviewed GLBs' units. All five meshes face +Z.
 ## Swim and fin timing are inspired by the observed mechanics in
 ## doi:10.1093/icb/icq092 and PMID 9318295, 17170154, 10460730 and 8873247.
+const BASS := "largemouth-bass"
+const BASS_FEED_TIME := .60
+const BASS_CONTACT := BASS_FEED_TIME*.5
+const BASS_MOUTH := Vector3(0.,-.056,.931)
 const SECTIONS := 9
 const FRONT := .69
 const SEPARATION := .21
 const FITS := {
- "largemouth-bass":{
+ BASS:{
   "start":.35,"bend":.61,"lag":5.3,"beat":Vector2(1.0,3.6),"coast":.034,
   "burst":.47,"fins":Vector4(.180,-.245,.275,.067),
   "fin_mask":Vector4(.043,.400,-.111,.37),"gill":.57,"waterline":.275,"tone":.94,
@@ -38,6 +42,7 @@ const FITS := {
  },
 }
 
+var source: String
 var fit: Dictionary
 var coat: ShaderMaterial
 var phase := 0.
@@ -53,6 +58,7 @@ var was_bursting := false
 var burst_time := 1.
 
 func bind(model: MeshInstance3D, id: String) -> void:
+ source = id
  fit = FITS[id]
  coat = model.material_override
  centerline.resize(SECTIONS)
@@ -69,8 +75,17 @@ func bind(model: MeshInstance3D, id: String) -> void:
   coat.set_shader_parameter("fish_roughness_channel",material.roughness_texture_channel)
  pose(0.,0.,0.,false)
 
+# Jaw, throat, gill covers, and the preceding tail-driven forward pulse.
+# The mouth opens quickly, then the throat and gill chamber expand in sequence.
+static func bass_strike(age: float) -> Vector4:
+ var jaw := smoothstep(.169,.277,age)*(1.-smoothstep(.301,.421,age))
+ var throat := smoothstep(.190,.300,age)*(1.-smoothstep(.327,.465,age))
+ var gills := smoothstep(.215,.322,age)*(1.-smoothstep(.347,.495,age))
+ var lunge := smoothstep(.077,.172,age)*(1.-smoothstep(.232,.344,age))
+ return Vector4(jaw,throat,gills,lunge)
+
 func pose(delta: float, speed: float, heading: float, burst: bool,
-  vertical := 0., braking := 0., gape := 0., coil := 0.) -> void:
+  vertical := 0., braking := 0., gape := 0., coil := 0., suction := Vector2.ZERO) -> void:
  elapsed += delta
  var yaw := 0.
  if delta>0. and is_finite(previous_heading):
@@ -101,6 +116,7 @@ func pose(delta: float, speed: float, heading: float, burst: bool,
  fin_angles = fin_angles.lerp(fins,1.-exp(-delta*19.))
  coat.set_shader_parameter("fish_fin_angles",fin_angles)
  coat.set_shader_parameter("fish_gape",clampf(gape,0.,1.))
+ if source==BASS:coat.set_shader_parameter("bass_suction",suction)
  coat.set_shader_parameter("fish_breath",(.50+.50*sin(elapsed*(4.9+effort*3.1)))*(.30+.44*effort))
  coat.set_shader_parameter("fish_barbel_motion",.104*sin(phase-.65)*(.22+.78*effort)+.13*turn)
 

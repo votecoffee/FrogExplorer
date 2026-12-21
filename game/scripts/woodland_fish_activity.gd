@@ -13,9 +13,9 @@ const PROFILES := {
    [.126,.018,301,413,135],[.15,.017,274,373,141],[.175,.014,291,350,122]],
   "harmonics":Vector4(.31,.14,.08,.04),"roughness":.61,
  },
- "largemouth-bass": {
+ Swim.BASS: {
   "interval":Vector2(17.0,29.0),"minimum_depth":.43,"rise":.84,"hold":.12,"settle":1.80,"crest":.004,
-  "nose":Vector3(0,.045,.92),"pitch":.26,"surge":1.90,"effect":&"strike","stream":SPLASH,
+  "nose":Swim.BASS_MOUTH,"pitch":.26,"surge":1.90,"effect":&"strike","stream":SPLASH,
   "rate":1.26,"volume":-27.0,"unit_size":1.2,"reach":8.0,"ring":.34,
  },
  "northern-pike": {
@@ -36,6 +36,7 @@ const PROFILES := {
 }
 
 static var rasp: AudioStreamWAV
+static var suction_sound: AudioStreamWAV
 var profile: Dictionary
 var surface_action := false
 var depth := 0.0
@@ -140,6 +141,8 @@ func pace() -> float:
  if not surface_action or is_inf(bout_age):
   return 1.0
  var rise := float(profile.rise)
+ if profile.effect==&"strike":
+  return lerpf(1.0,float(profile.surge),Swim.bass_strike(bout_age-rise+Swim.BASS_CONTACT).w)
  if profile.effect==&"swirl" and bout_age<rise*.36:
   return .26
  var burst := smoothstep(rise*.36,rise*.84,bout_age)*(1.0-smoothstep(rise,float(profile.settle),bout_age))
@@ -150,10 +153,15 @@ func pose(delta: float, speed: float, heading: float, burst: bool, body_position
  var vertical := clampf(pitch*2.0,-1.,1.)
  var effect: StringName = profile.get("effect",&"")
  var gape := 0.
- if not is_inf(bout_age) and effect in [&"strike",&"swirl"]:
-  var rise: float = profile.rise
-  gape = smoothstep(rise*.51,rise*.93,bout_age)*(1.-smoothstep(rise+.065,rise+.32,bout_age))
- swimmer.pose(delta,speed if wet else 0.,heading,burst and wet,vertical,0.,gape)
+ var strike := Vector4.ZERO
+ if not is_inf(bout_age):
+  var rise: float = profile.get("rise",0.)
+  if effect==&"strike":
+   strike = Swim.bass_strike(bout_age-rise+Swim.BASS_CONTACT)
+   gape = strike.x
+  elif effect==&"swirl":
+   gape = smoothstep(rise*.51,rise*.93,bout_age)*(1.-smoothstep(rise+.065,rise+.32,bout_age))
+ swimmer.pose(delta,speed if wet else 0.,heading,burst and wet,vertical,0.,gape,0.,Vector2(strike.y,strike.z))
  if not surface_action:
   var sweep := smoothstep(.015,.171,bout_age)*(1.0-smoothstep(.171,.28,bout_age))
   coat.set_shader_parameter(&"pectoral_sweep",scrape_side*sweep if wet and not is_inf(bout_age) else 0.0)
@@ -164,13 +172,41 @@ func pose(delta: float, speed: float, heading: float, burst: bool, body_position
   var water := float(water_at.call(point.x,point.z))
   if is_finite(water):
    var above := point.y-water
-   var contact := above>=(-.11 if profile.effect==&"swirl" else 0.0)
-   if profile.effect==&"breach":
+   var contact := above>=(-.11 if effect==&"swirl" else 0.0)
+   if effect==&"strike":contact = contact and gape>.55
+   if effect==&"breach":
     cleared_surface = cleared_surface or above>.04
     contact = cleared_surface and above<=0.0
    if contact:
     _surface_contact(Vector3(point.x,water,point.z))
  ripple.advance(delta,wet)
+
+
+static func bass_suction_cue() -> AudioStreamWAV:
+ if suction_sound:return suction_sound
+ var rate := 24000
+ var samples := roundi(rate*.189)
+ var pcm := PackedByteArray()
+ pcm.resize(samples*2)
+ var random := RandomNumberGenerator.new()
+ random.seed = hash(Swim.BASS)
+ var low := 0.
+ var water := 0.
+ for i in samples:
+  var t := float(i)/rate
+  var grain := random.randf_range(-1.,1.)
+  low = lerpf(low,grain,.031)
+  water = lerpf(water,grain,.125)
+  var draw := smoothstep(0.,.013,t)*(1.-smoothstep(.027,.124,t))
+  var close := smoothstep(.074,.088,t)*(1.-smoothstep(.092,.176,t))
+  var pulsing := .64*sin(TAU*(123.*t-240.*t*t))+.36*sin(TAU*78.*t)
+  var level := draw*(1.09*low+.26*water+.16*pulsing)+close*(.43*water+.072*sin(TAU*187.*t))
+  pcm.encode_s16(i*2,roundi(32767.*clampf(level,-1.,1.)))
+ suction_sound = AudioStreamWAV.new()
+ suction_sound.format = AudioStreamWAV.FORMAT_16_BITS
+ suction_sound.mix_rate = rate
+ suction_sound.data = pcm
+ return suction_sound
 
 
 func _start_bout() -> void:

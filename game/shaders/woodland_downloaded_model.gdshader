@@ -122,6 +122,7 @@ uniform float fish_gill_z;
 uniform float fish_breath;
 uniform vec4 fish_jaw;
 uniform float fish_gape;
+uniform vec2 bass_suction;
 uniform bool fish_whiskers;
 uniform float fish_barbel_motion;
 uniform sampler2D fish_roughness : filter_linear_mipmap, repeat_disable;
@@ -661,6 +662,20 @@ void vertex() {
   float gill = 1.0 - smoothstep(0.028, 0.148, abs(source_position.z - fish_gill_z));
   gill *= (1.0 - smoothstep(0.12, 0.24, abs(source_position.y + 0.048))) * smoothstep(0.041, 0.118, abs(source_position.x));
   VERTEX.x += side * fish_breath * gill * 0.026;
+  if (bass_suction.x > 0.0 || bass_suction.y > 0.0) {
+   // Expand the fitted throat and opercula behind the opening lip. The
+   // upper lip moves forward, while the eyes and the crown stay in place.
+   float lip = smoothstep(0.746,0.935,source_position.z);
+   float upper = lip * smoothstep(-0.077,0.027,source_position.y);
+   VERTEX.z += upper*fish_gape*0.045;
+   VERTEX.y += upper*fish_gape*0.025;
+   float throat = smoothstep(0.392,0.559,source_position.z) *
+    (1.0-smoothstep(0.714,0.885,source_position.z)) *
+    (1.0-smoothstep(-0.156,-0.055,source_position.y));
+   VERTEX.y -= throat*bass_suction.x*0.072;
+   VERTEX.x += side*(throat*bass_suction.x*0.025+gill*bass_suction.y*0.067);
+   VERTEX.z -= gill*bass_suction.y*0.023;
+  }
   if (fish_whiskers) {
    float whisker = smoothstep(0.19, 0.35, abs(source_position.x)) * smoothstep(0.59, 0.84, source_position.z);
    VERTEX.z -= abs(fish_barbel_motion) * whisker * 0.39;

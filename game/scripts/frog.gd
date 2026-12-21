@@ -1489,6 +1489,16 @@ func _physics_process(delta):
   heading=heading_before
   var thrust := smoothstep(.11,.29,tail_age)*(1.-smoothstep(.31,.76,tail_age))
   desired=-forward()*2.46*size*thrust
+ if mode=="SWIM" and animal_avatar and animal_avatar.profile.id==Wildlife.Catalog.Fish.Swim.BASS and (
+  action_name=="Wildlife_Feed" and action_timer>0. and desired.dot(forward())>=0.):
+  var strike := Wildlife.Catalog.Fish.Swim.bass_strike(Wildlife.Catalog.Fish.Swim.BASS_FEED_TIME-action_timer)
+  var surge: float = .98*size*strike.w
+  if food_index>=0 and woodland.forage and food_index<woodland.forage.sites.size():
+   # Allow the mouth to close on the target at the existing bite reach.
+   var food: Vector3 = woodland.forage.sites[food_index].global_position
+   var gap: float = (food-global_position).dot(forward())-float(animal_avatar.controls.reach)*size
+   surge=minf(surge,maxf(0.,gap)*7.0)
+  desired+=forward()*surge
  var dive_drive := 0.0
  if painted_turtle and mode=="SWIM" and action_name=="Wildlife_Dive" and action_timer>0.:
   var elapsed: float = Wildlife.TURTLE_DIVE_TIME-action_timer
