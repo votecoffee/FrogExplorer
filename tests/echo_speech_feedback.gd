@@ -100,6 +100,7 @@ func _run() -> void:
  await _check_decode_whole_word_review(panel)
  _check_dictation_speech_return(panel)
  await _check_dictation_retakes(panel)
+ await _check_capture_quality(panel)
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
@@ -637,6 +638,73 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  panel._back()
  _check(panel.mode == "arcade_levels" and panel.microphone.recording == null and panel.microphone.previous_recording == null
   and panel.speech_report.is_empty(), "Leaving Word Dictation releases retained recordings and feedback")
+
+func _check_capture_quality(panel: ListeningPanel) -> void:
+ var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
+ if clip == null:
+  return
+ var index := panel.Journal.lesson_index(panel.curriculum.longer_spelling_sets, "subject-micro")
+ panel._play_arcade("longer_dictation", index, true)
+ var word: String = panel.round_questions[0].word
+ panel.dictation_input.entry.text = word
+ panel._answer(word)
+ _press(panel, "Record this word")
+ await _record_fixture(panel, clip)
+ var earlier: AudioStreamWAV = panel.microphone.recording
+ await _record_fixture(panel, clip)
+ var good: AudioStreamWAV = panel.microphone.recording
+ panel._analysis_finished({"heard":"k æ t", "phones":["k", "æ", "t"]})
+ var summary := panel.analysis_summary.text
+ var worker_run := panel.pronunciation.run_number
+ var status := panel.body.get_node("MicrophoneStatus") as Label
+
+ var clipped := _capture_fixture(32767, 0.35)
+ panel.analyze_after_capture = true
+ panel.microphone._begin(clipped, true)
+ await create_timer(0.5).timeout
+ panel.microphone._finish()
+ _check(earlier != null and good != null and panel.microphone.recording == good
+  and panel.microphone.previous_recording == earlier and panel.analysis_summary.text == summary
+  and panel.analysis_practice.visible and panel.pronunciation.run_number == worker_run,
+  "A clipped retake preserves both good recordings and their report without starting a recognizer")
+ _check("Recording clipped" in status.text and "lower its input gain" in status.text and "last take is still available" in status.text,
+  "Clipping explains how to retry and confirms the previous take is still playable")
+
+ panel.microphone._begin(clipped, false)
+ await create_timer(0.5).timeout
+ _press(panel, "Stop check")
+ _check("Input clipped" in status.text and panel.microphone.recording == good and panel.analysis_summary.text == summary,
+  "Check mic reports clipping without recording over the previous take")
+
+ await _record_fixture(panel, _capture_fixture(1050, 0.35))
+ var quiet: AudioStreamWAV = panel.microphone.recording
+ _check(quiet != null and quiet != good and panel.microphone.previous_recording == good and "Recording is quiet" in status.text,
+  "A quiet usable recording is kept with a level cue")
+
+ var late_signal := _capture_fixture(6000, 2.0, 1.5)
+ panel.microphone._begin(late_signal, true)
+ panel.microphone.set_process(false)
+ await create_timer(2.2).timeout
+ _check(panel.microphone.monitor.get_discarded_frames() > 0,
+  "Fixture filled the meter before producing its clear sound")
+ _press(panel, "Stop recording")
+ _check(panel.microphone.recording != null and panel.microphone.recording != quiet
+  and panel.microphone.previous_recording == quiet and "Recording ready" in status.text,
+  "Frames missed by the meter cannot make the recorded WAV falsely appear silent")
+ panel.close()
+
+func _capture_fixture(amplitude: int, duration: float, delay := 0.0) -> AudioStreamWAV:
+ const RATE := 16000
+ var pcm := PackedByteArray()
+ var frames := roundi(duration * RATE)
+ pcm.resize(frames * 2)
+ for frame in range(roundi(delay * RATE), frames):
+  pcm.encode_s16(frame * 2, roundi(amplitude * sin(TAU * 220.0 * frame / RATE)))
+ var clip := AudioStreamWAV.new()
+ clip.format = AudioStreamWAV.FORMAT_16_BITS
+ clip.mix_rate = RATE
+ clip.data = pcm
+ return clip
 
 func _has_button(panel: Control, caption: String) -> bool:
  return panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
