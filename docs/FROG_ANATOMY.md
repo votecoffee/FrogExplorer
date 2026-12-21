@@ -219,8 +219,10 @@ python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
 White’s tree frog climbs with a shorter stroke and holds its compact body
 close to the trunk. Its four central toe pads provide the contact points.
 During stance, both tree frogs turn their pad faces toward the bark within
-the reach of the wrist or ankle. The same grip is applied to local and LAN
-poses.
+the reach of the wrist or ankle. Their outer fingers and toes also flex or
+extend toward the trunk's tapered faces while the center pads carry the
+footholds. This correction fades as the foot starts its next reach. Local
+and LAN poses use the same trunk grip.
 
 [High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3)
 

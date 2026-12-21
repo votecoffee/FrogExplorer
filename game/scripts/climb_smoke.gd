@@ -11,6 +11,7 @@ var checks=[]
 var failures=[]
 var bark_coverage={}
 var bark_errors=[]
+var bark_digit_errors:Array[float]=[]
 var bark_measurements={}
 var grab_position_change=0.0
 var grab_rotation_change=0.0
@@ -398,27 +399,55 @@ func sample_bark_contacts():
   var phase=fposmod(pilot.climb_phase+limb.phase_offset,1.0)
   if not limb.planted or phase<.54 or phase>.88:continue
   var tip=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
-  bark_errors.append(tip.distance_to(limb.anchor)/pilot.metrics.factor)
+  var size=pilot.metrics.factor
+  bark_errors.append(tip.distance_to(limb.anchor)/size)
   bark_coverage[limb.bark_tip]=bark_coverage.get(limb.bark_tip,0)+1
+  if phase>.82:continue
+  for digit in limb.grip_digits:
+   var pad=rig.to_global(rig.get_bone_global_pose(digit.tip).origin)
+   var local=WoodlandWorld.trunk_local_point(tree,pad)
+   var outward:Vector3=tree.basis*Vector3(local.x,0.0,local.z).normalized()
+   var clearance=(pad-WoodlandWorld.bark_point(tree,pad,0.0)).dot(outward)/size
+   bark_digit_errors.append(absf(clearance-plant.bark_profile.clearance))
 
-func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
+func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  hold(Vector2.ZERO)
  await step(2)
  pilot.foot_plant.clear()
  pilot.climb_angle=PI-.055
  pilot.position=pilot._trunk_position(tree,pilot.climb_angle,height,pilot.metrics.factor)
+ pilot._sample_climb(0.0)
  hold(move,strafe)
  await step(46)
  bark_coverage.clear()
  bark_errors.clear()
+ bark_digit_errors.clear()
  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
  await step(99)
  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
- var max_error=bark_errors.max() if not bark_errors.is_empty() else INF
+ var sum:float=bark_digit_errors.reduce(func(total,value):return total+value,0.0)
+ return {"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":bark_errors.max() if not bark_errors.is_empty() else INF,
+  "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size()}
+
+func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  var species:Dictionary=FrogPilot.SPECIES[pilot.species]
- bark_measurements[species.file+" / "+label]={"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":max_error}
- check(pilot.mode=="CLIMB" and bark_coverage.size()==4 and max_error<.027,
+ var baseline:Dictionary
+ if label=="ascent":
+  var plant=pilot.foot_plant
+  var profile:Dictionary=plant.bark_profile
+  plant.bark_profile=profile.duplicate()
+  plant.bark_profile.trunk_digit_bend_degrees=Vector2.ZERO
+  baseline=await measure_bark_traverse(move,strafe,height)
+  plant.bark_profile=profile
+ var result=await measure_bark_traverse(move,strafe,height)
+ bark_measurements[species.file+" / "+label]=result
+ check(pilot.mode=="CLIMB" and result.tips_sampled==4 and result.max_normalized_anchor_error_m<.027,
   species.name+" holds all four pad targets in turn during "+label)
+ if not baseline.is_empty():
+  result.uncorrected_outer_pad_error_m=baseline.mean_normalized_outer_pad_error_m
+  check(result.outer_pad_samples>0 and baseline.outer_pad_samples>0
+   and result.mean_normalized_outer_pad_error_m<.8*baseline.mean_normalized_outer_pad_error_m,
+   species.name+" adjusts its outer pads to the bark during ascent")
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
