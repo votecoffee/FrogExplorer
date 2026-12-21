@@ -25,6 +25,7 @@ const GINGER := &"WildGinger"
 const SENSITIVE_FERN := &"SensitiveFern"
 const JEWELWEED := &"SpottedJewelweed"
 const ASTER := &"NewEnglandAster"
+const WHITE_ASTER := &"FlatToppedWhiteAster"
 const DOGWOOD := &"RedOsierDogwood"
 const SPICEBUSH := &"NorthernSpicebush"
 const STRAWBERRY := &"WildStrawberry"
@@ -74,7 +75,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -402,7 +403,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -541,6 +542,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   SENSITIVE_FERN: _sensitive_fern(surface,rng,variant)
   JEWELWEED: _jewelweed(surface,rng,variant)
   ASTER: nectar = _new_england_aster(surface,rng,variant)
+  WHITE_ASTER: nectar = _flat_topped_white_aster(surface,rng,variant)
   DOGWOOD: _dogwood(surface,rng,variant)
   SPICEBUSH: _spicebush(surface,rng,variant)
   CHOKEBERRY: _black_chokeberry(surface,rng,variant)
@@ -2914,6 +2916,50 @@ static func _new_england_aster(surface: SurfaceTool, rng: RandomNumberGenerator,
     var perch := MeadowHeads.aster_head(surface,head,size,twist,older)
     if not older:
      nectar.append(perch)
+ return nectar
+
+static func _flat_topped_white_aster(surface: SurfaceTool, rng: RandomNumberGenerator,
+ stage: int) -> PackedVector3Array:
+ var nectar := PackedVector3Array()
+ var phase := rng.randf_range(0.0,TAU)
+ var height := rng.randf_range(.83,1.21)
+ var facing := _radial(phase)
+ var base := Vector3.DOWN*.012
+ var bend := Vector3.UP*height*.57+facing*.028
+ var crown := Vector3.UP*height*.88+facing*rng.randf_range(.07,.13)
+ var green := Color("#687d4c")
+ Forms.plant_roots(surface,Vector3.ZERO,.019,.15,6,263+stage,SOIL_TONE)
+ Forms.tube(surface,[base,bend,crown],[.0053,.0035,.0017],green,7)
+ for rank in range(stage,12):
+  var t := lerpf(.18,.86,rank/11.0)
+  var joint := base.lerp(bend,t/.57) if t<.57 else bend.lerp(crown,(t-.57)/.31)
+  var heading := _radial(phase+rank*2.399963)
+  var length := lerpf(.152,.076,t)*rng.randf_range(.85,1.16)
+  var tint := Color("#466e42").lerp(Color("#789758"),rng.randf_range(.19,.72)+.10*stage)
+  var blade := PackedVector3Array()
+  for sample in 8:
+   var along := sample/7.0
+   var droop := length*(.18*sin(PI*along)-.49*along*along)
+   blade.append(joint+heading*length*along+Vector3.UP*droop)
+  _ribbon(surface,blade,length*.113,heading.cross(Vector3.UP),tint)
+ # Longer outer peduncles bring the little flower heads up to a common plane.
+ for branch in 5:
+  var heading := _radial(phase+branch*2.399963)
+  var fork := crown.lerp(bend,.10+.12*branch)
+  var radius := rng.randf_range(.061,.146)
+  var joint := Vector3(crown.x,height-.025,crown.z)+heading*radius
+  Forms.tube(surface,[fork,fork.lerp(joint,.55)-heading*.014,joint],[.0025,.0015,.0010],green,5)
+  for rank in 4:
+   var wing := _radial(phase+rank*PI*.5+branch*.93)
+   var head := joint+wing*rng.randf_range(.012,.035)+Vector3.UP*rng.randf_range(.011,.036)
+   Forms.tube(surface,[joint,head-Vector3.UP*.0032],[.00106,.00057],green,5)
+   var size := rng.randf_range(.0078,.0106)
+   var twist := phase+branch*.81+rank*1.21
+   if stage==2 and (rank+branch)%4!=1:
+    MeadowHeads.aster_seed_head(surface,head,size,twist,16)
+   else:
+    var rays := rng.randi_range(5,10)
+    nectar.append(MeadowHeads.flat_topped_aster_head(surface,head,size,twist,rays))
  return nectar
 
 static func _aster_clasping_leaf(surface: SurfaceTool, joint: Vector3, heading: Vector3,

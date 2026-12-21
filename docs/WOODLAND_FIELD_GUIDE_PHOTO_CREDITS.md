@@ -1,11 +1,14 @@
 # Woodland Field Guide photo credits
 
-These photographs are bundled as resized JPEGs for offline use. Each photo retains its stated license. The FrogExplorer source license applies to the game code and its authored field notes.
+These photographs are bundled as JPEGs for offline use. Each photo retains its stated license. The FrogExplorer source license applies to the game code and its authored field notes.
 
 See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the original pond photographs.
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Flat-topped white aster<br>`flat-topped-white-aster-mendon.jpg` | Douglas Goldman · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:DoellingeriaUmb9.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Flat-topped white aster<br>`flat-topped-white-aster-flowers.jpg` | Gilles Ayotte / Université Laval · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Doellingeria_umbellata_15-p.bot-aster.umbel-05.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Flat-topped white aster<br>`flat-topped-white-aster-leaf.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Doellingeria_umbellata_umbellata_adaxial_leaf_surface.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Eastern diamondback rattlesnake<br>`eastern-diamondback-rattlesnake.jpg` | James Lyon / USFWS · [U.S. Fish & Wildlife Service](https://www.fws.gov/media/eastern-diamondback-rattlesnake-0) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
 | Four-toed salamander<br>`four-toed-salamander-moss.jpg` | Peter Paplanus · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-Toed_Salamander_%28Hemidactylium_scutatum%29_%2830634944796%29.jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Four-toed salamander<br>`four-toed-salamander-back.jpg` | Biojoe56 / Jose Lefebvre · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Four-toed_salamander_dorsal_%28cropped%29.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |

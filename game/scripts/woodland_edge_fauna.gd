@@ -28,8 +28,9 @@ func _ready() -> void:
  _deer(Vector2(32.6,-6.6),1.0)
  for patch: Vector2 in [Vector2(4.4,3.99),Vector2(-4.35,3.61),Vector2(15.6,-2.13),Vector2(33.4,-9.6)]:
   _cottontail(patch)
- if habitat_sites.has(&"backshore_rabbit"):
-  _cottontail(habitat_sites[&"backshore_rabbit"].center)
+ for key in [&"backshore_rabbit",&"mountain_meadow_rabbit"]:
+  if habitat_sites.has(key):
+   _cottontail(habitat_sites[key].center)
  _kingfisher(Vector2(.51,-3.37),Vector2(.4,-1.22),false)
  var edge: Vector2 = shoreline_at.call(2.78)
  var bank := (edge-lake_center).normalized()

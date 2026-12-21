@@ -248,6 +248,7 @@ func _woodland() -> void:
  _ridge_ecology(map)
  _northern_expansion(map)
  _mountain_cove(map)
+ _mountain_meadow(map)
  _summit_plants(map)
  _tree_surfaces(map)
  _hemlock_forms(map)
@@ -2135,6 +2136,40 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  _check(map.pond_droplets.is_empty(),"Cove droplets disappear when they return to the mountain lake surface")
  map.pond_ripples.pop_back()
 
+func _mountain_meadow(map: WoodlandWorld) -> void:
+ var habitats := map.wildlife_habitats
+ var population := map.habitat_population
+ var moose: Dictionary = population.animal_sites.get(&"cow-moose",{})
+ var elk: Dictionary = population.animal_sites.get(&"elk-range",{})
+ var rabbit: Dictionary = population.animal_sites.get(&"mountain_meadow_rabbit",{})
+ var swale: Transform3D = habitats.terrain_at.call(Landforms.MEADOW_SWALE)
+ var shoulder: Transform3D = habitats.terrain_at.call(Landforms.MEADOW_SWALE+Vector2(0,4.4))
+ _check(not rabbit.is_empty() and habitats.region_at(Landforms.MEADOW_LOOKOUT)==Landforms.RIDGE_MEADOW
+  and _dry_trail_grade(map,Trails.CONNECTORS.mountain_meadow)<.75
+  and swale.origin.y<shoulder.origin.y-.24 and not is_finite(habitats.water_at.call(Landforms.MEADOW_SWALE)),
+  "The meadow spur reaches a dry lookout over a lower swale with a cottontail patrol")
+ var white_asters := 0
+ var clear_browse := not moose.is_empty() and not elk.is_empty()
+ for bed: Dictionary in population.plant_beds:
+  if bed.region!=Landforms.RIDGE_MEADOW:
+   continue
+  if bed.species==Plants.WHITE_ASTER:
+   white_asters += bed.plants.size()
+  if bed.species==Plants.DOGWOOD and clear_browse:
+   for pose: Transform3D in bed.plants:
+    var point := Vector2(pose.origin.x,pose.origin.z)
+    clear_browse = clear_browse and point.distance_to(moose.center)>moose.radius+.42
+    clear_browse = clear_browse and point.distance_to(elk.center)>elk.radius+.42
+ _check(white_asters>=42 and clear_browse and map.field_guide.has_subject("Flat-topped white aster"),
+  "Both swale margins have white asters in the Field Guide and the large-animal routes clear the thickets")
+ var grass := map.get_node_or_null(^"WoodlandExpansion/MountainMeadowGrass") as MultiMeshInstance3D
+ _check(grass!=null and grass.multimesh.instance_count>600,
+  "Low grass covers the open meadow around the flowering swale")
+ var resident := map.edge_fauna.rabbits.filter(func(actor: Dictionary) -> bool:
+  return actor.node.get_meta("habitat_id",&"")==Landforms.RIDGE_MEADOW)
+ _check(resident.size()==1 and resident[0].node.is_visible_in_tree(),
+  "The mountain meadow cottontail spawns on the dry forest edge")
+
 func _ridge_ecology(map: WoodlandWorld) -> void:
  var habitats := map.wildlife_habitats
  var stops: Array = [Landforms.ridge_site(Vector2(-135,-146)),Landforms.ridge_site(Vector2(-158,-151)),Landforms.OVERLOOK]
@@ -2323,9 +2358,9 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
  var workers := map.small_fauna.bumblebees.filter(func(worker: Dictionary) -> bool: return not worker.hanging)
  var mint: PackedVector3Array = map.vegetation.meadow_flowers.get(Plants.VIRGINIA_MOUNTAIN_MINT,PackedVector3Array())
  var flowers := map.small_fauna.habitat_flowers
- _check(workers.size()==4 and map.field_guide.has_subject("Common eastern bumble bee"),
-  "Four common eastern bumble bee workers and their Field Guide entry are present")
- var sites := {&"pond_meadow":0,&"ontario_backshore_meadow":0}
+ _check(workers.size()==5 and map.field_guide.has_subject("Common eastern bumble bee"),
+  "Five common eastern bumble bee workers and their Field Guide entry are present")
+ var sites := {&"pond_meadow":0,&"ontario_backshore_meadow":0,Landforms.RIDGE_MEADOW:0}
  var on_mint := 0
  for worker: Dictionary in workers:
   var bee: Bumblebee = worker.node
@@ -2333,6 +2368,8 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
   var wing := bee.wings[0]
   var region: StringName = bee.get_meta("habitat_id",&"")
   var aster: PackedVector3Array = flowers.get(region,{}).get(Plants.ASTER,PackedVector3Array())
+  var white: PackedVector3Array = flowers.get(region,{}).get(Plants.WHITE_ASTER,PackedVector3Array())
+  var mixed := region==Landforms.RIDGE_MEADOW and stops.size()==2 and white.has(stops[0]) and aster.has(stops[1])
   var uses_mint := stops.size()>=2
   var uses_aster := stops.size()>=2
   for stop: Vector3 in stops:
@@ -2340,6 +2377,7 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
    uses_aster = uses_aster and aster.has(stop)
   if uses_mint:on_mint += 1
   if uses_aster and sites.has(region):sites[region] += 1
+  if mixed:sites[region] += 1
   var visited := {}
   var in_flight := false
   var in_meadow := true
@@ -2355,10 +2393,11 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
     if distance<.004 and absf(wing.rotation.y)>1.0:
      visited[stop] = true
    in_flight = in_flight or (not near_flower and absf(wing.rotation.y)<.30)
-  _check((uses_mint or uses_aster) and in_meadow and visited.size()==stops.size() and in_flight,
+  _check((uses_mint or uses_aster or mixed) and in_meadow and visited.size()==stops.size() and in_flight,
    "%s visits its rendered flower heads over dry %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
- _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1,
-  "Pond Meadow has two workers on mint and one on asters, and Backshore Meadow has an aster worker")
+ _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1
+  and sites[Landforms.RIDGE_MEADOW]==1,
+  "Pond and Backshore Meadows retain their workers, and an Adirondack worker visits both kinds of aster")
  _ridge_pollinators(map)
  _meadow_monarch(map,&"ontario_backshore_meadow")
  _meadow_monarch(map,&"pond_meadow")

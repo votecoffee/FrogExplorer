@@ -146,7 +146,7 @@ func _check_habitat_map() -> void:
   "Both Woodland maps show Lake Ontario across the top and the Adirondacks in the northeast")
  _check(labels.has("Signed trail") and view.trails == map.Trails.routes() and mini.trails == view.trails
   and [map.Trails.WETLAND_LOOP,Landforms.MOUNTAIN_LAKE_PATH,map.Trails.CONNECTORS.mountain_cove,
-   Landforms.OAK_OPENING_PATH,
+   Landforms.OAK_OPENING_PATH,map.Trails.CONNECTORS.mountain_meadow,
    map.Trails.CONNECTORS.north_shore].all(func(path: Array) -> bool: return view.trails.has(path)),
   "The overhead map and thumbnail draw the wetland, mountain lake, oak opening and north shore routes")
  var profiles: Dictionary = map.HabitatDetails.PROFILES.data
@@ -180,6 +180,11 @@ func _check_habitat_map() -> void:
   and "common green darner" in map.details.section_labels.insects.text
   and map.target.distance_to(Landforms.MOUNTAIN_COVE_LANDING)<.02 and not map.jump_button.disabled,
   "The Mountain Lake profile describes its insects and selects the dry cove approach")
+ await _click_legend("Adirondack Meadow")
+ _check(map.details.habitat_name.text=="Adirondack Meadow"
+  and "bumble bee" in map.details.section_labels.insects.text
+  and map.target.distance_to(Landforms.MEADOW_LOOKOUT)<.02 and not map.jump_button.disabled,
+  "The Adirondack Meadow profile selects the marked lookout and introduces its pollinator")
  map._inspect(null)
  map._layout_popup(Vector2(640,420))
  await process_frame

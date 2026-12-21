@@ -37,6 +37,7 @@ const CONNECTORS := {
  &"wetland_loop":WETLAND_LOOP,
  &"fire_tower":[Landforms.OVERLOOK,Landforms.FIRE_TOWER_TRAIL],
  &"mountain_cove":[Landforms.MOUNTAIN_LAKE_LOOKOUT,Vector2(63.25,146.1),Landforms.MOUNTAIN_COVE_LANDING],
+ &"mountain_meadow":[Landforms.MOUNTAIN_APPROACH[6],Vector2(127.2,62.1),Landforms.MEADOW_LOOKOUT],
  &"north_shore":[Landforms.BEACH_PATH[8],Vector2(101,32),Vector2(129,39),Vector2(145,48),
   Vector2(155,65),Vector2(158,88),Vector2(159,111),Landforms.MOUNTAIN_APPROACH[8]],
 }
@@ -75,6 +76,9 @@ const WAYPOSTS := {
   ["Maple Swamp",CONNECTORS.bog_swamp[1]],["Gorge & Marsh",CONNECTORS.gorge_bog[-2]]]],
  &"ridge_approach":[Landforms.MOUNTAIN_APPROACH[3],Landforms.MOUNTAIN_APPROACH[3]+Vector2(-.9,1),[
   ["Adirondack Ridge",Landforms.MOUNTAIN_APPROACH[4]],["Vernal Pond",Landforms.MOUNTAIN_APPROACH[2]]]],
+ &"mountain_meadow":[Landforms.MOUNTAIN_APPROACH[6],Landforms.MOUNTAIN_APPROACH[6]+Vector2(.08,-1.21),[
+  ["Meadow Overlook",CONNECTORS.mountain_meadow[1]],["Ridge Trailhead",Landforms.MOUNTAIN_APPROACH[7]],
+  ["Vernal Pond",Landforms.MOUNTAIN_APPROACH[5]]]],
  &"ridge_switchbacks":[Landforms.RIDGE_PATH[0],Landforms.RIDGE_PATH[0]+Vector2(1.1,0),[
   ["Spruce–Fir Forest & Fire Tower",Landforms.RIDGE_PATH[1]],["Mountain Lake",Landforms.MOUNTAIN_LAKE_PATH[-2]],
   ["Vernal Pond",Landforms.MOUNTAIN_APPROACH[-2]]]],

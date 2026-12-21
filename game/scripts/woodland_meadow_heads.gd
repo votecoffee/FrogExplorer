@@ -246,12 +246,40 @@ static func _aster_involucre(surface: SurfaceTool, center: Vector3, size: float,
    Forms.leaf_triangle(surface,elbow-side,tip,ridge,Vector2(0,um),Vector2(.5,u1),Vector2(.5,um),ink)
    Forms.leaf_triangle(surface,elbow+side,ridge,tip,Vector2(1,um),Vector2(.5,um),Vector2(.5,u1),ink)
 
-static func aster_seed_head(surface: SurfaceTool, center: Vector3, size: float, phase: float) -> void:
+static func flat_topped_aster_head(surface: SurfaceTool, center: Vector3, size: float,
+ phase: float, rays: int) -> Vector3:
+ var green := Color("#738049")
+ Forms.tube(surface,[center-Vector3.UP*size*.43,center-Vector3.UP*size*.20,center],
+  [size*.10,size*.275,size*.278],green,9)
+ for bract in 13:
+  var direction := _radial(phase+TAU*bract/13.0)
+  var base := center+direction*size*.158-Vector3.UP*size*.35
+  var tip := center+direction*size*.294+Vector3.UP*size*(.022+.06*sin(bract*1.7))
+  Forms.leaflet(surface,base,tip,direction.cross(Vector3.UP),size*.12,size*.012,green.lightened(.12))
+ for ray in rays:
+  var direction := _radial(phase+ray*TAU/rays)
+  var base := center+direction*size*.25+Vector3.UP*size*.02
+  _aster_ray(surface,base,direction,size*(.75+.10*sin(ray*2.5+phase)),size*.096,
+   .16+.068*sin(ray*2.3),Color("#f7f3de").lightened(.22*sin(ray+phase)))
+ var perch := center
+ var count := 18+roundi(6.0*(1.0+sin(phase)))
+ for floret in count:
+  var progress := sqrt((floret+.5)/count)
+  var direction := _radial(phase+floret*2.399963)
+  var base := center+direction*size*.235*progress+Vector3.UP*size*(.03+.049*(1.0-progress))
+  var tint := Color("#e3bb30").lerp(Color("#ae732d"),progress*.37)
+  var tip := _aster_disc_floret(surface,base,direction,size*1.14,ASTER_OPEN_DISK_UV,tint,progress>.28)
+  if tip.y>perch.y:
+   perch = tip
+ return perch
+
+static func aster_seed_head(surface: SurfaceTool, center: Vector3, size: float, phase: float,
+ seeds := 42) -> void:
  _aster_involucre(surface,center,size,phase,true)
  var disk := center+Vector3.UP*size*.065
  Forms.cluster(surface,disk,Vector3(.278,.151,.278)*size,phase,Color("#806d4a"),11,4,.17)
- for seed in 42:
-  var reach := sqrt((seed+.51)/42.0)
+ for seed in seeds:
+  var reach := sqrt((seed+.51)/float(seeds))
   var direction := _radial(phase+seed*2.399963)
   var axis := (Vector3.UP+direction*(.22+.92*reach)).normalized()
   var side := axis.cross(direction).normalized()

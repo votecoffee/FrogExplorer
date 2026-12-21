@@ -214,6 +214,7 @@ func _ready() -> void:
  _understory()
  _regional_plants()
  _backshore_plants()
+ _mountain_meadow_grass()
  _trail_margins()
  _wetlands()
  _fen()
@@ -999,6 +1000,38 @@ func _summit_pockets(stones: Node3D, bounds: AABB) -> void:
  for species: StringName in beds:
   for batch in Plants.planting_batches(species,beds[species],leaves):
    _batch(pockets,batch.label,batch.mesh,batch.poses,species)
+
+func _mountain_meadow_grass() -> void:
+ var samples := RandomNumberGenerator.new()
+ samples.seed = 423761
+ var surface := Forms.start()
+ for blade in 14:
+  var lean := Vector3(cos(blade*2.399963),0.0,sin(blade*2.399963))
+  var root := lean*samples.randf_range(.02,.14)
+  var length := samples.randf_range(.064,.205)
+  var tip := root+Vector3.UP*length+lean*length*samples.randf_range(.24,.62)
+  var color := Color("#647b3d").lerp(Color("#a19858"),samples.randf_range(.0,.71))
+  Forms.leaflet(surface,root,tip,lean.cross(Vector3.UP),length*.047,length*.22,color)
+ var skin := Plants.material()
+ skin.set_shader_parameter("wind_strength",.033)
+ var grass := Forms.finish(surface)
+ grass.surface_set_material(0,skin)
+ var poses: Array[Transform3D] = []
+ var center := Landforms.LARGE_ANIMAL_MEADOW
+ for row in 52:
+  for column in 72:
+   var point := center+Vector2(column-35.5,row-25.5)*.76
+   point += Vector2(samples.randf_range(-.32,.32),samples.randf_range(-.32,.32))
+   if not Landforms.mountain_meadow_contains(point) or Trails.cover(point)>.41:
+    continue
+   var drift := .56+.19*sin(point.x*.66+point.y*.81)+.15*cos(point.x*.39-point.y*.48)
+   if samples.randf()>drift:
+    continue
+   var floor := terrain_pose(point)
+   var scale := Vector3(samples.randf_range(.87,1.34),samples.randf_range(.72,1.32),1.0)
+   var frame := floor.basis*Basis(Vector3.UP,samples.randf_range(0.0,TAU))
+   poses.append(Transform3D(frame.scaled_local(scale),floor.origin-Vector3.UP*.014))
+ _batch(self,&"MountainMeadowGrass",grass,poses)
 
 func _backshore_plants() -> void:
  var group := Node3D.new()
@@ -2294,7 +2327,7 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
   group.name = region
   cover.add_child(group)
   for species: StringName in layout[region]:
-   var forage := species in [Plants.ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED,Plants.BOG_BILBERRY]
+   var forage := species in [Plants.ASTER,Plants.WHITE_ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED,Plants.BOG_BILBERRY]
    var grips := PackedVector3Array()
    var host := (region==&"ontario_barrier_bay" and species==Plants.PICKEREL) \
     or (region in [&"woodland_lakeshore",Landforms.RIDGE_LAKE] and species==Plants.BUR_REED)

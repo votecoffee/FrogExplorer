@@ -678,7 +678,7 @@ func check_conifer_crowns(expansion: Node3D, trailside: Node3D) -> void:
 
 func check_western_ny_wildlife(game, wildlife: Node3D) -> void:
  var world: WoodlandWorld = game.woodland
- check(wildlife.deer.size()==2 and wildlife.rabbits.size()==5 and wildlife.kingfishers.size()==2
+ check(wildlife.deer.size()==2 and wildlife.rabbits.size()==6 and wildlife.kingfishers.size()==2
   and wildlife.find_children("*","CollisionObject3D",true,false).is_empty(),
   "White-tailed deer, eastern cottontails and belted kingfishers inhabit the woodland")
  var saved_time: float = wildlife.seconds

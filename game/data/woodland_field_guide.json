@@ -2620,6 +2620,57 @@
         }
       ]
     },
+    "Flat-topped white aster": {
+      "scientific_name": "Doellingeria umbellata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "flat-topped-white-aster-mendon.jpg",
+          "text": "A colony of flat-topped white asters at Mendon Ponds Park in Monroe County, New York.",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:DoellingeriaUmb9.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "flat-topped-white-aster-leaf.jpg",
+          "text": "The smooth-edged, pointed blade shows a strong midrib and curved side veins.",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Doellingeria_umbellata_umbellata_adaxial_leaf_surface.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "flat-topped-white-aster-flowers.jpg",
+          "text": "A close view of the white ray florets, yellow disk florets and green bracts beneath each head.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Doellingeria_umbellata_15-p.bot-aster.umbel-05.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Moist meadows, wet thickets, streambanks and forest openings. In Woodland, look along the shallow swale below the Adirondack Meadow overlook. Bumble bees visit the flower heads in late summer."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Unequal branches bring many small flower heads to approximately the same height. Each head usually has five to ten white ray florets around a yellow disk. Alternate, lance-shaped leaves have smooth margins and attach directly to the stem or narrow to a very short stalk. Dry fruits carry a tuft of fine bristles."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Flat-topped white aster",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=250066485"
+        },
+        {
+          "type": "link",
+          "title": "Wild Adirondacks · Flat-topped white aster",
+          "url": "https://www.wildadirondacks.org/adirondack-wildflowers-flat-topped-white-aster-doellingeria-umbellata.html"
+        }
+      ]
+    },
     "Fragrant water lily": {
       "scientific_name": "Nymphaea odorata",
       "content": [

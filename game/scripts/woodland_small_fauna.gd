@@ -113,6 +113,12 @@ func _ready() -> void:
  for region: StringName in bilberry_sites:
   var bilberries: Dictionary = habitat_flowers.get(region,{})
   _add_bumblebee(_bee_flower_stops(bilberries,Plants.BOG_BILBERRY,bilberry_sites[region],1.65),true)
+ var upland: Dictionary = habitat_flowers.get(Landforms.RIDGE_MEADOW,{})
+ var patch := Landforms.MEADOW_FLOWERS
+ var white := _nearest_bloom(upland,Plants.WHITE_ASTER,patch,1.48)
+ var purple := _nearest_bloom(upland,Plants.ASTER,patch+Vector2(1.05,.37),1.48)
+ if white.is_finite() and purple.is_finite():
+  _add_bumblebee(PackedVector3Array([white,purple]))
  _process(0.0)
 
 func _fen_checkerspots() -> void:

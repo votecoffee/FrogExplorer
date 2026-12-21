@@ -72,6 +72,7 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  _site(&"creek_strider_pool",&"woodland_creek",_creek_side(27.65,.39),1.9,.19,Medium.WATER,Vector2(.04,.40))
  _site(&"bay_muskrat",&"ontario_barrier_bay",bay+Vector2(-24.5,8.9),4.3,1.04,Medium.WATER,Vector2(.32,1.67))
  _site(&"backshore_rabbit",&"ontario_backshore_meadow",Vector2(110.4,22.1),4.2,1.16,Medium.DRY,Vector2(.14,2.7))
+ _site(&"mountain_meadow_rabbit",Landforms.RIDGE_MEADOW,Vector2(105.8,67.8),1.3,1.16,Medium.DRY,Vector2(2.0,8.8))
  _site(&"dune_ant_west",&"ontario_dune_woodland",_coast_at(124.3,9.8),2.6,.70,Medium.DRY,Vector2(.30,3.8))
  _site(&"dune_ant_east",&"ontario_dune_woodland",_coast_at(196.7,9.2),2.6,.70,Medium.DRY,Vector2(.30,3.8))
  _site(&"wood-duck",&"ontario_barrier_bay",bay+Vector2(-15.5,10.1),6.6,1.75,Medium.WATER,Vector2(.22,1.08))
@@ -140,6 +141,14 @@ func _habitat_extensions(layout: Dictionary) -> void:
   [Landforms.RIDGE_LAKE,Plants.SPATTERDOCK,Vector2(57.8,147.0),Vector2(2.05,1.42),Medium.WATER,Vector2(.42,.93),13],
   [Landforms.RIDGE_LAKE,Plants.SPATTERDOCK,Vector2(57.5,152.1),Vector2(2.12,1.51),Medium.WATER,Vector2(.43,.95),16],
   [Landforms.RIDGE_LAKE,Plants.IRIS,Vector2(61.5,151.65),Vector2(1.44,1.65),Medium.BANK,Vector2(.035,.36),16],
+  [Landforms.RIDGE_MEADOW,Plants.WHITE_ASTER,Landforms.MEADOW_FLOWERS,Vector2(2.7,1.4),Medium.DRY,Vector2(2.1,6.1),32],
+  [Landforms.RIDGE_MEADOW,Plants.WHITE_ASTER,Vector2(110.8,65.7),Vector2(3.2,1.9),Medium.DRY,Vector2(2.1,6.1),38],
+  [Landforms.RIDGE_MEADOW,Plants.ASTER,Landforms.MEADOW_FLOWERS+Vector2(1.12,.38),Vector2(1.72,.92),Medium.DRY,Vector2(2.1,6.4),18],
+  [Landforms.RIDGE_MEADOW,Plants.SEDGE,Landforms.MEADOW_SWALE,Vector2(6.3,2.28),Medium.DRY,Vector2(2.1,6.1),77],
+  [Landforms.RIDGE_MEADOW,Plants.SEDGE,Vector2(109.9,67.2),Vector2(3.1,2.0),Medium.DRY,Vector2(2.1,6.1),46],
+  [Landforms.RIDGE_MEADOW,Plants.DOGWOOD,Vector2(104.6,65.73),Vector2(2.4,1.32),Medium.DRY,Vector2(2.1,6.1),16],
+  [Landforms.RIDGE_MEADOW,Plants.DOGWOOD,Vector2(109.0,64.45),Vector2(2.4,1.35),Medium.DRY,Vector2(2.1,6.1),17],
+  [Landforms.RIDGE_MEADOW,Plants.LITTLE_BLUESTEM,Vector2(129.6,67.45),Vector2(5.36,2.7),Medium.DRY,Vector2(2.1,7.8),42],
  ]
  for plot in plots:
   _plant_plot(plot,layout)
@@ -182,6 +191,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  var count: int = plot[6]
  var planting: Array[Transform3D] = []
  var separation := .30 if species==Plants.DOGWOOD else .14
+ if species==Plants.WHITE_ASTER:
+  separation = .37
  if species==Plants.SPATTERDOCK:
   separation = .73
  var azimuth := _rng.randf_range(0.0,TAU)
@@ -201,8 +212,11 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    continue
   var size := _rng.randf_range(.68,1.16)
   var yaw := _rng.randf_range(0.0,TAU)
+  var embed := .012
+  if region==Landforms.RIDGE_MEADOW and species==Plants.SEDGE:
+   embed = size*(.119+.024*sin(point.x*2.61+point.y*1.98))
   var pose := Plants.wild_celery_pose(support.origin,planting_origin.y,yaw,size) if species==Plants.CELERY \
-   else Plants.planting_pose(support,yaw,size,.012)
+   else Plants.planting_pose(support,yaw,size,embed)
   if species==Plants.SPATTERDOCK:
    var depth := planting_origin.y-support.origin.y
    var shape := Vector3(size,depth/Plants.SPATTERDOCK_STEM_DEPTH,size)

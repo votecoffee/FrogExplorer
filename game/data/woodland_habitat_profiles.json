@@ -169,11 +169,12 @@
     "tip": "Follow the Shallow Cove sign to wade in along the open gravel shelf. Take the switchbacks for a view from the fire tower."
   },
   "adirondack_meadow": {
-    "description": "A broad, gently rolling grassland breaks up the wooded lower slopes. The walking trail skirts the open interior.",
-    "reference": "Openings at the edge of Adirondack mixed forest.",
-    "plants": "Little bluestem, sedges and New England asters.",
-    "animals": "A moose can browse here when the optional model is installed. Elk once lived in the Adirondacks.",
-    "tip": "Look across the open ground from the path."
+    "description": "A shallow swale follows the forest edge below a broad, gently rolling grassland. A short spur ends at an overlook above the flowers and brush.",
+    "reference": "Old fields and mixed woodland openings around Lake Placid, including the Heaven Hill Trails.",
+    "plants": "Flat-topped white aster, New England aster, tussock sedge and red-osier dogwood in the swale. Little bluestem grows on the sunny rise.",
+    "animals": "An eastern cottontail forages near the dogwood. An optional moose uses the open meadow when its model is installed. Elk once lived in the Adirondacks.",
+    "insects": "A common eastern bumble bee visits both kinds of aster.",
+    "tip": "Follow the Meadow Overlook arrow. Look for the low, white flower clusters below the trail."
   },
   "oak_opening": {
     "description": "Scattered white oaks stand above sunlit grasses and wildflowers. The gaps between trees give this oak savanna a different character from the surrounding woods.",
