@@ -3932,6 +3932,48 @@
         }
       ]
     },
+    "Map lichen": {
+      "scientific_name": "Rhizocarpon geographicum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "map-lichen-rock.jpg",
+          "text": "Yellow-green colonies spread across bare, exposed rock. Each patch has an irregular outline.",
+          "credit": "er-birds",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rhizocarpon_geographicum_82356460.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "thallus",
+          "file": "map-lichen-thallus.jpg",
+          "text": "Dark lines border the yellow-green plates, called areoles. The round black discs among them are spore-producing structures called apothecia.",
+          "credit": "Lairich Rig / Geograph",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_%22Map_Lichen%22_-_Rhizocarpon_geographicum_-_geograph.org.uk_-_954017.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Map lichens grow tightly attached to hard siliceous rock such as granite. Find Woodland’s colonies on exposed slabs beside the Adirondack overlook, fire tower and upper switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The yellow-green crust breaks into small plates separated by dark seams. Several related map lichens look alike. Specialists examine features such as spores and chemistry to tell them apart."
+        },
+        {
+          "type": "link",
+          "title": "Canadian Museum of Nature · Putting Map Lichens on the Map",
+          "url": "https://nature.ca/en/putting-map-lichens-on-the-map/"
+        },
+        {
+          "type": "link",
+          "title": "British Lichen Society · Rhizocarpon geographicum",
+          "url": "https://britishlichensociety.org.uk/resources/species-accounts/rhizocarpon-geographicum"
+        }
+      ]
+    },
     "Rock polypody": {
       "scientific_name": "Polypodium virginianum",
       "content": [

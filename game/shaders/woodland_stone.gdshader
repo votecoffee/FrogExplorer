@@ -13,6 +13,8 @@ uniform bool bedded_outcrop = false;
 uniform vec4 bedding_plane = vec4(0.0, 1.0, 0.0, 0.0);
 uniform vec4 ground_grade = vec4(0.0);
 uniform vec4 spring_channels = vec4(0.0);
+// Center and radii of an exposed lichen colony, in metres on the slab's upper face.
+uniform vec4 map_lichen_patch = vec4(0.0);
 varying vec3 stone_position;
 varying vec3 stone_normal;
 varying vec3 world_position;
@@ -42,6 +44,36 @@ vec4 sample_rock(vec3 p, vec3 normal) {
  return texture(surface_scan, p.zy + vec2(0.47,0.19)) * weights.x
       + texture(surface_scan, p.xz + vec2(0.13,0.76)) * weights.y
       + texture(surface_scan, p.xy) * weights.z;
+}
+
+vec4 map_lichen_areoles(vec2 position) {
+ vec2 base = floor(position);
+ vec2 at = fract(position);
+ float nearest = 8.0;
+ float next_nearest = 8.0;
+ float pigment = 0.0;
+ vec2 grain_center = vec2(0.0);
+ for (int y = -1; y <= 1; y++) {
+  for (int x = -1; x <= 1; x++) {
+   vec2 offset = vec2(float(x), float(y));
+   vec2 cell = base + offset;
+   vec2 seed = vec2(hash(vec3(cell, 5.3)), hash(vec3(cell, 19.7)));
+   vec2 relative = offset + mix(vec2(.13), vec2(.87), seed) - at;
+   float distance_squared = dot(relative, relative);
+   if (distance_squared < nearest) {
+    next_nearest = nearest;
+    nearest = distance_squared;
+    grain_center = relative;
+    pigment = hash(vec3(cell, 40.3));
+   } else {
+    next_nearest = min(next_nearest, distance_squared);
+   }
+  }
+ }
+ float gap = sqrt(next_nearest) - sqrt(nearest);
+ float apothecium = (1.0 - smoothstep(.10, .18, length(grain_center + vec2(.14, -.09))))
+  * step(.72, pigment);
+ return vec4(gap, pigment, apothecium, nearest);
 }
 
 void vertex() {
@@ -146,6 +178,29 @@ void fragment() {
  tone = mix(tone,vec3(.17,.128,.085) * (.73 + .42 * scan.a),dust);
  tone = mix(tone,vec3(.090,.128,.048) * (.65 + .42 * scan.a + .24 * grit),moss);
  tone = mix(tone,vec3(.076,.105,.043) * (.61 + .36 * scan.a),algae * .63);
+ if (map_lichen_patch.z > 0.0) {
+  // A tight crust follows the stone. Its yellow-green plates and black spore discs
+  // are distinct from the broader gray patches on the surrounding rock.
+  vec2 surface = stone_position.xz + stone_position.y * vec2(.16, -.09);
+  vec3 scatter = vec3(surface * 6.8, world_position.y * .34);
+  vec2 shape = vec2(grain(scatter), grain(scatter + vec3(8.3, 2.9, 1.5))) - .5;
+  vec2 colony_offset = (surface + shape * .16 - map_lichen_patch.xy) / map_lichen_patch.zw;
+  float rim = length(colony_offset) + .42 * (colony_detail - .5);
+  float lobes = .69 * grain(p * 13.1) + .31 * colony_detail;
+  float islands = smoothstep(.37, .62, lobes + .12 * (1.0 - rim));
+  float core = 1.0 - smoothstep(.24, .72, rim);
+  float crust = max(core, islands) * (1.0 - smoothstep(.87, 1.15, rim));
+  crust *= smoothstep(.27, .66, n.y) * dry;
+  vec2 cells = (surface + shape * .033) * 128.0;
+  vec4 pores = map_lichen_areoles(cells);
+  float resolution = 1.0 - smoothstep(.42, 1.28, length(fwidth(cells)));
+  float plates = smoothstep(.072, .18, pores.x + .11 * (grit - .50));
+  float dark = max(1.0 - plates, pores.z);
+  vec3 stained = mix(vec3(.32,.37,.085), vec3(.58,.59,.171), .52 * pores.y + .48 * coarse);
+  vec3 crust_tone = mix(stained * (.75 + .31 * grit), vec3(.045,.055,.028), dark * resolution * .85);
+  tone = mix(tone, crust_tone, crust * .94);
+  relief += crust * plates * resolution * (.00054 + pores.w * .00045);
+ }
  float soaked_tone = creek_pebbles ? 0.67 + 0.10 * coarse : 0.57;
  ALBEDO = tone * mix(1.0,soaked_tone,wet);
  float wet_roughness = creek_pebbles ? 0.47 : 0.36;

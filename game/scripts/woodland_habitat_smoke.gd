@@ -251,6 +251,7 @@ func _woodland() -> void:
  _mountain_meadow(map)
  _woodland_edge_grass(map)
  _summit_plants(map)
+ _summit_map_lichen(map)
  _tree_surfaces(map)
  _hemlock_forms(map)
  _white_pine_forms(map)
@@ -2493,6 +2494,35 @@ func _summit_plants(map: WoodlandWorld) -> void:
     and absf(base.y-contact.origin.y)<.02 and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_LEDGE
   _check(specimens.size()>=9 and sheltered and map.field_guide.has_subject(species),
    "%s stays low to the granite outside the summit path (%d plants)" % [species,specimens.size()])
+
+func _summit_map_lichen(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var shelves := expansion.get_node(^"RidgeAndShoreStones/MapLichenLedges")
+ var colonies: Array = map.field_guide.fixed_by_species.get("Map lichen",[])
+ var rock_names := {}
+ var fits := true
+ for colony: Dictionary in colonies:
+  var base: Vector3 = colony.base
+  var point := Vector2(base.x,base.z)
+  var at := expansion.to_global(base)
+  var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*.06,at-Vector3.UP*.09,1)
+  var hit := expansion.get_world_3d().direct_space_state.intersect_ray(ray)
+  var stone: MeshInstance3D = null if hit.is_empty() else hit.collider.get_parent()
+  if stone==null or stone.get_parent()!=shelves:
+   fits = false
+   continue
+  rock_names[stone.name] = true
+  var material := stone.material_override as ShaderMaterial
+  var patch: Vector4 = material.get_shader_parameter("map_lichen_patch")
+  fits = fits and absf(at.y-hit.position.y)<.008 and patch.z>0.0 and patch.w>0.0
+  fits = fits and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_LEDGE
+  fits = fits and Landforms.trail_cover(point)<.08 and Trails.cover(point)<.08
+  var from_tower := (point-Landforms.FIRE_TOWER).rotated(-.16)
+  fits = fits and maxf(absf(from_tower.x),absf(from_tower.y))>3.25
+  fits = fits and not is_finite(map.wildlife_habitats.water_at.call(point))
+  fits = fits and map.field_guide.nearby(base+Vector3.UP*.07,map.global_position,.18).has("Map lichen")
+ _check(fits and colonies.size()==3 and rock_names.size()==3 and WoodlandWorld.FieldGuide.category("Map lichen")=="Fungus",
+  "Map lichen can be discovered on three solid, exposed granite slabs clear of the trails and tower")
 
 func _sandwort_forms(map: WoodlandWorld) -> void:
  var pockets := map.get_node(^"WoodlandExpansion/RidgeAndShoreStones/SummitSoilPockets")

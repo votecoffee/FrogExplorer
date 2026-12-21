@@ -175,6 +175,11 @@ func _check_habitat_map() -> void:
   and "Goodnow Mountain" in map.details.section_labels.reference.text
   and map.target.distance_to(Landforms.FIRE_TOWER_TRAIL)<.02,
   "The Fire Tower legend entry describes the lookout and selects the stair approach")
+ await _click_legend("Adirondack Ledges")
+ _check(map.details.habitat_name.text=="Adirondack Ledges"
+  and "Map lichen" in map.details.section_labels.plants.text
+  and map.target.distance_to(Landforms.OVERLOOK)<.02,
+  "The Adirondack Ledges profile points to the overlook and introduces map lichen")
  await _click_legend("Adirondack Mountain Lake")
  _check(map.details.habitat_name.text=="Adirondack Mountain Lake"
   and "common green darner" in map.details.section_labels.insects.text

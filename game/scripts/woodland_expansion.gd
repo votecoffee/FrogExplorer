@@ -947,6 +947,7 @@ func _regional_rock_fields() -> void:
  slab.surface_set_material(0,Stone.material(0,.19))
  _batch(group,&"RidgeGranite",slab,ridge_scree)
  _summit_pockets(group,slab.get_aabb())
+ _map_lichen_ledges(group)
  _polypody_boulders(group)
  _cove_stones(group)
  var beach: Array[Transform3D] = []
@@ -980,6 +981,35 @@ func _regional_rock_fields() -> void:
  gravel_material.set_shader_parameter("base_tone",Color("#756b5e"))
  beach_gravel.surface_set_material(0,gravel_material)
  _batch(group,&"QuietShorePebbles",beach_gravel,pebbles)
+
+func _map_lichen_ledges(group: Node3D) -> void:
+ var ledges := Node3D.new()
+ ledges.name = "MapLichenLedges"
+ group.add_child(ledges)
+ var shelves := [
+  [Vector2(57.0,111.2),Vector3(.72,.224,.51),.89,Vector4(-.16,.07,.23,.15)],
+  [Vector2(68.4,107.4),Vector3(1.01,.32,.73),-.38,Vector4(.05,-.10,.39,.27)],
+  [Vector2(70.2,116.65),Vector3(.87,.30,.60),1.75,Vector4(.17,-.03,.25,.21)],
+ ]
+ for index in shelves.size():
+  var shelf: Array = shelves[index]
+  var bed := terrain_pose(shelf[0])
+  var slab := MeshInstance3D.new()
+  slab.name = "GraniteShelf%d"%index
+  slab.mesh = Stone.rock_mesh(0,7.52+index*8.35,3,shelf[1])
+  slab.transform = bed.rotated_local(Vector3.UP,float(shelf[2]))
+  slab.position -= bed.basis.y*.036
+  var patch: Vector4 = shelf[3]
+  ledges.add_child(slab)
+  var material := Stone.material(0,.09,to_global(bed.origin).y,global_position.y)
+  material.set_shader_parameter("map_lichen_patch",patch)
+  slab.material_override = material
+  slab.create_trimesh_collision()
+  if field_guide:
+   var anchor := _rock_surface_contact(slab.mesh.get_faces(),Vector3(patch.x,1.0,patch.y))
+   if is_finite(anchor.origin.y):
+    var point := slab.transform*anchor.origin
+    field_guide.add_fungus(FieldGuide.MAP_LICHEN,point,.018,maxf(patch.z,patch.w))
 
 func _polypody_boulders(group: Node3D) -> void:
  var boulders := Node3D.new()
@@ -1018,7 +1048,7 @@ func _polypody_boulders(group: Node3D) -> void:
    var point := Vector2(sample.x,sample.z)
    if Landforms.trail_cover(point)>=.04 or Trails.cover(point)>=.04:
     continue
-   var support := _polypody_rock_contact(faces,sample+Vector3.UP*2.0)
+   var support := _rock_surface_contact(faces,sample+Vector3.UP*2.0)
    if support.origin.y<terrain_pose(point).origin.y+.067 or support.basis.y.y<.61:
     continue
    if patches.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(support.origin)<.129*.129):
@@ -1029,7 +1059,7 @@ func _polypody_boulders(group: Node3D) -> void:
  for batch in Plants.planting_batches(Plants.ROCK_POLYPODY,patches,foliage):
   _batch(boulders,batch.label,batch.mesh,batch.poses,Plants.ROCK_POLYPODY)
 
-static func _polypody_rock_contact(faces: PackedVector3Array, above: Vector3) -> Transform3D:
+static func _rock_surface_contact(faces: PackedVector3Array, above: Vector3) -> Transform3D:
  var top := Vector3(above.x,-INF,above.z)
  var normal := Vector3.UP
  for index in range(0,faces.size(),3):

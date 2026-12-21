@@ -106,9 +106,9 @@
   "adirondack_ledge": {
     "description": "Exposed rock and wind leave plants concentrated in narrow soil pockets. Fir stays low in sheltered cracks near the overlook.",
     "reference": "Exposed Adirondack summit ledges and open rock.",
-    "plants": "Wind-stunted balsam fir, mountain sandwort, three-toothed cinquefoil and bog bilberry.",
+    "plants": "Wind-stunted balsam fir, mountain sandwort, three-toothed cinquefoil and bog bilberry. Map lichen grows on exposed granite slabs.",
     "insects": "Tricolored bumble bees around the bilberry.",
-    "tip": "Scan the sheltered strips between rock slabs for low mats and cushion plants."
+    "tip": "Scan sheltered cracks for cushion plants. On bare stone, look for the dark seams between map lichen’s yellow-green plates."
   },
   "ontario_quiet_shore": {
     "description": "An open strip of sand and pebbles sits at the west end of Barrier Beach. Sparse vegetation leaves room for shorebirds to feed near the swash.",

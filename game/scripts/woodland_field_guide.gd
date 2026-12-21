@@ -104,9 +104,10 @@ const OPTIONAL_ANIMAL_NAMES := {
  "HouseSparrow":"House sparrow", "Quail":"Quail", "Aphid":"Aphid", "Mosquito":"Mosquito",
  "FoxSquirrel":"Eastern fox squirrel", "RedHeadedWoodpecker":"Red-headed woodpecker"
 }
+const MAP_LICHEN := &"MapLichen"
 const FUNGUS_NAMES := {
  &"TurkeyTail":"Turkey tail", &"OysterMushroom":"Oyster mushroom",
- &"PearShapedPuffball":"Pear-shaped puffball"
+ &"PearShapedPuffball":"Pear-shaped puffball", MAP_LICHEN:"Map lichen"
 }
 
 # Stationary species keep their CPU coordinates independent of the renderer.
