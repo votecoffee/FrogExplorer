@@ -6,6 +6,10 @@ signal partial_result(result: Dictionary)
 
 const WORKER := "res://scripts/activities/echo_valley_phonetic.py"
 const TIMEOUT_MS := 120000
+const CONSONANT_PHONES := [
+ "p", "b", "t", "d", "k", "ɡ", "f", "v", "θ", "ð", "s", "z", "ʃ", "ʒ", "h",
+ "tʃ", "dʒ", "m", "n", "ŋ", "l", "ɹ", "r", "w", "j",
+]
 const MODELS := {
  "pasketti":{"env":"FROG_SPEECH_MODEL", "weights":"model.safetensors", "label":"Pasketti Phonetic"},
  "openpronounce":{"env":"FROG_SPEECH_OPENPRONOUNCE_MODEL", "weights":"onnx/model_int8.onnx", "label":"OpenPronounce"},
@@ -102,6 +106,8 @@ static func syllable_to_review(syllables: Array, results: Array) -> int:
   part_ends.append(reference.size())
  if "".join(reference) == "".join(heard):
   return -1
+ if absi(reference.size() - heard.size()) == 1:
+  return _syllable_for_consonant_gap(reference, heard, part_ends)
  var difference := _single_difference(reference, heard)
  if difference < 0:
   return -1
@@ -109,8 +115,33 @@ static func syllable_to_review(syllables: Array, results: Array) -> int:
  var weak_vowels := ["ə", "ɪ", "ɨ", "ʊ", "ɚ"]
  if reference[difference] in weak_vowels and heard[difference] in weak_vowels:
   return -1
+ return _syllable_at(difference, part_ends)
+
+static func _syllable_for_consonant_gap(reference: PackedStringArray, heard: PackedStringArray, part_ends: PackedInt32Array) -> int:
+ var added := heard.size() > reference.size()
+ var longer := heard if added else reference
+ var shorter := reference if added else heard
+ # The matching prefix and suffix bound every possible position of the extra token.
+ var last_possible := 0
+ while last_possible < shorter.size() and shorter[last_possible] == longer[last_possible]:
+  last_possible += 1
+ var first_possible := shorter.size()
+ while first_possible > 0 and shorter[first_possible - 1] == longer[first_possible]:
+  first_possible -= 1
+ # Audio near a word edge may have been clipped. Leave uncertain vowels alone.
+ if first_possible > last_possible or first_possible == 0 or last_possible == longer.size() - 1:
+  return -1
+ if longer[first_possible] not in CONSONANT_PHONES:
+  return -1
+ # Insertions need both neighbours in the same part. Repeated phones must
+ # place every valid gap in the same part to earn any specific suggestion.
+ var first_neighbour := first_possible - 1 if added else first_possible
+ var part := _syllable_at(first_neighbour, part_ends)
+ return part if part == _syllable_at(last_possible, part_ends) else -1
+
+static func _syllable_at(phone_index: int, part_ends: PackedInt32Array) -> int:
  for part in part_ends.size():
-  if difference < part_ends[part]:
+  if phone_index < part_ends[part]:
    return part
  return -1
 

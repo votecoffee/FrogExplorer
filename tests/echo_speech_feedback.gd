@@ -201,11 +201,13 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  var reduced := {"phones":["t", "æ", "b", "l", "ɪ", "t"]}
  var two_differences := {"phones":["d", "æ", "b", "l", "ə", "d"]}
  var shifted := {"phones":["d", "æ", "bl", "ə", "t"]}
+ var missing_l := {"heard":"t æ b ə t", "phones":["t", "æ", "b", "ə", "t"]}
  _check(Speech.syllable_to_review(first.syllables, [beginning, beginning]) == 0
   and Speech.syllable_to_review(first.syllables, [ending]) == 1, "A clear difference maps to either authored syllable")
  for estimates: Array in [[], [exact], [unknown], [reduced], [two_differences], [shifted],
   [beginning, ending], [beginning, shifted], [beginning, {"error":"No result"}]]:
   _check(Speech.syllable_to_review(first.syllables, estimates) == -1, "Inconclusive estimates get no targeted syllable")
+ _check_consonant_gaps(first.syllables)
 
  _press(panel, "Record this word")
  panel._analysis_finished(beginning)
@@ -215,11 +217,11 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  _check(not _has_label(panel, "Practice “tab”, then say the whole word."), "Normal Back does not open a targeted review")
 
  _press(panel, "Record this word")
- panel._analysis_finished(ending)
+ panel._analysis_finished({"results":[missing_l, missing_l]})
  _press(panel, "Review “let” in Decode Trail")
  _check(panel.cursor == 0 and panel.decode_compared == 0 and not panel.revealed
   and _has_label(panel, "Practice “let”, then say the whole word."),
-  "The action opens the later syllable in the original turn without counting a reference")
+  "Both models hearing the same missing consonant opens the right syllable without counting a reference")
  _press(panel, "Record this word")
  var partial := beginning.duplicate()
  partial["backend"] = "openpronounce"
@@ -263,6 +265,32 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  panel._play_arcade("syllables", 0, true)
  _check(not panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
   return button.text == "Record this word"), "The earlier syllable and made-up-word rounds keep their existing reference flow")
+
+func _check_consonant_gaps(syllables: Array) -> void:
+ var cases := [
+  [["t", "æ", "l", "ə", "t"], 0, "one omitted consonant in the first part"],
+  [["t", "æ", "b", "ə", "t"], 1, "one omitted consonant in the second part"],
+  [["t", "æ", "b", "l", "ɹ", "ə", "t"], 1, "one additional consonant inside the second part"],
+  [["t", "æ", "b", "n", "l", "ə", "t"], -1, "an additional consonant between two syllables"],
+  [["t", "æ", "b", "b", "l", "ə", "t"], -1, "a repeat that could be attached to either syllable"],
+  [["t", "æ", "b", "l", "t"], -1, "an omitted weak vowel"],
+  [["t", "æ", "b", "ə", "l", "ə", "t"], -1, "an additional vowel"],
+  [["æ", "b", "l", "ə", "t"], -1, "a possibly clipped onset"],
+  [["t", "æ", "b", "l", "ə"], -1, "a possibly clipped ending"],
+  [["h", "t", "æ", "b", "l", "ə", "t"], -1, "additional speech before the word"],
+  [["t", "æ", "b", "l", "ə", "t", "h"], -1, "additional speech after the word"],
+  [["t", "ə", "b", "ə", "t"], -1, "a vowel change and a missing consonant"],
+  [["t", "æ", "b", "t"], -1, "more than one missing phone"],
+ ]
+ for row: Array in cases:
+  _check(Speech.syllable_to_review(syllables, [{"phones":row[0]}]) == row[1], "Consonant gaps handle " + row[2])
+
+ var repeated := {"phones":["b", "æ", "s", "k", "ə", "t"]}
+ _check(Speech.syllable_to_review([{"phones":["b", "æ", "s", "s"]}, {"phones":["k", "ə", "t"]}], [repeated]) == 0
+  and Speech.syllable_to_review([{"phones":["b", "æ", "s"]}, {"phones":["s", "k", "ə", "t"]}], [repeated]) == -1,
+  "Every plausible skipped repeat must point to the same syllable")
+ _check(Speech.syllable_to_review([{"phones":["b", "æ", "tʃ"]}, {"phones":["ə", "t"]}],
+  [{"phones":["b", "æ", "t", "ʃ", "ə", "t"]}]) == -1, "Equivalent affricate tokenization does not imply an extra consonant")
 
 func _check_decode_retakes(panel: ListeningPanel) -> void:
  var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
@@ -339,10 +367,11 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
 func _check_pair_report(panel: ListeningPanel) -> void:
  var example := {"heard":"t æ b l ə t", "phones":["t", "æ", "b", "l", "ə", "t"]}
  var changed := {"heard":"t æ b l ə d", "phones":["t", "æ", "b", "l", "ə", "d"]}
+ var earlier_gap := {"heard":"t æ b ə t", "phones":["t", "æ", "b", "ə", "t"]}
  panel.take_analysis_backend = "openpronounce"
  panel.analysis_button.grab_focus()
  var started_with_focus := panel.analysis_button.has_focus()
- panel._analysis_finished({"takes":[changed, example]})
+ panel._analysis_finished({"takes":[earlier_gap, example]})
  _check(panel.analysis_summary.text.begins_with("The model heard the example sounds in the latest take.")
   and "listen for “let” in each" in panel.analysis_summary.text
   and panel.analysis_practice.text == "Return to Decode Trail"
