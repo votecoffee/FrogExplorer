@@ -13,6 +13,7 @@ var bark_coverage={}
 var bark_errors=[]
 var bark_digit_errors:Array[float]=[]
 var outer_hind_toe_clearances:Array[float]=[]
+var minimum_outer_hind_toe_base_clearance=INF
 var bark_measurements={}
 var grab_position_change=0.0
 var grab_rotation_change=0.0
@@ -393,6 +394,11 @@ func check_replica_cadence():
    and pilot.visual_root.global_position.distance_to(attached_origin)<.003,
    "A LAN dismount preserves the rendered origin while releasing the grip")
 
+func bark_radial_clearance(point:Vector3)->float:
+ var local=WoodlandWorld.trunk_local_point(tree,point)
+ var outward:Vector3=tree.basis*Vector3(local.x,0.0,local.z).normalized()
+ return (point-WoodlandWorld.bark_point(tree,point,0.0)).dot(outward)/pilot.metrics.factor
+
 func sample_bark_contacts():
  var rig=pilot.skeleton
  var plant=pilot.foot_plant
@@ -406,11 +412,12 @@ func sample_bark_contacts():
   if phase>.82:continue
   for digit in limb.grip_digits:
    var pad=rig.to_global(rig.get_bone_global_pose(digit.tip).origin)
-   var local=WoodlandWorld.trunk_local_point(tree,pad)
-   var outward:Vector3=tree.basis*Vector3(local.x,0.0,local.z).normalized()
-   var clearance=(pad-WoodlandWorld.bark_point(tree,pad,0.0)).dot(outward)/size
+   var clearance=bark_radial_clearance(pad)
    bark_digit_errors.append(absf(clearance-plant.bark_profile.clearance))
-   if digit==limb.outer_hind_toe:outer_hind_toe_clearances.append(clearance)
+   if digit==limb.outer_hind_toe:
+    outer_hind_toe_clearances.append(clearance)
+    var base=rig.to_global(rig.get_bone_global_pose(digit.base_joint).origin)
+    minimum_outer_hind_toe_base_clearance=minf(minimum_outer_hind_toe_base_clearance,bark_radial_clearance(base))
 
 func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  hold(Vector2.ZERO)
@@ -425,13 +432,15 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  bark_errors.clear()
  bark_digit_errors.clear()
  outer_hind_toe_clearances.clear()
+ minimum_outer_hind_toe_base_clearance=INF
  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
  await step(99)
  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
  var sum:float=bark_digit_errors.reduce(func(total,value):return total+value,0.0)
  return {"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":bark_errors.max() if not bark_errors.is_empty() else INF,
   "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size(),
-  "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null}
+  "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null,
+  "minimum_outer_hind_toe_base_clearance_m":minimum_outer_hind_toe_base_clearance if is_finite(minimum_outer_hind_toe_base_clearance) else null}
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  var species:Dictionary=FrogPilot.SPECIES[pilot.species]
@@ -449,9 +458,11 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
    plant.bark_profile.trunk_outer_toe_base_degrees=0.0
    plant.bark_profile.trunk_hind_roll_degrees=0.0
    distal_only=await measure_bark_traverse(move,strafe,height)
- if (label=="ascent" or label=="descent") and profile.has("trunk_hind_roll_degrees"):
+ var reverse=move.y>0.0
+ var roll_key="trunk_reverse_hind_roll_degrees" if reverse else "trunk_hind_roll_degrees"
+ if (label=="ascent" or reverse) and profile.has(roll_key):
   plant.bark_profile=profile.duplicate()
-  plant.bark_profile.trunk_hind_roll_degrees=0.0
+  plant.bark_profile[roll_key]=0.0
   unrolled=await measure_bark_traverse(move,strafe,height)
  plant.bark_profile=profile
  var result=await measure_bark_traverse(move,strafe,height)
@@ -473,10 +484,16 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
   var before=unrolled.minimum_outer_hind_toe_clearance_m
   var after=result.minimum_outer_hind_toe_clearance_m
   result.unrolled_outer_hind_toe_clearance_m=before
-  var clearance_fraction=.75 if label=="ascent" else 1.0
+  var clearance_fraction=.50 if reverse else .75
   check(before!=null and after!=null and after>=minf(0.0,clearance_fraction*before)-.0001
    and result.max_normalized_anchor_error_m<=unrolled.max_normalized_anchor_error_m+.002,
-   species.name+" preserves center footholds and outer hind toe clearance during "+label)
+   species.name+" improves outer hind toe clearance while preserving center footholds during "+label)
+  if reverse:
+   var base_before=unrolled.minimum_outer_hind_toe_base_clearance_m
+   var base_after=result.minimum_outer_hind_toe_base_clearance_m
+   result.unrolled_outer_hind_toe_base_clearance_m=base_before
+   check(base_before!=null and base_after!=null and base_after>=minf(0.0,.86*base_before)-.0001,
+    species.name+" lifts the outer hind toe bases away from the bark during "+label)
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
@@ -533,6 +550,7 @@ func check_white_bark_contact():
   "White’s tree frog uses a shorter climbing stroke")
  await check_bark_traverse("ascent",Vector2.UP,0.0,.65)
  await check_bark_traverse("descent",Vector2.DOWN,0.0,2.4)
+ await check_bark_traverse("diagonal descent",Vector2.DOWN,.65,3.4)
  await check_bark_traverse("circling across the angular seam",Vector2.ZERO,1.0,1.4)
 
 func check_climb_pose_transition():
