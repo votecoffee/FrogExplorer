@@ -366,6 +366,12 @@ Walk onto the dry crown and press **B / G** there.
 [Midland painted turtle on a rock in Ontario](https://www.thecanadianencyclopedia.ca/en/article/painted-turtle)
 and [Midland painted turtles basking in Algonquin](https://commons.wikimedia.org/wiki/File:Painted_Turtles_Basking.JPG).
 
+Dive to the pond bed and press **B / G** to rest underwater. The forefeet
+and hind feet reach down before the lower shell settles, and the turtle
+draws its head in. Move, ascend, or press **B / G** again to return to
+swimming. Wild painted turtles often rest on the bed overnight.
+[Adirondack painted turtle observations](https://wildadirondacks.org/adirondack-reptiles-painted-turtle-chrysemys-picta.html#Behavior).
+
 When the Midland painted turtle comes up from a dive, it extends its neck to
 lift its nostrils through the surface. A small ripple and water sound mark
 that contact before the turtle settles into its regular float.

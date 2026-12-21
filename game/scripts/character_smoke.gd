@@ -108,6 +108,7 @@ func run() -> void:
  await check_turtle_shore(pilot)
  await check_turtle_bank_handoff(pilot)
  await check_turtle_basking_stone(pilot)
+ await check_turtle_bed_rest(pilot)
  await check_turtle_reverse(pilot)
  await check_turtle_quick_dive(pilot)
  await check_turtle_pondweed(pilot)
@@ -1380,6 +1381,87 @@ func check_turtle_basking_stone(pilot: FrogPilot) -> void:
  check(used_forefeet,"The forefeet reach the stone before the hind feet leave the water")
  check(held_bask,"Basking and standing up both work on the exposed stone")
  check(returned,"The turtle can leave the stone and resume swimming")
+ pilot.reset_position()
+ pilot.try_resize(1.)
+ pilot.reset_position()
+
+
+func check_turtle_bed_rest(pilot: FrogPilot) -> void:
+ var world := pilot.woodland
+ var turtle := pilot.animal_avatar
+ var center := world.to_global(Vector3(.49,0.,.16))
+ var surface := world.water_level_at(center.x,center.z)
+ var settled := true
+ var feet_supported := true
+ var held := true
+ var woke := true
+ var ignored_at_surface := false
+ var largest_step := 0.
+ for size: float in [.75,1.,1.30]:
+  pilot.reset_position()
+  if not pilot.try_resize(size):
+   settled = false
+   continue
+  var start := Vector3(center.x,surface-.085*size,center.z)
+  pilot.reset_position(start)
+  await wait(.88)
+  if is_equal_approx(size,1.):
+   key(KEY_G);key(KEY_G,false)
+   await wait(.11)
+   ignored_at_surface = pilot.mode=="SWIM" and pilot.action_name!="Wildlife_BedRest"
+  for tick in 370:
+   pilot.controls.remote_velocity = Vector4(0.,0.,-.46*size,0.)
+   pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+1.
+   await physics_frame
+   if pilot._turtle_bed_gap(size)<.152:break
+  pilot.controls.neutralize()
+  var approach := pilot.global_position.y
+  key(KEY_G);key(KEY_G,false)
+  var previous := turtle.animal.global_position
+  for tick in 154:
+   await physics_frame
+   var shell := turtle.animal.global_position
+   largest_step = maxf(largest_step,shell.distance_to(previous)/size)
+   previous = shell
+   if turtle.turtle_bed_rest>=.998:break
+  var landed: bool = pilot.mode=="SWIM" and pilot.is_on_floor() and turtle.turtle_bed_rest>=.998
+  settled = settled and landed and approach-pilot.global_position.y>.035*size
+  var plastron := turtle.animal.to_global(Vector3.UP*(-turtle.plastron_y/turtle.animal.scale.y))
+  var hit := pilot._animal_floor(plastron,size)
+  feet_supported = feet_supported and not hit.is_empty() and absf((plastron-hit.position).dot(hit.normal))/size<.024
+  for leg in turtle.ground_stride.legs:
+   var pad: Vector3 = leg.palm.global_position
+   var support := pilot._animal_floor(pad,size)
+   var height: float = INF if support.is_empty() else (pad-support.position).dot(support.normal)/size
+   feet_supported = feet_supported and absf(height-leg.height)<.023
+  var skull: Node3D = turtle.animal.get_meta("skull")
+  var first := skull.global_position
+  var bottom := pilot.global_position
+  var quiet := true
+  for tick in 71:
+   await physics_frame
+   quiet = quiet and not turtle.turtle_surface_touch.is_finite() and turtle.paddle_effort<.012
+  held = held and quiet and turtle.turtle_bed_rest>=.998 and bottom.distance_to(pilot.global_position)<.005*size
+  held = held and first.distance_to(skull.global_position)<.007*size
+  if size<1.:
+   key(KEY_G);key(KEY_G,false)
+  var rose := false
+  for tick in 98:
+   if size>=1.:
+    pilot.controls.remote_velocity = Vector4(0.,0.,.31*size,0.) if size>1. else Vector4(.23*size,0.,0.,0.)
+    pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+1.
+   await physics_frame
+   if pilot.global_position.y>bottom.y+.053*size and turtle.turtle_bed_rest<=.001 and pilot.mode=="SWIM":
+    rose = true
+    break
+  pilot.controls.neutralize()
+  woke = woke and landed and rose
+ check(ignored_at_surface,"B/G keeps the turtle afloat when it is away from the bed")
+ check(settled and largest_step<.021,
+  "A submerged painted turtle sinks to the bed smoothly at three sizes (%.3f m largest shell step)"%largest_step)
+ check(feet_supported,"The painted turtle rests its lower shell and four feet on the pond bed")
+ check(held,"The turtle stays still on the bed without paddling or making a surface ripple")
+ check(woke,"B/G, forward input and ascent each release the underwater rest")
  pilot.reset_position()
  pilot.try_resize(1.)
  pilot.reset_position()

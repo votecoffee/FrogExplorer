@@ -63,6 +63,10 @@ const TURTLE_BASK_HOLD := .72
 const TURTLE_BASK_EXIT := .48
 const TURTLE_BASK_SCAN_CYCLE := 10.6
 const TURTLE_BASK_STEP_TIME := .24
+const TURTLE_BED_DEPTH := .23
+const TURTLE_BED_REACH := .20
+const TURTLE_BED_HOLD := .74
+const TURTLE_BED_EXIT := .42
 const TURTLE_BREATH_TIME := .88
 const TURTLE_DIVE_TIME := .72
 const TURTLE_DIVE_START_DEPTH := .133
@@ -105,7 +109,7 @@ const CONTROLS := {
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
   "feed":"Eat duckweed or submerged pondweed","feed_time":TURTLE_FEED_TIME,"call":"Hiss and retract","call_time":1.60,
-  "gestures":[["Wildlife_Play",TURTLE_BASK_TIME,"Stretch out and bask"]],
+  "gestures":[["Wildlife_Play",TURTLE_BASK_TIME,"Bask on land or rest on the pond bed"]],
  },
  &"Chickadee":{
   "x":"flight","swim":"none","climb":false,"voice":"chickadee",
@@ -288,6 +292,7 @@ var turtle_hind_joints: Array[Node3D] = []
 var turtle_body_joints: Array[Node3D] = []
 var turtle_step_voices: Array[AudioStreamPlayer3D] = []
 var turtle_touchdowns := 0
+var turtle_bed_rest := 0.0
 var plastron_y := 0.0
 var lily_dip := 0.0
 var opossum_meal := Vector3.INF
@@ -718,6 +723,7 @@ func release_footholds() -> void:
  turtle_bask = 0.
  turtle_bask_age = 0.
  turtle_bask_step_time = 0.
+ turtle_bed_rest = 0.
  turtle_breath_armed = false
  turtle_breath_remaining = 0.
  turtle_breath_lift = 0.
@@ -947,14 +953,15 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   if mode=="CLIMB":quiet = ground_stride.bark_effort<.02 and ground_stride.transfer.is_empty()
   quiet_time = quiet_time+delta if quiet else 0.0
   var transferring: bool = opossum and (swimming or opossum_rear_float>0.)
-  if not transferring and (swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0))):ground_stride.release()
+  var bedding: bool = painted_turtle and turtle_bed_rest>0.
+  if not transferring and not bedding and (swimming or (mode!="CLIMB" and (airborne or jump_sample>0.0))):ground_stride.release()
  if painted_turtle:
   turtle_touchdowns = 0
   turtle_was_shallow = not swimming and not airborne and is_finite(surface_depth) and surface_depth>-.047
   _pose_painted_turtle(delta,movement,mode,airborne,action,remaining,swim_pose,floor_probe,
    surface_depth,buoyancy,swim_forward_intent)
   if not turtle_bank_pose.is_empty():_blend_turtle_bank_pose(delta,swimming)
-  if swimming or turtle_was_shallow and surface_depth>0.:
+  if (swimming and turtle_bed_rest<.98) or turtle_was_shallow and surface_depth>0.:
    ground_stride.clear_turtle_paddles(animal,floor_probe)
   if action=="Wildlife_Feed" and remaining>0.:
    if turtle_meal.is_finite():_pose_turtle_meal(remaining)
@@ -1207,6 +1214,7 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  var turn := _animal_turn(frame,delta)
  var local := frame.transposed()*movement
  var planar := Vector2(local.x,-local.z)
+ animal.rotation.y = PI
  if mode=="SWIM":
   turtle_bask = 0.
   turtle_bask_age = 0.
@@ -1262,8 +1270,11 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   neck.rotation.x += .19*bank
   var plunging := action=="Wildlife_Dive" and remaining>0.
   if plunging:_pose_turtle_quick_dive(TURTLE_DIVE_TIME-remaining)
-  _pose_turtle_surface(delta,depth,movement.y,remaining>0. or lily_dip>.12,plunging)
+  var bed_rest := action=="Wildlife_BedRest" and remaining>TURTLE_BED_EXIT
+  if bed_rest or turtle_bed_rest>0.:_pose_turtle_bed_rest(delta,bed_rest,floor_probe)
+  _pose_turtle_surface(delta,depth,movement.y,remaining>0. or lily_dip>.12 or turtle_bed_rest>0.,plunging)
   return
+ turtle_bed_rest = 0.
  turtle_breath_armed = false
  turtle_breath_remaining = 0.
  turtle_breath_lift = 0.
@@ -1349,6 +1360,37 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  Pond.pose_turtle_land(animal,phase,stride,direction,tuck,fold,bask,feed,bite,look,relaxed_neck)
  if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
+
+func _pose_turtle_bed_rest(delta: float, resting: bool, floor_probe: Callable) -> void:
+ var size := global_basis.x.length()
+ var hit: Dictionary = floor_probe.call(global_position,size) if floor_probe.is_valid() else {}
+ if hit.is_empty():
+  turtle_bed_rest = 0.
+  return
+ var gap: float = (global_position.y-hit.position.y)/size
+ var ready := 1.-smoothstep(.016,.078,gap) if resting else 0.
+ turtle_bed_rest = move_toward(turtle_bed_rest,ready,delta*(2.2 if resting else 3.6))
+ if turtle_bed_rest<=0.:
+  ground_stride.release()
+  return
+ var blend := smoothstep(0.,1.,turtle_bed_rest)
+ var settled := smoothstep(.43,1.,turtle_bed_rest)
+ var normal: Vector3 = hit.normal
+ var forward := (-animal.global_basis.z).slide(normal).normalized()
+ var bedding := ground_mount.global_basis.orthonormalized().transposed()*Basis.looking_at(forward,normal)
+ animal.quaternion = animal.quaternion.slerp(bedding.get_rotation_quaternion(),blend)
+ # Brake the last paddle, let the palms reach for the bed, then put
+ # the turtle's weight on the plastron as it draws in its head.
+ var bed := ground_mount.to_local(hit.position).y
+ animal.position.y = lerpf(animal.position.y,bed+lerpf(resting_y,plastron_y,settled),blend)
+ var joints := turtle_body_joints.slice(1)+turtle_fore_joints+turtle_hind_joints
+ var paddling_pose: Array[Transform3D] = []
+ for joint: Node3D in joints:paddling_pose.append(joint.transform)
+ ground_stride.walk(animal,Vector3.ZERO,delta,floor_probe)
+ Pond.pose_turtle_land(animal,0.,0.,Vector2.ZERO,.31*blend,0.,0.,0.,0.,0.,.39)
+ for index in joints.size():
+  joints[index].transform = paddling_pose[index].interpolate_with(joints[index].transform,blend)
+ paddle_effort *= 1.-blend
 
 func _pose_turtle_quick_dive(elapsed: float) -> void:
  var blend := smoothstep(0.,.13,elapsed)*(1.-smoothstep(.43,TURTLE_DIVE_TIME,elapsed))

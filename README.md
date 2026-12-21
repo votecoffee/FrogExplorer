@@ -247,7 +247,7 @@ The picker shows each animal's actions. See the
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
 | Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, lie down, and scratch |
 | Virginia opossum | Bound | Hiss | Sniff / eat berries | Cycle play dead, face grooming, and gathering leaf bedding |
-| Painted turtle | Tuck on land / quick dive at the surface | Hiss and retract | Eat duckweed or pondweed | Stretch out and bask |
+| Painted turtle | Tuck on land / quick dive at the surface | Hiss and retract | Eat duckweed or pondweed | Bask on land / rest on the pond bed |
 | Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
 | Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
 | Canada goose | Take off or land | Honk | Graze on grass | Stretch wings |
@@ -318,6 +318,8 @@ settled until you move or press **B / G** again. Listen for the hind claws
 touching down as it brings its feet back under the shell. On the east side
 of Woodland Pond, swim into the low end of the basking stone and crawl
 onto its exposed top. Press **B / G** there to bask.
+Dive near the pond bed and press **B / G** to settle on the lower shell.
+Move, ascend, or press **B / G** again to swim away.
 Press **Y / F** to snap at floating duckweed while swimming or wading.
 Dive to the tops of the rooted pondweed shoots and face a leaf. Press
 **Y / F** to hold depth briefly, clip the leaf, and swallow.

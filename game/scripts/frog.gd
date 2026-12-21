@@ -379,6 +379,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   depth = (shore-global_position.y)/maxf(metrics.factor,.001)
  elif mode=="SWIM" and woodland and animal_avatar.profile.id==&"PaintedTurtle":
   depth = woodland.water_depth_at(global_position)/metrics.factor
+  if action_name=="Wildlife_BedRest" and (action_timer>0. or animal_avatar.turtle_bed_rest>0.):
+   floor_probe = _animal_floor
   if woodland.field_guide and depth<.21:
    var shade := woodland.field_guide.lily_cover(woodland.to_local(global_position),forward(),metrics.factor)
    swim_pose.z=shade*(1.-smoothstep(.115,.21,depth))
@@ -837,6 +839,12 @@ func take_off() -> void:
  mode = "FLY"
  velocity.y = bird_flight.launch()*metrics.factor
 
+func _turtle_bed_gap(size: float) -> float:
+ if not woodland or woodland.water_depth_at(global_position)<Wildlife.TURTLE_BED_DEPTH*size:return INF
+ var hit := _animal_floor(global_position,size)
+ if hit.is_empty() or hit.normal.y<.82:return INF
+ return maxf(0.,global_position.y-float(hit.position.y))/size
+
 func request_action(action):
  if action=="reset":reset_position();return
  if paused:return
@@ -862,6 +870,15 @@ func request_action(action):
  if kind==&"GoldenRetriever" and action_name=="Wildlife_Down" and action in ["silly","jump"]:
   if action_timer>0. or animal_avatar.animal.down_blend>0.:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
+   return
+ if kind==&"PaintedTurtle" and action in ["silly","jump","croak","catch_fly"]:
+  if action_name=="Wildlife_BedRest" and action_timer>0.:
+   action_timer=minf(action_timer,Wildlife.TURTLE_BED_EXIT)
+   return
+  if action=="silly" and mode=="SWIM":
+   if action_timer>0. or _turtle_bed_gap(metrics.factor)>Wildlife.TURTLE_BED_REACH:return
+   action_name="Wildlife_BedRest";action_timer=Wildlife.TURTLE_BED_HOLD
+   event_occurred.emit("silly",{"clip":"Rest on the pond bed"})
    return
  if action=="silly" and kind in [&"PaintedTurtle",&"Opossum"]:
   if action_name=="Wildlife_Play" and action_timer>0.:
@@ -1383,6 +1400,10 @@ func _physics_process(delta):
   action_timer = maxf(Wildlife.TURTLE_BASK_HOLD if holds_bask else 0.,action_timer-delta)
   if painted_turtle and action_name=="Wildlife_Play" and not holds_bask:
    action_timer = minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
+  if painted_turtle and action_name=="Wildlife_BedRest" and action_timer>Wildlife.TURTLE_BED_EXIT:
+   if mode=="SWIM" and _turtle_bed_gap(size)<=Wildlife.TURTLE_BED_REACH:
+    action_timer = maxf(action_timer,Wildlife.TURTLE_BED_HOLD)
+   else:action_timer = Wildlife.TURTLE_BED_EXIT
   if retriever and action_name=="Wildlife_Down" and action_timer>Wildlife.Retriever.DOWN_RECOVERY and (
    mode=="LAND" and is_on_floor()):
    action_timer = maxf(action_timer,Wildlife.Retriever.DOWN_HOLD)
@@ -1430,6 +1451,11 @@ func _physics_process(delta):
    action_timer=minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
   if animal_avatar.turtle_bask>.01:
    m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ var resting_on_bed: bool = painted_turtle and mode=="SWIM" and action_name=="Wildlife_BedRest" and action_timer>0.
+ if resting_on_bed:
+  var depth_command: float = controls.remote_velocity.z if remote else aux.y
+  if wants_step or absf(depth_command)>.06:action_timer=minf(action_timer,Wildlife.TURTLE_BED_EXIT)
+  m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if animal_avatar and animal_avatar.profile.id==&"PaintedTurtle" and mode in ["LAND","WADE"] and (
    action_name in ["Wildlife_Shell","Wildlife_Call"] and action_timer>.15):
   # Movement cuts the pause short. Give the toes time to plant before
@@ -1631,6 +1657,7 @@ func _physics_process(delta):
   var up=0.0 if crayfish or waterfowl or aquatic.get("surface_only",false) else swim_input
   if swim_jump_pending:up=dive_speed
   elif absf(up)<.02*size and dive_drive>0.:up=-.78*dive_drive*size
+  elif resting_on_bed and action_timer>.17:up=-.19*size
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
   if crayfish:
    # Walking uses the solid lakebed. Only the tail kick supplies upward thrust.
