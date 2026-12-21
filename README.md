@@ -315,7 +315,9 @@ tap **X / Space** to dip the head, kick with both hind feet and glide under.
 Press **B / G** on dry ground to bask. The turtle rests on its shell,
 stretches its hind legs and relaxes its neck between slow looks. It stays
 settled until you move or press **B / G** again. Listen for the hind claws
-touching down as it brings its feet back under the shell.
+touching down as it brings its feet back under the shell. On the east side
+of Woodland Pond, swim into the low end of the basking stone and crawl
+onto its exposed top. Press **B / G** there to bask.
 Press **Y / F** to snap at floating duckweed while swimming or wading.
 Dive to the tops of the rooted pondweed shoots and face a leaf. Press
 **Y / F** to hold depth briefly, clip the leaf, and swallow.

@@ -354,7 +354,11 @@ On dry ground, **B / G** settles the Midland painted turtle onto its lower
 shell with its hind legs stretched. It rests its neck between glances and
 basks until you move or press **B / G** again. The rear claws make a quiet
 tap as the feet come back under the shell.
-[Midland painted turtles basking in Algonquin](https://commons.wikimedia.org/wiki/File:Painted_Turtles_Basking.JPG).
+The east-side basking stone at Woodland Pond has a submerged slope. The
+forefeet reach the stone while the hind feet are still in the water.
+Walk onto the dry crown and press **B / G** there.
+[Midland painted turtle on a rock in Ontario](https://www.thecanadianencyclopedia.ca/en/article/painted-turtle)
+and [Midland painted turtles basking in Algonquin](https://commons.wikimedia.org/wiki/File:Painted_Turtles_Basking.JPG).
 
 When the Midland painted turtle comes up from a dive, it extends its neck to
 lift its nostrils through the surface. A small ripple and water sound mark

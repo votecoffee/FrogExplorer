@@ -1649,11 +1649,32 @@ func _pond_margin(expansion: WoodlandExpansion) -> void:
  bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(bank)
  var bask := PondWildlife.BASK_POINT
- var bask_mesh := Stone.rock_mesh(2,6.7,3,Vector3(.294,.055,.246))
- var bask_base := maxf(.035,ground_height(bask.x,bask.y))
+ var slab := Stone.rock_mesh(2,6.7,3,Vector3(.48,.116,.66))
+ var surface := slab.surface_get_arrays(0)
+ var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+ var normals: PackedVector3Array = surface[Mesh.ARRAY_NORMAL]
+ var crown := -INF
+ for index in vertices.size():
+  var point := vertices[index]
+  # Tilt just the pond-facing end. Let the submerged toe rise into a broad
+  # dry crown while keeping the original rock's chipped outline.
+  var t := clampf((point.z+.57)/.70,0.,1.)
+  point.y -= .175*(1.-smoothstep(0.,1.,t))
+  var grade := 1.5*t*(1.-t)
+  var normal := normals[index]
+  normals[index] = Vector3(normal.x,normal.y,normal.z-grade*normal.y).normalized()
+  vertices[index] = point
+  if Vector2(point.x,point.z).length_squared()<.00000001:crown = maxf(crown,point.y)
+ surface[Mesh.ARRAY_VERTEX] = vertices
+ surface[Mesh.ARRAY_NORMAL] = normals
+ var bask_mesh := ArrayMesh.new()
+ bask_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface)
+ var bask_height := maxf(.035,ground_height(bask.x,bask.y))+.055
  var rock: MeshInstance3D = mesh_instance(bask_mesh,Stone.material(2,.46,-100.0,global_position.y+WATER),
-  Vector3(bask.x,bask_base+.055-bask_mesh.get_aabb().end.y,bask.y))
+  Vector3(bask.x,bask_height-crown,bask.y))
  rock.name = "BaskingStone"
+ rock.rotation.y = atan2(bask.x,bask.y)
+ rock.create_trimesh_collision()
 
 func _flies():
  for i in range(16):

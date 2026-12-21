@@ -107,6 +107,7 @@ func run() -> void:
  await check_turtle_steps(pilot)
  await check_turtle_shore(pilot)
  await check_turtle_bank_handoff(pilot)
+ await check_turtle_basking_stone(pilot)
  await check_turtle_reverse(pilot)
  await check_turtle_quick_dive(pilot)
  await check_turtle_pondweed(pilot)
@@ -1298,6 +1299,91 @@ func check_turtle_bank_handoff(pilot: FrogPilot) -> void:
  check(lowest_wrist_clearance>=-.003 and lowest_wrist_clearance<.014,
   "The turtle's lowest wrist skims the pond bed on approach (clearance %.3f m)"%lowest_wrist_clearance)
  pilot.reset_position()
+
+func check_turtle_basking_stone(pilot: FrogPilot) -> void:
+ var world := pilot.woodland
+ var turtle := pilot.animal_avatar
+ var rock := world.get_node("BaskingStone") as MeshInstance3D
+ var collider := rock.get_child(0)
+ var direction := rock.global_basis.z.normalized()
+ var center := rock.global_position
+ var toe := center-direction*.55
+ var water := world.water_level_at(toe.x,toe.z)
+ var edge := world.ground_hit(toe+Vector3.UP*.32,toe.y-.40,1,[pilot.get_rid()])
+ var crown := world.ground_hit(center+Vector3.UP*.29,center.y-.34,1,[pilot.get_rid()])
+ var resident: Vector3 = world.wildlife.to_global(world.wildlife._bask_home)
+ check(not edge.is_empty() and not crown.is_empty() and edge.collider==collider and crown.collider==collider and (
+  edge.position.y<water-.045 and crown.position.y>water+.070 and crown.normal.y>.88
+  and absf(crown.position.y-resident.y)<.003),
+  "The basking stone has a solid submerged approach and a dry crown at the resident's perch")
+ var climbed := true
+ var used_forefeet := true
+ var held_bask := true
+ var largest_step := 0.
+ var returned := false
+ for size: float in [.75,1.,1.3]:
+  pilot.reset_position()
+  if not pilot.try_resize(size):
+   climbed = false
+   continue
+  var start := center-direction*.85+rock.global_basis.x*(.10*(size-1.))
+  start.y = water-.086*size
+  pilot.reset_position(start)
+  pilot.heading = atan2(direction.x,direction.z)
+  pilot.visual_root.basis = Basis(Vector3.UP,pilot.heading)
+  await wait(.39)
+  var from_water: bool = pilot.mode=="SWIM"
+  var front_contact := -1
+  var rear_contact := -1
+  var prior := turtle.animal.global_position
+  var reached := false
+  for tick in 327:
+   pilot.controls.remote_velocity = Vector4(.39*size,0.,0.,0.)
+   pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+1.
+   await physics_frame
+   var pose := turtle.animal.global_position
+   largest_step = maxf(largest_step,pose.distance_to(prior)/size)
+   prior = pose
+   for leg in turtle.ground_stride.legs:
+    var pad: Vector3 = leg.palm.global_position
+    var touch := world.ground_hit(pad+Vector3.UP*.11*size,pad.y-.15*size,1,[pilot.get_rid()])
+    if touch.is_empty() or touch.collider!=collider:continue
+    var clearance: float = (pad-touch.position).dot(touch.normal)/size
+    if clearance<-.004 or clearance>.016:continue
+    if leg.hind and rear_contact<0:rear_contact = tick
+    if not leg.hind and front_contact<0 and pilot.mode=="SWIM":front_contact = tick
+   if pilot.mode=="LAND" and pilot.is_on_floor() and (pilot.position-center).dot(direction)>.014:
+    reached = pilot.position.y>water+.071 and pilot.jump_phase==FrogPilot.JumpPhase.NONE
+    break
+  pilot.controls.neutralize()
+  climbed = climbed and from_water and reached
+  used_forefeet = used_forefeet and front_contact>=0 and rear_contact>front_contact+4
+  await wait(.36)
+  key(KEY_G);key(KEY_G,false)
+  await wait(.94)
+  var rest := pilot.position
+  held_bask = held_bask and turtle.turtle_bask>.98 and pilot.is_on_floor() and rest.y>water+.066
+  key(KEY_G);key(KEY_G,false)
+  await wait(.51)
+  held_bask = held_bask and turtle.turtle_bask<=.005 and pilot.position.distance_to(rest)<.004
+  if is_equal_approx(size,1.):
+   for tick in 258:
+    pilot.controls.remote_velocity = Vector4(-.38,0.,0.,0.)
+    pilot.controls.velocity_until = Time.get_ticks_msec()/1000.+1.
+    await physics_frame
+    if pilot.mode=="SWIM" and pilot.position.y<water-.050:
+     returned = true
+     break
+   pilot.controls.neutralize()
+ check(climbed and largest_step<.024,
+  "A turtle can swim up the basking stone at three sizes without jumping (%.3f m largest shell step)"%largest_step)
+ check(used_forefeet,"The forefeet reach the stone before the hind feet leave the water")
+ check(held_bask,"Basking and standing up both work on the exposed stone")
+ check(returned,"The turtle can leave the stone and resume swimming")
+ pilot.reset_position()
+ pilot.try_resize(1.)
+ pilot.reset_position()
+
 
 func check_turtle_reverse(pilot: FrogPilot) -> void:
  var avatar := pilot.animal_avatar
