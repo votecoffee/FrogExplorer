@@ -13,6 +13,15 @@ import unicodedata
 
 MODEL_RATE = 16_000
 MAX_SECONDS = 8.5
+RMS_SIGNAL_FLOOR = 0.0025
+RELATIVE_SIGNAL_FLOOR = 0.055
+SIGNAL_WINDOW_SPAN = 5
+ACTIVE_WINDOWS_REQUIRED = 3
+MIN_BACKGROUND_WINDOWS = 75
+BACKGROUND_EDGE_WINDOWS = 10
+BACKGROUND_EDGE_RANK = 2
+BACKGROUND_MARGIN = 1.7
+EDGE_PADDING_WINDOWS = 18
 OPENPRONOUNCE_WEIGHTS = "onnx/model_int8.onnx"
 # Hugging Face's CTC vocabulary uses ligatures and plain g for these sounds.
 IPA = str.maketrans({"ʧ": "tʃ", "ʤ": "dʒ", "g": "ɡ"})
@@ -23,31 +32,70 @@ class RecordingError(Exception):
     """A problem with the current take or the local model files."""
 
 
+def speech_windows(energy):
+    """Find a sustained signal in one channel using the game's capture rules."""
+    import numpy as np
+
+    ranked = np.sort(energy)
+    if not ranked.size or ranked[-1] < RMS_SIGNAL_FLOOR:
+        raise RecordingError("No clear speech signal. Check the input level and try again.")
+
+    reference = ranked[-min(3, ranked.size)]
+    signal_floor = max(RMS_SIGNAL_FLOOR, reference * RELATIVE_SIGNAL_FLOOR)
+    background = 0.0
+    if energy.size >= MIN_BACKGROUND_WINDOWS:
+        start = np.sort(energy[:BACKGROUND_EDGE_WINDOWS])
+        end = np.sort(energy[-BACKGROUND_EDGE_WINDOWS:])
+        background = min(start[BACKGROUND_EDGE_RANK], end[BACKGROUND_EDGE_RANK])
+    background_floor = background * BACKGROUND_MARGIN
+    above_floor = energy >= max(signal_floor, background_floor)
+    active = np.flatnonzero(np.convolve(above_floor, np.ones(SIGNAL_WINDOW_SPAN, dtype=int), mode="full")
+                            >= ACTIVE_WINDOWS_REQUIRED)
+    if not active.size:
+        if background_floor > signal_floor:
+            raise RecordingError(
+                "The word did not stand out from the background sound. "
+                "Try a quieter spot or move closer to the microphone."
+            )
+        raise RecordingError("Only a brief sound was detected. Record the whole word.")
+
+    # A channel with louder steady noise should not beat a quieter word.
+    clarity = reference / max(RMS_SIGNAL_FLOOR, background)
+    return active - SIGNAL_WINDOW_SPAN // 2, clarity
+
+
 def prepare_audio(raw, rate, channels):
     import numpy as np
 
     audio = np.frombuffer(raw, dtype="<i2").reshape(-1, channels).astype(np.float32) / 32768
-    # Remove input offset before measuring or choosing a channel.
-    audio -= audio.mean(axis=0, keepdims=True)
-    # A two-channel input with opposite phase would vanish if averaged.
-    audio = audio[:, np.mean(audio * audio, axis=0).argmax()]
-    window = max(1, rate // 100)
-    blocks = np.pad(audio, (0, (-len(audio)) % window)).reshape(-1, window)
-    energy = np.sqrt(np.mean(blocks * blocks, axis=1))
-    if float(energy.max()) < 0.0025:
-        raise RecordingError("No clear speech signal. Check the input level and try again.")
-    # Consecutive windows keep a mic click from becoming a recognizable take.
-    sustained_peak = float(np.median(np.sort(energy)[-min(5, len(energy)):]))
-    above_floor = energy >= max(0.0025, sustained_peak * 0.055)
-    active = np.flatnonzero(np.convolve(above_floor.astype(int), np.ones(5, dtype=int), mode="full") >= 3)
-    if not len(active):
-        raise RecordingError("Only a brief sound was detected. Record the whole word.")
-    active -= 2  # Convert the rolling-window index back to its center.
-    audio = audio[max(0, (active[0] - 10) * window):(active[-1] + 11) * window]
-    factor = math.gcd(rate, MODEL_RATE)
+    window = max(1, round(rate * 0.01))
+    complete = len(audio) // window * window
+    # Match the recorder: use variance over complete 10 ms windows to ignore input offset.
+    energy = audio[:complete].reshape(-1, window, channels).std(axis=1)
+    candidates = []
+    problems = []
+    for channel in range(channels):
+        try:
+            active, clarity = speech_windows(energy[:, channel])
+            candidates.append((clarity, channel, active))
+        except RecordingError as exc:
+            problems.append(exc)
+    if not candidates:
+        # Diagnose the louder channel when neither had a sustained signal.
+        loudest = int(energy.max(axis=0).argmax()) if complete else 0
+        raise problems[loudest]
+
+    _, channel, active = max(candidates, key=lambda candidate: candidate[0])
+    start = max(0, (active[0] - EDGE_PADDING_WINDOWS) * window)
+    end = (active[-1] + EDGE_PADDING_WINDOWS + 1) * window
+    # Keep low-energy consonants near the word. Remove the selected channel's DC
+    # offset after cropping so the speech model receives a centered waveform.
+    audio = audio[start:end, channel].copy()
+    audio -= audio.mean()
     if rate != MODEL_RATE:
         from scipy.signal import resample_poly
 
+        factor = math.gcd(rate, MODEL_RATE)
         audio = resample_poly(audio, MODEL_RATE // factor, rate // factor)
     return audio
 

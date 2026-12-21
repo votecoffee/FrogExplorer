@@ -744,6 +744,25 @@ func _check_capture_quality(panel: ListeningPanel) -> void:
   _check((brief or (offset_only and no_signal)) and "last take is still available" in status.text,
     "An unusable signal gives a recording prompt and confirms the last take is available")
 
+ var room_noise := _background_fixture(false)
+ room_noise.loop_end = roundi(room_noise.get_length() * room_noise.mix_rate)
+ room_noise.loop_mode = AudioStreamWAV.LOOP_FORWARD
+ panel.analyze_after_capture = true
+ panel.microphone._begin(room_noise, true)
+ await create_timer(1.04).timeout
+ panel.microphone._finish()
+ _check("background sound" in status.text and panel.microphone.recording == good
+  and panel.microphone.previous_recording == earlier and panel.analysis_summary.text == summary
+  and panel.pronunciation.run_number == worker_run,
+  "Steady room noise keeps both takes and their report without launching a recognizer")
+ var over_noise := _background_fixture(true)
+ var spoken_levels := CoursePanel.Microphone._measure_recording(over_noise.data, false, over_noise.mix_rate)
+ _check(spoken_levels.activity == CoursePanel.Microphone.TakeSignal.SUSTAINED,
+  "A quiet word can stand out from a steady background")
+ var pure_levels := CoursePanel.Microphone._measure_recording(room_noise.data, false, room_noise.mix_rate)
+ _check(pure_levels.activity == CoursePanel.Microphone.TakeSignal.BACKGROUND,
+  "Noise at both ends raises the foreground threshold")
+
  var offset_wave := _input_noise_fixture(true)
  var offset_levels := CoursePanel.Microphone._measure_recording(offset_wave.data, false, offset_wave.mix_rate)
  _check(offset_levels.activity == CoursePanel.Microphone.TakeSignal.NONE, "A constant PCM offset counts as silence")
@@ -800,6 +819,19 @@ func _input_noise_fixture(offset_only: bool) -> AudioStreamWAV:
   for start in [1600, 3040, 4480, 5920, 7360, 8800]:
    for frame in range(start, start + 80):
     pcm.encode_s16(frame * 2, roundi(6000 * sin(TAU * 1200.0 * frame / clip.mix_rate)))
+ clip.data = pcm
+ return clip
+
+func _background_fixture(with_word: bool) -> AudioStreamWAV:
+ var clip := _capture_fixture(0, 1.0)
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 41
+ var pcm := clip.data
+ for frame in clip.mix_rate:
+  var value := rng.randi_range(-460, 460)
+  if with_word and frame >= 4800 and frame < 9700:
+   value += roundi(700.0 * sin(TAU * 220.0 * frame / clip.mix_rate))
+  pcm.encode_s16(frame * 2, value)
  clip.data = pcm
  return clip
 

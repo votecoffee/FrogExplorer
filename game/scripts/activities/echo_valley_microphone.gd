@@ -18,11 +18,15 @@ const RMS_SIGNAL_FLOOR := 0.0025
 const RELATIVE_SIGNAL_FLOOR := 0.055
 const ACTIVE_WINDOWS_REQUIRED := 3
 const SIGNAL_WINDOW_SPAN := 5
+const MIN_BACKGROUND_WINDOWS := 75
+const BACKGROUND_EDGE_WINDOWS := 10
+const BACKGROUND_EDGE_RANK := 2
+const BACKGROUND_MARGIN := 1.7
 const CHECK_SECONDS := 5.0
 const METER_FLOOR_DB := -60.0
 const QUIET_DB := -27.0
 
-enum TakeSignal { NONE, BRIEF, SUSTAINED }
+enum TakeSignal { NONE, BRIEF, BACKGROUND, SUSTAINED }
 
 var report: Callable
 var preferred_device := DEFAULT_DEVICE
@@ -175,6 +179,9 @@ func _finish_recording(take: AudioStreamWAV) -> void:
  if levels.activity == TakeSignal.BRIEF:
   _reject_take("Only a brief sound was detected. Try recording the whole word.")
   return
+ if levels.activity == TakeSignal.BACKGROUND:
+  _reject_take("The word did not stand out from the background sound. Try a quieter spot or move closer to the microphone.")
+  return
  previous_recording = recording
  recording = take
  _report("Recording is quiet. Listen back or move closer and try again." if peak_db < QUIET_DB
@@ -231,9 +238,17 @@ static func _window_signal(energy: PackedFloat32Array) -> TakeSignal:
  ranked.sort()
  if ranked[-1] < RMS_SIGNAL_FLOOR:
   return TakeSignal.NONE
- # Share the recognizer's window cadence and signal floors. Check each channel independently.
+ # Match the recognizer's per-channel speech gate.
  var reference := ranked[ranked.size() - mini(3, ranked.size())]
- var floor := maxf(RMS_SIGNAL_FLOOR, reference * RELATIVE_SIGNAL_FLOOR)
+ var signal_floor := maxf(RMS_SIGNAL_FLOOR, reference * RELATIVE_SIGNAL_FLOOR)
+ var background_floor := 0.0
+ if energy.size() >= MIN_BACKGROUND_WINDOWS:
+  var start := energy.slice(0, BACKGROUND_EDGE_WINDOWS)
+  var end := energy.slice(-BACKGROUND_EDGE_WINDOWS)
+  start.sort()
+  end.sort()
+  background_floor = minf(start[BACKGROUND_EDGE_RANK], end[BACKGROUND_EDGE_RANK]) * BACKGROUND_MARGIN
+ var floor := maxf(signal_floor, background_floor)
  var active := 0
  for index in energy.size():
   if energy[index] >= floor:
@@ -242,7 +257,7 @@ static func _window_signal(energy: PackedFloat32Array) -> TakeSignal:
    active -= 1
   if active >= ACTIVE_WINDOWS_REQUIRED:
    return TakeSignal.SUSTAINED
- return TakeSignal.BRIEF
+ return TakeSignal.BACKGROUND if background_floor > signal_floor else TakeSignal.BRIEF
 
 func _reject_take(message: String) -> void:
  var retained := " Your last take is still available." if recording != null else ""

@@ -6,6 +6,7 @@ import io
 import json
 import math
 from pathlib import Path
+from random import Random
 import unittest
 from unittest.mock import patch
 
@@ -94,6 +95,38 @@ class AudioPreparationTests(unittest.TestCase):
             samples.extend((voice + 400, -voice + 400))
         audio = speech.prepare_audio(samples.tobytes(), 16000, 2)
         self.assertGreater(len(audio), 4000)
-        self.assertLess(len(audio), 9000)
+        self.assertLess(len(audio), 10500)
         self.assertGreater(float(abs(audio).max()), 0.01)
         self.assertLess(abs(float(audio.mean())), 0.0002)
+
+    def test_steady_background_without_a_word_is_rejected(self):
+        rng = Random(17)
+        samples = array("h", (rng.randrange(-460, 461) for _ in range(16000)))
+        with self.assertRaisesRegex(speech.RecordingError, "background sound"):
+            speech.prepare_audio(samples.tobytes(), 16000, 1)
+
+    def test_quieter_clear_stereo_channel_beats_louder_noisy_channel(self):
+        rng = Random(19)
+        samples = array("h")
+        for index in range(16000):
+            envelope = 1 if 4800 <= index < 10100 else 0
+            voice = round(700 * envelope * math.sin(index * 2 * math.pi * 220 / 16000))
+            loud = round(5200 * envelope * math.sin(index * 2 * math.pi * 180 / 16000))
+            samples.extend((voice + rng.randrange(-140, 141), loud + rng.randrange(-3100, 3101)))
+        audio = speech.prepare_audio(samples.tobytes(), 16000, 2)
+        self.assertGreater(float(abs(audio).max()), 0.02)
+        self.assertLess(float(abs(audio).max()), 0.03)
+        self.assertLess(len(audio), 14500)
+
+    def test_crop_keeps_quiet_sounds_before_and_after_the_louder_body(self):
+        samples = array("h", [0] * 24000)
+        for index in range(9000, 12000):
+            samples[index] = round(11000 * math.sin(index * 2 * math.pi * 220 / 16000))
+        for start in (6500, 13000):
+            for index in range(start, start + 1400):
+                samples[index] = 160 if index % 2 == 0 else -160
+        audio = speech.prepare_audio(samples.tobytes(), 16000, 1)
+        body = [index for index, sample in enumerate(audio) if abs(sample) > 0.1]
+        for edge in (audio[:body[0]], audio[body[-1] + 1:]):
+            self.assertGreaterEqual(sum(0.004 < abs(sample) < 0.008 for sample in edge), 1400)
+        self.assertLess(len(audio), len(samples))
