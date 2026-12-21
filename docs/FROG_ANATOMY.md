@@ -516,3 +516,21 @@ includes the offset from the wrist or ankle to the pad. When the
 shrinking limb can no longer reach its old contact, the modifier
 probes the surface beneath its resting foot position and settles
 the pad onto the new contact.
+
+## Swimming kick and recovery
+
+The hind toes spread as both tree frogs kick and draw together
+into the glide and recovery. White’s tree frog turns its hind
+feet edge-on as they travel forward. The red-eyed tree frog
+tilts its soles across the early power stroke, then rotates them
+aft as the legs extend. The clip retains its duration and the
+game's existing glide timing.
+
+The foot sequence adapts the filmed leopard frog kick to the
+two tree frog rigs. [Johansson and Lauder high-speed kick sequence, Figure 2](https://bpb-us-e1.wpmucdn.com/sites.harvard.edu/dist/6/58/files/2022/03/Johansson.Lauder.2004.pdf#page=4)
+
+Start with the tree frog GLBs from commit `7e89186`.
+
+```text
+python scripts/frogs/refine_frog_swim.py FLIGHT_GLB_DIR SWIM_GLB_DIR
+```
