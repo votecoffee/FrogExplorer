@@ -639,7 +639,12 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
      var notes: Array = Catalog.Birds.CALLS[source].syllables if source==Models.GroundBirdMotion.QUAIL else Catalog.Songs.PROFILES[source].contact
      accent = Catalog.Songs.note_accent(notes,sound_duration-left)
     var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and not flying else -1.
-    ground_bird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true)
+    var dust_age := -1.
+    if ground_bird.quail_dust:
+     var dry := not is_finite(water_depth) or water_depth<=.006
+     var ready := mode=="LAND" and dry and not jumping and speed<span*.26
+     dust_age = ground_bird.quail_dust.player_age(action=="Wildlife_Display" and left>0.,ready,left)
+    ground_bird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true,dust_age)
     ground_y = lerpf(-ground_bird.footing().y*root.scale.y,ground_y,airborne)
     bounce = 0.
     hop = ground_bird.heave*visual.basis.x.length()/span

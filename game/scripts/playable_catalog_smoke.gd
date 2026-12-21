@@ -116,6 +116,7 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+  if bird.quail_dust:result.append(bird.quail_dust.pose)
  if avatar.profile.id==Wildlife.Lake.CRAYFISH_ID:
   var crayfish := avatar.rig
   result.append_array([crayfish.legs[0].rotation,crayfish.claws[0].rotation,crayfish.feelers[0].rotation,crayfish.fan.rotation])
@@ -445,8 +446,27 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.565)
   expect(gait.head.w>.94,name+" pecks again without advancing its feet")
  if quail:
-  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
-  expect(float(gait.coat.get_shader_parameter(&"ground_bird_ruffle"))>.02,name+" shakes its folded feathers")
+  var bath := gait.quail_dust
+  var duration := rig.QuailDust.TIME
+  var touches := {}
+  var crouched := false
+  var fanned := false
+  var sound := false
+  for frame in 124:
+   var remaining := maxf(0.,duration-frame*.016)
+   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",remaining)
+   if bath.contact>=0:
+    touches[bath.contact] = bath.voice.position
+    sound = sound or bath.voice.playing
+   crouched = crouched or bath.pose.x>.95
+   fanned = fanned or (bath.pose.z>.64 and bath.pose.w<.35)
+  expect(touches.size()==5 and touches[0].x<0. and touches[1].x>0. and sound and crouched and fanned,
+   name+" alternates scrapes with dust sounds, crouches and opens its flank feathers")
+  expect(bath.pose.is_zero_approx(),name+" stands upright after dusting")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-.30)
+  avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Display",duration-.32)
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-.84)
+  expect(bath.age<0. and bath.contact<0 and not bath.voice.playing,name+" leaves the dust bath when moving")
   var cue_length := avatar.imported.sound_duration
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",cue_length-.061)
   var first_note := gait.gape

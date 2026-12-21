@@ -78,6 +78,28 @@ func _check_behavior(npc: Node3D) -> void:
  _check(voice.mode==Calls.Mode.QUIET and not voice.playing,label+" goes silent when hidden")
 
 
+func _check_quail_dust(npc: Node3D) -> void:
+ npc.rest = 3.
+ npc.forage_until = npc.seconds+3.
+ npc.quail_next_dust = npc.seconds
+ npc.bird_voice.next_call = 18.
+ var bath: RefCounted = npc.ground_bird.quail_dust
+ var touches := {}
+ var stayed := true
+ var start: Vector3 = npc.body.position
+ for tick in 49:
+  npc._physics_process(.022)
+  stayed = stayed and npc.body.position.is_equal_approx(start)
+  if bath.contact>=0:
+   touches[bath.contact] = bath.voice.playing and bath.puffs[bath.contact%2].emitting
+ _check(npc.activity==&"dust_bathing" and stayed and bath.pose.x>.9 and touches.size()==3 and
+  touches[0] and touches[1] and touches[2],"the resident quail dusts in place with alternating scrapes and a flank flutter")
+ npc.notice(start+Vector3(.13,0.,0.))
+ npc._physics_process(.022)
+ _check(npc.quail_dust_age<0. and bath.contact<0 and not bath.voice.playing and not bath.puffs[0].emitting
+  and not bath.puffs[1].emitting,"the resident quail abandons the dust bath when approached")
+
+
 func _check_ground_bird(npc: Node3D) -> void:
  var bird: RefCounted = npc.ground_bird
  var hops: bool = bird.hops_on_ground()
@@ -237,6 +259,7 @@ func _run() -> void:
  var quail := _create(stage,"quail")
  if is_instance_valid(quail.visual):
   _check_ground_bird(quail)
+  _check_quail_dust(_create(stage,"quail"))
  else:
   _check(not require_models and not is_instance_valid(quail.bird_voice),"quail stays silent with no local model")
  for source in ["american-kestrel","peregrine-falcon"]:

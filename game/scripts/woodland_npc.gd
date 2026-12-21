@@ -95,6 +95,8 @@ var stroke_phase := 0.0
 var woodpecker: Models.WoodpeckerMotion
 var ground_bird: Models.GroundBirdMotion
 var ground_bird_meal := -1.
+var quail_dust_age := -1.
+var quail_next_dust := 16.
 var bird_voice: BirdCalls
 var bird_call_lift := 0.0
 var hopping_bird_voice: HoppingBirdCalls
@@ -426,7 +428,7 @@ func _advance_bird_voice(delta: float) -> void:
  var cruising := activity in [&"flying",&"gliding"]
  var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
  var submerged := is_instance_valid(waterfowl) and waterfowl.submerged
- var feeding_now := (is_instance_valid(waterfowl) and waterfowl.active()) or (
+ var feeding_now := quail_dust_age>=0. or (is_instance_valid(waterfowl) and waterfowl.active()) or (
   falcon!=null and falcon.resident_feeding(seconds) and reaction_time<=0.)
  bird_call_lift = bird_voice.advance(delta,reaction_time>0.0 and not submerged,
   audible and not submerged and not feeding_now,activity==&"resting")
@@ -1007,6 +1009,7 @@ func _pose(delta: float) -> void:
     emitter = hopping_bird_voice
    if ground_bird:
     var robin := species==Models.GroundBirdMotion.ROBIN
+    if ground_bird.quail_dust:_quail_dust_bath(delta)
     var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not emitter.playing
     if ground_bird.jay_cache:
      # Cache a single nut during the existing pause and leave at the scheduled time.
@@ -1014,7 +1017,8 @@ func _pose(delta: float) -> void:
     else:
      ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
     var scanning := .50 if robin and activity==&"resting" and not feeding else 0.
-    ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,scanning,call_lift,alert_turn)
+    ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,scanning,call_lift,alert_turn,
+     false,quail_dust_age)
     if robin and feeding:activity = &"feeding"
     emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)
@@ -1063,6 +1067,27 @@ func _pose_canid_pounce(delta: float, phase: float) -> void:
   coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
+
+
+func _quail_dust_bath(delta: float) -> void:
+ var safe := supported and body.is_visible_in_tree() and activity==&"resting" and reaction_time<=0. and not bird_voice.playing
+ if safe and water_at.is_valid():
+  var at := body.global_position
+  safe = float(water_at.call(at.x,at.z))<=at.y+.006
+ if not safe:
+  quail_dust_age = -1.
+  return
+ var duration := Models.GroundBirdMotion.QuailDust.TIME
+ if quail_dust_age>=0.:
+  quail_dust_age += delta
+  if quail_dust_age>=duration:
+   quail_dust_age = -1.
+ elif seconds>=quail_next_dust and rest>duration:
+  quail_dust_age = 0.
+  quail_next_dust = seconds+random.randf_range(19.,34.)
+  forage_until = minf(forage_until,seconds)
+ if quail_dust_age>=0.:
+  activity = &"dust_bathing"
 
 
 func _otter_surface_voice(delta: float) -> void:

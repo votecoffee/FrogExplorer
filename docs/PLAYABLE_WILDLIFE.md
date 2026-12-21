@@ -117,6 +117,10 @@ in time with the two notes of its Northern bobwhite-inspired whistle.
 See [Cornell Lab on house sparrow behavior](https://www.allaboutbirds.org/guide/House_Sparrow/lifehistory)
 and [U.S. Forest Service on Northern bobwhite foraging](https://research.fs.usda.gov/feis/species-reviews/covi).
 
+Stop the quail on dry ground and press **B / G** to dust bathe. It scrapes
+with alternating feet, crouches and flutters its wings through the dust,
+then shakes the loose dust from its feathers. [Stanford Birds on dust bathing](https://web.stanford.edu/group/stanfordbirds/text/essays/Bathing_and_Dusting.html)
+
 The American black bear rolls its weight over the broad soles of the
 original model, with a soft impact for each paw. **Y / F** lowers its
 muzzle to the berries and plays short chewing sounds. **B / G** lifts the

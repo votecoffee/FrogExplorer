@@ -269,6 +269,7 @@ uniform vec2 ground_bird_tail;
 uniform float ground_bird_toe_curl;
 uniform float ground_bird_leg_width = 1.0;
 uniform float ground_bird_ruffle;
+uniform vec4 quail_dust;
 uniform float ground_bird_torso_lean = 1.0;
 uniform vec4 ground_bird_head;
 uniform vec3 ground_bird_left;
@@ -935,6 +936,24 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz,turn);
   TANGENT.xz = rotated(TANGENT.xz,turn);
   BINORMAL.xz = rotated(BINORMAL.xz,turn);
+  if (ground_bird_kind==6) {
+   // Keep the claws where the stride places them as the rump drops.
+   float torso = smoothstep(-0.844,-0.25,source_position.y);
+   float bank = torso*quail_dust.y;
+   vec2 balance = vec2(0.0,-0.36);
+   VERTEX.xy = rotated(VERTEX.xy-balance,bank)+balance;
+   VERTEX.y -= 0.31*quail_dust.x*torso;
+   // Open the outer edge of the folded wing along the original flank.
+   float flank = mantle*smoothstep(0.19,0.49,abs(source_position.x))*
+    (1.0-smoothstep(0.19,0.53,source_position.z));
+   float fan = mix(quail_dust.z,quail_dust.w,step(0.0,side))*flank;
+   vec2 wing = vec2(side*0.23,0.09);
+   float spread = -side*fan*0.60;
+   VERTEX.xy = rotated(VERTEX.xy-wing,spread)+wing;
+   NORMAL.xy = rotated(NORMAL.xy,bank+spread);
+   TANGENT.xy = rotated(TANGENT.xy,bank+spread);
+   BINORMAL.xy = rotated(BINORMAL.xy,bank+spread);
+  }
  } else if (motion == 5) {
   // A shallow body turn keeps the planted feet in place during a lookout.
   float tilt = amount * smoothstep(-0.37, 0.43, VERTEX.y) +

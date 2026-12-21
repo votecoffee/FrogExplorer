@@ -60,7 +60,7 @@ const FLIERS := {
  "pileated-woodpecker":[.91,"Drum","Drive bill","Listen",5.8],
  "red-headed-woodpecker":[.88,"Drum","Drive bill","Listen",7.1],
  "sandhill-crane":[1.29,"Rattle","Probe","Bow",2.2],
- "quail":[1.33,"Call","Peck","Shake feathers",9.7],
+ "quail":[1.33,"Call","Peck","Dust bath",9.7],
  "white-swan":[1.1,"Hiss","Graze","Arch wings",3.1],
  "wood-duck":[1.03,"Whistle","Skim","Shake feathers",6.5],
 }
@@ -152,6 +152,7 @@ static func entries() -> Array:
    if id==Models.ForagerMotion.RaccoonProbe.SOURCE:
     controls.gestures[0][1] = Models.ForagerMotion.RaccoonProbe.SEARCH_TIME
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
+   if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
    if id==InsectFlight.MOTH:controls.feed_time = InsectFlight.LUNA_WARM_TIME
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13

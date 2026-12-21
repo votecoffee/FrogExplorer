@@ -16,6 +16,7 @@ const Feet := preload("res://scripts/woodland_canid_gait.gd")
 const Audio := preload("res://scripts/playable_grazer.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
 const JayCache := preload("res://scripts/woodland_jay_cache.gd")
+const QuailDust := preload("res://scripts/woodland_quail_dust.gd")
 const FITS := {
  CROW: {
   "kind":1,"sole":Vector3(.177,-.813,.133),"ankle":Vector2(-.728,.064),
@@ -103,6 +104,7 @@ var bill := Vector3.ZERO
 var crest := 0.
 var gape := 0.
 var jay_cache: JayCache
+var quail_dust: QuailDust
 
 
 func bind(model: MeshInstance3D, id: String) -> void:
@@ -171,6 +173,9 @@ func bind(model: MeshInstance3D, id: String) -> void:
    food_ground = Vector3(peak.x,sole.y+.019,peak.z)
   food.hide()
  if source==ROBIN:_mount_robin_worm()
+ if source==QUAIL:
+  quail_dust = QuailDust.new()
+  quail_dust.bind(model,fit.sole,leaf)
  sample(0.,0.,false,false,0.,-1.,0.,0.)
 
 
@@ -184,13 +189,14 @@ func footing() -> Vector3:
 
 
 func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_phase: float,
-  meal_age: float, display: float, cue: float, wary := 0., simulated := false) -> void:
+  meal_age: float, display: float, cue: float, wary := 0., simulated := false, dust_age := -1.) -> void:
  clock += delta
  var jay := source==JAY
  var cardinal := source==CARDINAL
  var bluebird := source==BLUEBIRD
  var sparrow := source==SPARROW
  var quail := source==QUAIL
+ if quail:quail_dust.sample(delta,dust_age)
  var hops := hops_on_ground()
  var unit := bind_pose.basis.x.length()
  var speed := distance/maxf(.001,delta*unit)
@@ -243,6 +249,7 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
    if last_meal_age>=0. and last_meal_age<touch and stroke>=0. and stroke<.055:
     contact = side
     scratching = true
+  if quail:path += quail_dust.feet[side]
   var tuck := Vector3(-.193,.277,.67) if hops else Vector3(-.278,.289,.52)
   path = path.lerp(tuck,air)
   if side==0:left = path
@@ -251,7 +258,6 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  var gaze := .085*sin(clock*2.3)*(1.-absf(wary))+.38*wary
  if jay:gaze += .35*display*sin(clock*5.9)
  if sparrow:gaze += .32*display*sin(clock*8.3)
- if quail:gaze += .13*display*sin(clock*30.)
  var bob := .038*spring if hops else Feet.paw(step_phase,.64,.23,.0).x*moving
  if source==ROBIN:
   gaze += (.43*display+.12*still)*sin(clock*5.3)
@@ -288,7 +294,9 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
   var head_tilt := (.23*display*sin(clock*5.3)+.31*glance)*(1.-air)
   coat.set_shader_parameter(&"robin_head_tilt",head_tilt)
   gape += .085*swallow
- if quail:coat.set_shader_parameter(&"ground_bird_ruffle",.075*display*(.67+.33*sin(clock*35.)))
+ if quail:
+  coat.set_shader_parameter(&"quail_dust",quail_dust.pose)
+  coat.set_shader_parameter(&"ground_bird_ruffle",.118*maxf(quail_dust.pose.z,quail_dust.pose.w))
  coat.set_shader_parameter(&"ground_bird_head",head)
  coat.set_shader_parameter(&"ground_bird_left",left)
  coat.set_shader_parameter(&"ground_bird_right",right)
