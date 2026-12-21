@@ -107,6 +107,7 @@ func run() -> void:
  await check_turtle_shore(pilot)
  await check_turtle_bank_handoff(pilot)
  await check_turtle_reverse(pilot)
+ await check_turtle_quick_dive(pilot)
  pilot.position=Vector3(0,-.30,0)
  pilot.velocity=Vector3.ZERO
  await wait(.22)
@@ -1307,6 +1308,51 @@ func check_turtle_reverse(pilot: FrogPilot) -> void:
   "The turtle backs around a turn with a diagonal pull followed by the outside hindfoot")
  check(pilot.mode=="SWIM" and pilot.velocity.dot(pilot.forward())>.28 and avatar.turtle_reverse_swim<.02,
   "The turtle resumes its forward stroke after backing around a turn")
+ pilot.reset_position()
+
+func check_turtle_quick_dive(pilot: FrogPilot) -> void:
+ var turtle := pilot.animal_avatar
+ var skull: Node3D = turtle.animal.get_meta("skull")
+ var paddles: Array = turtle.animal.get_meta("paddles")
+ var water := pilot.woodland
+ pilot.reset_position(Vector3(-.8,-.089,-.35))
+ pilot.heading=0.
+ pilot.visual_root.basis=Basis.IDENTITY
+ await wait(.55)
+ var start := pilot.position
+ var heading: Vector3 = pilot.forward()
+ var deepest := start.y
+ var lowest_nose := skull.to_global(FrogPilot.Wildlife.TURTLE_NOSTRILS).y
+ var pitched := false
+ var opened_webs := false
+ var splash_count := 0
+ var audible := false
+ var ripple := false
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ for tick in 47:
+  var voice: int = water.next_pond_splash_voice
+  await physics_frame
+  deepest=minf(pilot.position.y,deepest)
+  lowest_nose=minf(lowest_nose,skull.to_global(FrogPilot.Wildlife.TURTLE_NOSTRILS).y)
+  pitched=pitched or turtle.animal.rotation.x<-.24
+  opened_webs=opened_webs or (paddles[1].rotation.x<-.65 and paddles[3].rotation.x<-.65)
+  if turtle.turtle_dive_touch.is_finite():
+   splash_count+=1
+   var center := water.to_local(turtle.turtle_dive_touch)
+   for ring in water.pond_ripples:
+    ripple=ripple or (ring.center.distance_to(Vector2(center.x,center.z))<.002 and is_equal_approx(ring.strength,.50))
+   audible=audible or (water.next_pond_splash_voice!=voice and water.pond_splash_voices[voice].playing)
+ check(pitched and opened_webs and lowest_nose<-.11,
+  "The quick dive tips the shell, brings the nose under and opens both hind webs on the kick")
+ var descent := start.y-deepest
+ var glide := (pilot.position-start).dot(heading)
+ check(pilot.mode=="SWIM" and descent>.12 and glide>.06,
+  "Space from the surface carries the turtle forward and down (%.3f m glide, %.3f m dive)"%[glide,descent])
+ check(splash_count==1 and audible and ripple,"The turtle makes one audible ripple as the nose slips beneath the surface")
+ key(KEY_SPACE);key(KEY_SPACE,false)
+ await physics_frame
+ await physics_frame
+ check(pilot.action_timer<=0.,"Space below the surface leaves normal depth controls active")
  pilot.reset_position()
 
 func check_turtle_land(pilot: FrogPilot) -> void:

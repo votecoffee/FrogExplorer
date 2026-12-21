@@ -247,7 +247,7 @@ The picker shows each animal's actions. See the
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
 | Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, and lie down |
 | Virginia opossum | Bound | Hiss | Eat berries | Cycle play dead and face grooming |
-| Painted turtle | Tuck into shell on land | Hiss and retract | Snap at duckweed | Stretch out and bask |
+| Painted turtle | Tuck on land / quick dive at the surface | Hiss and retract | Snap at duckweed | Stretch out and bask |
 | Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
 | Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
 | Canada goose | Take off or land | Honk | Graze on grass | Stretch wings |
@@ -303,7 +303,8 @@ In a tight turn it holds the inside feet steady. Release movement to glide.
 It slowly looks around when you stop on land. Use the right stick or
 **I / K** to dive and surface. On land, **X / Space** draws the head and feet
 under the shell. **A / V** adds a short hiss. The turtle peeks out before
-planting its feet and standing up. Move to shorten the pause.
+planting its feet and standing up. Move to shorten the pause. At the surface,
+tap **X / Space** to dip the head, kick with both hind feet and glide under.
 While basking, it rests on its shell, stretches its hind legs and pauses
 between slow looks. Move or press **B / G** again to bring its feet back
 under the shell and stand.

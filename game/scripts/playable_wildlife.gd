@@ -44,6 +44,8 @@ const TURTLE_BASK_TIME := 4.8
 const TURTLE_BASK_EXIT := .48
 const TURTLE_BASK_STEP_TIME := .24
 const TURTLE_BREATH_TIME := .88
+const TURTLE_DIVE_TIME := .72
+const TURTLE_DIVE_START_DEPTH := .133
 const TURTLE_NOSTRILS := Vector3(0,.011,-.041)
 static var turtle_claw_tap: AudioStreamWAV
 const TURTLE_BEAK := Vector3(0,.003,-.044)
@@ -218,6 +220,7 @@ var turtle_breath_remaining := 0.0
 var turtle_breath_lift := 0.0
 var turtle_nose_clearance := 0.0
 var turtle_surface_touch := Vector3.INF
+var turtle_dive_touch := Vector3.INF
 var turtle_steer := 0.0
 var turtle_reverse_cycle := 0.0
 var turtle_reverse_swim := 0.0
@@ -317,7 +320,7 @@ static func controls_summary(index: int) -> String:
  var spec := actions(ROSTER[index])
  var gestures := PackedStringArray()
  for gesture in spec.gestures:gestures.append(gesture[2])
- var primary: String = {"bound":"Jump","shell":"Withdraw on land","flight":"Take off / land","burst":"Tail burst","brace":"Brace"}[spec.x]
+ var primary: String = {"bound":"Jump","shell":"Tuck on land / quick dive at surface","flight":"Take off / land","burst":"Tail burst","brace":"Brace"}[spec.x]
  return "X / Space   %s    ·    A / V   %s    ·    Y / F   %s    ·    B / G   %s" % [
   spec.get("primary",primary),spec.call,spec.feed," / ".join(gestures)]
 
@@ -599,6 +602,7 @@ func release_footholds() -> void:
  turtle_breath_lift = 0.
  turtle_nose_clearance = 0.
  turtle_surface_touch = Vector3.INF
+ turtle_dive_touch = Vector3.INF
  turtle_steer = 0.
  turtle_reverse_cycle = 0.
  turtle_reverse_swim = 0.
@@ -987,6 +991,7 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
                            action: String, remaining: float, stroke: Vector3, floor_probe: Callable,
                            depth: float, buoyancy: float, swim_forward_intent: float) -> void:
  turtle_surface_touch = Vector3.INF
+ turtle_dive_touch = Vector3.INF
  var frame := animal.global_basis.orthonormalized()
  var turn := _animal_turn(frame,delta)
  var local := frame.transposed()*movement
@@ -1041,7 +1046,9 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
    turtle_steer,bite,coast,forward_swim,Vector2(turtle_reverse_cycle,turtle_reverse_swim))
   var neck: Node3D = rig.head
   neck.rotation.x += .19*bank
-  _pose_turtle_surface(delta,depth,movement.y,remaining>0. or lily_dip>.12)
+  var plunging := action=="Wildlife_Dive" and remaining>0.
+  if plunging:_pose_turtle_quick_dive(TURTLE_DIVE_TIME-remaining)
+  _pose_turtle_surface(delta,depth,movement.y,remaining>0. or lily_dip>.12,plunging)
   return
  turtle_breath_armed = false
  turtle_breath_remaining = 0.
@@ -1123,7 +1130,35 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
  if turtle_was_shallow and maxf(tuck,maxf(bask,feed))<=.001:
   _turtle_shallows(delta,planar.length(),turn,depth,buoyancy)
 
-func _pose_turtle_surface(delta: float, depth: float, vertical_speed: float, occupied: bool) -> void:
+func _pose_turtle_quick_dive(elapsed: float) -> void:
+ var blend := smoothstep(0.,.13,elapsed)*(1.-smoothstep(.43,TURTLE_DIVE_TIME,elapsed))
+ var tuck := smoothstep(0.,.09,elapsed)*(1.-smoothstep(.18,.47,elapsed))
+ var sweep := smoothstep(.11,.36,elapsed)
+ var web := smoothstep(.08,.17,elapsed)*(1.-smoothstep(.29,.43,elapsed))
+ animal.rotation.x = lerpf(animal.rotation.x,-.32,blend)
+ animal.rotation.z *= 1.-blend
+ var neck: Node3D = rig.head
+ var skull: Node3D = animal.get_meta("skull")
+ neck.position += Vector3(0,-.007,.024)*tuck
+ neck.rotation.x = lerpf(neck.rotation.x,-.09,blend)
+ skull.rotation.x = lerpf(skull.rotation.x,.16,blend)
+ var legs: Array = animal.get_meta("legs")
+ var paddles: Array = animal.get_meta("paddles")
+ # The hind toes spread for one sweep. The forefeet fold in ahead of the glide.
+ for index in legs.size():
+  var hind := index%2==1
+  var side := -1.0 if index<2 else 1.0
+  var socket: Node3D = legs[index]
+  var paddle: Node3D = paddles[index]
+  var hinge := paddle.get_parent() as Node3D
+  var yaw := lerpf(.61,-.65,sweep) if hind else -.45
+  var bend := lerpf(-.44,.15,sweep) if hind else .83
+  socket.rotation = socket.rotation.lerp(Vector3(-.08,side*yaw,-side*.13*web),blend)
+  hinge.rotation = hinge.rotation.lerp(Vector3(0,side*bend,0),blend)
+  paddle.rotation = paddle.rotation.lerp(Vector3(-.10-(.92 if hind else .15)*web,0,0),blend)
+
+func _pose_turtle_surface(delta: float, depth: float, vertical_speed: float, occupied: bool,
+                          plunging: bool) -> void:
  if not is_finite(depth):return
  var neck: Node3D = rig.head
  var skull: Node3D = animal.get_meta("skull")
@@ -1155,6 +1190,9 @@ func _pose_turtle_surface(delta: float, depth: float, vertical_speed: float, occ
   clearance = (nose.y-waterline)/scale_y
  # The neck starts reaching before the nose breaks the surface. Let the
  # water contact, rather than the animation clock, release the cue.
+ if plunging and turtle_nose_clearance>0. and clearance<=0.:
+  var contact := Vector3(nose.x,waterline,nose.z)
+  turtle_dive_touch = contact
  if turtle_breath_armed and turtle_nose_clearance<0. and clearance>=0.:
   turtle_breath_armed = false
   if not interrupted and vertical_speed>=0.:

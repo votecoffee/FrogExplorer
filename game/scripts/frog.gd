@@ -413,6 +413,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   if not taps.is_empty():woodland.water_strider_contact(taps,animal_avatar.animal.global_basis.x.length())
  if woodland and animal_avatar.turtle_surface_touch.is_finite():
   woodland.turtle_surface_ripple(animal_avatar.turtle_surface_touch,metrics.factor)
+ if woodland and animal_avatar.turtle_dive_touch.is_finite():
+  woodland.turtle_dive_ripple(animal_avatar.turtle_dive_touch,metrics.factor)
  if woodland and dog and dog.lap_contact.is_finite():
   woodland.retriever_lap_ripple(dog.lap_contact,metrics.factor)
 
@@ -693,8 +695,11 @@ func _request_jump():
    action_name="Wildlife_Brace";action_timer=.68
   return
  if animal_avatar and animal_avatar.controls.get("x")=="shell":
-  if action_timer>0. and action_name in ["Wildlife_Shell","Wildlife_Call"]:return
-  if mode!="SWIM":
+  if mode=="SWIM":
+   if action_timer>0. and action_name!="Water_Entry":return
+   if woodland.water_depth_at(global_position)<=Wildlife.TURTLE_DIVE_START_DEPTH*metrics.factor:
+    action_name="Wildlife_Dive";action_timer=Wildlife.TURTLE_DIVE_TIME
+  elif action_timer<=0. or action_name not in ["Wildlife_Shell","Wildlife_Call"]:
    action_name="Wildlife_Shell";action_timer=animal_avatar.controls.call_time
   return
  if jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]:return
@@ -1429,6 +1434,12 @@ func _physics_process(delta):
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
   climb_intent=desired
+ var dive_drive := 0.0
+ if painted_turtle and mode=="SWIM" and action_name=="Wildlife_Dive" and action_timer>0.:
+  var elapsed: float = Wildlife.TURTLE_DIVE_TIME-action_timer
+  dive_drive=smoothstep(.065,.235,elapsed)*(1.-smoothstep(.36,.53,elapsed))
+  if absf(swim_input)<.02*size and desired.dot(forward())>=0.:
+   desired+=forward()*.44*dive_drive*size
  if retriever and mode=="LAND" and animal_avatar.animal.sit_blend>0.:
   # A small weight shift starts the rise before accelerating into the stride.
   if desired.length()>.025*size:animal_avatar.animal.idle_seconds=0.
@@ -1475,6 +1486,7 @@ func _physics_process(delta):
  if mode=="SWIM":
   var up=0.0 if waterfowl or aquatic.get("surface_only",false) else swim_input
   if swim_jump_pending:up=dive_speed
+  elif absf(up)<.02*size and dive_drive>0.:up=-.78*dive_drive*size
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,float(aquatic.get("draft",SWIM_FLOAT_DEPTH)))
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0

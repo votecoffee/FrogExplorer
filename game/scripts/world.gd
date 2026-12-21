@@ -903,6 +903,13 @@ func turtle_surface_ripple(nose:Vector3,size:float)->void:
  _add_pond_ripple(Vector2(center.x,center.z),.56*scale_at_water,.25,.018)
  _play_pond_splash(center,scale_at_water,0.0,-12.0)
 
+func turtle_dive_ripple(contact:Vector3,size:float)->void:
+ if not pond_material:return
+ var center := to_local(contact)
+ var scale_at_water := clampf(sqrt(size),.5,2.5)
+ _add_pond_ripple(Vector2(center.x,center.z),.76*scale_at_water,.50,.036)
+ _play_pond_splash(center,scale_at_water,.28,-5.)
+
 func retriever_lap_ripple(tip:Vector3,size:float)->void:
  if not pond_material:return
  var surface := water_level_at(tip.x,tip.z)
