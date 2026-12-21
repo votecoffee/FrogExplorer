@@ -134,6 +134,24 @@ def save_retriever_shake():
     write_native_stream("retriever_shake.tres", pcm16(duration, sample))
 
 
+def save_retriever_scratch():
+    """Synthesize one soft scrape of claws through the neck ruff."""
+    noise = random.Random(552)
+    fast = slow = 0.0
+    duration = .105
+
+    def sample(t):
+        nonlocal fast, slow
+        white = noise.uniform(-1., 1.)
+        fast += .42 * (white - fast)
+        slow += .084 * (white - slow)
+        tuft = sum(math.exp(-((t - center) / width) ** 2)
+                   for center, width in ((.019,.007),(.039,.011),(.062,.012)))
+        return (fast - slow) * tuft * min(1., t / .008, (duration - t) / .023)
+
+    write_native_stream("retriever_scratch.tres", pcm16(duration, sample))
+
+
 def save_opossum_hiss():
     noise = random.Random(814)
     fast = slow = throat = 0.0
@@ -262,6 +280,7 @@ def main():
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
     mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
     mode.add_argument("--retriever-pant", action="store_true", help="Generate only the golden retriever's panting breath.")
+    mode.add_argument("--retriever-scratch", action="store_true", help="Generate only the retriever's coat scratch.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
     mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
     mode.add_argument("--opossum-flank", action="store_true", help="Generate only the opossum's landing rustle.")
@@ -277,6 +296,9 @@ def main():
         return
     if args.retriever_pant:
         save_retriever_pant()
+        return
+    if args.retriever_scratch:
+        save_retriever_scratch()
         return
     if args.opossum_hiss:
         save_opossum_hiss()
@@ -302,6 +324,7 @@ def main():
         save_retriever_bark()
         save_retriever_shake()
         save_retriever_pant()
+        save_retriever_scratch()
         save_opossum_hiss()
         save_opossum_bark_step()
         save_opossum_flank()

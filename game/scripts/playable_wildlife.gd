@@ -151,7 +151,8 @@ const CONTROLS := {
   "feed":"Sniff for dog biscuits","call":"Bark","call_time":Retriever.CALL_DURATION,
   "gestures":[["Wildlife_Play",Retriever.PLAY_DURATION,"Play bow"],
    ["Wildlife_Sit",Retriever.SIT_DURATION,"Sit"],
-   ["Wildlife_Down",Retriever.DOWN_DURATION,"Lie down"]],
+   ["Wildlife_Down",Retriever.DOWN_DURATION,"Lie down"],
+   ["Wildlife_Scratch",Retriever.SCRATCH_DURATION,"Scratch ruff"]],
  },
 }
 

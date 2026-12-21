@@ -792,6 +792,10 @@ func request_action(action):
   if action_timer>0. or animal_avatar.opossum_groom>0.:
    action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
    return
+ if kind==&"GoldenRetriever" and action_name=="Wildlife_Scratch" and action in ["silly","jump"]:
+  if action_timer>0. or animal_avatar.animal.scratch_blend>0.:
+   action_timer=minf(action_timer,Wildlife.Retriever.SCRATCH_RECOVERY)
+   return
  if kind==&"GoldenRetriever" and action_name=="Wildlife_Down" and action in ["silly","jump"]:
   if action_timer>0. or animal_avatar.animal.down_blend>0.:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
@@ -819,7 +823,7 @@ func request_action(action):
   action_timer=.45
   if action=="silly":
    var gesture := animal_avatar.next_gesture()
-   if gesture[0]=="Wildlife_Down" and (mode!="LAND" or not is_on_floor()):
+   if gesture[0] in ["Wildlife_Down","Wildlife_Scratch"] and (mode!="LAND" or not is_on_floor()):
     action_name="";action_timer=0.
     return
    action_name=gesture[0];action_timer=gesture[1]
@@ -1325,7 +1329,9 @@ func _physics_process(delta):
  if retriever and mode=="LAND":
   if action_name=="Wildlife_Down" and wants_step:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
-  if animal_avatar.animal.down_blend>0.:
+  if action_name=="Wildlife_Scratch" and wants_step:
+   action_timer=minf(action_timer,Wildlife.Retriever.SCRATCH_RECOVERY)
+  if animal_avatar.animal.down_blend>0. or animal_avatar.animal.scratch_blend>0.:
    m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if retriever and mode in ["LAND","WADE"]:
   if action_name=="Wildlife_Drink" and wants_step:

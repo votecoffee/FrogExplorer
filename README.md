@@ -245,7 +245,7 @@ The picker shows each animal's actions. See the
 | Animal | X / Space | A / V | Y / F | B / G |
 | --- | --- | --- | --- | --- |
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
-| Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, and lie down |
+| Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, lie down, and scratch |
 | Virginia opossum | Bound | Hiss | Sniff / eat berries | Cycle play dead and face grooming |
 | Painted turtle | Tuck on land / quick dive at the surface | Hiss and retract | Snap at duckweed | Stretch out and bask |
 | Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
@@ -279,7 +279,9 @@ The golden retriever uses a bundled textured coat and articulated skeleton.
 After a sustained trot it pants and gradually lowers its tail. After swimming
 it shakes off when you stop on dry ground. During a longer pause it gathers
 its rear paws and sits back on its haunches. It can bark while seated.
-Move at any point during the sit to get back up.
+Move at any point during the sit to get back up. **B / G** cycles through the
+play bow, sit, lie-down, and scratch. To scratch, the dog settles onto one
+haunch, rakes the fur below its ear with a hind paw, and replants it before moving.
 As it speeds up, the four-beat walk opens into a longer trot with diagonal
 paws landing together. It takes a short finishing step when you stop mid-stride.
 It can also jump and paddle at the water's surface.

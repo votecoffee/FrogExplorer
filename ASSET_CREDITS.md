@@ -234,6 +234,9 @@ The original bark is reproducible with `python scripts/make_audio.py --retriever
 The recovery pant draws on [Barnabas Davoti's photograph of a panting golden retriever](https://unsplash.com/photos/a-golden-retriever-rests-panting-on-the-grass-RyUQxhzXx2s)
 and [measured canine airflow during exertion](https://pubmed.ncbi.nlm.nih.gov/7280382/).
 Run `python scripts/make_audio.py --retriever-pant` to rebuild the synthesized breath.
+The seated scratch uses the [Clinician's Brief photograph](https://assets.ctfassets.net/4dmg3l1sxd6g/3dgURcvOndDFRkOS2a41X8/01cd97df4e39307b02ff1891b771d4ba/pruritus-15661-article.pdf#page=1)
+and a [golden retriever close-up](https://justzoo.com.ua/alerhiia-u-sobak-symptomy-diahnostyka-hipoalergennyi-korm).
+Run `python scripts/make_audio.py --retriever-scratch` to rebuild the synthesized coat scrape.
 
 The new woodland visitors use authored models or procedural sprites. References
 for those designs and behaviors include the [Cornell Lab of Ornithology's great

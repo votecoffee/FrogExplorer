@@ -13,6 +13,12 @@ const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
 const DOWN_DURATION := 4.55
 const DOWN_RECOVERY := .88
+const SCRATCH_DURATION := 2.78
+const SCRATCH_RECOVERY := .68
+const SCRATCH_FIRST := .40
+const SCRATCH_INTERVAL := .17
+const SCRATCH_COUNT := 5
+const SCRATCH_SOUND := preload("res://assets/audio/retriever_scratch.tres")
 const DRINK_DURATION := 2.78
 const DRINK_RECOVERY := .43
 const DRINK_REACH := .500
@@ -80,6 +86,10 @@ var idle_seconds := 0.0
 var sit_blend := 0.0
 var bow_phase := 0.0
 var down_blend := 0.0
+var scratch_blend := 0.0
+var scratch_time := 0.0
+var scratch_pad := Vector3.INF
+var scratch_voice: AudioStreamPlayer3D
 var rising := false
 var rise_from := 1.0
 var first_step := 0.0
@@ -138,6 +148,14 @@ func build_model() -> void:
  pant_voice.unit_size = 1.05
  pant_voice.position = Vector3(0.,-.022,-.141)
  head.add_child(pant_voice)
+ scratch_voice = AudioStreamPlayer3D.new()
+ scratch_voice.name = "CoatScratch"
+ scratch_voice.stream = SCRATCH_SOUND
+ scratch_voice.top_level = true
+ scratch_voice.max_distance = 4.
+ scratch_voice.unit_size = .85
+ scratch_voice.volume_db = -12.
+ add_child(scratch_voice)
  _build_drinking_tongue()
  _pose_head(0.0,0.0,0.0,0.0)
  _pose_tail(0.0,0.0,0.0)
@@ -532,6 +550,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   down_blend = 0.
   drink_blend = 0.
   lap_clock = 0.
+  scratch_blend = 0.
+  scratch_time = 0.
  if swimming:
   wet = true
  if not swimming and (jump_sample>0.0 or (jumping and afloat<=0.)):
@@ -574,7 +594,14 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  if shake_remaining>0.:brace_for_shake = 1.-smoothstep(.47,SHAKE_DURATION,shake_age)
  shake_brace = move_toward(shake_brace,brace_for_shake,delta*9.)
  var requested_sit := action=="Wildlife_Sit" and remaining>.28 and dry_ground and not swimming and step_speed<.065
- var sitting := idle_seconds>5.5 or requested_sit
+ var scratching := action=="Wildlife_Scratch" and remaining>SCRATCH_RECOVERY and dry_ground and not swimming and step_speed<.065
+ var prior_scratch := scratch_time
+ if scratching and sit_blend>.93:
+  if scratch_blend<=0.:scratch_pad = legs[2].paw.global_position
+  scratch_time += delta
+ scratch_blend = move_toward(scratch_blend,float(scratching and sit_blend>.93),delta/(.37 if scratching else .30))
+ if scratch_blend<=0.:scratch_time=0.
+ var sitting := idle_seconds>5.5 or requested_sit or scratching or scratch_blend>0.
  if not sitting and not rising and sit_blend>0. and not swimming:
   # Changing direction mid-sit can catch a hind foot in the air. Start
   # the return from the actual pads, including the unfinished step.
@@ -680,6 +707,11 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position += Vector3(0,-.178*sit+.007*breath,-.055*sit-.026*brace)
  body.position += Vector3(0,-.019,-.047)*lean
  body.rotation.x += .646*sit-.084*lean
+ var scratch_weight := smoothstep(0.,1.,scratch_blend)
+ # Sit over the right haunch, folding the neck back toward the raised paw.
+ body.position += Vector3(.035,-.048,.055)*scratch_weight
+ body.rotation.x -= .29*scratch_weight
+ body.rotation.z -= .15*scratch_weight
  var call := bark*sit
  body.position.z -= .015*call
  body.rotation.x += .022*call
@@ -704,7 +736,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  # Turn each hip forward behind the reaching hind paw.
  pelvis.rotation.y -= .16*ground_hips*cos(gait)
  loin.rotation.x += .047*ground_hips
- pelvis.rotation.x += .196*sit+.31*bow
+ pelvis.rotation.x += .196*sit+.31*bow+.20*scratch_weight
+ pelvis.rotation.y -= .18*scratch_weight
  loin.rotation.x -= .065*hips_down
  pelvis.rotation.x += .15*hips_down
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
@@ -740,6 +773,12 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  # Look past the outstretched feet as the shoulders descend.
  neck.rotation.x += .24*chest_down
  head.rotation.x -= .15*chest_down
+ neck.position += Vector3(-.034,-.044,.079)*scratch_weight
+ neck.rotation.x -= .23*scratch_weight
+ neck.rotation.y += .19*scratch_weight
+ head.rotation.z += .26*scratch_weight
+ head.rotation.y -= .24*scratch_weight
+ ears[0].rotation.z -= .13*scratch_weight
  if aiming_biscuit:_pose_biscuit(search)
  if reach_water>0. and drink_target.is_finite():
   _pose_lap(delta,reach_water,drinking)
@@ -752,6 +791,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  if shake_remaining>0.0:
   _pose_shake(prior_shake,shake_age)
  for leg in legs:
+  if scratch_blend>0. and leg.rear and leg.side<0.:
+   _place_scratch_paw(leg,scratch_weight,prior_scratch)
+   continue
   if down_blend>0. or prior_down>0.:
    _place_down_paw(leg,chest_down,hips_down,floor_probe)
    continue
@@ -767,6 +809,33 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
     _sound_paw(leg,was_standing,stride)
  _sync_control_bones()
+
+func _place_scratch_paw(leg: Dictionary, lift: float, prior: float) -> void:
+ var pad := to_local(scratch_pad)
+ var ruff := to_local(ears[0].to_global(Vector3(-.025,-.086,.042)))+Vector3(-.010,0,.032)
+ var beat := (scratch_time-SCRATCH_FIRST)/SCRATCH_INTERVAL
+ var tapping := beat>=-.5 and beat<SCRATCH_COUNT-.5
+ var brush := clampf(.5+.5*cos(beat*TAU),0.,1.) if tapping else 0.
+ var foot_tilt := Basis(Vector3.UP,-.72)*Basis(Vector3.RIGHT,1.13)
+ var paw_frame := Basis.IDENTITY.slerp(foot_tilt,lift)
+ var tips := Vector3(0,-.014,-.048)
+ var raised := ruff-foot_tilt*tips+Vector3(-.044*(1.-brush),-.028*(1.-brush),.006)
+ var target := pad.lerp(raised,lift)
+ target += Vector3(-.062,.032,.014)*sin(PI*lift)
+ var ankle_frame := Basis.IDENTITY.slerp(Basis(Vector3.UP,-.44)*Basis(Vector3.RIGHT,-.80),lift)
+ var anchors := _leg_anchors(leg,target,ankle_frame,Vector3(-.92,.30,-.10)*lift)
+ _set_leg_chain(leg,anchors,paw_frame,false)
+ leg.paw.transform = Transform3D(paw_frame,anchors[3])
+ leg.stance = false
+ leg.contact = Vector3.INF
+ var toe: Vector3 = leg.paw.to_global(tips)
+ var touch := to_global(ruff)
+ for index in SCRATCH_COUNT:
+  var contact_time := SCRATCH_FIRST+index*SCRATCH_INTERVAL
+  if prior<contact_time and scratch_time>=contact_time and toe.distance_to(touch)<.050*global_basis.x.length():
+   scratch_voice.global_position = toe
+   scratch_voice.pitch_scale = 1.10-.035*index
+   scratch_voice.play()
 
 func _place_down_paw(leg: Dictionary, chest_down: float, hips_down: float, floor_probe: Callable) -> void:
  var rear: bool = leg.rear
@@ -1202,6 +1271,10 @@ func release_footholds() -> void:
  sit_blend = 0.0
  bow_phase = 0.0
  down_blend = 0.0
+ scratch_blend = 0.0
+ scratch_time = 0.0
+ scratch_pad = Vector3.INF
+ scratch_voice.stop()
  rising = false
  first_step = 0.
  exertion = 0.0
@@ -1305,7 +1378,7 @@ func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, 
 func _girdle_frame(leg: Dictionary) -> Transform3D:
  return body.transform*loin.transform*pelvis.transform if leg.rear else body.transform*controls[leg.girdle].transform
 
-func _leg_anchors(leg: Dictionary, target: Vector3, ankle_frame: Basis) -> PackedVector3Array:
+func _leg_anchors(leg: Dictionary, target: Vector3, ankle_frame: Basis, knee_bias := Vector3.ZERO) -> PackedVector3Array:
  var girdle := _girdle_frame(leg)
  var socket: Vector3 = girdle*leg.socket
  if leg.rear:
@@ -1344,6 +1417,7 @@ func _leg_anchors(leg: Dictionary, target: Vector3, ankle_frame: Basis) -> Packe
  var projected := (lengths.x*lengths.x-lengths.y*lengths.y+distance*distance)/(2.0*distance)
  var offset := sqrt(maxf(0.0,lengths.x*lengths.x-projected*projected))
  var pole := direction.cross(girdle.basis*leg.bend_normal).normalized()
+ if not knee_bias.is_zero_approx():pole = (pole+knee_bias.slide(direction)).normalized()
  var joint := socket+direction*projected+pole*offset
  return PackedVector3Array([socket,joint,ankle,target])
 

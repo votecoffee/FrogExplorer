@@ -1994,6 +1994,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_W,false)
  check(pilot.action_name!="Wildlife_Sit" and dog.sit_blend<.8,"Moving interrupts the requested sit")
  await check_retriever_down(pilot,dog)
+ await check_retriever_scratch(pilot,dog)
  await check_retriever_bound(pilot,dog)
  pilot.reset_position()
  var dry := pilot.position
@@ -2228,6 +2229,59 @@ func check_retriever_down(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -
  key(KEY_W,false)
  check(walked and not dragged and dog.down_blend<=0.,"The retriever stands before taking a step out of the rest")
 
+
+func check_retriever_scratch(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ pilot.reset_position()
+ await wait(.24)
+ var hind: Node3D = dog.legs[2].paw
+ var supports := PackedVector3Array()
+ var drift := 0.
+ var lifted := false
+ var timed_rubs := 0
+ var worst_contact := 0.
+ var audio := CallPlayback.new(dog.scratch_voice)
+ var pitch := dog.scratch_voice.pitch_scale
+ key(KEY_G);key(KEY_G,false)
+ for tick in 210:
+  await physics_frame
+  if dog.scratch_blend>.98:
+   lifted = lifted or (dog.sit_blend>=.98 and not dog.legs[2].stance and hind.position.y>.28)
+   if supports.is_empty():
+    for index in [0,1,3]:supports.append(dog.legs[index].paw.global_position)
+   for index in supports.size():
+    var pad: Node3D = dog.legs[[0,1,3][index]].paw
+    drift=maxf(drift,pad.global_position.distance_to(supports[index]))
+  if not is_equal_approx(pitch,dog.scratch_voice.pitch_scale):
+   pitch=dog.scratch_voice.pitch_scale
+   timed_rubs+=1
+   var claw := hind.to_global(Vector3(0,-.014,-.048))
+   worst_contact=maxf(worst_contact,claw.distance_to(dog.ears[0].global_position))
+ check(lifted and drift<.012 and dog.scratch_blend<=0. and dog.legs[2].stance,
+  "The retriever raises one hind paw from a sit, keeps three pads planted, and replants (%.3f m drift)"%drift)
+ var samples := (dog.scratch_voice.stream as AudioStreamWAV).data
+ var peak := 0
+ for i in range(0,samples.size(),2):peak=maxi(peak,absi(samples.decode_s16(i)))
+ check(timed_rubs==dog.SCRATCH_COUNT and audio.played() and peak>300 and worst_contact<.13,
+  "Five claw contacts below the ear start the coat brush cue (%.3f m from the ear)"%worst_contact)
+ pilot.reset_position()
+ pilot.animal_avatar.gesture_index=3
+ await wait(.19)
+ var early := CallPlayback.new(dog.scratch_voice)
+ var start := pilot.position
+ key(KEY_G);key(KEY_G,false)
+ for tick in 65:
+  await physics_frame
+  if dog.scratch_blend>.53:break
+ var interrupted := dog.scratch_blend>.50
+ key(KEY_W)
+ for tick in 58:
+  await physics_frame
+  if pilot.position.distance_to(start)>.020:
+   interrupted=interrupted and dog.scratch_blend<=0. and hind.position.y<.125
+   break
+ key(KEY_W,false)
+ check(interrupted and pilot.position.distance_to(start)>.020 and not early.played(),
+  "Movement cuts the scratch short and keeps the dog still until the hind paw is back down")
 
 func check_retriever_bound(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
  var start := Vector3(0.,0.,5.4)
