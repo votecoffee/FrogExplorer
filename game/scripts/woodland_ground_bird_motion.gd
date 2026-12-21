@@ -15,6 +15,7 @@ const SEED_CRACKS := [.431,.561]
 const Feet := preload("res://scripts/woodland_canid_gait.gd")
 const Audio := preload("res://scripts/playable_grazer.gd")
 const Feeding := preload("res://scripts/woodland_feeding.gd")
+const JayCache := preload("res://scripts/woodland_jay_cache.gd")
 const FITS := {
  CROW: {
   "kind":1,"sole":Vector3(.177,-.813,.133),"ankle":Vector2(-.728,.064),
@@ -101,6 +102,7 @@ var head := Vector4.ZERO
 var bill := Vector3.ZERO
 var crest := 0.
 var gape := 0.
+var jay_cache: JayCache
 
 
 func bind(model: MeshInstance3D, id: String) -> void:
@@ -135,11 +137,18 @@ func bind(model: MeshInstance3D, id: String) -> void:
   visual.add_child(food)
   var sole: Vector3 = fit.sole
   if source==JAY:
-   food.name = "AcornAtPeck"
+   food.name = "JayAcorn"
    Feeding._acorn(food)
-   food.scale = Vector3.ONE*.85
-   var peak := _bill_at(Vector4(.295,0.,.122,.995))
-   food_ground = Vector3(peak.x,sole.y+.055,peak.z)
+   food.scale = Vector3.ONE*.70
+   var peak := _bill_at(JayCache.PICK_POSE)
+   var place := _bill_at(JayCache.PLACE_POSE)
+   var litter := _bill_at(JayCache.LEAF_POSE)
+   food_ground = Vector3(peak.x,sole.y+.044,peak.z)
+   var depression := Vector3(place.x,sole.y+.043,place.z)
+   var leaf_ground := Vector3(litter.x,sole.y+.012,litter.z-.077)
+   if seed_click==null:seed_click = _make_seed_click()
+   jay_cache = JayCache.new()
+   jay_cache.bind(model,food,food_ground,depression,leaf_ground,seed_click,leaf)
   else:
    food.name = "SunflowerSeed"
    if seed_click==null:seed_click = _make_seed_click()
@@ -204,8 +213,12 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  heave = float(fit.get("hop_height",.231))*bound*moving
  var step_phase := fposmod(phase*2.,1.)
  var still := 1.-smoothstep(.26,.64,speed)
- var feeding := meal_age>=0. and meal_age<(ROBIN_FEED_TIME if source==ROBIN else .885)
+ var duration := ROBIN_FEED_TIME if source==ROBIN else (JayCache.TIME if jay else .885)
+ var feeding := meal_age>=0. and meal_age<duration
+ var caching := jay and feeding and still>.72 and air<.10 and not real_hop
+ var cache_pose := JayCache.motion(meal_age) if caching else Vector3.ZERO
  var peck := _meal_peck(meal_age)*still*(1.-air) if feeding else 0.
+ if jay:peck = cache_pose.x
  var crack := 0.
  if cardinal and feeding:
   crack = maxf(_pulse(meal_age,SEED_CRACKS[0],.023,.043),_pulse(meal_age,SEED_CRACKS[1],.023,.043))*still*(1.-air)
@@ -252,11 +265,17 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
   swallow = .90*_pulse(meal_age,.833,.11,.19)*still*(1.-air)
  var resting_head := .022*sin(clock*3.1)*(1.-peck) if cardinal or bluebird or sparrow or quail else .022*sin(clock*3.1)
  var nod := float(fit.get("nod",.295))*peck-.182*cue-.44*air+resting_head+.14*glance-.105*swallow
- var turn := gaze*(1.-peck)+.122*peck*float(jay)-.15*glance
+ if caching:nod = .295*peck
+ var turn := gaze*(1.-peck)-.15*glance
+ if caching:
+  var focus := smoothstep(0.,.08,meal_age)*(1.-smoothstep(1.63,JayCache.TIME,meal_age))
+  turn = lerpf(turn,cache_pose.y,focus)
  head = Vector4(nod,bob-.03*cue,turn,lean)
  var alert := maxf(display,maxf(.91*absf(wary),.84*cue))
+ if caching:alert = maxf(alert,.38*(1.-peck)*smoothstep(.40,.54,meal_age)*(1.-smoothstep(.69,.83,meal_age)))
  crest = lerpf(-.42,.28,alert) if jay else (lerpf(-.18,.31,alert) if cardinal else 0.)
  gape = cue*(.255 if jay else .29)+peck*.085-.19*float(jay)*(1.-cue)
+ if caching:gape = -.19+cache_pose.z
  if cardinal:gape += .18*crack+.13*peck
  if quail:gape += .11*cue+.055*peck
  if bluebird:gape += .12*peck
@@ -278,6 +297,8 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  bill = _bill_at(head,drop)
  if source==ROBIN:
   _pose_robin_worm(meal_age,feeding and still>.74 and air<.08)
+ elif jay_cache:
+  jay_cache.sample(meal_age,caching,bill,head)
  elif food:
   food.visible = feeding and still>.64 and air<.1 and (not cardinal or meal_age<.69)
   food.position = food_ground

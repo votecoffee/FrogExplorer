@@ -104,14 +104,33 @@ func _check_ground_bird(npc: Node3D) -> void:
  var pulled := false
  var crack := false
  var strokes := {}
- for tick in 68:
+ var jay: RefCounted = bird.jay_cache
+ var lifts := false
+ var places := false
+ var covers := false
+ var sounded: Dictionary = {}
+ if jay:npc.hopping_bird_voice.next_contact = 60.
+ for tick in (85 if jay else 68):
   npc._physics_process(.022)
   bite = bite or bird.head.w>.86
   crack = crack or (is_instance_valid(bird.seed_voice) and bird.seed_voice.playing)
   if npc.species=="robin":
    pulled = pulled or (npc.activity==&"feeding" and bird.food.visible and bird.food.position.y>bird.food_ground.y+.18)
   if bird.scratching and bird.voice.playing:strokes[bird.contact] = true
+  if jay:
+   lifts = lifts or (jay.carry>.94 and bird.food.visible and bird.food.position.distance_to(bird.bill)<.058)
+   places = places or (jay.age>1.08 and jay.age<1.26 and bird.food.visible and bird.food.position.distance_to(jay.cache)<.048)
+   covers = covers or (jay.cover>.96 and jay.leaf.visible and not bird.food.visible)
+   if jay.tap.playing:sounded[jay.tap.position] = true
+   if jay.rustle.playing:sounded[Vector3.INF] = true
  _check(bite and npc.body.position.is_equal_approx(at),npc.species+" pecks during a foraging pause")
+ if jay:
+  _check(lifts and places and covers and sounded.has(jay.pickup) and sounded.has(jay.cache)
+   and sounded.has(Vector3.INF),"Blue jay lifts, deposits and covers an acorn with localized cues")
+  npc.ground_bird_meal = 0.
+  npc.rest = 3.
+  npc.forage_until = npc.seconds+3.
+  for tick in 21:npc._physics_process(.022)
  if npc.species=="robin":_check(pulled and crack,"robin pulls a worm on the ground with a quiet soil contact")
  if npc.species=="red-cardinal":_check(crack,"cardinal cracks its seed during a foraging pause")
  if npc.species=="quail":
@@ -126,6 +145,8 @@ func _check_ground_bird(npc: Node3D) -> void:
  npc._physics_process(.025)
  _check(npc.ground_bird_meal<0. and (not is_instance_valid(bird.food) or not bird.food.visible),
   npc.species+" interrupts feeding when approached")
+ if jay:_check(not jay.leaf.visible and not jay.rustle.playing and not jay.tap.playing,
+  "An alarm clears the blue jay's caching props and contact sounds")
 
 
 func _check_streams(source: String, signatures: Dictionary) -> void:

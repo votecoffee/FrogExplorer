@@ -96,10 +96,11 @@ and [hummingbird hover kinematics](https://biewenerlab.oeb.harvard.edu/publicati
 The crow walks with alternating claw contacts and moves its head forward
 and back in time with the steps. The blue jay hops on both feet and raises
 its crest when alert. Both fold their feet for takeoff and move their
-lower bills in time with their calls. **Y / F** lowers the bill for feeding,
-with an acorn in the blue jay's pecking pose.
+lower bills in time with their calls. **Y / F** lowers the crow's bill to feed.
+For the blue jay, the same control lifts an acorn, sets it down, and sweeps
+a leaf over it. Quiet taps follow the bill and a rustle follows the leaf.
 See [Cornell Lab on American crow foraging](https://www.allaboutbirds.org/guide/American_Crow/id)
-and [blue jay feeding and crest signals](https://www.allaboutbirds.org/guide/Blue_Jay/lifehistory).
+and [Loyola University on blue jay acorn caches](https://lucec.loyno.edu/natural-history-writings/blue-jay-acorn-planters).
 
 The Northern cardinal and Eastern bluebird use ground contacts fitted to
 their original models. Both land on paired claws and open their bills with

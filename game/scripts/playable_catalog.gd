@@ -53,7 +53,7 @@ const FLIERS := {
  "barn-swallow":[.82,"Twitter","Snap at insects","Dip",7.7],
  "hovering-hummingbird":[.64,"Hum","Sip nectar","Hover",12.5],
  "black-crow":[1.1,"Caw","Peck","Spread wings",4.6],
- "blue-jay":[.96,"Jay call","Peck","Cock head",5.9],
+ "blue-jay":[.96,"Jay call","Cache an acorn","Cock head",5.9],
  "eastern-bluebird":[.92,"Warble","Peck","Cock head",7.6],
  "house-sparrow":[.97,"Chirp","Peck","Cock head",9.4],
  "red-cardinal":[.96,"Whistle","Crack seed","Cock head",7.3],
@@ -104,9 +104,9 @@ const DIVERS := ["american-mink","river-otter","north-american-beaver"]
 static func _diet(id: String) -> StringName:
  if SWIMMERS.has(id) or id=="river-otter":return &"Aquatic"
  match id:
-  "fox-squirrel","acorn-weevil":return &"BankSquirrel"
+  "fox-squirrel","blue-jay","acorn-weevil":return &"BankSquirrel"
   "red-squirrel":return &"Cone"
-  "field-mouse","house-sparrow","red-cardinal","blue-jay","quail","black-garden-ant":return &"Chickadee"
+  "field-mouse","house-sparrow","red-cardinal","quail","black-garden-ant":return &"Chickadee"
   "wolf","wild-coyote","bobcat","canada-lynx","pine-marten","red-fox","american-mink","diamondback-rattlesnake", \
   "american-kestrel","bald-eagle","barn-owl","eastern-screech-owl","peregrine-falcon","flying-red-tailed-hawk":return &"Scraps"
   "north-american-beaver","north-american-porcupine","cicada","aphid":return &"Bark"
@@ -171,6 +171,7 @@ static func entries() -> Array:
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if source==Models.GroundBirdMotion.ROBIN:controls.feed_time = Models.GroundBirdMotion.ROBIN_FEED_TIME
+   if source==Models.GroundBirdMotion.JAY:controls.feed_time = Models.GroundBirdMotion.JayCache.TIME
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
    if Models.ForagerMotion.FITS.has(source):controls.feed_time = 1.35

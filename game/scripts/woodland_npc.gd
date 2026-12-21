@@ -1000,7 +1000,11 @@ func _pose(delta: float) -> void:
    if ground_bird:
     var robin := species==Models.GroundBirdMotion.ROBIN
     var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not emitter.playing
-    ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
+    if ground_bird.jay_cache:
+     # Cache a single nut during the existing pause and leave at the scheduled time.
+     ground_bird_meal = maxf(0.,ground_bird_meal)+delta if feeding else -1.
+    else:
+     ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
     var scanning := .50 if robin and activity==&"resting" and not feeding else 0.
     ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,scanning,call_lift,alert_turn)
     if robin and feeding:activity = &"feeding"

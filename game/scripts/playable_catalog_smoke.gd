@@ -410,6 +410,7 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.829)
   expect(gait.head.x>.095 and gait.head.w<.05,name+" looks down before making the strike")
  var strike := .237 if cardinal else (.196 if bluebird else .213)
+ if jay:strike = rig.JayCache.PICK
  var feed_time: float = avatar.controls.feed_time
  if robin:
   strike = rig.ROBIN_PROBE
@@ -454,11 +455,18 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",cue_length-.276)
   expect(first_note>.30 and silent_gap<.03 and gait.gape>.30,name+" opens its bill on the two whistle notes")
  if jay:
-  expect(gait.food.visible and absf(gait.bill.z-gait.food.position.z)<.09,name+" pecks down to the acorn")
-  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.505)
-  expect(gait.food.visible and gait.head.w<.20,name+" keeps the same acorn in view between pecks")
+  var cache := gait.jay_cache
+  expect(gait.food.visible and absf(gait.bill.z-gait.food.position.z)<.09,name+" reaches the acorn with its bill")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-.56)
+  expect(gait.food.visible and cache.carry>.95 and gait.food.position.distance_to(gait.bill)<.056
+   and gait.food.position.y>cache.pickup.y+.52,name+" lifts the same acorn in its bill")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-1.105)
+  expect(gait.food.visible and cache.carry<.05 and gait.food.position.distance_to(cache.cache)<.041
+   and cache.pickup.distance_to(cache.cache)>.20,name+" puts the acorn down at a new spot")
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",feed_time-1.59)
+  expect(not gait.food.visible and cache.leaf.visible and cache.cover>.95,name+" covers the acorn with leaf litter")
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
-  expect(gait.crest>.20 and not gait.food.visible,name+" raises its crest as it looks around")
+  expect(gait.crest>.20 and not gait.food.visible and not cache.leaf.visible,name+" raises its crest as it looks around")
  if cardinal:
   expect(gait.food.visible and gait.food.position.distance_to(gait.bill)<.08,name+" picks up the seed")
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.489)
@@ -1657,6 +1665,41 @@ func exercise_bass(pilot: FrogPilot) -> void:
   "Bass plays a short suction cue at the mouth and returns to quiet water")
  pilot.reset_position()
 
+func exercise_blue_jay(pilot: FrogPilot) -> void:
+ var bird := pilot.animal_avatar.imported.ground_bird
+ var jay := bird.jay_cache
+ var ground := Vector2(4.2,3.1)
+ var height: float = pilot.woodland.ground_height(ground.x,ground.y)
+ pilot.reset_position(Vector3(ground.x,height+.019,ground.y))
+ await create_timer(.23).timeout
+ var start := pilot.position
+ key(KEY_F)
+ key(KEY_F,false)
+ var pickup := false
+ var placed := false
+ var rustled := false
+ var covered := false
+ for frame in 115:
+  await physics_frame
+  pickup = pickup or (jay.tap.playing and jay.tap.position.is_equal_approx(jay.pickup))
+  placed = placed or (jay.tap.playing and jay.tap.position.is_equal_approx(jay.cache))
+  rustled = rustled or jay.rustle.playing
+  covered = covered or (jay.cover>.97 and jay.leaf.visible and not jay.nut.visible)
+ expect(pilot.is_on_floor() and pilot.position.distance_to(start)<.035 and pickup and placed and rustled and covered,
+  "Blue jay caches an acorn without moving its feet and sounds the nut and covering leaf")
+ expect(not jay.leaf.visible and not jay.nut.visible,"Blue jay finishes the cache and releases its temporary props")
+ key(KEY_F)
+ key(KEY_F,false)
+ for frame in 31:await physics_frame
+ var was_carrying := jay.carry>.80 and jay.nut.visible
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ for frame in 13:await physics_frame
+ expect(was_carrying and pilot.mode=="FLY" and not jay.nut.visible and not jay.leaf.visible,
+  "Blue jay interrupts the cache when taking off")
+ pilot.reset_position()
+
+
 func exercise_pike(pilot: FrogPilot) -> void:
  var swimmer := pilot.animal_avatar.imported.fish
  var pike := swimmer.pike
@@ -1983,6 +2026,7 @@ func run() -> void:
   if entry.id==Wildlife.Catalog.Fish.Swim.BASS:await exercise_bass(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.Sturgeon.SOURCE:await exercise_sturgeon(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.PikeStrike.SOURCE:await exercise_pike(pilot)
+  if entry.id==Wildlife.Catalog.Models.GroundBirdMotion.JAY:await exercise_blue_jay(pilot)
   if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
   if entry.id==Wildlife.Catalog.Models.ForagerMotion.RaccoonProbe.SOURCE:await exercise_raccoon(pilot)
   if entry.id==Wildlife.Catalog.InsectFlight.FLY:await exercise_housefly(pilot)
