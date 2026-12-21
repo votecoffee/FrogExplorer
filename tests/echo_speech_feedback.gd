@@ -97,6 +97,7 @@ func _run() -> void:
  _check_listening_pair(panel)
  _check_decode_recording(panel)
  await _check_decode_retakes(panel)
+ _check_dictation_speech_return(panel)
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
@@ -397,6 +398,73 @@ func _check_pair_report(panel: ListeningPanel) -> void:
  _check("Earlier take heard" in panel.analysis_summary.text and "Analysis timed out." in panel.analysis_summary.text
   and not panel.analysis_summary.text.begins_with("The model heard") and not panel.analysis_practice.visible,
   "An interrupted comparison keeps the partial result without inventing a change")
+
+func _check_dictation_speech_return(panel: ListeningPanel) -> void:
+ var covered := 0
+ panel.simulate_listening = true
+ var original_mute := AudioServer.is_bus_mute(0)
+ AudioServer.set_bus_mute(0, false)
+ for topic: Dictionary in panel.curriculum.longer_spelling_topics():
+  if topic.unit != "Longer-word spelling":
+   continue
+  panel._play_arcade("longer_dictation", topic.index, true)
+  for turn in panel.round_questions.size():
+   var task: Dictionary = panel.round_questions[turn]
+   _check(not _has_button(panel, "Record this word") and not _has_label(panel, task.word),
+    "Dictation covers the spelling and speech action until feedback")
+   var used_reveal := covered == 0
+   var answer: String = "absant" if used_reveal else task.word
+   panel.dictation_input.entry.text = answer
+   panel._answer(answer)
+   if used_reveal:
+    _check(not _has_button(panel, "Record this word"), "A miss keeps the target hidden until the player chooses Show spelling")
+    _press(panel, "Show spelling")
+   var prior_feedback := panel.feedback.text
+   var prior_instruction := panel.section_title.text
+   var prior_exposures: Dictionary = panel.journal.course.exposures.duplicate(true)
+   var prior_correct := panel.correct
+   var prior_independent := panel.independent
+   var prior_compared := panel.decode_compared
+   _press(panel, "Record this word")
+   _check(panel.mode == "speech" and panel.analysis_target == task.word
+    and panel._speech_phones() == task.phones and task.phones.size() >= 4
+    and panel.back_button.text == "Word Dictation" and not panel.listening_pair_button.visible,
+    "Spelling feedback opens the lab on the current word with its authored whole-word reference")
+   _press(panel, "Show spelling parts")
+   _check(_has_label(panel, task.syllables[0].word) and _has_label(panel, task.explain), "The lab shows written parts and the lesson explanation")
+   _press(panel, "Hear example")
+   _check(panel.heard == task.word and panel.decode_compared == prior_compared, "Hearing this word does not add a Decode Trail comparison")
+   panel._analysis_finished({"heard":"n", "phones":["n"]})
+   _check("whole word" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Word Dictation",
+    "Dictation uses whole-word listening feedback and names the correct return activity")
+   if used_reveal:
+    _press(panel, "Return to Word Dictation")
+   else:
+    panel._back()
+   _check(panel.mode == "longer_dictation" and panel.cursor == turn and panel.revealed
+    and panel.feedback.text == prior_feedback and panel.section_title.text == prior_instruction
+    and panel.sort_sentence.text == task.sentence.replace("___", task.word)
+    and panel.correct == prior_correct and panel.independent == prior_independent
+    and panel.journal.course.exposures == prior_exposures,
+    "Returning preserves the revealed spelling, earlier response and progress without recording another exposure")
+   if turn + 1 < panel.round_questions.size():
+    _press(panel, "Continue")
+   covered += 1
+ _check(covered == 20, "All twenty longer-word spelling turns offer post-answer speaking practice")
+ var retry: Array[Dictionary] = [panel.round_questions.front()]
+ panel._start_dictation_retry(retry)
+ panel.dictation_input.entry.text = retry[0].word
+ panel._answer(retry[0].word)
+ _press(panel, "Record this word")
+ panel._back()
+ _check(panel.is_dictation_retry and panel.section_title.text.begins_with("Spelling retry") and panel.revealed,
+  "The speech visit also preserves an unscored spelling retry")
+ panel.simulate_listening = false
+ AudioServer.set_bus_mute(0, original_mute)
+
+func _has_button(panel: Control, caption: String) -> bool:
+ return panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
+  return button.is_visible_in_tree() and button.text == caption)
 
 func _record_fixture(panel: ListeningPanel, clip: AudioStreamWAV) -> void:
  panel.microphone._begin(clip, true)

@@ -224,7 +224,7 @@ func _longer_dictation_questions(index: int) -> Array[Dictionary]:
    parts.append({"word":part})
   result.append({"kind":"dictation", "word":word, "sentence":prompt.frame, "syllables":parts,
    "speech":"%s. %s %s." % [word, sentence, word], "hint":course.spelling_cue,
-   "explain":prompt.get("explain", course.spelling_cue)})
+   "explain":prompt.get("explain", course.spelling_cue), "phones":str(prompt.get("practice_sounds", "")).split(" ", false)})
  return result
 
 func _workshop_questions(index: int) -> Array[Dictionary]:

@@ -116,10 +116,10 @@
     "spelling_cue": "Say both parts slowly. Write the consonants and vowel in each part. Check the written vowel in an unstressed part before you put the parts together.",
     "application_story": "story-signal-at-dusk",
     "dictation": [
-      {"parts": ["abs", "ent"], "frame": "The station manager was ___, so I left a note."},
-      {"parts": ["tac", "tic"], "frame": "Our first ___ was to wait for the wind to ease."},
-      {"parts": ["gob", "lin"], "frame": "Jules sketched a ___ for the tabletop game."},
-      {"parts": ["cryp", "tic"], "frame": "Someone left a ___ message with no clear meaning."}
+      {"parts": ["abs", "ent"], "frame": "The station manager was ___, so I left a note.", "practice_sounds": "æ b s ə n t"},
+      {"parts": ["tac", "tic"], "frame": "Our first ___ was to wait for the wind to ease.", "practice_sounds": "t æ k t ɪ k"},
+      {"parts": ["gob", "lin"], "frame": "Jules sketched a ___ for the tabletop game.", "practice_sounds": "ɡ ɑ b l ɪ n"},
+      {"parts": ["cryp", "tic"], "frame": "Someone left a ___ message with no clear meaning.", "practice_sounds": "k ɹ ɪ p t ɪ k"}
     ],
     "words": [
       [
@@ -148,10 +148,10 @@
     "spelling_cue": "Listen to the first vowel. Try writing it at the end of the first part if it says its name, or before a consonant if you hear a short vowel. Reread the whole word.",
     "application_story": "story-signal-at-dusk",
     "dictation": [
-      {"parts": ["va", "por"], "frame": "Water ___ rose from the warm ground."},
-      {"parts": ["deb", "it"], "frame": "The ___ appeared on our bank statement."},
-      {"parts": ["mo", "tel"], "frame": "We booked a room at a ___ near the reserve."},
-      {"parts": ["rel", "ish"], "frame": "I put pickle ___ on my sandwich."}
+      {"parts": ["va", "por"], "frame": "Water ___ rose from the warm ground.", "practice_sounds": "v eɪ p ɚ"},
+      {"parts": ["deb", "it"], "frame": "The ___ appeared on our bank statement.", "practice_sounds": "d ɛ b ɪ t"},
+      {"parts": ["mo", "tel"], "frame": "We booked a room at a ___ near the reserve.", "practice_sounds": "m oʊ t ɛ l"},
+      {"parts": ["rel", "ish"], "frame": "I put pickle ___ on my sandwich.", "practice_sounds": "ɹ ɛ l ɪ ʃ"}
     ],
     "words": [
       [
@@ -180,10 +180,10 @@
     "spelling_cue": "Say each part and think about its meaning. Spell the familiar word in each part, keeping its vowel team together.",
     "application_story": "story-seawall-survey",
     "dictation": [
-      {"parts": ["sea", "bird"], "frame": "A ___ skimmed the waves beyond the buoy."},
-      {"parts": ["road", "bed"], "frame": "Gravel was spread on the ___ before paving."},
-      {"parts": ["broom", "stick"], "frame": "The ___ snapped when it got caught under a shelf."},
-      {"parts": ["blue", "bird"], "frame": "An eastern ___ perched on the meadow fence."}
+      {"parts": ["sea", "bird"], "frame": "A ___ skimmed the waves beyond the buoy.", "practice_sounds": "s i b ɝ d"},
+      {"parts": ["road", "bed"], "frame": "Gravel was spread on the ___ before paving.", "practice_sounds": "ɹ oʊ d b ɛ d"},
+      {"parts": ["broom", "stick"], "frame": "The ___ snapped when it got caught under a shelf.", "practice_sounds": "b ɹ u m s t ɪ k"},
+      {"parts": ["blue", "bird"], "frame": "An eastern ___ perched on the meadow fence.", "practice_sounds": "b l u b ɝ d"}
     ],
     "words": [
       [
@@ -212,10 +212,10 @@
     "spelling_cue": "Find the part with ar or or. Keep the vowel and written r together when you spell that part.",
     "application_story": "story-seawall-survey",
     "dictation": [
-      {"parts": ["gar", "land"], "frame": "A ___ of leaves hung over the doorway."},
-      {"parts": ["fork", "lift"], "frame": "A ___ moved a pallet across the warehouse."},
-      {"parts": ["car", "ton"], "frame": "We kept the spare eggs in a cardboard ___."},
-      {"parts": ["torch", "light"], "frame": "We could just make out the sign by ___."}
+      {"parts": ["gar", "land"], "frame": "A ___ of leaves hung over the doorway.", "practice_sounds": "ɡ ɑɹ l ə n d"},
+      {"parts": ["fork", "lift"], "frame": "A ___ moved a pallet across the warehouse.", "practice_sounds": "f ɔɹ k l ɪ f t"},
+      {"parts": ["car", "ton"], "frame": "We kept the spare eggs in a cardboard ___.", "practice_sounds": "k ɑɹ t ə n"},
+      {"parts": ["torch", "light"], "frame": "We could just make out the sign by ___.", "practice_sounds": "t ɔɹ tʃ l aɪ t"}
     ],
     "words": [
       [
@@ -244,10 +244,10 @@
     "spelling_cue": "Say the last part quietly. Write the consonant you hear before the l sound, followed by le. Then spell the first part and read the two parts together.",
     "application_story": "story-cart-repair",
     "dictation": [
-      {"parts": ["sta", "ple"], "frame": "A single ___ held the pages together."},
-      {"parts": ["ram", "ble"], "frame": "Stick to the main point so your report does not ___."},
-      {"parts": ["stum", "ble"], "frame": "Watch the roots so you do not ___ on the trail."},
-      {"parts": ["kin", "dle"], "frame": "The discovery could ___ an interest in astronomy."}
+      {"parts": ["sta", "ple"], "frame": "A single ___ held the pages together.", "practice_sounds": "s t eɪ p ə l"},
+      {"parts": ["ram", "ble"], "frame": "Stick to the main point so your report does not ___.", "practice_sounds": "ɹ æ m b ə l"},
+      {"parts": ["stum", "ble"], "frame": "Watch the roots so you do not ___ on the trail.", "practice_sounds": "s t ʌ m b ə l"},
+      {"parts": ["kin", "dle"], "frame": "The discovery could ___ an interest in astronomy.", "practice_sounds": "k ɪ n d ə l"}
     ],
     "words": [
       [

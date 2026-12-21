@@ -26,6 +26,10 @@ Echo Valley speaks authored words and passages through Godot's system text-to-sp
 
 Choose **Voice · Standard** at the top of the Echo Valley panel to switch to **Voice · Slower**. The next spoken word or sentence uses the slower pace, including outdoor activities. Select it again to return to the standard pace. Each player slot remembers its choice. Bundled audio plays at its recorded pace.
 
+## Say the word after spelling it
+
+The five **Longer-word spelling** sets in Word Dictation offer **Record this word** after you solve the prompt or choose **Show spelling**. Hear the example, record yourself, and compare the whole word. Choose **Return to Word Dictation** to see the same spelling result and continue the round. The comparison is practice only. Its US English sound references were checked against the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
+
 ## Optional model setup
 
 Use a separate Python environment. Set up the model on a computer with internet access, then point FrogExplorer at the resulting Python executable and model folder. The Windows reference setup uses Python 3.13.
