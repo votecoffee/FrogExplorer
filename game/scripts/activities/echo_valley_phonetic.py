@@ -67,6 +67,40 @@ def speech_windows(energy):
     return active - SIGNAL_WINDOW_SPAN // 2, clarity
 
 
+def resample_for_model(audio, rate):
+    """Convert a centered mono take to the model rate with a windowed sinc filter."""
+    if rate == MODEL_RATE:
+        return audio
+
+    import numpy as np
+
+    factor = math.gcd(rate, MODEL_RATE)
+    up, down = MODEL_RATE // factor, rate // factor
+    width = max(up, down)
+    half_width = 10 * width
+    kernel = np.sinc(np.arange(-half_width, half_width + 1, dtype=np.float64) / width)
+    kernel *= np.kaiser(kernel.size, 5.0)
+    kernel *= up / kernel.sum()
+
+    # Arrange the zero-padded filter by fractional input position. Each output
+    # uses only the taps for its phase, without materializing upsampled audio.
+    radius = (half_width + up - 1) // up
+    tap_count = 2 * radius + 1
+    weights = np.zeros(tap_count * up, dtype=np.float32)
+    offset = radius * up - half_width
+    weights[offset:offset + kernel.size] = kernel
+    phases = weights.reshape(tap_count, up)[::-1].T
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(audio, radius), tap_count)
+
+    result = np.empty((audio.size * up + down - 1) // down, dtype=np.float32)
+    # Bound temporary work even at the highest supported capture rate.
+    for start in range(0, result.size, 2048):
+        end = min(start + 2048, result.size)
+        centers, phase = np.divmod(np.arange(start, end, dtype=np.int64) * down, up)
+        result[start:end] = np.einsum("ij,ij->i", windows[centers], phases[phase])
+    return result
+
+
 def prepare_audio(raw, rate, channels):
     import numpy as np
 
@@ -95,12 +129,7 @@ def prepare_audio(raw, rate, channels):
     # offset after cropping so the speech model receives a centered waveform.
     audio = audio[start:end, channel].copy()
     audio -= audio.mean()
-    if rate != MODEL_RATE:
-        from scipy.signal import resample_poly
-
-        factor = math.gcd(rate, MODEL_RATE)
-        audio = resample_poly(audio, MODEL_RATE // factor, rate // factor)
-    return audio
+    return resample_for_model(audio, rate)
 
 
 def load_pasketti(model_dir):

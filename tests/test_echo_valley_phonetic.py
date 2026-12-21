@@ -179,11 +179,46 @@ class WorkerSessionTests(unittest.TestCase):
         self.assertEqual(len([row for row in rows if "results" in row]), 2)
 
 
-@unittest.skipUnless(
-    importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy"),
-    "optional local speech dependencies",
-)
+@unittest.skipUnless(importlib.util.find_spec("numpy"), "optional local speech dependency")
 class AudioPreparationTests(unittest.TestCase):
+    def test_rate_conversion_retains_duration_and_impulse_position(self):
+        import numpy as np
+
+        for rate in (8000, 11025, 16000, 22050, 44100, 48000, 96000, 192000):
+            with self.subTest(rate=rate):
+                audio = np.zeros(rate + 1, dtype=np.float32)
+                impulse = rate // 2
+                audio[impulse] = 1
+                output = speech.resample_for_model(audio, rate)
+                self.assertEqual(output.size, (audio.size * speech.MODEL_RATE + rate - 1) // rate)
+                self.assertEqual(output.dtype, np.float32)
+                self.assertEqual(int(output.argmax()), round(impulse * speech.MODEL_RATE / rate))
+
+    def test_conversion_keeps_the_voice_band_and_rejects_aliases(self):
+        import numpy as np
+
+        rate = 44100
+        seconds = np.arange(rate // 4) / rate
+        for frequency, limit in ((6500, 0.015), (12000, 0.003)):
+            with self.subTest(frequency=frequency):
+                audio = np.sin(2 * np.pi * frequency * seconds).astype(np.float32)
+                output = speech.resample_for_model(audio, rate)[64:-64]
+                expected = (np.sin(2 * np.pi * frequency *
+                                   np.arange(64, 64 + output.size) / speech.MODEL_RATE)
+                            if frequency < speech.MODEL_RATE / 2 else 0)
+                self.assertLess(float(np.sqrt(np.mean((output - expected) ** 2))), limit)
+
+    def test_non_model_rate_takes_need_only_numpy_for_preparation(self):
+        rate = 48000
+        samples = array("h", (
+            round(6000 * math.sin(index * 2 * math.pi * 220 / rate))
+            for index in range(rate // 3)
+        ))
+        with patch.dict("sys.modules", {"scipy": None, "scipy.signal": None}):
+            audio = speech.prepare_audio(samples.tobytes(), rate, 1)
+        self.assertGreater(float(abs(audio).max()), 0.15)
+        self.assertEqual(len(audio), math.ceil(len(samples) * speech.MODEL_RATE / rate))
+
     def test_offset_and_isolated_pop_do_not_decode_as_a_word(self):
         offset = array("h", [3000] * 8000)
         with self.assertRaisesRegex(speech.RecordingError, "No clear speech"):
