@@ -199,7 +199,7 @@ func check_circling():
   var offset=pilot.position-Vector3(tree.center.x,pilot.position.y,tree.center.z)
   check(pilot.mode=="CLIMB" and total*sign>=TAU and absf(offset.length()-radius)<.002
    and absf(pilot.position.y-height)<.01,"Full trunk orbit in direction %+d"%int(sign))
-  check(absf(cycles-absf(total)*radius/FrogPilot.CLIMB_CYCLE_DISTANCE)<.005,
+  check(absf(cycles-absf(total)*radius/pilot._climb_cycle_distance())<.005,
    "Trunk orbit in direction %+d advances the climb cycle continuously across the angle seam"%int(sign))
 
  hold(Vector2.DOWN)
@@ -242,7 +242,7 @@ func check_cadence():
   if not await approach(PI*.5,0):
    check(false,"%s attaches for the cadence checks"%name)
    continue
-  var distance_per_cycle=FrogPilot.CLIMB_CYCLE_DISTANCE
+  var distance_per_cycle=pilot._climb_cycle_distance()
   var height=pilot.position.y
   var phase=clip_phase()
   var hand=pilot.skeleton.find_bone("DEF-hand.L")
@@ -310,7 +310,7 @@ func check_blocked_cadence():
  hold(Vector2.UP,1.0)
  await step(10)
  var radius=trunk_distance()
- var expected=angle_change(angle)*radius/FrogPilot.CLIMB_CYCLE_DISTANCE
+ var expected=angle_change(angle)*radius/pilot._climb_cycle_distance()
  check(expected>.10 and absf(phase_change(phase)-expected)<.002 and absf(pilot.position.y-top)<.001,
   "Circling at the top counts arc travel without adding blocked ascent")
 
@@ -321,7 +321,7 @@ func check_blocked_cadence():
  height=pilot.position.y
  hold(Vector2.DOWN)
  await step(10)
- var scaled_descent=(pilot.position.y-height)/(FrogPilot.CLIMB_CYCLE_DISTANCE*.5)
+ var scaled_descent=(pilot.position.y-height)/(pilot._climb_cycle_distance()*.5)
  check(resized and absf(phase_change(before_resize_stride)-scaled_descent)<.002,
   "Shrinking while attached scales climb stride length with frog size")
 
@@ -381,7 +381,7 @@ func check_replica_cadence():
  check(pilot.visual_root.position.length()<.001,"The replicated body eases back to its normal offset")
  if pilot.foot_plant and pilot.foot_plant.bark_root>=0:
   check(not pilot.foot_plant.bark_tree.is_empty() and pilot.foot_plant.limbs.any(func(limb):return limb.planted),
-   "The red-eyed LAN replica also plants feet on the shared trunk")
+   FrogPilot.SPECIES[pilot.species].name+" LAN replica also plants feet on the shared trunk")
   var bark_offset=pilot.bark_pose_offset()
   var attached_origin=pilot.visual_root.global_position+bark_offset
   snapshot.mode="LAND";snapshot.tree_index=-1;snapshot.clip="Hop";snapshot.clip_time=0.0
@@ -397,9 +397,9 @@ func sample_bark_contacts():
  for limb in plant.limbs:
   var phase=fposmod(pilot.climb_phase+limb.phase_offset,1.0)
   if not limb.planted or phase<.54 or phase>.88:continue
-  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  var tip=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
   bark_errors.append(tip.distance_to(limb.anchor)/pilot.metrics.factor)
-  bark_coverage[limb.tip]=bark_coverage.get(limb.tip,0)+1
+  bark_coverage[limb.bark_tip]=bark_coverage.get(limb.bark_tip,0)+1
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  hold(Vector2.ZERO)
@@ -415,9 +415,10 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  await step(99)
  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
  var max_error=bark_errors.max() if not bark_errors.is_empty() else INF
- bark_measurements[label]={"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":max_error}
+ var species:Dictionary=FrogPilot.SPECIES[pilot.species]
+ bark_measurements[species.file+" / "+label]={"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":max_error}
  check(pilot.mode=="CLIMB" and bark_coverage.size()==4 and max_error<.027,
-  "Red-eyed tree frog holds all four pad targets in turn during "+label)
+  species.name+" holds all four pad targets in turn during "+label)
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
@@ -454,8 +455,8 @@ func check_bark_contact():
  var plant=pilot.foot_plant
  pilot.select_species(3)
  await step(4)
- check(pilot.mode=="CLIMB" and not is_instance_valid(plant) and pilot.foot_plant.bark_tree.is_empty(),
-  "Switching frogs while attached releases the old rig's pad anchors")
+ check(pilot.mode=="CLIMB" and not is_instance_valid(plant) and not pilot.foot_plant.bark_tree.is_empty(),
+  "Switching frogs while attached releases the old anchors and binds White’s bark rig")
  pilot.select_species(4)
  await step(10)
  hold(Vector2.ZERO)
@@ -463,6 +464,18 @@ func check_bark_contact():
  check(pilot.mode=="LAND" and pilot.foot_plant.bark_tree.is_empty(),
   "A jump off the trunk releases the bark contacts immediately")
  pilot._apply_size(1.0)
+
+func check_white_bark_contact():
+ if "--starter-models" in OS.get_cmdline_user_args():return
+ pilot.select_species(3)
+ if not await approach(PI*.5,0):
+  check(false,"White’s tree frog attaches for the bark placement checks")
+  return
+ check(pilot._climb_cycle_distance()<FrogPilot.CLIMB_CYCLE_DISTANCE,
+  "White’s tree frog uses a shorter climbing stroke")
+ await check_bark_traverse("ascent",Vector2.UP,0.0,.65)
+ await check_bark_traverse("descent",Vector2.DOWN,0.0,2.4)
+ await check_bark_traverse("circling across the angular seam",Vector2.ZERO,1.0,1.4)
 
 func check_climb_pose_transition():
  pilot.select_species(4)
@@ -1374,6 +1387,7 @@ func run():
  await check_detach_and_override()
  await check_cadence()
  await check_bark_contact()
+ await check_white_bark_contact()
  await check_climb_pose_transition()
  await check_base_pose_transition()
  await check_interrupted_climb_turn()

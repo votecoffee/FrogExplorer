@@ -529,7 +529,10 @@ func _sample_climb(phase:float,grip:float=1.0):
   climb_phase=phase
   _sample_loop("Climb",phase)
  if foot_plant and tree_index>=0 and tree_index<woodland.trees.size():
-  foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,CLIMB_CYCLE_DISTANCE,grip)
+  foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,_climb_cycle_distance(),grip)
+
+func _climb_cycle_distance()->float:
+ return foot_plant.climb_cycle_distance(CLIMB_CYCLE_DISTANCE) if foot_plant else CLIMB_CYCLE_DISTANCE
 
 func _sample_loop(clip:String,phase:float):
  _play(clip,0.0)
@@ -1404,7 +1407,7 @@ func _physics_process(delta):
   elif action_timer<=0:
    # Measure the accepted vertical and circumferential steps after limits and collisions.
    var surface_step=Vector2(angle_difference(old_angle,climb_angle)*radius,height-old_height)
-   var cycles=surface_step.length()/(CLIMB_CYCLE_DISTANCE*size)
+   var cycles=surface_step.length()/(_climb_cycle_distance()*size)
    _sample_climb(climb_phase+(cycles if surface_step.y>=0.0 else -cycles),climb_grip_weight())
   if ground_rig and mode=="CLIMB":_animate_avatar(delta,velocity,false)
   return

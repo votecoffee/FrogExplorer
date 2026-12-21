@@ -214,6 +214,16 @@ Use White’s tree frog and red-eyed tree frog GLBs from commit
 python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
 ```
 
+### Bark contact on curved trunks
+
+White’s tree frog climbs with a shorter stroke and holds its compact body
+close to the trunk. Its four central toe pads provide the contact points.
+During stance, both tree frogs turn their pad faces toward the bark within
+the reach of the wrist or ankle. The same grip is applied to local and LAN
+poses.
+
+[High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3)
+
 ## Tree frog body profiles and resting crouches
 
 White’s tree frog has a fuller shoulder mantle, a more continuous
