@@ -2665,6 +2665,16 @@
           "text": "Flies normally have one working pair of wings. The reduced hindwings, called halteres, help sense body rotation during flight."
         },
         {
+          "type": "text",
+          "title": "Grooming",
+          "text": "A resting housefly rubs its front feet together and sweeps its forelegs over its eyes and antennae. Cleaning removes particles that can interfere with the antennae's sense of smell."
+        },
+        {
+          "type": "link",
+          "title": "PNAS · Antennal grooming in insects",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3587213/"
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Musca_domestica/"

@@ -17,6 +17,7 @@ const PROFILES := {
  "green-darner-wing":{"volume":-40.0,"reach":1.85,"unit_size":.28,"wing_hz":61.0,"buzz":Vector3(.20,.096,.037),"warble":.063},
  "bumble-bee-flight":{"volume":-34.0,"reach":2.55,"unit_size":.37,"wing_hz":152.0,"buzz":Vector3(.25,.16,.055),"warble":.055},
  "common-housefly":{"volume":-31.0,"reach":3.5,"unit_size":.51,"wing_hz":180.0,"buzz":Vector3(.21,.19,.094),"warble":.096},
+ "housefly-groom":{"volume":-50.0,"reach":.68,"unit_size":.19,"event":&"brush","duration":.059,"texture":Vector3(.24,760,.49)},
  "aedes-dengue-mosquito":{"volume":-39.0,"reach":1.9,"unit_size":.24,"wing_hz":435.0,"buzz":Vector3(.31,.062,.019),"warble":.026},
  "blue-morpho-butterfly":{"volume":-41.0,"reach":1.36,"unit_size":.24,"event":&"wing","duration":.063},
  "swallowtail-butterfly":{"volume":-37.0,"reach":1.45,"unit_size":.26,"event":&"wing","duration":.053},
@@ -215,7 +216,7 @@ static func _synthesize(source: String) -> AudioStreamWAV:
      var envelope := smoothstep(0.0,.0035,time)*(1.0-smoothstep(end*.34,end*.91,time))
      var tap := sin(TAU*contact.y*time)*exp(-time*contact.z)
      amplitude = envelope*(.40*air+.14*(grain-air)+.18*tap)
-    "acorn-weevil","aphid","common-earthworm","garden-snail":
+    "acorn-weevil","aphid","common-earthworm","garden-snail","housefly-groom":
      var grain := random.randf_range(-1.0,1.0)
      air = lerpf(air,grain,texture.x)
      var end := float(settings.get("active",settings.duration))

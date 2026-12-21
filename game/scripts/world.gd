@@ -18,6 +18,7 @@ const WEST_SHELF_CENTER=Vector2(-2.55,-.72)
 const WEST_SHELF_RADII=Vector2(.96,.78)
 const WEST_SHELF_DEPTH=.055
 const UPPER_PERCH_TREE=14
+const FlyFlight := preload("res://scripts/woodland_insect_flight.gd")
 const FLY_ORBIT=Vector3(.16,.08,.14)
 const FLY_ORBIT_RATES=Vector3(2.3,3.7,2.7)
 const FLY_DART_RATE=1.9
@@ -1683,6 +1684,10 @@ func _flies():
   for child: Node3D in fallback:
    child.hide()
   fly.model = model
+  if fly.has("landing"):
+   var insect := FlyFlight.new()
+   insect.bind(model,FlyFlight.FLY)
+   fly.insect = insect
 
 func _add_fly(home:Vector3)->Node3D:
  var fly=make_fly_visual()
@@ -1721,9 +1726,11 @@ func draw_flies(time:float):
   node.visible=fly.respawn<=0.0
   if node.visible:
    _animate_fly(fly,time)
-   if fly.get("model") != null:
+   if fly.get("model")!=null and not fly.has("insect"):
     var wing: Node3D = fly.left_wing
     DownloadedModel.pose(fly.model,-wing.rotation.z,-wing.rotation.y)
+  elif fly.has("insect"):
+   fly.insect.grooming.sample(INF)
 
 func _lily_landing_blend(time:float)->Vector2:
  var phase=fposmod(time,LILY_FLY_CYCLE)
@@ -1767,6 +1774,11 @@ func _animate_fly(fly:Dictionary,time:float):
  var fold=.58*settled
  fly.left_wing.rotation=Vector3(0,-fold,-flap)
  fly.right_wing.rotation=Vector3(0,fold,flap)
+ if fly.has("insect"):
+  var insect: FlyFlight = fly.insect
+  var phase := fposmod(t,LILY_FLY_CYCLE)
+  insect.sample(0.,t*TAU*FLY_WING_RATE,1.-settled,settled,0.,0.,0.)
+  insect.grooming.sample(phase-.065 if phase<LILY_FLY_REST else INF)
 
 func tongue_path_clear(from:Vector3,to:Vector3,exclude:Array[RID])->bool:
  if from.is_equal_approx(to):return true

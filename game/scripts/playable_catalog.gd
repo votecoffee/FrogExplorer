@@ -81,7 +81,7 @@ const SMALL := {
  "black-garden-ant":[.75,"Foot taps","Probe","Sweep antennae"],
  "cicada":[.43,"Buzz","Sip sap","Flex wings",13.2],
  "common-earthworm":[.32,"Soil rustle","Probe soil","Contract"],
- "common-housefly":[.73,"Buzz","Taste","Groom forelegs",13.],
+ "common-housefly":[.73,"Buzz","Taste","Groom head and forelegs",13.],
  "garden-orb-weaver-spider":[.56,"Pluck silk","Bite","Tug line"],
  "garden-snail":[.19,"Rasp","Graze","Retract"],
  "green-grasshopper":[.86,"Chirp","Chew","Rub legs"],
@@ -151,6 +151,7 @@ static func entries() -> Array:
    if id==Models.CanidGait.FoxPounce.SOURCE:controls.primary = "Pounce / Jump"
    if id==Models.ForagerMotion.RaccoonProbe.SOURCE:
     controls.gestures[0][1] = Models.ForagerMotion.RaccoonProbe.SEARCH_TIME
+   if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
    if id==InsectFlight.MOTH:controls.feed_time = InsectFlight.LUNA_WARM_TIME
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13

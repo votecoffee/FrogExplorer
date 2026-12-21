@@ -88,6 +88,15 @@ uniform vec4 insect_left;
 uniform vec3 luna_tail_motion;
 uniform vec4 insect_right;
 uniform vec4 insect_limbs;
+uniform float fly_groom;
+uniform vec3 fly_hip;
+uniform vec3 fly_knee;
+uniform vec3 fly_fold_left;
+uniform vec3 fly_fold_right;
+uniform mat3 fly_thigh_left;
+uniform mat3 fly_thigh_right;
+uniform mat3 fly_shin_left;
+uniform mat3 fly_shin_right;
 uniform vec2 insect_step;
 varying float insect_membrane;
 uniform bool checkerspot_fit = false;
@@ -529,10 +538,32 @@ void vertex() {
    float legs = smoothstep(leg_width,leg_width + 0.15,span)
     * (1.0 - smoothstep(lower_y - 0.12,lower_y,source_position.y)) * (1.0 - wing);
    float front_leg = smoothstep(0.04,0.49,source_position.z);
-   float grooming = insect_profile == 2 ? insect_limbs.w * front_leg * (1.0-insect_limbs.x) : 0.0;
    VERTEX.x *= 1.0 - legs * (0.19*insect_limbs.x - 0.052*insect_limbs.y);
-   VERTEX.y += legs * (0.16*insect_limbs.x - 0.23*insect_limbs.y + grooming*0.072);
-   VERTEX.z += legs * (0.13*insect_limbs.y + grooming*0.105) * (0.39 + 0.61*front_leg);
+   VERTEX.y += legs * (0.16*insect_limbs.x - 0.23*insect_limbs.y);
+   VERTEX.z += legs * 0.13*insect_limbs.y * (0.39 + 0.61*front_leg);
+   if (insect_profile==2 && fly_groom>0.0) {
+    // Fold the original front legs around two fitted joints. Reflect the
+    // calculation across the centerline and leave the four planted feet alone.
+    vec3 original = vec3(abs(source_position.x),source_position.yz);
+    float foreleg = smoothstep(0.383,0.532,original.z)*smoothstep(0.124,0.179,original.x)
+     *(1.0-smoothstep(-0.101,0.112,original.y));
+    float shin = 1.0-smoothstep(fly_knee.y-0.054,fly_knee.y+0.043,original.y);
+    mat3 thigh_rotation = side<0.0 ? fly_thigh_left : fly_thigh_right;
+    mat3 shin_rotation = side<0.0 ? fly_shin_left : fly_shin_right;
+    vec3 bent = side<0.0 ? fly_fold_left : fly_fold_right;
+    vec3 upper = fly_hip + thigh_rotation*(original-fly_hip);
+    vec3 lower = bent + shin_rotation*(original-fly_knee);
+    vec3 folded = mix(upper,lower,shin);
+    folded.x *= side;
+    float weight = foreleg*fly_groom;
+    VERTEX = mix(VERTEX,folded,weight);
+    vec3 reflection = vec3(side,1.0,1.0);
+    vec3 across = NORMAL*reflection;
+    NORMAL = normalize(mix(NORMAL,mix(thigh_rotation*across,shin_rotation*across,shin)*reflection,weight));
+    across = TANGENT*reflection;
+    TANGENT = normalize(mix(TANGENT,mix(thigh_rotation*across,shin_rotation*across,shin)*reflection,weight));
+    BINORMAL = normalize(cross(NORMAL,TANGENT))*sign(dot(BINORMAL,cross(NORMAL,TANGENT)));
+   }
    // Fore and hind legs on one side recover with the middle leg on the
    // other side. The step weight is zero until the player moves on land.
    float middle = step(-0.095,source_position.z)*(1.0-step(0.255,source_position.z));

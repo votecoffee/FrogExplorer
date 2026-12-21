@@ -49,6 +49,8 @@ func snapshot(avatar: Wildlife) -> Array:
   var wing_coat := avatar.imported.insect.coat
   for parameter in ["insect_left","insect_right","insect_limbs","insect_step","luna_tail_motion"]:
    result.append(wing_coat.get_shader_parameter(parameter))
+  if avatar.imported.insect.grooming:
+   result.append(avatar.imported.insect.grooming.tips.duplicate())
  if avatar.imported and avatar.imported.plant_feeder:
   var feeder := avatar.imported.plant_feeder
   result.append_array([feeder.posture,feeder.stylet_depth,feeder.probe])
@@ -1732,6 +1734,74 @@ func exercise_crayfish(pilot: FrogPilot) -> void:
   "Crayfish settles back on the bed and opens the tail fan")
  pilot.reset_position()
 
+func exercise_housefly(pilot: FrogPilot) -> void:
+ var insect := pilot.animal_avatar.imported.insect
+ var groom := insect.grooming
+ var world := pilot.woodland
+ var ground := Vector2(4.2,3.1)
+ var height: float = world.ground_height(ground.x,ground.y)
+ pilot.reset_position(Vector3(ground.x,height+.019,ground.y))
+ await create_timer(.21).timeout
+ var at := pilot.position
+ key(KEY_G)
+ key(KEY_G,false)
+ var rubbed := false
+ var wiped := false
+ var sound := false
+ var folded := true
+ for frame in 100:
+  await physics_frame
+  if groom.amount>.78:
+   rubbed = rubbed or (groom.tips[0].distance_to(groom.tips[1])<.070 and groom.tips[0].y<.0)
+   wiped = wiped or (groom.tips[0].y>.25 and groom.tips[1].y>.22)
+   folded = folded and insect.drive<.03 and absf(insect.wing_pose.x-float(insect.fit.rest))<.042
+  sound = sound or groom.brush.playing
+ var wave := groom.brush.stream as AudioStreamWAV
+ expect(rubbed and wiped and folded and pilot.is_on_floor() and pilot.position.distance_to(at)<.019
+  and is_zero_approx(groom.amount),"Housefly rubs the forelegs and sweeps its head while stationary with folded wings")
+ expect(sound and wave.data.count(0)<wave.data.size(),"Housefly plays a quiet close-up brush sound during foreleg contact")
+ key(KEY_G)
+ key(KEY_G,false)
+ for frame in 22:await physics_frame
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ for frame in 9:await physics_frame
+ expect(pilot.mode=="FLY" and is_zero_approx(groom.amount) and not groom.brush.playing,
+  "Housefly interrupts grooming on takeoff")
+ pilot.reset_position()
+ _check_resident_housefly(world)
+
+
+func _check_resident_housefly(world: WoodlandWorld) -> void:
+ for fly: Dictionary in world.flies:
+  if not fly.has("landing") or not fly.has("insect"):continue
+  var insect: Wildlife.Catalog.InsectFlight = fly.insect
+  var groom := insect.grooming
+  var actor: Node3D = fly.node
+  var first := -float(fly.phase)+WoodlandWorld.LILY_FLY_CYCLE
+  var brushes := 0
+  var wiped := false
+  var stayed := true
+  var prior_respawn: float = fly.respawn
+  fly.respawn = 0.
+  for tick in 98:
+   world.draw_flies(first+float(tick)/60.)
+   if groom.amount>.78:
+    wiped = wiped or (groom.tips[0].y>.25 and groom.tips[1].y>.22)
+    stayed = stayed and actor.position.is_equal_approx(fly.landing) and insect.drive<.001
+   if is_zero_approx(groom.brush.elapsed):brushes += 1
+  var position: Vector3 = actor.position
+  world.draw_flies(first+WoodlandWorld.LILY_FLY_REST+WoodlandWorld.LILY_FLY_TRANSITION+.10)
+  expect(wiped and stayed and brushes==3 and position.distance_to(fly.landing)<.02,
+   "The resident lily-pad fly completes the same wash and sounds three rubs at its original perch")
+  expect(groom.amount==0. and not groom.brush.playing and insect.drive>.97
+   and actor.position.distance_to(fly.landing)>.035,"The resident fly stops grooming as it leaves the lily pad")
+  fly.respawn = prior_respawn
+  world.draw_flies(world.elapsed)
+  return
+ expect(false,"The resident lily-pad fly uses the reviewed housefly model")
+
+
 func exercise_rodent(pilot: FrogPilot) -> void:
  var name := pilot.character_name()
  var avatar := pilot.animal_avatar
@@ -1841,6 +1911,7 @@ func run() -> void:
   if entry.id==Wildlife.Catalog.Fish.Swim.Sturgeon.SOURCE:await exercise_sturgeon(pilot)
   if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
   if entry.id==Wildlife.Catalog.Models.ForagerMotion.RaccoonProbe.SOURCE:await exercise_raccoon(pilot)
+  if entry.id==Wildlife.Catalog.InsectFlight.FLY:await exercise_housefly(pilot)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
   visited[label] = true

@@ -519,6 +519,11 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var display_wings := maxf(display,.40*accent)
     var walk := Vector2(step,drive*(1.-airborne)) if mode in ["LAND","WADE"] else Vector2.ZERO
     var warm := feed if mode in ["LAND","CLIMB"] and not jumping and speed<.12 else 0.
+    if insect.grooming:
+     var grooming := action=="Wildlife_Display" and left>0. and mode=="LAND" and not jumping and speed<.045
+     insect.grooming.sample(InsectFlight.FlyGrooming.TIME-left if grooming else INF)
+     display_wings = .40*accent
+     if grooming:yaw = 0.
     insect.sample(delta,beat,lift,flight.w,turn,feed,display_wings,walk,warm)
     if insect_foley:
      var downstroke := beat>=PI and (prior_beat<PI or beat<prior_beat)
