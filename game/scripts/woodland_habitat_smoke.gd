@@ -2439,6 +2439,40 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
  _ridge_bluebead_lily(map,expansion)
  _ridge_intermediate_wood_fern(map,expansion)
  _ridge_mountain_ash(map,expansion)
+ _ridge_hobblebush(map,expansion)
+
+func _ridge_hobblebush(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var stand := expansion.get_node_or_null(^"MixedForest/AdirondackRidgeForest/HobblebushThickets")
+ var subjects: Array = map.field_guide.fixed_by_species.get("Hobblebush",[])
+ var fitted := stand!=null and stand.get_child_count()==6 and subjects.size()==6
+ var layered := 0
+ var fruiting := 0
+ if stand:
+  for bush: MeshInstance3D in stand.get_children():
+   var base := bush.position
+   var point := Vector2(base.x,base.z)
+   fitted = fitted and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_MIXED
+   fitted = fitted and not is_finite(map.wildlife_habitats.water_at.call(point))
+   fitted = fitted and absf(expansion.terrain_pose(point).origin.y-base.y)<.015
+   fitted = fitted and subjects.any(func(subject: Dictionary) -> bool:
+    return base.distance_squared_to(subject.base)<.0001)
+   var mesh := bush.mesh
+   var bounds := mesh.get_aabb()
+   fitted = fitted and mesh.get_surface_count()==2 and bounds.end.y>.95
+   for x: float in [bounds.position.x,bounds.end.x]:
+    for z: float in [bounds.position.z,bounds.end.z]:
+     var edge := bush.transform*Vector3(x,0,z)
+     var at := Vector2(edge.x,edge.z)
+     fitted = fitted and Landforms.trail_cover(at)<.04 and Trails.cover(at)<.04
+   if mesh.has_meta(&"layer_tip"):
+    layered += 1
+    var tip := bush.transform*Vector3(mesh.get_meta(&"layer_tip"))
+    var dirt := expansion.terrain_pose(Vector2(tip.x,tip.z)).origin.y
+    fitted = fitted and tip.y<dirt and dirt-tip.y<.021
+   if mesh.has_meta(&"fruit_cluster"):
+    fruiting += 1
+ _check(fitted and layered==3 and fruiting==4,
+  "Hobblebush fills six dry mixed-forest pockets off the trail, with rooted branch tips and fruit-bearing forms")
 
 func _ridge_mountain_ash(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var grove := expansion.get_node_or_null(^"MixedForest/AdirondackRidgeForest/MountainAshGrove")

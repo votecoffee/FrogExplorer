@@ -3946,6 +3946,63 @@
         }
       ]
     },
+    "Hobblebush": {
+      "scientific_name": "Viburnum lantanoides",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "hobblebush-fruit.jpg",
+          "text": "The wide, toothed leaves frame a loose cluster of red drupes. The drupes darken to purple-black as they ripen.",
+          "credit": "Trscavo",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Viburnum_lantanoides_(hobblebush)_Vermont_2018_Sep.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "hobblebush-flowers.jpg",
+          "text": "In spring a ring of showy white flowers surrounds a center of smaller fertile flowers. The large outer flowers are sterile.",
+          "credit": "Charles de Mille-Isles",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fleurs_de_viorne_dans_le_bois_(5729640582).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "hobblebush-twig.jpg",
+          "text": "Leaves emerge in pairs. The brown young stem and the underside of a leaf show the fine texture around the node and veins.",
+          "credit": "Plant Image Library",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Viburnum_lantanoides_(Hobblebush)_(35747093855).jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native deciduous shrub of moist Adirondack woods, including hemlock–hardwood forests. In Woodland, look beneath the canopy beside the lower switchbacks. Long stems arch down and can take root where they touch the forest floor."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for opposite broad leaves with heart-shaped bases, fine teeth, and prominent lateral veins. White spring flower clusters have large sterile flowers around the smaller fertile ones. The fruit contains a single stone and ripens from red to dark purple in late summer."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Shrubs · Hobblebush",
+          "url": "https://www.wildadirondacks.org/adirondack-shrubs-hobblebush-viburnum-lantanoides.html"
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Hobblebush",
+          "url": "https://flnps.org/plants/viburnum-lantanoides"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Hobblebush",
+          "url": "https://gobotany.nativeplanttrust.org/species/viburnum/lantanoides/"
+        }
+      ]
+    },
     "American mountain-ash": {
       "scientific_name": "Sorbus americana",
       "content": [

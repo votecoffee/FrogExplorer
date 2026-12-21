@@ -5,6 +5,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const MountainAsh = preload("res://scripts/woodland_mountain_ash.gd")
+const Hobblebush = preload("res://scripts/woodland_hobblebush.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
@@ -596,6 +597,7 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
  _batch(mountain,&"SpruceFirRegrowth",detailed[Trees.FIR],fir_regrowth,Trees.FIR)
  _ridge_krummholz(mountain,young_fir)
  _upper_mountain_ash(mountain)
+ _ridge_hobblebush(mountain)
  _tree_roots(roots,Trees.SPRUCE,spruce_trailside)
  _tree_roots(roots,Trees.FIR,fir_regrowth)
  for site: Vector2 in [Landforms.ridge_site(Vector2(-150.5,-168.0)),Landforms.ridge_site(Vector2(-163.5,-151.2))]:
@@ -676,6 +678,50 @@ func _upper_mountain_ash(mountain: Node3D) -> void:
   var trees := _batch(grove,label,mesh,singles if form==0 else forks,MountainAsh.SPECIES)
   if trees:
    trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _ridge_hobblebush(mountain: Node3D) -> void:
+ var stand := Node3D.new()
+ stand.name = "HobblebushThickets"
+ mountain.add_child(stand)
+ var stems := StandardMaterial3D.new()
+ stems.vertex_color_use_as_albedo = true
+ stems.roughness = .72
+ var foliage := Plants.material()
+ foliage.set_shader_parameter("attached_leaf",true)
+ foliage.set_shader_parameter("hobblebush_leaf",true)
+ foliage.set_shader_parameter("leaf_gloss",.18)
+ foliage.set_shader_parameter("wind_strength",.016)
+ # Gaps in the mixed woodland within sight of the lower switchbacks.
+ var sites := [Vector2(141.65,152.45),Vector2(138.40,149.05),Vector2(134.34,155.05),
+  Vector2(128.07,135.98),Vector2(115.36,106.53),Vector2(111.66,100.28)]
+ for index in sites.size():
+  var point: Vector2 = sites[index]
+  if not Landforms.ridge_contains(point,terrain_pose,Landforms.RIDGE_MIXED):
+   continue
+  var soil := terrain_pose(point)
+  var scale: float = [.94,1.02,.90,1.09,.95,.89][index]
+  var away := Vector2.RIGHT
+  var distance := INF
+  for segment in range(1,Landforms.RIDGE_PATH.size()):
+   var foot := Geometry2D.get_closest_point_to_segment(point,Landforms.RIDGE_PATH[segment-1],
+    Landforms.RIDGE_PATH[segment])
+   var clearance := point.distance_squared_to(foot)
+   if clearance<distance:
+    distance = clearance
+    away = (point-foot).normalized()
+  var pose := Transform3D(Basis(Vector3.UP,-away.angle()).scaled_local(Vector3.ONE*scale),soil.origin)
+  var ground_at := func(local: Vector3) -> float:
+   var at := pose*local
+   return (terrain_pose(Vector2(at.x,at.z)).origin.y-pose.origin.y)/scale
+  var bush := MeshInstance3D.new()
+  bush.name = "Hobblebush%d"%(index+1)
+  bush.mesh = Hobblebush.shrub(380113+index*287,index%2==0,index%3!=1,ground_at,stems,foliage)
+  bush.transform = pose
+  stand.add_child(bush)
+  if field_guide:
+   var bounds := bush.mesh.get_aabb()
+   var width := maxf(bounds.size.x,bounds.size.z)*.33
+   field_guide.add_plant(Hobblebush.SPECIES,pose.origin,bounds.end.y*scale,width*scale)
 
 func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[Transform3D]) -> void:
  var occupied: Array[Vector2] = []

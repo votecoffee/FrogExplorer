@@ -26,6 +26,7 @@ uniform bool parallel_veins = false;
 uniform bool christmas_fern = false;
 uniform bool glaucous_leaf_underside = false;
 uniform bool partridgeberry_leaf = false;
+uniform bool hobblebush_leaf = false;
 uniform bool mayapple_leaf = false;
 uniform bool jack_leaf = false;
 uniform bool marigold_leaf = false;
@@ -946,7 +947,18 @@ void fragment() {
   float bars = abs(fract(veins + 0.11 * sin(tip * 26.0)) - 0.5);
   float branches = (1.0 - smoothstep(0.013, 0.060 + min(0.11, vein_width), bars))
    * (1.0 - smoothstep(0.11, 0.36, vein_width)) * (1.0 - smoothstep(0.28, 0.5, spread));
-  if (parallel_veins) {
+  if (hobblebush_leaf) {
+   // Hobblebush has closely spaced straight lateral veins that reach the toothed margin.
+   float laterals = 8.3 * tip - 1.87 * spread * 2.0;
+   float blur = fwidth(laterals);
+   float groove = abs(fract(laterals + 0.5) - 0.5);
+   branches = (1.0 - smoothstep(0.025, 0.073 + min(0.17, blur), groove))
+    * (1.0 - smoothstep(0.17, 0.46, blur)) * (1.0 - smoothstep(0.93, 1.0, tip));
+   tone *= 0.90 + 0.10 * smoothstep(0.06, 0.34, groove);
+   if (!FRONT_FACING) {
+    tone = mix(tone, vec3(0.60, 0.47, 0.32), 0.16 * max(rib, branches));
+   }
+  } else if (parallel_veins) {
    float lane = spread * 5.96;
    float lane_width = fwidth(lane);
    float rib_line = abs(fract(lane + 0.085 * sin(PI * tip)) - 0.5);

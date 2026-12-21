@@ -32,6 +32,7 @@ const PLANT_NAMES := {
  &"BluebeadLily":"Bluebead lily",
  &"IntermediateWoodFern":"Intermediate wood fern",
  &"AmericanMountainAsh":"American mountain-ash",
+ &"Hobblebush":"Hobblebush",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock", &"NorthernPipewort":"Northern pipewort",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
