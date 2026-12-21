@@ -16,9 +16,8 @@ const SPACING := RADIUS*ARC
 const HEIGHT := .0079
 const SHELL := preload("res://shaders/pillbug_plate.gdshader")
 
-static var plates_material: ShaderMaterial
+var plates_material: ShaderMaterial
 var plates: Array[Node3D] = []
-var shells: Array[MeshInstance3D] = []
 var hips: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var antennae: Array[Node3D] = []
@@ -33,9 +32,9 @@ var feed_blend := 0.
 
 
 func build() -> void:
- if not plates_material:
-  plates_material = ShaderMaterial.new()
-  plates_material.shader = SHELL
+ # All plates on this animal share its curl.
+ plates_material = ShaderMaterial.new()
+ plates_material.shader = SHELL
  var soft := Color("#635349")
  var feeler := Color("#413632")
  for segment in SECTORS:
@@ -106,13 +105,13 @@ func _add_plate(mount: Node3D, segment: int) -> void:
  mesh.extra_cull_margin = .014
  mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  mount.add_child(mesh)
- shells.append(mesh)
 
 
 func sample(delta: float, stride: float, guard: float, feed: float, scan: float,
  shuffle: float, audible: bool) -> void:
  age += delta
  curl = clampf(guard,0.,1.)
+ plates_material.set_shader_parameter(&"curl",curl)
  feed_blend = feed*(1.-curl)
  gait += delta*(2.2+5.6*stride)*stride*(1.-curl)
  var arc_radius := RADIUS/maxf(.001,curl)
@@ -126,7 +125,6 @@ func sample(delta: float, stride: float, guard: float, feed: float, scan: float,
   if i<3:center.y -= .0024*feed_blend*(1.-float(i)/3.)
   plates[i].position = center
   plates[i].rotation.x = bend-pitch
-  shells[i].set_instance_shader_parameter(&"curl",curl)
  for i in hips.size():
   var side := -1. if i%2==0 else 1.
   var phase := TAU*(gait-.148*floori(float(i)/2.)+.49*(i%2))

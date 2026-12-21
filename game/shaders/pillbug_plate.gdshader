@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-instance uniform float curl : hint_range(0.0, 1.0) = 0.0;
+uniform float curl : hint_range(0.0, 1.0) = 0.0;
 
 void vertex() {
  float side = UV.x * 2.0 - 1.0;
