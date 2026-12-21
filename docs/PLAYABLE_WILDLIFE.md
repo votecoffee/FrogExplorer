@@ -306,10 +306,13 @@ After a run, the retriever holds its mouth slightly open and pants. Each
 breath follows the chest and jaw, then slows and softens as the dog recovers.
 Barking, sniffing and feeding briefly interrupt the pant.
 
-The retriever's **B / G** gestures cycle through a play bow, a sit, and lying
-down. It reaches with its front paws and folds its hocks under its hips.
-The paws make soft contact sounds as they land. Move or press **B / G** again
-to get up. [Golden retriever resting photograph](https://www.pet4you.hu/kutya/fajta/Golden_retriever-629)
+The retriever's **B / G** gestures cycle through a play bow, a sit, lying
+down, and a seated scratch. When lying down, it reaches with its front paws
+and folds its hocks under its hips.
+The paws make soft contact sounds as they land. Once settled, the dog lowers
+its chin to the ground between its forepaws. It stays down until you move
+or press **B / G** again, then lifts its head before standing.
+[Golden retriever resting with its head down](https://www.piqsels.com/en/public-domain-photo-jplxi)
 and [canine joint positions in a chest-down rest](https://www.frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2020.00470/full#F3).
 
 Face the water from the bank or shallows and press **Y / F** when the drink

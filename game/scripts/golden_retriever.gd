@@ -12,7 +12,12 @@ const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
 const DOWN_DURATION := 4.55
-const DOWN_RECOVERY := .88
+const DOWN_RECOVERY := 1.02
+const DOWN_HOLD := DOWN_DURATION-2.35
+const CHIN_LIFT := .38
+# Low point of the scanned jaw in the forward-facing skull frame.
+const REST_CHIN := Vector3(.007,-.052,-.174)
+const CHIN_CLEARANCE := .011
 const SCRATCH_DURATION := 2.78
 const SCRATCH_RECOVERY := .68
 const SCRATCH_FIRST := .40
@@ -57,7 +62,10 @@ const LANDMARKS := [
  [Vector3(.118,.480,.349),Vector3(.102,.276,.304),Vector3(.106,.125,.390),Vector3(.119,.032,.362)],
 ]
 
-enum { TORSO, LOIN, PELVIS, NECK, SKULL, JAW, LEFT_EAR, RIGHT_EAR, TAIL_BASE, TAIL_LOWER, TAIL_MIDDLE, TAIL_UPPER, TAIL_TIP, LEFT_SCAPULA, RIGHT_SCAPULA }
+enum {
+ TORSO, LOIN, PELVIS, NECK, SKULL, JAW, LEFT_EAR, RIGHT_EAR,
+ TAIL_BASE, TAIL_LOWER, TAIL_MIDDLE, TAIL_UPPER, TAIL_TIP, LEFT_SCAPULA, RIGHT_SCAPULA, NECK_RUFF
+}
 const TAIL_LINKS := TAIL_TIP-TAIL_BASE+1
 
 static var skinned_coat: ArrayMesh
@@ -65,6 +73,7 @@ static var paw_sample: AudioStreamWAV
 
 var head: Node3D
 var neck: Node3D
+var ruff_control: Node3D
 var jaw: Node3D
 var tail: Node3D
 var tail_links: Array[Node3D] = []
@@ -94,6 +103,7 @@ var idle_seconds := 0.0
 var sit_blend := 0.0
 var bow_phase := 0.0
 var down_blend := 0.0
+var chin_blend := 0.0
 var scratch_blend := 0.0
 var scratch_time := 0.0
 var scratch_pad := Vector3.INF
@@ -145,6 +155,7 @@ func build_model() -> void:
  tail_tip = tail_links[-1]
  _bind_control(body,"LeftScapula",BLADE_AT[0]-TORSO_AT,TORSO)
  _bind_control(body,"RightScapula",BLADE_AT[1]-TORSO_AT,TORSO)
+ ruff_control = _bind_control(body,"Ruff",NECK_AT-TORSO_AT,TORSO)
  _build_legs()
  limb_skeleton.reset_bone_poses()
  _build_coat()
@@ -365,7 +376,7 @@ static func _remove_collar_ridge(arrays: Array) -> PackedFloat32Array:
  return patch
 
 # Grow tapered locks from the imported coat. Each root shares the source
-# vertex's texture sample and four bone weights, including on the moving legs.
+# vertex's texture sample and bind weights, including on the moving legs.
 static func _feather_coat(arrays: Array) -> void:
  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
  var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -522,9 +533,10 @@ func _bind_vertex(point: Vector3, bones: PackedInt32Array, weights: PackedFloat3
   smoothstep(.557,.615,height)*(1.0-smoothstep(.678,.750,height)))
  var accent := JAW if jaw_mass>=ear_mass else LEFT_EAR if lateral<0.0 else RIGHT_EAR
  var detail := face*maxf(jaw_mass,ear_mass)
- bones.append_array([TORSO,LEFT_SCAPULA+limb,NECK,SKULL,accent,first,first+1,0])
- weights.append_array([ruff*(1.-cervical),shoulder,ruff*cervical,face-detail,detail,
-  limb_mass*(1.-blend),limb_mass*blend,0.])
+ var nape := (1.-smoothstep(-.075,.017,muzzle))*smoothstep(.475,.562,height)
+ bones.append_array([TORSO,LEFT_SCAPULA+limb,NECK,SKULL,accent,first,first+1,NECK_RUFF])
+ weights.append_array([ruff*(1.-cervical),shoulder,ruff*cervical*(1.-nape),face-detail,detail,
+  limb_mass*(1.-blend),limb_mass*blend,ruff*cervical*nape])
 
 
 func update_water_support(delta: float, swimming: bool) -> void:
@@ -567,6 +579,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  if swimming or jumping or jump_sample>0.0:
   bow_phase = 0.
   down_blend = 0.
+  chin_blend = 0.
   drink_blend = 0.
   lap_clock = 0.
   scratch_blend = 0.
@@ -638,7 +651,11 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var lowering := action=="Wildlife_Down" and remaining>DOWN_RECOVERY and dry_ground and not swimming and (
   step_speed<.065 and sit_blend<=0. and bow_phase<=0.)
  var prior_down := down_blend
- down_blend = move_toward(down_blend,float(lowering),delta/(.86 if lowering else DOWN_RECOVERY))
+ var lowers_chin := lowering and down_blend>=1. and remaining<DOWN_DURATION-1.28 and exertion<.22
+ if lowering or chin_blend<=0. or not dry_ground:
+  down_blend = move_toward(down_blend,float(lowering),delta/(.86 if lowering else DOWN_RECOVERY-CHIN_LIFT))
+ chin_blend = move_toward(chin_blend,float(lowers_chin),delta/(.74 if lowers_chin else CHIN_LIFT))
+ var chin_rest := smoothstep(0.,1.,chin_blend)
  if prior_down<=0. and down_blend>0.:
   for leg in legs:
    leg.down_pad = leg.paw.global_position
@@ -705,7 +722,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
     sniff = smoothstep(0.0,.20,search)*(1.0-smoothstep(.76,1.0,search))
  sniff *= 1.0-.56*stride if not swimming else 0.0
  # The chest rises during the intake and the jaw eases open on the release.
- var breath_allowed := not swimming and head_float<.03 and shake_remaining<=0. and bow<.08 and (
+ var breath_allowed := not swimming and head_float<.03 and shake_remaining<=0. and bow<.08 and chin_rest<.78 and (
   remaining<=0. or action in ["Wildlife_Sit","Wildlife_Down"])
  var pant := _update_pant(delta,breath_allowed)
  var intake := smoothstep(0.,.41,pant_phase)*(1.-smoothstep(.43,.97,pant_phase))
@@ -749,8 +766,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position += Vector3(0,-.045,-.031)*reach_water
  body.rotation.x -= .17*reach_water
  # The forelegs reach before the chest settles, then the hocks fold under the hips.
- body.position += Vector3(0,-.255*(.72*chest_down+.28*hips_down),-.046*chest_down)
- body.rotation.x -= .37*(chest_down-hips_down)+.018*hips_down
+ body.position += Vector3(0,-.257*chest_down-.006*hips_down,-.046*chest_down)
+ body.rotation.x -= .37*(chest_down-hips_down)+.174*hips_down
  var ground_hips := stride*(1.-afloat)
  var swim_hips := paddling*.5*afloat
  loin.rotation = Vector3(
@@ -766,6 +783,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  pelvis.rotation.x += .196*sit+.31*bow+.20*scratch_weight
  pelvis.rotation.y -= .18*scratch_weight
  loin.rotation.x -= .065*hips_down
+ loin.position = LOIN_AT-TORSO_AT+Vector3.DOWN*.041*hips_down
  pelvis.rotation.x += .15*hips_down
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
  neck.position += Vector3(0,-.015,-.035)*bow
@@ -837,7 +855,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta,weight,wading)
    if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
     _sound_paw(leg,was_standing,stride*(1.-.29*backing))
- _sync_control_bones()
+ var head_supported := chin_rest>0. and dry_ground and floor_probe.is_valid() and _pose_chin_rest(chin_rest,floor_probe)
+ _sync_control_bones(chin_rest if head_supported else 0.)
  if swimming and fore_float>.52:_sound_paddle(paddle_advance,drive)
 
 func _sound_paddle(advance: float, effort: float) -> void:
@@ -884,7 +903,7 @@ func _place_down_paw(leg: Dictionary, chest_down: float, hips_down: float, floor
  var begin := (.29 if rear else .015)+(.11 if side>0. else 0.)
  var reach := smoothstep(begin,begin+(.47 if rear else .40),down_blend)
  var tucked := Vector3(side*(.116 if rear else .124),PAW_HEIGHT,
-  (.206 if rear else -.466)+.012*side)
+  (.206 if rear else -.519)+.012*side)
  if reach>=1. and leg.stance and leg.contact.is_finite():
   tucked = to_local(leg.contact)
  var start := to_local(leg.down_pad)
@@ -906,6 +925,27 @@ func _sound_paw(leg: Dictionary, was_standing: bool, strength: float) -> void:
  footfall.volume_db = lerpf(-28.,-15.,strength)
  footfall.pitch_scale = (1.04 if leg.rear else .92)+(.045 if leg.side>0. else 0.)
  footfall.play()
+
+func _pose_chin_rest(weight: float, floor_probe: Callable) -> bool:
+ # Land the jaw between the forepaws, with the nose following the ground
+ # angle. Bend from low in the ruff and keep the skull's length fixed.
+ var front: Vector3 = (legs[0].paw.position+legs[1].paw.position)*.5
+ var size := global_basis.y.length()
+ var hit: Dictionary = floor_probe.call(to_global(front+Vector3.FORWARD*.044),size)
+ if hit.is_empty():return false
+ var normal: Vector3 = hit.normal
+ var forward := (-global_basis.z).slide(normal).normalized()
+ var ground_pose := Basis.looking_at(forward,normal)*Basis(Vector3.RIGHT,-.14)
+ var skull_pose := body.global_basis.orthonormalized().transposed()*ground_pose
+ var contact := body.to_local(hit.position+normal*CHIN_CLEARANCE*size)
+ var skull := contact-skull_pose*REST_CHIN
+ var throat := NECK_AT-TORSO_AT+Vector3(0,-.045,-.038)
+ var neck_pose := Quaternion.IDENTITY.slerp(Quaternion(head.position.normalized(),(skull-throat).normalized()),.76)
+ neck.position = neck.position.lerp(skull-neck_pose*head.position,weight)
+ neck.quaternion = neck.quaternion.slerp(neck_pose,weight)
+ head.quaternion = head.quaternion.slerp(neck_pose.inverse()*skull_pose.get_rotation_quaternion(),weight)
+ jaw.rotation.x = lerpf(jaw.rotation.x,0.,weight)
+ return true
 
 func biscuit_mouth_position() -> Vector3:
  return head.to_global(BISCUIT_MOUTH)
@@ -1039,6 +1079,7 @@ func _pose_bound(sample: float, airborne: bool, dry_ground: bool, floor_probe: C
  body.position.z = .12+.041*gather-.027*push-.032*compression
  body.rotation.x = .092*gather+.31*push+.075*tuck-.19*reach-.072*compression
  body.rotation.z = -.055*bound_leading_side*(reach+.5*compression)
+ loin.position = LOIN_AT-TORSO_AT
  loin.rotation = Vector3(.14*gather-.13*push+.20*tuck-.047*reach+.11*compression,0,0)
  pelvis.rotation = Vector3(.07*gather-.11*push+.11*tuck-.05*reach+.04*compression,0,0)
  neck.position = NECK_AT-TORSO_AT
@@ -1325,6 +1366,8 @@ func release_footholds() -> void:
  sit_blend = 0.0
  bow_phase = 0.0
  down_blend = 0.0
+ chin_blend = 0.0
+ loin.position = LOIN_AT-TORSO_AT
  scratch_blend = 0.0
  scratch_time = 0.0
  scratch_pad = Vector3.INF
@@ -1394,7 +1437,11 @@ func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
  # Flatten the long fringe as it takes weight, leaving the bones at length.
  limb_skeleton.set_bone_pose_scale(TAIL_BASE,Vector3(1.,squash,1.))
 
-func _sync_control_bones() -> void:
+func _sync_control_bones(chin_rest := 0.) -> void:
+ # Give the coat over the lower neck part of the nod. Keep the skull
+ # free to settle between the paws without creasing the withers.
+ ruff_control.position = neck.position.lerp(NECK_AT-TORSO_AT+Vector3(0,-.051,-.053),.48*chin_rest)
+ ruff_control.quaternion = neck.quaternion.slerp(Quaternion(Vector3.RIGHT,-.73),.57*chin_rest)
  for index in controls.size():
   limb_skeleton.set_bone_pose_position(index,controls[index].position)
   limb_skeleton.set_bone_pose_rotation(index,controls[index].quaternion)

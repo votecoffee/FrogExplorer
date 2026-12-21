@@ -1383,6 +1383,9 @@ func _physics_process(delta):
   action_timer = maxf(Wildlife.TURTLE_BASK_HOLD if holds_bask else 0.,action_timer-delta)
   if painted_turtle and action_name=="Wildlife_Play" and not holds_bask:
    action_timer = minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
+  if retriever and action_name=="Wildlife_Down" and action_timer>Wildlife.Retriever.DOWN_RECOVERY and (
+   mode=="LAND" and is_on_floor()):
+   action_timer = maxf(action_timer,Wildlife.Retriever.DOWN_HOLD)
   if opossum and action_name=="Wildlife_Bedding":
    if mode=="LAND" and is_on_floor():action_timer = maxf(action_timer,Wildlife.OpossumBedding.CARRY_TIMER)
    else:action_name="";action_timer=0.0

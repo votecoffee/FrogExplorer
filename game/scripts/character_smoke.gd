@@ -2749,20 +2749,49 @@ func check_retriever_down(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -
   settled.append(leg.paw.global_position)
  check(folded and sounded,"The retriever reaches with low elbows, tucks its hind paws and sounds contact")
  await wait(1.05)
+ var chin := dog.head.to_global(dog.REST_CHIN)
+ var size := dog.global_basis.y.length()
+ var floor_hit := pilot._animal_floor(chin,size)
+ var clearance: float = INF if floor_hit.is_empty() else (chin-floor_hit.position).dot(floor_hit.normal)/size
+ var local_chin := dog.to_local(chin)
+ var left: Vector3 = dog.legs[0].paw.position
+ var right: Vector3 = dog.legs[1].paw.position
+ check(dog.chin_blend>.98 and clearance>.002 and clearance<.016 and absf(dog.jaw.rotation.x)<.025
+  and local_chin.x>left.x+.035 and local_chin.x<right.x-.035,
+  "The retriever settles its closed jaw between the forepaws (%.3f m clearance)"%clearance)
+ check(absf(dog.ruff_control.rotation.x)+.025<absf(dog.neck.rotation.x),
+  "The coat at the withers bends less than the neck during the chin rest")
+ await wait(dog.DOWN_DURATION)
  var planted := dog.down_blend>=.999 and pilot.position.distance_to(origin)<.006
  for index in settled.size():
   planted = planted and settled[index].distance_to(dog.legs[index].paw.global_position)<.003
- check(planted,"The retriever holds the rest with all four pads planted")
+ check(planted and dog.chin_blend>=.999 and chin.distance_to(dog.head.to_global(dog.REST_CHIN))<.004,
+  "The retriever holds its chin and four planted paws after the previous rest time limit")
  key(KEY_W)
  var walked := false
  var dragged := false
- for tick in 68:
+ var head_led := false
+ for tick in 75:
   await physics_frame
+  head_led = head_led or (dog.down_blend>.98 and dog.chin_blend<.12
+   and dog.head.to_global(dog.REST_CHIN).y>chin.y+.17*size)
   if pilot.position.distance_to(origin)>.007:
    dragged = dragged or dog.down_blend>0.
    walked = true
  key(KEY_W,false)
+ check(head_led,"The retriever lifts its chin with its chest still low before rising")
  check(walked and not dragged and dog.down_blend<=0.,"The retriever stands before taking a step out of the rest")
+ pilot.reset_position()
+ pilot.animal_avatar.gesture_index = 2
+ await wait(.20)
+ key(KEY_G);key(KEY_G,false)
+ await wait(2.17)
+ var was_resting: bool = dog.chin_blend>.98
+ var still := pilot.position
+ key(KEY_G);key(KEY_G,false)
+ await wait(1.17)
+ check(was_resting and dog.chin_blend<=0. and dog.down_blend<=0. and pilot.position.distance_to(still)<.005,
+  "Pressing G during the chin rest brings the retriever up in place")
 
 
 func check_retriever_scratch(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
