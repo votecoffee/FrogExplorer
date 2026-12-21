@@ -3837,8 +3837,9 @@ func _bog_shrubs(map: WoodlandWorld) -> void:
  const Shrubs = Bog.Shrubs
  var expansion := map.get_node(^"WoodlandExpansion")
  var habitat := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
- for species: StringName in [Shrubs.CRANBERRY,Shrubs.LEATHERLEAF]:
+ for species: StringName in [Shrubs.CRANBERRY,Shrubs.LEATHERLEAF,Shrubs.BOG_LAUREL]:
   var cranberry := species==Shrubs.CRANBERRY
+  var laurel := species==Shrubs.BOG_LAUREL
   var common: String = map.FieldGuide.PLANT_NAMES[species]
   var count := 0
   var forms_ok := true
@@ -3862,13 +3863,20 @@ func _bog_shrubs(map: WoodlandWorld) -> void:
     if cranberry:
      has_flowers = has_flowers or (c.r>.83 and c.b>.60 and c.r>c.g*1.19)
      has_fruit = has_fruit or uv[index].y<-1.5
+    elif laurel:
+     has_flowers = has_flowers or is_equal_approx(uv[index].y,Shrubs.LAUREL_CUP_UV)
+     has_fruit = has_fruit or is_equal_approx(uv[index].y,Shrubs.LAUREL_CAPSULE_UV)
     else:
      has_flowers = has_flowers or (c.r>.85 and c.g>.81 and c.b>.70)
      has_fruit = has_fruit or is_equal_approx(uv[index].y,-1.25)
    forms_ok = forms_ok and has_flowers==(variant==Shrubs.FLOWERING)
    forms_ok = forms_ok and has_fruit==(variant==Shrubs.FRUITING)
-   forms_ok = forms_ok and int(material.get_shader_parameter("bog_evergreen"))==(1 if cranberry else 2)
-   forms_ok = forms_ok and (size.y<.095 and size.x>.22 if cranberry else size.y>.33 and size.y<.71)
+   var material_kind := 1 if cranberry else (3 if laurel else 2)
+   forms_ok = forms_ok and int(material.get_shader_parameter("bog_evergreen"))==material_kind
+   if cranberry:
+    forms_ok = forms_ok and size.y<.095 and size.x>.22
+   else:
+    forms_ok = forms_ok and size.y>(.22 if laurel else .33) and size.y<(.45 if laurel else .71)
   _check(forms_ok and count>=(12 if cranberry else 6),
    "%s has distinct leafy, flowering, and fruiting forms at the right height (%d plants)" % [common,count])
   var records: Array = map.field_guide.fixed_by_species.get(common,[])
@@ -3881,7 +3889,13 @@ func _bog_shrubs(map: WoodlandWorld) -> void:
    rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
    rooted = rooted and not is_finite(map.water_level_at(point.x,point.y))
    rooted = rooted and absf(foot.y-soil.origin.y)<.011
-   rooted = rooted and (soil.origin.y<.186 if cranberry else soil.origin.y>=.147 and Bog.basin_radius(point)>.905)
+   if laurel:
+    rooted = rooted and soil.origin.y>=.102 and soil.origin.y<=.31 and Bog.mat_cover(point)>=.79
+    rooted = rooted and Trails.connector_distance(point)>.68
+   elif cranberry:
+    rooted = rooted and soil.origin.y<.186
+   else:
+    rooted = rooted and soil.origin.y>=.147 and Bog.basin_radius(point)>.905
    near_trail = near_trail or point.distance_to(Vector2(18.10,-37.62))<2.20
   var choices: Array[String] = []
   if not records.is_empty():

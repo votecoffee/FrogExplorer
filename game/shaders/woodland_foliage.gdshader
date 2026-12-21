@@ -1102,7 +1102,7 @@ void fragment() {
   }
   leaf_detail = 1.0;
  }
- if (bog_evergreen > 0 && leaf_detail > 0.0 && !FRONT_FACING) {
+ if (bog_evergreen > 0 && bog_evergreen < 3 && leaf_detail > 0.0 && !FRONT_FACING) {
   if (bog_evergreen == 1) {
    tone = mix(tone, vec3(0.43, 0.51, 0.42), 0.49);
   } else {
@@ -1114,6 +1114,13 @@ void fragment() {
    float scale = (1.0 - smoothstep(0.12, 0.24 + min(0.13,fwidth(edge)), edge)) * smoothstep(0.15, 0.28, seed);
    tone = mix(tone * vec3(1.20, 1.16, 0.89), vec3(0.29, 0.14, 0.052), scale*0.77);
   }
+ }
+ if (bog_evergreen == 3 && leaf_detail > 0.0) {
+  if (!FRONT_FACING) {
+   tone = mix(tone, vec3(0.57, 0.66, 0.60), 0.81);
+  }
+  float rib = 1.0 - smoothstep(0.025, 0.078, abs(UV2.x - 0.5));
+  tone = mix(tone, vec3(0.34, 0.19, 0.25), 0.78 * rib);
  }
  bool pitcher_water = pitcher_veins && abs(UV2.y + 1.34) < 0.004;
  if (pitcher_water) {

@@ -94,8 +94,10 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  var sundews := _sundews(habitat,terrain_at,batch_at,reflection_layer,plants,mat,open_bog)
  var cranberries := _cranberries(terrain_at,mat,sundews,plants,open_bog)
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.CRANBERRY,cranberries)
- _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.LEATHERLEAF,
-  _leatherleaf(terrain_at,open_bog,plants,sundews,cranberries))
+ var leatherleaf := _leatherleaf(terrain_at,open_bog,plants,sundews,cranberries)
+ _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.LEATHERLEAF,leatherleaf)
+ _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.BOG_LAUREL,
+  _laurels(terrain_at,mat,sundews,plants+cranberries+leatherleaf,open_bog))
 
 static func _sundews(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
  pitchers: Array[Transform3D], moss: PackedVector2Array, open_bog: Callable) -> PackedVector2Array:
@@ -196,6 +198,32 @@ static func _leatherleaf(terrain_at: Callable, open_bog: Callable,
    break
  return poses
 
+static func _laurels(terrain_at: Callable, moss: PackedVector2Array, sundews: PackedVector2Array,
+ other_shrubs: Array[Transform3D], open_bog: Callable) -> Array[Transform3D]:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 581311
+ var poses: Array[Transform3D] = []
+ var occupied := PackedVector2Array()
+ for pose in other_shrubs:
+  occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ # Favor the higher shoulders beside the central peat pool and keep gaps open.
+ for center: Vector2 in [Vector2(14.42,-39.66),Vector2(18.78,-39.06),Vector2(14.45,-41.01),
+  Vector2(15.32,-41.70),Vector2(16.85,-41.85),Vector2(18.77,-41.39)]:
+  for attempt in 60:
+   var offset := Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(.042,.42)
+   var point := center+offset
+   if not bool(open_bog.call(point)) or mat_cover(point)<.79 or not _within(point,moss,.16):
+    continue
+   if _within(point,occupied,.34) or _within(point,sundews,.23):
+    continue
+   var support: Transform3D = terrain_at.call(point)
+   if support.origin.y<.102 or support.origin.y>.31 or support.basis.y.y<.84:
+    continue
+   occupied.append(point)
+   poses.append(Plants.planting_pose(support,rng.randf_range(0.0,TAU),rng.randf_range(.89,1.10),.007))
+   break
+ return poses
+
 static func _shrub_batches(habitat: Node3D, batch_at: Callable, layer: int, species: StringName,
  plants: Array[Transform3D]) -> void:
  for variant in 3:
@@ -207,7 +235,7 @@ static func _shrub_batches(habitat: Node3D, batch_at: Callable, layer: int, spec
   var label := species if variant==0 else StringName("%s_%d"%[species,variant+1])
   var stand: MultiMeshInstance3D = batch_at.call(habitat,label,Shrubs.shrub(species,variant),poses,species)
   stand.layers |= layer
-  if species==Shrubs.LEATHERLEAF:
+  if species!=Shrubs.CRANBERRY:
    stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 static func _within(point: Vector2, locations: PackedVector2Array, radius: float) -> bool:

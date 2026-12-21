@@ -929,6 +929,63 @@
         }
       ]
     },
+    "Bog laurel": {
+      "scientific_name": "Kalmia polifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bog-laurel-flower.jpg",
+          "text": "Pink five-sided cups at the tips of the twigs, with a ring of dark-tipped stamens.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Kalmia_polifolia_15-p.bot-kalmi.polifo-18.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "bog-laurel-leaves.jpg",
+          "text": "Paired evergreen leaves along the stems below a terminal cluster of buds.",
+          "credit": "peupleloup",
+          "license": "CC BY-SA 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Kalmia_polifolia_(2630991439).jpg",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "bog-laurel-fruit.jpg",
+          "text": "Small woody seed capsules with the slender flower styles still attached.",
+          "credit": "Pierre Cartier",
+          "license": "CC0 1.0 · resized",
+          "url": "https://plants.ces.ncsu.edu/plants/kalmia-polifolia/",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for this low evergreen shrub in open, acidic peatlands. In Woodland it grows on raised sphagnum hummocks around the pool. Moss Lake Preserve in Allegany County has bog laurel along its peat mat."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The narrow, leathery leaves grow in opposite pairs. Their edges roll under. Turn a leaf over to see the pale underside and purplish midrib."
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruit",
+          "text": "Look for clusters of five-sided pink cups at twig tips in spring. Each cup holds ten stamens around a central style. After flowering, small dry capsules form and retain the long style at the tip."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Shrubs · Bog laurel",
+          "url": "https://www.wildadirondacks.org/adirondack-shrubs-bog-laurel-kalmia-polifolia.html"
+        },
+        {
+          "type": "link",
+          "title": "The Nature Conservancy · Moss Lake Preserve",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
+        }
+      ]
+    },
     "Boreal chickadee": {
       "scientific_name": "Poecile hudsonicus",
       "content": [
