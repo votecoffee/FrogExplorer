@@ -9335,7 +9335,7 @@
         {
           "type": "text",
           "title": "At the surface",
-          "text": "Look for the head above water with the rest of the body mostly submerged."
+          "text": "Look for the head above water with the rest of the body mostly submerged. River otters can twist and roll as they swim. Try Roll while swimming, or come to a stop on the bank for a shoulder rub."
         },
         {
           "type": "text",
@@ -9356,6 +9356,11 @@
           "type": "link",
           "title": "National Park Service · Otter sounds",
           "url": "https://home.nps.gov/subjects/sound/sounds-otter.htm"
+        },
+        {
+          "type": "link",
+          "title": "Smithsonian's National Zoo · North American river otter",
+          "url": "https://nationalzoo.si.edu/animals/north-american-river-otter"
         }
       ]
     },

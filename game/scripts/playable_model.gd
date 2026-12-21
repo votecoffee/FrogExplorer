@@ -582,7 +582,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    pitch -= fit.pitch*reach
    bank += .083*display*sin(time*48.)
   Models.OTTER:
-   bank = TAU*smoothstep(.0,1.18,1.18-left) if action=="Wildlife_Display" else 0.
    pitch -= .22*feed
   Models.WADER:
    var cue := 0.
@@ -694,7 +693,18 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   var draft: float = profile.aquatic.draft
   var submerged := smoothstep(draft+.055,draft+.46,water_depth) if is_finite(water_depth) else 0.
   var swim_pose := Vector3(swim.x,pace,submerged if swimming else -1.)
-  mustelid.pose(delta,distance,atan2(forward.x,forward.z),grounded or climbing,swim_pose,Vector2(feed,display))
+  if source==Models.MustelidMotion.OTTER:
+   var requested := action=="Wildlife_Display" and left>0.
+   var bank_rest := grounded and speed<span*.24
+   if requested and not mustelid.roll_requested and (swimming or bank_rest):
+    mustelid.begin_roll(swimming)
+   mustelid.roll_requested = requested
+   var surface := root.get_parent_node_3d().to_global(Vector3.UP*water_depth).y if is_finite(water_depth) else INF
+   if not swimming or submerged>.14:
+    surface = INF
+   mustelid.advance_roll(delta,swimming if mustelid.roll_wet else bank_rest,surface)
+  mustelid.pose(delta,distance,atan2(forward.x,forward.z),grounded or climbing,swim_pose,
+   Vector2(feed,0. if source==Models.MustelidMotion.OTTER else display))
   if grounded:
    bounce = 0.
    pitch = 0.

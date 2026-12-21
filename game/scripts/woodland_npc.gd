@@ -953,7 +953,15 @@ func _pose(delta: float) -> void:
     var level := float(water_at.call(body.global_position.x,body.global_position.z)) if water_at.is_valid() else -INF
     var depth := smoothstep(.19,.81,level-body.global_position.y)
     var phase := _stroke(delta,lerpf(5.3,10.8,speed))/TAU
+    var calm := supported and body.is_visible_in_tree() and is_finite(level) and dive<.055 and reaction_time<=0.
+    # Leave a pause after resurfacing and before the next dive on alternate circuits.
+    var beat := fposmod(seconds,23.)
+    if calm and beat>=9.12 and beat-delta<9.12:
+     mustelid.begin_roll(true)
+    mustelid.advance_roll(delta,calm,level)
     mustelid.pose(delta,0.,atan2(forward.x,forward.z),false,Vector3(phase,maxf(speed,.51*dive_speed),depth))
+    if calm and is_finite(mustelid.roll_age):
+     activity = &"rolling"
    if is_instance_valid(mammal_voice):
     _otter_surface_voice(delta)
   Models.WADER:

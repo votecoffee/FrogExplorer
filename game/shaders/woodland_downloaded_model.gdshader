@@ -186,6 +186,7 @@ uniform vec4 mustelid_tail;
 uniform float mustelid_tail_root;
 uniform float mustelid_wet;
 uniform vec2 mustelid_trim;
+uniform vec4 otter_roll;
 uniform int feline_kind;
 uniform vec4 feline_front;
 uniform vec4 feline_hind;
@@ -1420,6 +1421,15 @@ void vertex() {
   NORMAL.yz = rotated(NORMAL.yz,mustelid_trim.x);
   TANGENT.yz = rotated(TANGENT.yz,mustelid_trim.x);
   BINORMAL.yz = rotated(BINORMAL.yz,mustelid_trim.x);
+  if (mustelid_kind == 3) {
+   float shoulder = smoothstep(-0.43,0.46,source_position.z);
+   float bank = mix(mix(otter_roll.y,otter_roll.x,shoulder),otter_roll.z,back);
+   vec2 roll_pivot = vec2(0.0,-0.064);
+   VERTEX.xy = rotated(VERTEX.xy-roll_pivot,bank)+roll_pivot+vec2(0.0,otter_roll.w);
+   NORMAL.xy = rotated(NORMAL.xy,bank);
+   TANGENT.xy = rotated(TANGENT.xy,bank);
+   BINORMAL.xy = rotated(BINORMAL.xy,bank);
+  }
  } else if (motion == 7) {
   // Advance the feet in a four-beat walk, blending the stroke to zero above each leg.
   float leg = (1.0 - smoothstep(0.08, 0.42, VERTEX.y - floor_y)) *

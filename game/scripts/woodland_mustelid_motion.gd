@@ -6,6 +6,13 @@ const WALK := Vector4(.25,.75,0.,.50)
 const LOPE := Vector4(.0,.075,.52,.58)
 const PADDLE := Vector4(0.,.50,.67,.17)
 const SWIM_PIVOT := Vector2(0.,.18)
+const OTTER := "river-otter"
+const ROLL_TIME := 1.18
+const ROLL_PIVOT := -.064
+const ROLL_SPLASH := preload("res://assets/audio/pond_splash.tres")
+# Flat pads from the original model, in the same order as the stride.
+const OTTER_PADS := [Vector3(-.340,-.524,.548),Vector3(.237,-.528,.502),
+ Vector3(-.357,-.504,-.075),Vector3(.298,-.510,-.083)]
 const FITS := {
  "pine-marten":{
   "kind":1,"front":Vector4(.133,.442,-.312,.21),"hind":Vector4(.150,-.165,-.315,.20),
@@ -18,7 +25,7 @@ const FITS := {
   "clearance":.086,"arch":.061,"waterline":.183,"foot_volume":-42.,"foot_pitch":1.33,
   "paddles":Vector4(0.,.50,.50,0.),
  },
- "river-otter":{
+ OTTER:{
   "kind":3,"front":Vector4(.253,.519,-.422,.25),"hind":Vector4(.260,-.074,-.427,.25),
   "tail":Vector2(-.454,.135),"stride":Vector2(.52,.96),"speed":Vector2(1.7,2.92),
   "clearance":.104,"arch":.067,"waterline":.167,"foot_volume":-36.,"foot_pitch":.96,
@@ -45,6 +52,14 @@ var trim := Vector2.ZERO
 var reach := Vector4.ZERO
 var lift := Vector4.ZERO
 var landed := -1
+var roll_voice: AudioStreamPlayer3D
+var roll_pose := Vector4.ZERO
+var roll_age := INF
+var roll_wet := false
+var roll_recovering := false
+var roll_requested := false
+var roll_contact := -1
+var roll_tuck := 0.
 
 
 func bind(model: MeshInstance3D, source: String) -> void:
@@ -65,6 +80,66 @@ func bind(model: MeshInstance3D, source: String) -> void:
  voice.max_distance = 4.8
  voice.volume_db = fit.foot_volume
  visual.add_child(voice)
+ if source==OTTER:
+  roll_voice = AudioStreamPlayer3D.new()
+  roll_voice.name = "OtterRollContact"
+  roll_voice.unit_size = .48
+  roll_voice.max_distance = 5.8
+  visual.add_child(roll_voice)
+
+
+func begin_roll(wet: bool) -> void:
+ if is_finite(roll_age):
+  return
+ roll_age = 0.
+ roll_wet = wet
+ roll_recovering = false
+
+
+# The shoulders initiate the roll. The pelvis and the tapered tail follow.
+func advance_roll(delta: float, allowed: bool, water_level: float) -> void:
+ roll_contact = -1
+ if not is_finite(roll_age):
+  return
+ if not allowed and not roll_recovering:
+  roll_recovering = true
+  roll_voice.stop()
+ var previous := roll_age
+ var direction := -1. if roll_recovering and previous<ROLL_TIME*.46 else 1.
+ roll_age += delta*direction*(3.8 if roll_recovering else 1.)
+ var phase := clampf(roll_age/ROLL_TIME,0.,1.)
+ if phase>=1. or phase<=0.:
+  roll_pose = Vector4.ZERO
+  roll_tuck = 0.
+  roll_age = INF
+ else:
+  var shoulder := smoothstep(.015,.88,phase)
+  var hip := smoothstep(.084,.95,phase)
+  var tip := smoothstep(.135,1.,phase)
+  roll_tuck = smoothstep(.02,.28,phase)*(1.-smoothstep(.69,.97,phase))
+  if roll_wet:
+   roll_pose = Vector4(shoulder*TAU,hip*TAU,tip*TAU,.065*roll_tuck)
+  else:
+   roll_pose = Vector4(1.13*sin(PI*shoulder),.82*sin(PI*hip),.45*sin(PI*tip),0.)
+ if roll_recovering:
+  return
+ var contacts := [.25,.88] if roll_wet else [.32]
+ for index in contacts.size():
+  if previous<contacts[index] and roll_age>=contacts[index] and roll_age-contacts[index]<.10:
+   roll_contact = index
+   if visual.is_visible_in_tree() and (not roll_wet or is_finite(water_level)):
+    _roll_foley(index,water_level)
+
+
+func _roll_foley(contact: int, water_level: float) -> void:
+ var point := _pose_to_world(Vector3(-.19,-.15,.43) if contact==0 else Vector3(.12,-.08,-.56))
+ if roll_wet:
+  point.y = water_level
+ roll_voice.global_position = point
+ roll_voice.stream = ROLL_SPLASH if roll_wet else paw_sound
+ roll_voice.volume_db = (-31. if contact==0 else -36.) if roll_wet else -41.
+ roll_voice.pitch_scale = 1.37 if contact==0 else 1.62
+ roll_voice.play()
 
 
 # Water is (cycle, paddle effort, depth blend). Negative depth means dry.
@@ -106,11 +181,14 @@ func pose(delta: float, distance: float, heading: float, planted: bool, water :=
   paddle = paddle.lerp(Vector3(-.24,.179,-.43),undulation*fold)
   var moving := pad*effort if planted else Vector3.ZERO
   var sample := moving.lerp(paddle*effort,swimming)
+  if roll_tuck>0.:
+   var draw := Vector3(-.095,.144,-.43) if front else Vector3(.11,.107,-.36)
+   sample = sample.lerp(draw,roll_tuck)
   reach[foot] = sample.x
   lift[foot] = sample.y
   curl[foot] = sample.z
   var next := fposmod(timings[foot]-previous,1.)
-  if planted and advance>.001 and next>0. and next<=advance and effort>.32 and swimming<.18:
+  if planted and advance>.001 and next>0. and next<=advance and effort>.32 and swimming<.18 and roll_tuck<.1:
    landed = foot
  var wave := TAU*water.x
  var run := sin(TAU*phase)
@@ -124,6 +202,19 @@ func pose(delta: float, distance: float, heading: float, planted: bool, water :=
  if fit.kind==3:
   trim.x = swimming*(.29+.15*undulation)
   trim.y = trim.x*.76*(1.-.50*undulation)
+  if not roll_wet and is_finite(roll_age):
+   # Keep the downhill pads bearing weight during the rub. Swimming rolls
+   # can lift the whole body because they have no fixed ground contact.
+   var contact_y := INF
+   for index in OTTER_PADS.size():
+    var pad: Vector3 = OTTER_PADS[index]
+    var foot: Vector4 = fit.front if index<2 else fit.hind
+    var ankle := Vector2(foot.z,foot.y)
+    var point := (Vector2(pad.y,pad.z)-ankle).rotated(curl[index]*.74)+ankle+Vector2(lift[index],reach[index])
+    var angle := _roll_angle(pad.z)
+    contact_y = minf(contact_y,ROLL_PIVOT+pad.x*sin(angle)+(point.x-ROLL_PIVOT)*cos(angle))
+   roll_pose.w = lerpf(0.,floor_y-contact_y,smoothstep(.0,.18,maxf(roll_tuck,roll_pose.x)))
+  coat.set_shader_parameter(&"otter_roll",roll_pose)
  coat.set_shader_parameter(&"mustelid_reach",reach)
  coat.set_shader_parameter(&"mustelid_lift",lift)
  coat.set_shader_parameter(&"mustelid_curl",curl)
@@ -146,7 +237,15 @@ func muzzle_at(tip: Vector3) -> Vector3:
 
 func _pose_to_world(point: Vector3) -> Vector3:
  var yz := (Vector2(point.y,point.z)-SWIM_PIVOT).rotated(trim.x)+SWIM_PIVOT
- return visual.to_global(Vector3(point.x,yz.x+trim.y,yz.y))
+ var xy := Vector2(point.x,yz.x+trim.y)
+ if not roll_pose.is_zero_approx():
+  xy = (xy-Vector2(0.,ROLL_PIVOT)).rotated(_roll_angle(point.z))+Vector2(0.,ROLL_PIVOT+roll_pose.w)
+ return visual.to_global(Vector3(xy.x,xy.y,yz.y))
+
+
+func _roll_angle(z: float) -> float:
+ var angle := lerpf(roll_pose.y,roll_pose.x,smoothstep(-.43,.46,z))
+ return lerpf(angle,roll_pose.z,smoothstep(-float(fit.tail.x),.98,-z))
 
 
 func footfall() -> void:

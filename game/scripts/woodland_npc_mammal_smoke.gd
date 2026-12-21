@@ -593,6 +593,20 @@ func _check_otter(npc: Node3D) -> void:
  npc.hide()
  _advance(npc,1)
  _check(not npc.otter_submerged and _quiet(npc),"a hidden otter clears its pending surface cue")
+ npc.show()
+ npc.reaction_time = 0.
+ npc.seconds = 8.20
+ while npc.seconds<9.46:
+  _advance(npc,1)
+ var roll: Vector4 = npc.mustelid.roll_pose
+ _check(npc.activity==&"rolling" and roll.x>roll.y and roll.y>roll.z and npc.dive<.01,
+  "the resident otter rolls at the surface after its dive")
+ _check(npc.mustelid.roll_voice.playing and absf(npc.mustelid.roll_voice.global_position.y)<.001,
+  "the resident otter's first splash plays on the water plane")
+ _near(npc)
+ _advance(npc,22)
+ _check(npc.dive>.35 and npc.mustelid.roll_pose.is_zero_approx() and not npc.mustelid.roll_voice.playing,
+  "a disturbed otter rights itself and dives without a second splash")
 
 
 func _check_mustelid_steps(stage: Node3D, source: String) -> void:

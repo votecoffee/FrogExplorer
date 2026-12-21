@@ -76,7 +76,7 @@ func snapshot(avatar: Wildlife) -> Array:
   if avatar.imported.fish.sift:result.append(avatar.imported.fish.sift.pose)
  if avatar.imported and avatar.imported.mustelid:
   var driver := avatar.imported.mustelid
-  result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail])
+  result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail,driver.roll_pose])
  if avatar.imported and avatar.imported.canid and avatar.imported.canid.fox:
   var fox := avatar.imported.canid.fox
   result.append_array([fox.attention,fox.leap])
@@ -778,6 +778,45 @@ func check_mustelid_motion(avatar: Wildlife, name: String) -> void:
   expect(is_zero_approx(gait.undulation) and absf(gait.reach.x-gait.reach.y)>.1,name+" keeps paddling when submerged")
  for tick in 30:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(gait.swimming<.01 and gait.lift.is_zero_approx(),name+" settles its paws after leaving the water")
+ if gait.fit.kind==3:
+  check_otter_roll(avatar)
+
+
+func check_otter_roll(avatar: Wildlife) -> void:
+ var gait := avatar.imported.mustelid
+ var duration := Wildlife.Catalog.Models.MustelidMotion.ROLL_TIME
+ var draft: float = avatar.swim_tuning.draft
+ var shoulder_led := false
+ var belly_up := false
+ var splashes := []
+ for tick in 82:
+  var left := maxf(0.,duration-tick*.016)
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Display",left,
+   Vector4.ZERO,Vector3(.15,.36,0.),Callable(),0.,0.,draft)
+  var roll := gait.roll_pose
+  shoulder_led = shoulder_led or roll.x-roll.y>.42 and roll.y>roll.z
+  belly_up = belly_up or (absf(roll.y-PI)<.20 and gait.roll_tuck>.90 and gait.lift.x>.085)
+  if gait.roll_contact>=0 and gait.roll_voice.playing:
+   splashes.append(gait.roll_voice.global_position)
+ expect(shoulder_led and belly_up and gait.roll_pose.is_zero_approx(),
+  "the river otter leads the roll with its shoulders, tucks its feet and returns upright")
+ expect(splashes.size()==2 and splashes[0].distance_to(splashes[1])>.17,
+  "the river otter's surface roll splashes at the shoulder and then at the tail")
+ gait.roll_voice.stop()
+ var quiet_below := true
+ for tick in 82:
+  var left := maxf(0.,duration-tick*.016)
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Display",left,
+   Vector4.ZERO,Vector3(.15,.36,0.),Callable(),0.,0.,draft+.45)
+  quiet_below = quiet_below and not gait.roll_voice.playing
+ expect(quiet_below,"the river otter rolls quietly below the surface")
+ var valley := 0.
+ for tick in 82:
+  var left := maxf(0.,duration-tick*.016)
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",left)
+  valley = maxf(gait.roll_pose.x,valley)
+ expect(valley>.9 and valley<PI*.5 and gait.roll_pose.is_zero_approx(),
+  "the river otter rubs its shoulder on the bank and returns to all four feet")
 
 
 func check_waterfowl_stroke(avatar: Wildlife, name: String) -> void:
