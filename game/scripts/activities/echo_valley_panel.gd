@@ -94,6 +94,7 @@ var analysis_engines: OptionButton
 var analysis_summary: Label
 var analysis_target := ""
 var analysis_preview: Dictionary = {}
+var dictation_speech_report: Dictionary = {}
 var take_analysis_backend := ""
 var earlier_take_result := ""
 var mode := ""
@@ -258,6 +259,7 @@ func close() -> void:
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
+ dictation_speech_report.clear()
  audio_reference.stop_reference()
  entrance_station = ""
  at_entrance_home = false
@@ -424,6 +426,8 @@ func _begin_screen(next_mode: String, subtitle := "", station_home := false, kee
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear(keep_speech_takes)
+ if not keep_speech_takes:
+  dictation_speech_report.clear()
  audio_reference.stop_reference()
  listen = null
  sound_boxes = null
@@ -2068,6 +2072,9 @@ func _longer_dictation_result(result: String, keep_takes := false) -> void:
  feedback = _label(body, result, 20, MINT)
  _decode_groups(_row(body), task, false)
  _label(body, task.explain, 18, MINT)
+ if not dictation_speech_report.is_empty():
+  var recap := _label(body, "Last speech feedback\n" + str(dictation_speech_report.cue), 18, MINT)
+  recap.name = "DictationSpeechFeedback"
  if not task.phones.is_empty():
   var can_replay: bool = microphone.recording != null
   _reading_take_actions(can_replay, _record_dictation_word.bind(result))
@@ -2700,7 +2707,11 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
   analysis_engines.add_item(Pronunciation.backend_label(backend))
   analysis_engines.set_item_metadata(analysis_engines.item_count - 1, backend)
  if not engines.is_empty():
-  analysis_engines.select(maxi(0, engines.find("openpronounce")))
+  var preferred := str(dictation_speech_report.get("backend", "")) if spelling_review else ""
+  var engine_index := engines.find(preferred)
+  if engine_index < 0:
+   engine_index = maxi(0, engines.find("openpronounce"))
+  analysis_engines.select(engine_index)
  else:
   analysis_engines.hide()
  analysis_engines.disabled = analysis_engines.item_count < 2
@@ -2723,7 +2734,10 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  listening_card.add_theme_constant_override("separation", 10)
  body.add_child(listening_card)
  _reset_speech_listening(word.text)
- _clear_analysis(word.text)
+ _clear_analysis(word.text, spelling_review)
+ if spelling_review and not dictation_speech_report.is_empty():
+  analysis_summary.text = dictation_speech_report.summary
+  analysis_practice.show()
  var privacy := ("Recordings stay in memory while you review this word." if reading
   else "Recordings are cleared when you leave this screen.")
  _label(body, privacy, 15, MINT)
@@ -2943,8 +2957,10 @@ func _reset_analysis() -> void:
  take_analysis_backend = ""
  earlier_take_result = ""
 
-func _clear_analysis(word: String) -> void:
+func _clear_analysis(word: String, keep_dictation_report := false) -> void:
  _reset_analysis()
+ if not keep_dictation_report or microphone.recording == null:
+  dictation_speech_report.clear()
  analysis_target = word
  analysis_practice.hide()
  _update_analysis_controls()
@@ -3076,6 +3092,8 @@ func _analysis_finished(result: Dictionary) -> void:
   lines.append(cue)
  analysis_preview.clear()
  _show_analysis(lines)
+ if not result.has("error"):
+  _remember_dictation_speech(cue)
 
 func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
  earlier_take_result = _heard_line("Earlier take heard", earlier)
@@ -3087,9 +3105,19 @@ func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
   var earlier_part := Pronunciation.syllable_to_review(speech_reading_task.syllables, [earlier])
   if earlier_part >= 0:
    cue = "Play both takes and listen for “%s” in each." % speech_reading_task.syllables[earlier_part].word
- _finish_take_analysis(_heard_line("Latest take heard", latest), "%s\n%s" % [TAKE_COMPARISON_TEXT[comparison], cue])
+ var observation: String = TAKE_COMPARISON_TEXT[comparison]
+ var recap := "%s\n%s" % [observation, cue]
+ _finish_take_analysis(_heard_line("Latest take heard", latest), recap)
+ if comparison != Pronunciation.TakeComparison.UNAVAILABLE:
+  _remember_dictation_speech(recap)
  if analysis_button.has_focus() and hear_both_takes.is_visible_in_tree() and not hear_both_takes.disabled:
   hear_both_takes.grab_focus()
+
+func _remember_dictation_speech(cue: String) -> void:
+ if speech_reading_mode != "longer_dictation" or microphone.recording == null or cue.is_empty():
+  return
+ var backend := str(analysis_engines.get_selected_metadata()) if analysis_engines.selected >= 0 else ""
+ dictation_speech_report = {"cue": cue, "summary": analysis_summary.text, "backend": backend}
 
 func _analysis_feedback(estimates: Array, locate_syllable := true) -> String:
  if not speech_reading_task.is_empty():

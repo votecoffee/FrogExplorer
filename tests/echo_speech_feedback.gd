@@ -448,7 +448,7 @@ func _check_dictation_speech_return(panel: ListeningPanel) -> void:
     and panel.feedback.text == prior_feedback and panel.section_title.text == prior_instruction
     and panel.sort_sentence.text == task.sentence.replace("___", task.word)
     and panel.correct == prior_correct and panel.independent == prior_independent
-    and panel.journal.course.exposures == prior_exposures,
+    and panel.journal.course.exposures == prior_exposures and not panel.body.has_node("DictationSpeechFeedback"),
     "Returning preserves the revealed spelling, earlier response and progress without recording another exposure")
    if turn + 1 < panel.round_questions.size():
     _press(panel, "Continue")
@@ -484,22 +484,46 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  _press(panel, "Record this word")
  await _record_fixture(panel, clip)
  var first: AudioStreamWAV = panel.microphone.recording
- panel._analysis_finished({"heard":"k æ t", "phones":["k", "æ", "t"]})
+ var user_backend := ""
+ for option in panel.analysis_engines.item_count:
+  if panel.analysis_engines.get_item_metadata(option) == "compare":
+   panel.analysis_engines.select(option)
+   panel.analysis_engines.item_selected.emit(option)
+   user_backend = "compare"
+   break
+ var heard := {"heard":"k æ t", "phones":["k", "æ", "t"]}
+ panel._analysis_finished(heard)
+ var first_summary := panel.analysis_summary.text
+ var first_run := panel.pronunciation.run_number
  _press(panel, "Return to Word Dictation")
  _check(first != null and panel.microphone.recording == first and panel.cursor == 0 and panel.feedback.text == result,
   "The feedback button returns the usable recording to the same spelling result")
+ var recap := panel.body.get_node_or_null("DictationSpeechFeedback") as Label
+ _check(recap != null and "whole word" in recap.text and "Expected" not in recap.text,
+  "Word Dictation shows the listening cue beside the spelling result")
  _press(panel, "Play my last take")
  _check(panel.microphone.playback.stream == first, "The spelling result can replay the recording")
  _press(panel, "Record another take")
  _check(panel.analysis_target == word and panel.microphone.recording == first and panel.microphone.playback.stream == null
   and not panel.hear_both.disabled, "Reopening the lab stops playback and keeps the previous take ready")
+ _check(panel.analysis_summary.text == first_summary and panel.analysis_practice.visible
+  and panel.pronunciation.run_number == first_run, "Reopening restores the complete analysis and its return action without starting a worker")
+ if not user_backend.is_empty():
+  _check(panel.analysis_engines.get_selected_metadata() == user_backend, "The selector shows the recognizer choice associated with the retained result")
  await _record_fixture(panel, clip)
+ _check("Model heard" not in panel.analysis_summary.text and not panel.analysis_practice.visible
+  and panel.dictation_speech_report.is_empty(), "A newly accepted take invalidates the last take's analysis")
  var latest: AudioStreamWAV = panel.microphone.recording
  _check(latest != null and latest != first and panel.microphone.previous_recording == first
   and not panel.hear_both_takes.disabled, "A retake made after returning to spelling enables paired playback")
  _press(panel, "Hear both takes")
  _check(panel.audio_reference.stream == first and panel.queued_reference == latest, "Word Dictation plays both takes in order")
  if "--with-models" in OS.get_cmdline_user_args():
+  for option in panel.analysis_engines.item_count:
+   if panel.analysis_engines.get_item_metadata(option) == "openpronounce":
+    panel.analysis_engines.select(option)
+    panel.analysis_engines.item_selected.emit(option)
+    break
   _press(panel, "Analyze both takes")
   var deadline := Time.get_ticks_msec() + 132000
   while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
@@ -507,12 +531,23 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   _check("Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
    and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation",
    "The local model analyzes both retained recordings and keeps the spelling return action: " + panel.analysis_summary.text)
+ else:
+  panel.take_analysis_backend = "openpronounce"
+  panel._analysis_finished({"takes":[heard, heard]})
+ var paired_summary := panel.analysis_summary.text
+ panel._analysis_finished({"error":"Analysis timed out."})
+ _check("Analysis timed out." in panel.analysis_summary.text, "A failed repeat analysis reports its error in the lab")
  panel._back()
+ recap = panel.body.get_node_or_null("DictationSpeechFeedback") as Label
+ _check(recap != null and paired_summary.get_slice("\n", 0) in recap.text and "Analysis timed out." not in recap.text,
+  "A failed repeat analysis keeps the most recent completed paired result on the spelling screen")
  _check(panel.cursor == 0 and panel.feedback.text == result and panel.microphone.recording == latest
   and panel.microphone.previous_recording == first and panel.audio_reference.stream == null,
   "Back from the lab preserves both takes and the spelling result while stopping playback")
 
  _press(panel, "Record another take")
+ _check(panel.analysis_summary.text == paired_summary and panel.analysis_practice.visible,
+  "Reopening after a failed retry restores both take results and the return action")
  panel.microphone._begin(clip, true)
  panel._back()
  _check(panel.microphone.operation.is_empty() and panel.microphone.recording == latest
@@ -522,26 +557,30 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  _press(panel, "Clear recordings")
  _check(panel.microphone.recording == null and panel.microphone.previous_recording == null
   and panel.microphone.playback.stream == null and not _has_button(panel, "Play my last take")
-  and _has_button(panel, "Record this word") and panel.cursor == 0 and panel.feedback.text == result,
-  "Clearing recordings stops playback and preserves the spelling result")
+  and _has_button(panel, "Record this word") and panel.cursor == 0 and panel.feedback.text == result
+  and not panel.body.has_node("DictationSpeechFeedback"),
+  "Clearing recordings also clears speech feedback and keeps the spelling result")
  _check(panel.correct == correct and panel.independent == independent and panel.journal.course.exposures == exposures,
   "Recording, replay and clearing do not change scores or exposures")
 
  _press(panel, "Record this word")
  await _record_fixture(panel, clip)
+ panel._analysis_finished(heard)
  panel._back()
  _press(panel, "Continue")
  _check(panel.cursor == 1 and panel.microphone.recording == null and panel.microphone.previous_recording == null
-  and not _has_button(panel, "Record another take"), "Continuing releases the clips before the next prompt")
+  and not _has_button(panel, "Record another take") and panel.dictation_speech_report.is_empty(),
+  "Continuing releases the clips and feedback before the next prompt")
  var next_word: String = panel.round_questions[1].word
  panel.dictation_input.entry.text = next_word
  panel._answer(next_word)
  _press(panel, "Record this word")
  await _record_fixture(panel, clip)
+ panel._analysis_finished(heard)
  panel._back()
  panel._back()
- _check(panel.mode == "arcade_levels" and panel.microphone.recording == null and panel.microphone.previous_recording == null,
-  "Leaving Word Dictation releases retained recordings")
+ _check(panel.mode == "arcade_levels" and panel.microphone.recording == null and panel.microphone.previous_recording == null
+  and panel.dictation_speech_report.is_empty(), "Leaving Word Dictation releases retained recordings and feedback")
 
 func _has_button(panel: Control, caption: String) -> bool:
  return panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
