@@ -2739,9 +2739,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  _clear_analysis(word.text, reading)
  if reading and not speech_report.is_empty():
   analysis_summary.text = speech_report.summary
-  speech_review_part = speech_report.review_part
-  analysis_practice.text = speech_report.action
-  analysis_practice.show()
+  _restore_speech_report_action()
  var privacy := ("Recordings stay in memory while you review this word." if reading
   else "Recordings are cleared when you leave this screen.")
  _label(body, privacy, 15, MINT)
@@ -2965,7 +2963,7 @@ func _reset_analysis() -> void:
  speech_review_part = -1
  analyze_after_capture = false
  pronunciation.cancel()
- analysis_preview.clear()
+ analysis_preview = {}
  take_analysis_backend = ""
  earlier_take_result = ""
 
@@ -3029,7 +3027,7 @@ func _analyze_takes() -> void:
  else:
   _finish_take_analysis("Could not start the local analyzer.")
 
-func _show_take_analysis(status: String, observation := "") -> void:
+func _show_take_analysis(status: String, observation := "", include_previous := false) -> void:
  var lines := PackedStringArray()
  if not observation.is_empty():
   lines.append(observation)
@@ -3039,10 +3037,15 @@ func _show_take_analysis(status: String, observation := "") -> void:
  if not earlier_take_result.is_empty():
   lines.append(earlier_take_result)
  lines.append(status)
+ if include_previous:
+  _append_previous_speech_feedback(lines)
  _show_analysis(lines)
 
-func _finish_take_analysis(status: String, observation := "") -> void:
- _show_take_analysis(status, observation)
+func _finish_take_analysis(status: String, observation := "", complete := false) -> void:
+ if not complete:
+  speech_review_part = -1
+  analysis_practice.hide()
+ _show_take_analysis(status, observation, not complete)
  take_analysis_backend = ""
  earlier_take_result = ""
  _update_analysis_controls()
@@ -3063,7 +3066,7 @@ func _analyze() -> void:
   _update_analysis_controls()
   analysis_summary.text = _expected_sounds() + "\nStarting the local analyzer…"
  else:
-  analysis_summary.text = _expected_sounds() + "\nCould not start the local analyzer."
+  _analysis_finished({"error":"Could not start the local analyzer."})
 
 func _analysis_progress(phase: String, backend: String) -> void:
  if mode != "speech" or not visible:
@@ -3119,18 +3122,25 @@ func _analysis_finished(result: Dictionary) -> void:
  else:
   lines.append(_heard_line("Model heard", result))
   estimates.append(result)
- var cue := _analysis_feedback(estimates, not result.has("error"))
+ var usable := estimates.filter(Pronunciation.has_usable_result)
+ var complete := not result.has("error") and not usable.is_empty() and usable.size() == estimates.size()
+ var cue := _analysis_feedback(usable, complete)
  if not cue.is_empty():
   lines.append(cue)
- analysis_preview.clear()
+ elif estimates.any(func(item: Dictionary) -> bool: return not item.has("error")):
+  lines.append("The recognizer did not identify clear sounds. Play your take or try again.")
+ analysis_preview = {}
+ if not complete:
+  _append_previous_speech_feedback(lines)
  _show_analysis(lines)
- if not result.has("error"):
+ if complete:
   _remember_speech_report(cue)
 
 func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
  earlier_take_result = _heard_line("Earlier take heard", earlier)
  var comparison := Pronunciation.compare_takes(_speech_phones(), earlier, latest)
- var cue := _analysis_feedback([latest])
+ var complete := comparison != Pronunciation.TakeComparison.UNAVAILABLE
+ var cue := _analysis_feedback([latest]) if complete else ""
  if cue.is_empty() or comparison in [Pronunciation.TakeComparison.BOTH_EXAMPLE, Pronunciation.TakeComparison.LATEST_EXAMPLE]:
   cue = "Play both takes and compare them with the example."
  if comparison == Pronunciation.TakeComparison.LATEST_EXAMPLE and speech_reading_mode == "syllables":
@@ -3139,25 +3149,39 @@ func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
    cue = "Play both takes and listen for “%s” in each." % speech_reading_task.syllables[earlier_part].word
  var observation: String = TAKE_COMPARISON_TEXT[comparison]
  var recap := "%s\n%s" % [observation, cue]
- _finish_take_analysis(_heard_line("Latest take heard", latest), recap)
- if comparison != Pronunciation.TakeComparison.UNAVAILABLE:
+ _finish_take_analysis(_heard_line("Latest take heard", latest), recap, complete)
+ if complete:
   _remember_speech_report(recap)
  if analysis_button.has_focus() and hear_both_takes.is_visible_in_tree() and not hear_both_takes.disabled:
   hear_both_takes.grab_focus()
 
 func _remember_speech_report(cue: String) -> void:
- if speech_reading_task.is_empty() or microphone.recording == null or cue.is_empty():
+ if microphone.recording == null or cue.is_empty():
   return
  var backend := str(analysis_engines.get_selected_metadata()) if analysis_engines.selected >= 0 else ""
  speech_report = {
   "cue": cue, "summary": analysis_summary.text, "backend": backend,
   "review_part": speech_review_part, "action": analysis_practice.text,
+  "action_visible": analysis_practice.visible,
  }
 
-func _analysis_feedback(estimates: Array, locate_syllable := true) -> String:
+func _append_previous_speech_feedback(lines: PackedStringArray) -> void:
+ if speech_report.is_empty():
+  return
+ lines.append("")
+ lines.append("Previous feedback for this take")
+ lines.append(speech_report.summary)
+ _restore_speech_report_action()
+
+func _restore_speech_report_action() -> void:
+ speech_review_part = speech_report.review_part
+ analysis_practice.text = speech_report.action
+ analysis_practice.visible = speech_report.action_visible
+
+func _analysis_feedback(estimates: Array, allow_targeted := true) -> String:
  if not speech_reading_task.is_empty():
   speech_review_part = -1
-  if locate_syllable and speech_reading_mode == "syllables":
+  if allow_targeted and speech_reading_mode == "syllables":
    speech_review_part = Pronunciation.syllable_to_review(speech_reading_task.syllables, estimates)
   if speech_review_part >= 0:
    var part: String = speech_reading_task.syllables[speech_review_part].word
@@ -3169,7 +3193,7 @@ func _analysis_feedback(estimates: Array, locate_syllable := true) -> String:
   analysis_practice.visible = not reading_cue.is_empty()
   return reading_cue
  var focus := curriculum.speaking_focus(selected, analysis_target)
- var cue := Pronunciation.practice_cue(_speech_phones(), estimates, focus)
+ var cue := Pronunciation.practice_cue(_speech_phones(), estimates, focus, allow_targeted)
  analysis_practice.visible = not cue.is_empty() and not curriculum.questions("speak", selected).is_empty()
  return cue
 
@@ -3203,4 +3227,7 @@ func _comparison_line(result: Dictionary) -> String:
 func _heard_line(label: String, result: Dictionary) -> String:
  if result.has("error"):
   return "%s  ·  %s" % [label.trim_suffix(" heard"), str(result.error)]
- return "%s  /%s/  ·  %.1f s" % [label, result.heard, float(result.get("seconds", 0))]
+ var heard := str(result.get("heard", "")).strip_edges()
+ if heard.is_empty():
+  return "%s  ·  No speech sounds detected." % label.trim_suffix(" heard")
+ return "%s  /%s/  ·  %.1f s" % [label, heard, float(result.get("seconds", 0))]

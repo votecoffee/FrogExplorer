@@ -161,6 +161,10 @@ static func _single_difference(reference: PackedStringArray, heard: PackedString
   difference = index
  return difference
 
+static func has_usable_result(item: Dictionary) -> bool:
+ var phones := _heard_phones(item)
+ return not phones.is_empty() and "?" not in "".join(phones)
+
 static func _heard_phones(item: Dictionary) -> PackedStringArray:
  if item.has("error"):
   return PackedStringArray()

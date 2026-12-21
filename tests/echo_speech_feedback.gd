@@ -91,6 +91,11 @@ func _run() -> void:
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("OpenPronounce heard" in panel.analysis_summary.text and panel.analysis_practice.visible,
   "A comparison timeout keeps both the usable result and its practice action")
+ panel._analysis_finished({"results":[partial, {"backend":"pasketti", "error":"Local model weights are missing."}]})
+ _check("OpenPronounce heard" in panel.analysis_summary.text and "Pasketti Phonetic  ·  Local model weights are missing."
+  in panel.analysis_summary.text and "whole word" in panel.analysis_summary.text
+  and "Listen for the" not in panel.analysis_summary.text and panel.analysis_practice.visible,
+  "A comparison with one usable model offers general practice alongside its setup error")
  _press(panel, "Practice this sound")
  _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == original_word,
   "The practice action returns to the same guided word")
@@ -471,13 +476,17 @@ func _check_pair_report(panel: ListeningPanel) -> void:
  _check(panel.analysis_summary.text.begins_with("The model heard the example sounds in the earlier take.")
   and "Try listening for “let”" in panel.analysis_summary.text and panel.analysis_practice.text == "Review “let” in Decode Trail",
   "A specific cue belongs to the latest take even when the earlier estimate matched")
+ var completed_report := panel.speech_report.duplicate()
 
  panel.take_analysis_backend = "openpronounce"
  panel._analysis_finished({"takes":[example, {"error":"No speech sounds detected."}]})
  _check(panel.analysis_summary.text.begins_with("The model could not compare the two takes.")
-  and "No speech sounds detected." in panel.analysis_summary.text and not panel.analysis_practice.visible
-  and panel.hear_both_takes.visible and not panel.hear_both_takes.disabled,
-  "An unavailable latest result clears old advice and keeps both takes available")
+  and "No speech sounds detected." in panel.analysis_summary.text
+  and "Previous feedback for this take" in panel.analysis_summary.text
+  and panel.analysis_summary.text.ends_with(completed_report.summary)
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Review “let” in Decode Trail"
+  and panel.speech_report == completed_report and panel.hear_both_takes.visible and not panel.hear_both_takes.disabled,
+  "An unavailable latest result shows the error and preserves the prior report, review action and both takes")
 
  panel.take_analysis_backend = "openpronounce"
  panel._analysis_partial(changed)
@@ -486,8 +495,9 @@ func _check_pair_report(panel: ListeningPanel) -> void:
   "The earlier take stays visible while the local model decodes the latest take")
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("Earlier take heard" in panel.analysis_summary.text and "Analysis timed out." in panel.analysis_summary.text
-  and not panel.analysis_summary.text.begins_with("The model heard") and not panel.analysis_practice.visible,
-  "An interrupted comparison keeps the partial result without inventing a change")
+  and not panel.analysis_summary.text.begins_with("The model heard") and panel.speech_report == completed_report
+  and panel.analysis_summary.text.ends_with(completed_report.summary) and panel.analysis_practice.visible,
+  "An interrupted comparison shows the partial result and preserves the previous complete report")
 
 func _check_dictation_speech_return(panel: ListeningPanel) -> void:
  var covered := {"Longer-word spelling":0, "Subject word families":0}
@@ -602,6 +612,10 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  await _record_fixture(panel, clip)
  _check("Model heard" not in panel.analysis_summary.text and not panel.analysis_practice.visible
   and panel.speech_report.is_empty(), "A newly accepted take invalidates the last take's analysis")
+ panel._analysis_finished({"heard":"", "phones":[]})
+ _check("did not identify clear sounds" in panel.analysis_summary.text and "Previous feedback" not in panel.analysis_summary.text
+  and not panel.analysis_practice.visible and panel.speech_report.is_empty(),
+  "A first analysis without usable phones offers retry guidance without old feedback")
  var latest: AudioStreamWAV = panel.microphone.recording
  _check(latest != null and latest != first and panel.microphone.previous_recording == first
   and not panel.hear_both_takes.disabled, "A retake made after returning to spelling enables paired playback")
@@ -623,7 +637,17 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   panel._analysis_finished({"takes":[heard, heard]})
  var paired_summary := panel.analysis_summary.text
  panel._analysis_finished({"error":"Analysis timed out."})
- _check("Analysis timed out." in panel.analysis_summary.text, "A failed repeat analysis reports its error in the lab")
+ _check("Analysis timed out." in panel.analysis_summary.text and panel.analysis_summary.text.ends_with(paired_summary)
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation",
+  "A failed repeat analysis shows the previous report and valid return action beside the error")
+ panel._analysis_finished({"results":[{"backend":"openpronounce", "error":"Could not run this recognizer."},
+  {"backend":"pasketti", "error":"Local model weights are missing."}]})
+ _check("Could not run this recognizer." in panel.analysis_summary.text and "Local model weights are missing." in panel.analysis_summary.text
+  and panel.analysis_summary.text.ends_with(paired_summary) and panel.speech_report.summary == paired_summary,
+  "An entirely failed model comparison does not overwrite the last report")
+ panel._analysis_finished({"heard":"? æ t", "phones":["?", "æ", "t"]})
+ _check("did not identify clear sounds" in panel.analysis_summary.text and panel.analysis_summary.text.ends_with(paired_summary)
+  and panel.speech_report.summary == paired_summary, "Unclear phones are not saved as a completed result")
  panel._back()
  recap = panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
  _check(recap != null and paired_summary.get_slice("\n", 0) in recap.text and "Analysis timed out." not in recap.text,
