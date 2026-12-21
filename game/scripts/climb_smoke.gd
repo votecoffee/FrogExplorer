@@ -531,6 +531,8 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
    and tip_before!=null and tip_after!=null and tip_after>=minf(0.0,tip_before)-.0001
    and result.max_normalized_anchor_error_m<=without_ankle_roll.max_normalized_anchor_error_m+.002,
    species.name+" rolls the outside of the foot away from the bark around its planted pad during "+label)
+  check(base_after!=null and base_after>=-.001,
+   species.name+" brings the fifth-toe base to the bark surface during "+label)
   var ankle_turn:float=result.maximum_hind_stance_turn_degrees
   check(ankle_turn>0.0 and ankle_turn<70.0,
    species.name+" limits the ankle turn between planted poses during "+label)

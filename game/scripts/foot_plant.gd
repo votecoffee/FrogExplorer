@@ -9,7 +9,7 @@ const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_SWING_LIFT = .030
 const BARK_WIDE_RADII = Vector2(.60,1.0)
-const BARK_ANKLE_ROLL_RADII = Vector2(.26,.34)
+const BARK_ANKLE_ROLL_RADII = Vector2(.40,.58)
 const BARK_REVERSE_SOLE_FADE = Vector2(deg_to_rad(140.0),deg_to_rad(175.0))
 const BARK_HIND_TURN_SPEED = deg_to_rad(1950.0)
 const BARK_HIND_REVERSE_TURN_SPEED = deg_to_rad(4200.0)
@@ -643,7 +643,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    pad_turn=_smooth_bark_hind_turn(rig,limb,target_in_rig,pad_turn,delta,hind_turn_speed)
    if ankle_roll_limit>0.0 and settled>.001:
     # The reverse stroke enters stance at high phase. Let the pad take weight before lifting the outer edge.
-    var ankle_load=settled*(1.0-smoothstep(.79,.85,step))
+    var ankle_load=settled*(1.0-smoothstep(.82,.88,step))
     pad_turn=_roll_hind_edge_about_ankle(rig,limb,target_in_rig,pad_turn,to_bark,ankle_load*ankle_roll_limit)
   else:limb.has_bark_foot_rotation=false
   _place_limb(rig,limb,target_in_rig,bark_blend,pad_turn,limb.bark_tip)
@@ -723,7 +723,8 @@ func _roll_hind_edge_about_ankle(rig:Skeleton3D,limb:Limb,target:Vector3,pad_tur
  var center=to_bark*target
  var root_ray=to_bark.basis*(pad_turn*(outer_root-pad))
  var root_gap=digit_surface.gap(center+root_ray)
- var clearance=-.005*body_scale
+ # Allow for the tissue around the toe-base joint as the foot meets the bark.
+ var clearance=.002*body_scale
  if limit<=.0001 or not is_finite(root_gap) or root_gap>=clearance:return pad_turn
  # Turning about the ankle-to-pad line leaves both the ankle and the foothold fixed.
  var rig_axis=(pad_turn*(ankle-pad)).normalized()
