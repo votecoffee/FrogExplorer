@@ -9350,6 +9350,16 @@
           "text": "A short bark can alert another fox. Foxes also use other calls, including whines and growls."
         },
         {
+          "type": "text",
+          "title": "Mousing pounce",
+          "text": "A fox may pause and tilt its head to locate a mouse under grass or snow. It springs up and lands forepaws first on the spot."
+        },
+        {
+          "type": "link",
+          "title": "Czech Academy of Sciences · Mousing in red foxes",
+          "url": "https://www.ivb.cz/en/research/publications/directional-preference-may-enhance-hunting-accuracy-in-foraging-foxes"
+        },
+        {
           "type": "link",
           "title": "Minnesota DNR · Red fox",
           "url": "https://www.dnr.state.mn.us/mammals/redfox.html"

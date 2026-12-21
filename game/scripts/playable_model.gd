@@ -56,6 +56,7 @@ var waterfowl: Models.WaterfowlStroke
 var fish_previous_speed := 0.
 var fish_brake := 0.
 var fish_roll := 0.
+var fox_was_airborne := false
 var bass_voice: AudioStreamPlayer3D
 var bass_contacted := false
 var spec: Dictionary
@@ -323,6 +324,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  var brace := _pulse(left,.68) if action=="Wildlife_Brace" else 0.
  var accent := signal_power*(.76+.24*sin(left*37.))
  var air := sin(PI*clampf((jump-.2)/.64,0.,1.)) if jumping else 0.
+ var fox_pouncing := action=="Wildlife_Pounce" and canid!=null and canid.fox!=null
  var hop := 0.
  if climbing:
   pace = clampf(absf(wrapf(climb-previous_climb,-.5,.5))/maxf(delta,.001),0.,1.)
@@ -364,7 +366,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     Models.pose(visual,step/TAU,drive)
    else:
     Models.pose(visual,step,.23)
-    coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),air,.34*feed if source=="wild-coyote" else 0.,0.))
+    var tuck := 0. if fox_pouncing else air
+    coat.set_shader_parameter("coyote_pose",Vector4(smoothstep(.25,.92,drive),tuck,.34*feed if source=="wild-coyote" else 0.,0.))
    var crouch := source=="pine-marten"
    if not cervid and not forager and not mouse:coat.set_shader_parameter("player_head",Vector2(.36*feed-.20*display,.29*wave))
    bounce = -.05*display if crouch else .012*absf(scull)
@@ -373,6 +376,16 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var heading := atan2(forward.x,forward.z)
     var grounded := not jumping and mode in ["LAND","WADE"]
     canid.pose(delta,speed*delta,heading,grounded,time,Vector2(swim.x,swim.y),swimming)
+    if canid.fox:
+     var launched := fox_pouncing and jumping
+     var phase := -1.
+     if launched:phase = .5*smoothstep(.20,.48,jump)+.5*smoothstep(.48,.84,jump)
+     var charge := smoothstep(0.,.20,jump) if fox_pouncing and not launched and jump<=.20 else 0.
+     var settling := smoothstep(.43,.84,jump) if fox_pouncing and grounded and jump>.20 else 0.
+     var listen := display*(1.-smoothstep(.08,.43,speed)) if grounded else 0.
+     canid.fox.sample(delta,phase,charge,settling,listen,feed if grounded else 0.)
+     if fox_was_airborne and fox_pouncing and mode=="LAND" and grounded:canid.fox.landed()
+     fox_was_airborne = launched
     # The shoulders rise over the planted pads in the shader. Keep the
     # root flat so that neck action or breathing cannot raise the whole foot.
     if grounded:
@@ -649,7 +662,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   bank += flight.x
   var heave := .004 if raptor else .015
   bounce += heave*sin(beat)*flight.z
- if air>0.:pitch += .24*cos(jump*PI)*air
+ if air>0. and not fox_pouncing:pitch += .24*cos(jump*PI)*air
  if swimming or climbing:hop = 0.
  if mustelid:
   var forward := root.get_parent_node_3d().global_basis.z

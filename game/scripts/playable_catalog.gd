@@ -36,7 +36,7 @@ const LAND := {
  "bobcat":[1.63,"Growl","Sniff","Stalk"],
  "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
  "black-bear":[1.42,"Huff","Eat berries","Sniff the wind"],
- "red-fox":[1.72,"Bark","Sniff","Prick ears"],
+ "red-fox":[1.72,"Bark","Sniff","Listen for prey"],
  "wild-coyote":[1.81,"Yip","Sniff","Listen"],
  "wolf":[1.86,"Howl","Sniff","Scent the air"],
  "caribou":[1.63,"Hoof clicks","Graze","Paw ground"],
@@ -148,6 +148,7 @@ static func entries() -> Array:
     "gestures":[["Wildlife_Display",1.18,actions[3]]],
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
+   if id==Models.CanidGait.FoxPounce.SOURCE:controls.primary = "Pounce / Jump"
    if id==InsectFlight.MOTH:controls.feed_time = InsectFlight.LUNA_WARM_TIME
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13

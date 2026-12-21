@@ -463,7 +463,7 @@ func _route(delta: float) -> void:
  if diamondback and reaction_time>0.:
   activity = &"alert"
   return
- if profile.has("pounce") and _coyote_foraging(delta):
+ if profile.has("pounce") and _canid_foraging(delta):
   return
  if species==Models.SoilMotion.SNAIL and (reaction_time>0.0 or soil.retract>.34):
   rest = maxf(rest,delta)
@@ -606,7 +606,7 @@ func _pause(aquatic: bool, blocked := false) -> void:
    forage_until = seconds+rest
 
 
-func _coyote_foraging(delta: float) -> bool:
+func _canid_foraging(delta: float) -> bool:
  pounce_wait -= delta
  if reaction_time>0.0:
   listen_left = 0.0
@@ -617,7 +617,7 @@ func _coyote_foraging(delta: float) -> bool:
   if listen_left>0.0:
    activity = &"listening"
    return true
-  if _start_coyote_pounce():
+  if _start_pounce():
    _jump(delta)
    return true
  if sniff_left>0.0:
@@ -626,13 +626,13 @@ func _coyote_foraging(delta: float) -> bool:
   return true
  if pounce_wait<=0.0 and rest>0.0 and radius>=.43 and not mammal_voice.playing:
   pounce_wait = random.randf_range(21.0,39.0)
-  listen_left = .56
+  listen_left = .79 if canid and canid.fox else .56
   activity = &"listening"
   return true
  return false
 
 
-func _start_coyote_pounce() -> bool:
+func _start_pounce() -> bool:
  # The leap stays in the existing roaming radius and needs a dry, walkable approach.
  var current := Vector2(body.position.x,body.position.z)
  var nose := -body.basis.z
@@ -673,7 +673,9 @@ func _jump(delta: float) -> void:
    leap_duration = 0.0
    has_target = false
    rest = 0.0
-   sniff_left = .72 if reaction_time<=0.0 else 0.0
+   var fox: bool = canid and canid.fox
+   if fox:canid.fox.landed()
+   sniff_left = (canid.FoxPounce.SNIFF_TIME if fox else .72) if reaction_time<=0.0 else 0.0
    activity = &"sniffing" if sniff_left>0.0 else &"alert"
   else:
    activity = &"pouncing"
@@ -841,7 +843,7 @@ func _pose(delta: float) -> void:
     coat.set_shader_parameter(&"motion_weight",motion_weight)
     Models.pose(visual,stride,.23)
     if profile.has("pounce"):
-     _pose_coyote(delta,hop_phase)
+     _pose_canid_pounce(delta,hop_phase)
     if is_instance_valid(insect_voice) and insect_voice.event==&"step":
      var contact := floori((stride+PI*.5)/PI)
      var moving := supported and motion_weight>.25 and activity in [&"walking",&"retreating"]
@@ -1029,14 +1031,21 @@ func _pose_small_bird(delta: float) -> void:
  small_bird.sample(delta,_stroke(delta,wingbeat),lift,speed,bird_turn,bird_brake,feed,0.)
 
 
-func _pose_coyote(delta: float, phase: float) -> void:
+func _pose_canid_pounce(delta: float, phase: float) -> void:
  var airborne := leap_duration>0.0
- var tuck := sin(PI*phase) if airborne else 0.0
- var pitch := .27*sin(TAU*phase) if airborne else 0.0
  coyote_trot = move_toward(coyote_trot,1.0 if reaction_time>0.0 else 0.0,delta*4.4)
- var listen := 1.0-smoothstep(.17,.56,listen_left) if listen_left>0.0 else 0.0
- var sniff := smoothstep(0.0,.19,sniff_left)*(1.0-smoothstep(.52,.72,sniff_left))
- coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
+ if canid and canid.fox:
+  var listen := smoothstep(0.,.19,listen_left)*(1.-smoothstep(.61,.79,listen_left))
+  var settle := smoothstep(.61,canid.FoxPounce.SNIFF_TIME,sniff_left)
+  var sniff := smoothstep(0.,.19,sniff_left)*(1.-smoothstep(.58,.81,sniff_left))
+  var charge := 1.-smoothstep(.04,.23,listen_left) if listen_left>0. else 0.
+  canid.fox.sample(delta,phase if airborne else -1.,charge,settle,listen,sniff)
+ else:
+  var tuck := sin(PI*phase) if airborne else 0.0
+  var pitch := .27*sin(TAU*phase) if airborne else 0.0
+  var listen := 1.0-smoothstep(.17,.56,listen_left) if listen_left>0.0 else 0.0
+  var sniff := smoothstep(0.0,.19,sniff_left)*(1.0-smoothstep(.52,.72,sniff_left))
+  coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
 

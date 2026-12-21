@@ -74,6 +74,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.mustelid:
   var driver := avatar.imported.mustelid
   result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail])
+ if avatar.imported and avatar.imported.canid and avatar.imported.canid.fox:
+  var fox := avatar.imported.canid.fox
+  result.append_array([fox.attention,fox.leap])
  if avatar.imported and avatar.imported.feline:
   var stance := avatar.imported.feline
   result.append_array([stance.reach,stance.lift,stance.trunk])
@@ -1532,6 +1535,48 @@ func key(code: Key, down := true) -> void:
  event.pressed = down
  Input.parse_input_event(event)
 
+func exercise_fox(pilot: FrogPilot) -> void:
+ var fox := pilot.animal_avatar.imported.canid.fox
+ var world := pilot.woodland
+ var ready := false
+ for point: Vector2 in [Vector2(4.2,3.1),Vector2(-4.3,3.25),Vector2(3.5,5.6)]:
+  var height: float = world.ground_height(point.x,point.y)
+  pilot.reset_position(Vector3(point.x,height+.025,point.y))
+  pilot.heading = 0.
+  await create_timer(.14).timeout
+  if pilot.mode=="LAND" and pilot.is_on_floor() and pilot._fox_pounce_has_footing(pilot.metrics.factor):
+   ready = true
+   break
+ expect(ready and fox!=null,"Red fox has a supported woodland pounce test site")
+ if not ready or fox==null:return
+ var start := pilot.position
+ key(KEY_G)
+ key(KEY_G,false)
+ var listened := false
+ for frame in 29:
+  await physics_frame
+  listened = listened or (absf(fox.attention.y)>.08 and fox.attention.z>.28)
+ expect(listened and pilot.position.distance_to(start)<.03,"Red fox stays put while listening with its ears and head")
+ var heading: Vector3 = pilot.forward()
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ var height := 0.
+ var tucked := false
+ var reached := false
+ var heard := false
+ for frame in 78:
+  await physics_frame
+  height = maxf(height,pilot.position.y-start.y)
+  tucked = tucked or fox.leap.y>.78
+  reached = reached or (fox.leap.x>.27 and fox.leap.z>.77)
+  heard = heard or fox.landing_voice.playing
+ var travel := (pilot.position-start).dot(heading)
+ expect(height>.46 and travel>.51 and travel<1.05 and tucked and reached,
+  "Red fox springs upward and reaches with its forepaws on descent")
+ expect(heard and pilot.is_on_floor() and fox.leap.is_zero_approx() and pilot.jump_phase==FrogPilot.JumpPhase.NONE,
+  "Red fox sounds one landing while returning to its planted stance")
+ pilot.reset_position()
+
 func exercise_bass(pilot: FrogPilot) -> void:
  var model := pilot.animal_avatar.imported
  var pond: float = pilot.woodland.water_level_at(0.,0.)
@@ -1702,6 +1747,7 @@ func run() -> void:
   exercise(pilot,entry)
   if entry.id==Wildlife.Lake.CRAYFISH_ID:await exercise_crayfish(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.BASS:await exercise_bass(pilot)
+  if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
   visited[label] = true

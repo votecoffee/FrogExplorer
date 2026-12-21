@@ -64,7 +64,7 @@ const PROFILES := {
  "raccoon": ["Raccoon",.80,Behavior.WALK,Models.WALK,.54,2.3],
  "rainbow-trout": ["Rainbow trout",.47,Behavior.FISH,Models.FISH,.75,3.7,{"depth":2.35}],
  "red-cardinal": ["Northern cardinal",.24,Behavior.HOP,Models.BODY,.78,1.1,{"hop":.064,"hop_stride":.22}],
- "red-fox": ["Red fox",1.06,Behavior.WALK,Models.WALK,.79,3.5],
+ "red-fox": ["Red fox",1.06,Behavior.WALK,Models.WALK,.79,3.5,{"hop":.49,"pounce":.68}],
  "red-headed-woodpecker": ["Red-headed woodpecker",.245,Behavior.PECK,Models.PECK,0,0,{"anchor":Vector3(.5,.54,.50),"rotation":Vector3(-.075,PI,0)}],
  "red-ladybug": ["Lady beetle",.022,Behavior.WALK,Models.CRAWL,.026,.16,{"hop":.064,"hop_stride":.14,"hop_speed":.29}],
  "red-squirrel": ["American red squirrel",.235,Behavior.FEED,Models.NIBBLE,0,0],

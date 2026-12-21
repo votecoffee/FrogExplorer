@@ -112,6 +112,9 @@ uniform vec4 orthoptera_spring;
 uniform vec2 orthoptera_wings;
 uniform float forepaw_stamp;
 uniform vec4 coyote_pose;
+uniform bool red_fox;
+uniform vec4 fox_pounce;
+uniform vec4 fox_attention;
 uniform float pectoral_sweep;
 uniform bool fish_swim;
 uniform vec4 fish_spine[9];
@@ -1395,6 +1398,42 @@ void vertex() {
    BINORMAL.xz = rotated(BINORMAL.xz, sway);
    float ribs = smoothstep(0.34, 0.70, h) * (1.0 - smoothstep(0.32, 0.53, abs(source_position.z)));
    VERTEX.y += canid_chest * ribs;
+   if (red_fox) {
+    // Preserve the original pads and ears while folding the forelegs and
+    // then extending their wrists toward the landing point.
+    float fold = mix(-0.83*fox_pounce.w,0.92*fox_pounce.y-0.47*fox_pounce.z,fore)*paw;
+    vec2 joint_center = vec2(-0.16,mix(-0.366,0.386,fore));
+    VERTEX.yz = rotated(VERTEX.yz-joint_center,fold)+joint_center;
+    NORMAL.yz = rotated(NORMAL.yz,fold);
+    TANGENT.yz = rotated(TANGENT.yz,fold);
+    BINORMAL.yz = rotated(BINORMAL.yz,fold);
+    float crouch = smoothstep(0.12,0.77,h)*(1.0-0.42*tail);
+    VERTEX.y -= 0.19*fox_attention.w*crouch;
+    float neck = smoothstep(0.347,0.633,source_position.z)*smoothstep(0.01,0.31,source_position.y);
+    float head_dip = fox_attention.x*neck;
+    vec2 neck_hinge = vec2(0.206,0.438);
+    VERTEX.yz = rotated(VERTEX.yz-neck_hinge,head_dip)+neck_hinge;
+    float head_tilt = fox_attention.y*neck;
+    vec2 brow = vec2(0.0,0.329);
+    VERTEX.xy = rotated(VERTEX.xy-brow,head_tilt)+brow;
+    float ear_tip = smoothstep(0.471,0.701,source_position.y)*
+     (1.0-smoothstep(0.083,0.179,abs(source_position.z-0.642)))*smoothstep(0.043,0.165,abs(source_position.x));
+    float ear = -fox_attention.z*0.20*ear_tip*(0.8+0.2*sign(source_position.x));
+    vec2 ear_hinge = vec2(0.479,0.639);
+    VERTEX.yz = rotated(VERTEX.yz-ear_hinge,ear)+ear_hinge;
+    float tail_lift = fox_pounce.w*0.27*tail;
+    vec2 tail_hinge = vec2(-0.021,tail_root);
+    VERTEX.yz = rotated(VERTEX.yz-tail_hinge,tail_lift)+tail_hinge;
+    vec2 center = vec2(-0.10,0.0);
+    VERTEX.yz = rotated(VERTEX.yz-center,fox_pounce.x)+center;
+    float pitch = head_dip+ear+tail_lift+fox_pounce.x;
+    NORMAL.yz = rotated(NORMAL.yz,pitch);
+    TANGENT.yz = rotated(TANGENT.yz,pitch);
+    BINORMAL.yz = rotated(BINORMAL.yz,pitch);
+    NORMAL.xy = rotated(NORMAL.xy,head_tilt);
+    TANGENT.xy = rotated(TANGENT.xy,head_tilt);
+    BINORMAL.xy = rotated(BINORMAL.xy,head_tilt);
+   }
   } else {
    VERTEX.z += second * motion_weight * leg * sin(stride);
    VERTEX.y += 0.10 * motion_weight * leg * max(0.0, cos(stride));
@@ -1912,6 +1951,12 @@ void fragment() {
   coat *= mix(vec3(1.0),vec3(0.51,0.56,0.60),max(legs,bill));
  }
  ALBEDO = coat * albedo_gain;
+ if (red_fox) {
+  float edge = 0.014*sin(73.0*source_position.x)+0.009*sin(86.0*source_position.y);
+  float pale = smoothstep(0.765,0.875,-source_position.z+edge);
+  float fur = dot(coat,vec3(0.213,0.715,0.072));
+  ALBEDO = mix(ALBEDO,vec3(0.81,0.761,0.671)*(0.71+0.29*fur),pale*0.96);
+ }
  NORMAL_MAP = texture(normal_map, UV).rgb;
  ROUGHNESS = 0.85;
 

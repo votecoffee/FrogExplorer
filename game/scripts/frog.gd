@@ -52,6 +52,7 @@ const WADE_SPEED_FACTOR = .68
 const FootPlant = preload("res://scripts/foot_plant.gd")
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const BirdFlight = preload("res://scripts/bird_flight.gd")
+const FoxPounce := preload("res://scripts/woodland_fox_pounce.gd")
 const CLIMB_ENTRY_MIN = .10
 const CLIMB_ENTRY_COS = .94
 const ELEVATED_GRAB_HEIGHT = .65
@@ -631,6 +632,13 @@ func _start_flight():
 
 func _push_from_ground():
  var launch=sqrt(jump_factor)
+ if action_name=="Wildlife_Pounce":
+  var speed := FoxPounce.RANGE*9./(2.*FoxPounce.RISE_SPEED)
+  hop_impulse=forward()*(speed*launch)
+  velocity=hop_impulse+Vector3.UP*(FoxPounce.RISE_SPEED*launch)
+  coyote=0
+  _start_flight()
+  return
  if animal_avatar and animal_avatar.grazer:
   var deer := animal_avatar.grazer.deer
   var run := Vector3(velocity.x,0.,velocity.z)
@@ -740,6 +748,11 @@ func _request_jump():
  if mode!="CLIMB" and not is_on_floor() and coyote<=0:return
  perch_exit_input=Vector2.ZERO
  _prepare_jump()
+ if animal_avatar and animal_avatar.profile.id==FoxPounce.SOURCE and mode=="LAND" and is_on_floor():
+  var speed := Vector2(velocity.x,velocity.z).length()
+  if speed<.57*metrics.factor and _fox_pounce_has_footing(metrics.factor):
+   action_name="Wildlife_Pounce"
+   jump_duration=(2.*FoxPounce.RISE_SPEED/9.+.065)*sqrt(jump_factor)
  if mode=="CLIMB":
   var launch=sqrt(jump_factor)
   if animal_avatar and animal_avatar.ground_stride:animal_avatar.ground_stride.transfer.clear()
@@ -757,6 +770,15 @@ func _request_jump():
   _sample_jump(0.0)
  else:_push_from_ground()
 
+func _fox_pounce_has_footing(size: float) -> bool:
+ for fraction: float in [.38,.71,1.]:
+  var point: Vector3 = global_position+forward()*(FoxPounce.RANGE*size*fraction)
+  var foot := _animal_floor(point,size)
+  if foot.is_empty() or absf(float(foot.position.y)-global_position.y)>.17*size:
+   return false
+  if woodland.water_depth_at(foot.position)>.016*size:return false
+ return true
+
 func _clear_jump():
  jump_source_tree=-1
  _cancel_swim_jump()
@@ -765,6 +787,8 @@ func _clear_jump():
  hop_impulse=Vector3.ZERO
 
 func _jump_recovery_time()->float:
+ if action_name=="Wildlife_Pounce":
+  return clampf(FoxPounce.LANDING_TIME*sqrt(jump_factor),.13,.34)
  if animal_avatar and animal_avatar.animal is Wildlife.Retriever:
   return clampf(.20*sqrt(jump_factor),.11,.33)
  return clampf(.13*sqrt(jump_factor),.08,.23)
@@ -773,7 +797,7 @@ func _update_jump_pose(delta:float):
  if jump_phase==JumpPhase.FLIGHT:
   if is_on_floor() and velocity.y<=0:
    if animal_avatar and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer
-    or (animal_avatar.imported and animal_avatar.imported.feline)):
+    or action_name=="Wildlife_Pounce" or (animal_avatar.imported and animal_avatar.imported.feline)):
     _sample_jump(JUMP_BRACE_POSE)
    jump_phase=JumpPhase.LANDING;jump_elapsed=0.0;landing_pose=jump_pose
    hop_impulse=Vector3.ZERO;action_timer=0.0
@@ -1343,7 +1367,8 @@ func _physics_process(delta):
  var m=controls.move;var aux=controls.auxiliary
  var remote=controls.velocity_active()
  var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
- if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if frozen or (action_name=="Wildlife_Pounce" and jump_phase in [JumpPhase.CROUCH,JumpPhase.FLIGHT]):
+  m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if animal_avatar and animal_avatar.animal is Wildlife.Pillbug and action_name=="Wildlife_Brace" and action_timer>0.:
   m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
@@ -1450,6 +1475,7 @@ func _physics_process(delta):
   jump_elapsed+=delta
   var windup=clampf(.115*sqrt(jump_factor),.075,.19) if retriever or grazer else clampf(.052*sqrt(jump_factor),.035,.075)
   if feline:windup=clampf(float(feline.fit.charge)*sqrt(jump_factor),.065,.18)
+  if action_name=="Wildlife_Pounce":windup=clampf(FoxPounce.WINDUP*sqrt(jump_factor),.09,.23)
   if jump_elapsed<windup:_sample_jump(JUMP_PUSH_POSE*jump_elapsed/windup)
   elif is_on_floor() or coyote>0:_push_from_ground()
   else:_clear_jump()

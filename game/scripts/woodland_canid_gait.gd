@@ -2,6 +2,7 @@ extends RefCounted
 ## The three GLBs face +Z. Positions and stride lengths are measured in
 ## their mesh units, so changing player size keeps contact timing intact.
 ## Walk and trot timing follows doi:10.1371/journal.pone.0133936.
+const FoxPounce := preload("res://scripts/woodland_fox_pounce.gd")
 const FITS := {
  "red-fox": {
   "front":Vector2(.087,.445), "hind":Vector2(.102,-.356),
@@ -31,6 +32,7 @@ var previous_heading := NAN
 var mesh_scale: float
 var fit: Dictionary
 var coat: ShaderMaterial
+var fox: FoxPounce
 
 func bind(model: MeshInstance3D, source: String) -> void:
  fit = FITS[source]
@@ -45,6 +47,9 @@ func bind(model: MeshInstance3D, source: String) -> void:
  # The downloaded wolf mesh has a strongly upturned tail. Let it hang
  # lower during relaxed travel, retaining the source fur and volume.
  coat.set_shader_parameter("canid_tail_drop",.29 if source=="wolf" else 0.)
+ if source==FoxPounce.SOURCE:
+  fox = FoxPounce.new()
+  fox.bind(model)
 
 func pose(delta: float, distance: float, heading: float, grounded: bool, time: float,
   paddle := Vector2.ZERO, swimming := false) -> void:

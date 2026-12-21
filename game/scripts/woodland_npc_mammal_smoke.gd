@@ -168,6 +168,48 @@ func _check_coyote_pounce(stage: Node3D) -> void:
   "the coyote abandons a pounce that would cross standing water")
 
 
+func _check_fox_pounce(stage: Node3D) -> void:
+ var npc := _create(stage,CanidGait.FoxPounce.SOURCE)
+ var fox: CanidGait.FoxPounce = npc.canid.fox
+ _start_listening(npc)
+ var start: Vector3 = npc.body.position
+ _advance(npc,14)
+ _check(npc.activity==&"listening" and npc.body.position.distance_to(start)<.002
+  and absf(fox.attention.y)>.06 and fox.attention.z>.28,
+  "Red fox tilts its head and pricks its ears before leaving its foothold")
+ var highest := 0.
+ var tucked := false
+ var reaching := false
+ var landed := false
+ for tick in 66:
+  _advance(npc,1)
+  highest = maxf(highest,npc.body.position.y)
+  tucked = tucked or fox.leap.y>.8
+  reaching = reaching or (fox.leap.x>.22 and fox.leap.z>.78)
+  if npc.activity==&"sniffing":
+   landed = fox.landing_voice.playing
+   break
+ var sound := fox.landing_voice.stream as AudioStreamWAV
+ _check(highest>.46 and tucked and reaching and landed and sound.data.count(0)<sound.data.size()
+  and npc.body.position.distance_to(start)>.60 and npc.body.position.length()<=npc.radius,
+  "Red fox folds its front legs in the rise, dives forepaws first and sounds the landing within its patrol")
+ _advance(npc,8)
+ _check(npc.activity==&"sniffing" and fox.attention.x>.22 and fox.leap.is_zero_approx(),
+  "Red fox lowers its muzzle to the landing spot")
+ var wary := _create(stage,CanidGait.FoxPounce.SOURCE)
+ _start_listening(wary)
+ _near(wary)
+ _advance(wary,9)
+ _check(wary.activity==&"retreating" and wary.leap_duration==0.0 and not wary.canid.fox.landing_voice.playing,
+  "Red fox abandons a listening pause when approached")
+ var bank := _create(stage,CanidGait.FoxPounce.SOURCE)
+ bank.water_at = func(_x: float,z: float) -> float: return .28 if z<-.20 else -INF
+ _start_listening(bank)
+ _advance(bank,45)
+ _check(bank.leap_duration==0.0 and bank.body.global_position.z>-.19 and not bank.canid.fox.landing_voice.playing,
+  "Red fox skips a pounce across standing water")
+
+
 func _check_porcupine(npc: Node3D) -> void:
  _advance(npc,1)
  _check_quiet_retreat(npc)
@@ -667,6 +709,9 @@ func _run() -> void:
     "wild-coyote":
      _check_coyote_call(npc)
      _check_coyote_pounce(stage)
+    CanidGait.FoxPounce.SOURCE:
+     _check_alarm(npc)
+     _check_fox_pounce(stage)
     "elk-bull","cow-elk","bull-moose","cow-moose":
      _check_deer(npc)
      _check_cervid_stride(stage,source)
