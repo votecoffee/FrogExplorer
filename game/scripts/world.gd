@@ -995,7 +995,7 @@ func update_wildlife_players(players: Array[Dictionary]) -> void:
  if is_instance_valid(visitors):
   visitors.frog_positions = positions
  if small_fauna:
-  small_fauna.pillbug_observers = positions
+  small_fauna.frog_observers = positions
  if is_instance_valid(edge_fauna):
   edge_fauna.frog_positions = positions
  if is_instance_valid(lake_wildlife):

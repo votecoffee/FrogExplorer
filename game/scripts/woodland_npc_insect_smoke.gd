@@ -5,6 +5,10 @@ const Guide := preload("res://scripts/woodland_field_guide.gd")
 const Sounds := preload("res://scripts/woodland_insect_sounds.gd")
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
 const BeetleFlight := preload("res://scripts/woodland_beetle_flight.gd")
+
+class LunaFixture extends "res://scripts/woodland_small_fauna.gd":
+ func _ready() -> void:
+  pass
 const SPECIES := {
  "house-cricket":"House cricket","cicada":"Cicada","honey-bee":"Honey bee",
  "common-housefly":"Fly","aedes-dengue-mosquito":"Mosquito",
@@ -394,6 +398,53 @@ func _beetle_escape(npc: Node3D, title: String) -> void:
   and driver.cover_open<.04 and not driver.shoulders[0].visible and not driver.voice.playing,
   title+" returns to a foothold and closes its wing cases")
 
+func _resident_luna(stage: Node3D) -> void:
+ var fauna := LunaFixture.new()
+ fauna.terrain_at = func(point: Vector2) -> Transform3D:
+  return Transform3D(Basis.IDENTITY,Vector3(point.x,.20,point.y))
+ stage.add_child(fauna)
+ fauna.set_process(false)
+ var home := Vector2(3.5,2.1)
+ fauna._add_flier(fauna.moths,"LunaMoth",home,fauna.Wings.woodland_wing(true),Color("#a3a460"),.91)
+ var resident: Dictionary = fauna.moths[0]
+ var moth: Node3D = resident.node
+ var wing: InsectFlight = resident.luna
+ var visual: MeshInstance3D = resident.model
+ fauna._process(0.)
+ var start := moth.global_position
+ var warm_rustle := false
+ for tick in 14:
+  fauna._process(.025)
+  warm_rustle = warm_rustle or (wing.warm_tick and resident.voice.playing)
+ var foot := moth.to_global(InsectFlight.luna_footing(visual))
+ _check(visual.get_meta("source_model")==InsectFlight.MOTH and warm_rustle
+  and absf(foot.y-.20)<.003 and moth.global_position.is_equal_approx(start),
+  "Resident Luna moth warm-up keeps its stock tarsi seated and rustles on a wingbeat")
+ fauna.seconds = 9.44
+ fauna._process(0.)
+ start = moth.global_position
+ fauna.frog_observers = PackedVector3Array([start+Vector3.LEFT*.18])
+ var rustle := false
+ var wingtail := 0.
+ for tick in 17:
+  fauna._process(.025)
+  var motion: Vector3 = wing.coat.get_shader_parameter("luna_tail_motion")
+  wingtail = maxf(wingtail,motion.y)
+  rustle = rustle or resident.voice.playing
+ var at := moth.global_position
+ _check(at.x>start.x+.27 and at.y>start.y+.24 and wingtail>.80 and rustle
+  and Vector2(at.x,at.z).distance_to(home)<=.553,
+  "Resident Luna moth flies away with live tail flex and wing sound inside its existing orbit")
+ fauna.frog_observers.clear()
+ fauna.seconds = 19.42
+ for tick in 33:fauna._process(.025)
+ foot = moth.to_global(InsectFlight.luna_footing(visual))
+ var parked: Vector3 = wing.coat.get_shader_parameter("luna_tail_motion")
+ _check(absf(foot.y-.20)<.003 and Vector2(foot.x,foot.z).distance_to(home)<.012
+  and is_zero_approx(parked.y) and not resident.voice.playing,
+  "Resident Luna moth lands at its original rest spot with the tails quiet and feet planted")
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -454,6 +505,8 @@ func _run() -> void:
  for beetle: String in BeetleFlight.FITS:
   if ResourceLoader.exists("res://assets/local_woodland_models/"+beetle+".glb","PackedScene"):
    _beetle_escape(_create(stage,beetle),SPECIES[beetle])
+ if ResourceLoader.exists("res://assets/local_woodland_models/luna-moth.glb","PackedScene"):
+  _resident_luna(stage)
  if require_models:
   _check(signatures.size()==SPECIES.size(),"all invertebrate cues have distinct waveforms")
  print("WOODLAND_NPC_INSECT_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))

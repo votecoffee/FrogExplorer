@@ -22,6 +22,8 @@ const NECTAR_LEG := 4.15
 const BEE_FEED := .91
 const BEE_LEG := 2.48
 const BEE_PERCH_RISE := .0035
+const LUNA_NOTICE := .48
+const LUNA_ESCAPE_TIME := .48
 
 var terrain_at: Callable
 var shoreline_at: Callable
@@ -34,7 +36,7 @@ var shore_beetles: Array[Dictionary] = []
 var water_bugs: Array[Dictionary] = []
 var ants: Array[Dictionary] = []
 var pillbugs: Array[Dictionary] = []
-var pillbug_observers := PackedVector3Array()
+var frog_observers := PackedVector3Array()
 var worms: Array[Dictionary] = []
 var moths: Array[Dictionary] = []
 var butterflies: Array[Dictionary] = []
@@ -174,11 +176,25 @@ func _add_flier(group: Array[Dictionary], label: String, home: Vector2,
  if label=="LunaMoth":
   var insect: Node3D = actor.node
   var fallback := insect.get_children()
-  actor.model = Models.add(insect,"luna-moth",.155,Models.DORSAL_FRONT,
+  var visual := Models.add(insect,InsectFlight.MOTH,.155,Models.DORSAL_FRONT,
    Vector3(.5,.5,.48),Models.WINGS)
-  if actor.model != null:
-   for child: Node3D in fallback:
-    child.hide()
+  actor.model = visual
+  if visual:
+   for child: Node3D in fallback:child.hide()
+   var wing := InsectFlight.new()
+   wing.bind(visual,InsectFlight.MOTH)
+   var voice := InsectSounds.new()
+   voice.name = "LunaWingContact"
+   voice.configure(InsectFlight.MOTH,hash(insect.name))
+   visual.add_child(voice)
+   actor.luna = wing
+   actor.voice = voice
+   actor.wing_base_y = visual.position.y
+   actor.foot_offset = InsectFlight.luna_footing(visual).y
+   actor.wing_cycle = 0.
+   actor.alert = 0.
+   actor.alert_until = 0.
+   actor.away = Vector2.ZERO
  if label=="MonarchButterfly":_mount_monarch(actor,group.size())
  elif label=="BaltimoreCheckerspot":_mount_checkerspot(actor)
  actor.home = home
@@ -293,7 +309,7 @@ func _roll_pillbugs(delta: float) -> void:
  for actor in pillbugs:
   const CYCLE := 7.8
   var bug: Pillbug = actor.node
-  var near := nearest_frog(bug.global_position,pillbug_observers,1.1)
+  var near := nearest_frog(bug.global_position,frog_observers,1.1)
   if delta>0. and near.distance_squared_to(bug.global_position)<.34*.34:
    actor.alert_until = seconds+1.25
   var alert: bool = seconds<float(actor.alert_until)
@@ -333,16 +349,56 @@ func _fly(group: Array[Dictionary], luna: bool, delta: float) -> void:
   var flight := smoothstep(.42,1.55,beat)*(1.0-smoothstep(return_time,return_time+1.1,beat))
   var extent := .34 if luna else .74
   var drift := Vector2(sin(time*1.58)+.30*sin(time*3.9),cos(time*1.08)+.17*cos(time*4.3))*extent
+  var direction := Vector2(cos(time*1.58),-sin(time*1.08))
+  if actor.has("luna"):
+   var closest := nearest_frog(actor.node.global_position,frog_observers,LUNA_NOTICE)
+   if closest.is_finite():
+    var observer := to_local(closest)
+    var away: Vector2 = actor.home-Vector2(observer.x,observer.z)
+    if not away.is_zero_approx():actor.away = away.normalized()
+    actor.alert_until = time+LUNA_ESCAPE_TIME
+   var escaping: bool = time<float(actor.alert_until)
+   actor.alert = move_toward(float(actor.alert),float(escaping),delta*(4.1 if escaping else 1.7))
+   var alarm := float(actor.alert)
+   drift = drift.lerp(actor.away*.51,alarm).limit_length(.55)
+   direction = direction.lerp(actor.away,alarm)
+   flight = maxf(flight,alarm)
   var point: Vector2 = actor.home+drift*flight
   var height := .039+flight*((.44 if luna else .66)+.18*sin(time*4.0))
-  _surface_actor(actor.node,point,Vector2(cos(time*1.58),-sin(time*1.08)),height)
+  _surface_actor(actor.node,point,direction,height)
   var flutter := .65+.35*cos(time*3.0)
   var flap := lerpf(.44 if luna else .82,sin(time*(49.0 if luna else 37.0))*flutter,flight)
   _flap(actor.wings,flap)
-  if actor.has("monarch"):
+  if actor.has("luna"):
+   _pose_luna(actor,delta,time,flight,beat,return_time)
+  elif actor.has("monarch"):
    _pose_monarch(actor,delta,time,flight,0.,.039)
   elif actor.get("model") != null:
    Models.pose(actor.model,flap)
+
+func _pose_luna(actor: Dictionary, delta: float, time: float, lift: float, beat: float, arrival: float) -> void:
+ var wing: InsectFlight = actor.luna
+ var voice: InsectSounds = actor.voice
+ var previous: float = actor.wing_cycle
+ var phase := fposmod(time*TAU*float(wing.fit.cadence),TAU)
+ actor.wing_cycle = phase
+ _seat_wing_model(actor,lift,.039)
+ var flare := smoothstep(arrival-.38,arrival+.74,beat)*(1.-smoothstep(arrival+.94,arrival+1.22,beat))
+ var warm := smoothstep(.024,.17,beat)*(1.-smoothstep(.31,.43,beat))
+ wing.sample(delta,phase,lift,flare*(1.-actor.alert),.26*sin(time*3.81)*lift,.32*(1.-lift),0.,Vector2.ZERO,warm)
+ if delta>0.:
+  var stroke := phase>=PI and (previous<PI or phase<previous)
+  var audible: bool = actor.node.is_visible_in_tree() and (lift>.30 or wing.warmth>.26)
+  voice.advance_event(delta,audible,(lift>.30 and stroke) or wing.warm_tick,maxf(.16,maxf(lift,.39*wing.warmth)))
+
+
+func _seat_wing_model(actor: Dictionary, lift: float, clearance: float) -> void:
+ var insect: Node3D = actor.node
+ var visual: MeshInstance3D = actor.model
+ var settled := 1.-smoothstep(.02,.39,lift)
+ var support: float = -clearance/insect.scale.y-float(actor.foot_offset)
+ visual.position.y = float(actor.wing_base_y)+support*settled
+
 
 func _nearby_flower(home: Vector2, species: StringName, reach: float = 2.9) -> Vector3:
  return _nearest_bloom(meadow_flowers,species,home,reach)
@@ -396,14 +452,12 @@ func _pose_monarch(actor: Dictionary, delta: float, time: float, lift: float, si
  clearance: float, blossom := Vector3.INF) -> void:
  var wing: InsectFlight = actor.monarch
  var insect: Node3D = actor.node
- var visual: MeshInstance3D = actor.model
  var voice: InsectSounds = actor.voice
  var previous: float = actor.wing_cycle
  var phase := fposmod(time*TAU*float(wing.fit.cadence),TAU)
  actor.wing_cycle = phase
  var settled := 1.-smoothstep(.02,.39,lift)
- var support: float = -clearance/insect.scale.y-float(actor.foot_offset)
- visual.position.y = float(actor.wing_base_y)+support*settled
+ _seat_wing_model(actor,lift,clearance)
  wing.monarch.nectar_target = blossom
  var arrive := smoothstep(.30,.76,lift)*(1.-smoothstep(.78,1.,lift))
  var bask := .62*(1.-smoothstep(.015,.43,sip))*settled

@@ -177,8 +177,10 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if InsectFlight.FITS.has(source):
   insect = InsectFlight.new()
   insect.bind(visual,source)
-  if insect.cecropia or insect.monarch:
-   foot_y = -insect.cecropia.footing().y if insect.cecropia else -insect.monarch.footing().y
+  if insect.cecropia or insect.monarch or source==InsectFlight.MOTH:
+   if insect.cecropia:foot_y = -insect.cecropia.footing().y
+   elif insect.monarch:foot_y = -insect.monarch.footing().y
+   else:foot_y = -InsectFlight.luna_footing(visual).y
    insect_foley = Catalog.Insects.new()
    insect_foley.name = "WingContact"
    insect_foley.configure(source,hash(source))
@@ -468,14 +470,13 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var turn := clampf(flight.x/0.37,-1.,1.)
     var lift := airborne*(.72+.28*flight.z)
     var display_wings := maxf(display,.40*accent)
-    if source==InsectFlight.MOTH:display_wings = maxf(display_wings,.60*feed)
     var walk := Vector2(step,drive*(1.-airborne)) if mode in ["LAND","WADE"] else Vector2.ZERO
     var warm := feed if mode in ["LAND","CLIMB"] and not jumping and speed<.12 else 0.
     insect.sample(delta,beat,lift,flight.w,turn,feed,display_wings,walk,warm)
     if insect_foley:
      var downstroke := beat>=PI and (prior_beat<PI or beat<prior_beat)
      var audible := root.is_visible_in_tree() and action!="Wildlife_Call"
-     var warming := insect.cecropia!=null and warm>.26
+     var warming := insect.warmth>.26
      var gain := maxf(.17,maxf(lift,.41*warm if warming else 0.))
      insect_foley.advance_event(delta,audible and (flying or warming),
       (flying and downstroke) or insect.warm_tick,gain)

@@ -274,6 +274,7 @@ func _ready() -> void:
   if wing_insect and wing_insect.monarch:
    landing_height = -wing_insect.monarch.footing().y
    if flower_landing:landing_activity = &"visiting_flower"
+  if species==InsectFlight.MOTH:landing_height = -InsectFlight.luna_footing(visual).y
  if MammalCalls.PROFILES.has(species):
   mammal_voice = MammalCalls.new()
   mammal_voice.name = "MammalCall"
@@ -909,16 +910,17 @@ func _pose(delta: float) -> void:
       landing = smoothstep(.88,.991,cos(path_phase))
     var inspect := .61*float(activity==&"visiting_flower")
     var warm := 0.
-    if wing_insect.cecropia and activity==&"perched":
+    if (wing_insect.cecropia or species==InsectFlight.MOTH) and activity==&"perched":
      var departure := fposmod(seconds*float(profile.speed)*.48,TAU)
      warm = smoothstep(.035,.16,departure)*(1.-smoothstep(.30,.49,departure))
     wing_insect.sample(delta,phase,wing_drive,landing,.42*sin(seconds*2.6)*(1.-landing),inspect,0.,Vector2.ZERO,warm)
    if is_instance_valid(insect_voice) and insect_voice.event==&"wing":
     var flying := activity in [&"hovering",&"flying",&"darting"] and body.is_visible_in_tree()
     var downstroke := phase>=PI and (previous<PI or phase<previous)
-    var warming := wing_insect and wing_insect.cecropia!=null and wing_insect.cecropia.warmth>.26
+    var warmth: float = wing_insect.warmth if wing_insect else 0.
+    var warming := warmth>.26
     insect_voice.advance_event(delta,flying or (warming and body.is_visible_in_tree()),
-     (flying and downstroke) or (warming and wing_insect.warm_tick),maxf(.16,wing_drive))
+     (flying and downstroke) or (warming and wing_insect.warm_tick),maxf(.16,maxf(wing_drive,.41*warmth)))
   Models.FISH:
    if is_instance_valid(fish):
     var forward := -body.global_basis.z

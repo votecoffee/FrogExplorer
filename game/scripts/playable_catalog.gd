@@ -148,7 +148,7 @@ static func entries() -> Array:
     "gestures":[["Wildlife_Display",1.18,actions[3]]],
     "diet":_diet(id)}
    # Keep the real aspect ratio, with a readable minimum size at the default camera distance.
-   if id=="luna-moth":controls.feed_time = 1.16
+   if id==InsectFlight.MOTH:controls.feed_time = InsectFlight.LUNA_WARM_TIME
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME

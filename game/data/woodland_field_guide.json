@@ -3613,6 +3613,16 @@
           "text": "Look for an adult resting among leaves or on a tree during the day. Its pale green wings help it blend in until evening flight."
         },
         {
+          "type": "text",
+          "title": "Hindwing tails",
+          "text": "Watch the curved tails twist as the moth flies. When a bat hunts by echolocation, the moving tails can draw its attack away from the moth's body."
+        },
+        {
+          "type": "link",
+          "title": "Barber and colleagues · How moth tails divert bat attacks",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/25730869/"
+        },
+        {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Actias_luna/"

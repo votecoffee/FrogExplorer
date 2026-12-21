@@ -419,7 +419,7 @@ func _pillbug_defense(stage: Node3D) -> void:
  _check(bug.knees.size()==14 and absf(bug.hips[0].rotation.x-first)>.025,
   "Resident pill bug advances fourteen legs in staggered steps")
  var place := bug.position
- ground.pillbug_observers = PackedVector3Array([bug.global_position+Vector3.RIGHT*.19])
+ ground.frog_observers = PackedVector3Array([bug.global_position+Vector3.RIGHT*.19])
  for tick in 15:
   ground.seconds += .025
   ground._roll_pillbugs(.025)
@@ -428,7 +428,7 @@ func _pillbug_defense(stage: Node3D) -> void:
  var gap: float = bug.plates.front().position.distance_to(bug.plates.back().position)
  _check(gap<SmallFauna.Pillbug.SPACING*1.1 and absf(bug.hips[0].rotation.z)>1.30 and
   bug.antennae[0].rotation.x< -1.40,"The front and rear plates meet around the retracted appendages")
- ground.pillbug_observers = PackedVector3Array()
+ ground.frog_observers = PackedVector3Array()
  for tick in 84:
   ground.seconds += .025
   ground._roll_pillbugs(.025)

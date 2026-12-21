@@ -47,7 +47,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([beetle.cover_open,beetle.stroke,beetle.extension,beetle.defense])
  if avatar.imported and avatar.imported.insect:
   var wing_coat := avatar.imported.insect.coat
-  for parameter in ["insect_left","insect_right","insect_limbs","insect_step"]:
+  for parameter in ["insect_left","insect_right","insect_limbs","insect_step","luna_tail_motion"]:
    result.append(wing_coat.get_shader_parameter(parameter))
  if avatar.imported and avatar.imported.plant_feeder:
   var feeder := avatar.imported.plant_feeder
@@ -1100,10 +1100,24 @@ func check_insect_pose(avatar: Wildlife) -> void:
  var left: Vector4 = insect.coat.get_shader_parameter("insect_left")
  var right: Vector4 = insect.coat.get_shader_parameter("insect_right")
  expect(insect.drive>.90 and absf(left.z-right.z)>.23,name+" changes each wing's sweep while banking")
+ if insect.source==insect.MOTH:
+  var tail: Vector3 = insect.coat.get_shader_parameter("luna_tail_motion")
+  var delay := 0.
+  var active := true
+  for tick in 7:
+   avatar.animate(.023,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.20,.04,.85,0.))
+   var next: Vector3 = insect.coat.get_shader_parameter("luna_tail_motion")
+   active = active and next.y>.90 and absf(angle_difference(tail.x,next.x))>.6
+   delay = maxf(delay,absf(insect.wing_pose.x-insect.wing_pose.y))
+   tail = next
+  expect(active and delay>.24,name+" drives the original tails with a delayed hindwing stroke")
  for tick in 15:
   avatar.animate(.016,Vector3.FORWARD*.25,"FLY",true,"",0.,Vector4(.0,.07,.45,.94))
  var reach: Vector4 = insect.coat.get_shader_parameter("insect_limbs")
  expect(reach.x>.78 and reach.y>.70,name+" reaches for the landing surface")
+ if insect.source==insect.MOTH:
+  var tail: Vector3 = insect.coat.get_shader_parameter("luna_tail_motion")
+  expect(tail.y<.40,name+" lets its tail flex subside as its feet reach the surface")
  for tick in 32:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  var parked: Vector4 = insect.coat.get_shader_parameter("insect_left")
  expect(insect.drive<.001 and absf(parked.x-float(insect.fit.rest))<.02
@@ -1445,11 +1459,22 @@ func check_meal(pilot: FrogPilot) -> void:
  if diet==&"":
   var timers := forage.timers.duplicate()
   action(pilot,KEY_F,JOY_BUTTON_Y)
-  a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.57)
-  var pose: Vector4 = a.imported.insect.coat.get_shader_parameter("insect_limbs")
-  expect(pilot.action_name=="Wildlife_Feed" and pose.z>.16
-   and pilot.food_target()==-1 and pilot.meals.get(kind,0)==0 and forage.timers==timers,
-   "Luna moth warms its wings and does not consume a food site")
+  var driver := a.imported.insect
+  var least := INF
+  var most := -INF
+  var rustle := false
+  for tick in 20:
+   a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.57)
+   least = minf(least,driver.wing_pose.x)
+   most = maxf(most,driver.wing_pose.x)
+   rustle = rustle or a.imported.insect_foley.playing
+  var legs: Vector4 = driver.coat.get_shader_parameter("insect_limbs")
+  var tail: Vector3 = driver.coat.get_shader_parameter("luna_tail_motion")
+  expect(pilot.action_name=="Wildlife_Feed" and driver.warmth>.72 and most-least>.13 and rustle
+   and is_zero_approx(legs.x) and is_zero_approx(tail.y),
+   "Luna moth warms its wings over planted feet with a timed rustle")
+  expect(pilot.food_target()==-1 and pilot.meals.get(kind,0)==0 and forage.timers==timers,
+   "Adult Luna moth leaves forage sites intact")
   return
  var water := Wildlife.Forage.floating(diet)
  var reach: float = a.controls.get("reach",Wildlife.Forage.REACH[diet])

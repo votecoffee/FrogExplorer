@@ -85,6 +85,7 @@ uniform vec3 insect_hinge;
 uniform vec2 insect_wing_span;
 uniform vec3 insect_wing_tint = vec3(1.0);
 uniform vec4 insect_left;
+uniform vec3 luna_tail_motion;
 uniform vec4 insect_right;
 uniform vec4 insect_limbs;
 uniform vec2 insect_step;
@@ -544,6 +545,24 @@ void vertex() {
    float trailing_tip = smoothstep(0.24,0.68,-source_position.y);
    wing = max(wing,trailing_tip*rear*smoothstep(0.024,0.123,span)*.88);
    wing *= 1.0-smoothstep(0.44,0.63,source_position.y)*(1.0-smoothstep(0.21,0.39,span));
+   if (insect_profile == 4) {
+    // The narrow textured hindwing tails run alongside the abdomen in bind space.
+    // Twist along each curved tail's own axis before moving it with the hindwing.
+    float lengthwise = smoothstep(0.161,0.608,-source_position.y);
+    float tail = lengthwise*smoothstep(0.035,0.073,span)*(1.0-smoothstep(0.142,0.193,span));
+    float trailing = pow(tail,1.21)*luna_tail_motion.y;
+    float local_cycle = luna_tail_motion.x-2.20*lengthwise+side*(0.39+0.29*luna_tail_motion.z);
+    vec2 tail_axis = vec2(side*mix(0.109,0.093,lengthwise),mix(0.036,0.041,lengthwise));
+    float roll = side*1.07*sin(local_cycle)*trailing;
+    VERTEX.xz = rotated(VERTEX.xz-tail_axis,roll)+tail_axis;
+    VERTEX.x += side*0.029*sin(local_cycle-0.71)*trailing;
+    VERTEX.z += 0.098*cos(local_cycle)*trailing;
+    NORMAL.xz = rotated(NORMAL.xz,roll);
+    TANGENT.xz = rotated(TANGENT.xz,roll);
+    BINORMAL.xz = rotated(BINORMAL.xz,roll);
+    wing = max(wing,0.88*tail);
+    rear = max(rear,tail);
+   }
    if (insect_profile == 7) {
     wing = CUSTOM0.y;
     rear = CUSTOM0.x;
@@ -580,6 +599,17 @@ void vertex() {
    NORMAL.xz = rotated(NORMAL.xz,stroke);
    TANGENT.xz = rotated(TANGENT.xz,stroke);
    BINORMAL.xz = rotated(BINORMAL.xz,stroke);
+   if (insect_profile == 4) {
+    // Articulate the stock feet on the underside without deforming the wing membrane.
+    float tarsi = (1.0-smoothstep(-0.152,-0.064,source_position.z))*
+     smoothstep(0.059,0.102,span)*(1.0-smoothstep(0.20,0.27,span))*
+     smoothstep(-0.103,-0.042,source_position.y)*(1.0-smoothstep(0.27,0.39,source_position.y));
+    float tuck = insect_limbs.x*(1.0-insect_limbs.y);
+    float footfall = insect_step.x+PI*abs(step(0.0,side)-step(0.093,source_position.y));
+    VERTEX.x *= 1.0-0.29*tarsi*tuck;
+    VERTEX.y += tarsi*(0.073*insect_limbs.y-0.035*tuck+0.063*insect_step.y*sin(footfall));
+    VERTEX.z += tarsi*(0.075*tuck-0.027*insect_limbs.y+0.058*insect_step.y*max(0.0,cos(footfall)));
+   }
    float antenna = smoothstep(0.391,0.605,source_position.y)
     * (1.0-smoothstep(0.15,0.26,span));
    VERTEX.x += side*insect_limbs.z*antenna*.16;

@@ -8,6 +8,9 @@ const BEE := "honey-bee"
 const FLY := "common-housefly"
 const MOSQUITO := "aedes-dengue-mosquito"
 const MOTH := "luna-moth"
+const LUNA_WARM_TIME := 1.16
+const LUNA_WARM_RATE := 12.1
+const LUNA_TARSUS := Vector3(0.,.045,-.182)
 const CECROPIA := "atlas-moth"
 const MonarchMotion := preload("res://scripts/woodland_monarch_motion.gd")
 const MONARCH := MonarchMotion.SOURCE
@@ -31,8 +34,8 @@ const FITS := {
  },
  MOTH:{
   "kind":4,"hinge":Vector3(.091,.205,.078),"span":Vector2(.040,.189),"cadence":8.9,
-  "stroke":.72,"mid":.04,"rest":-.015,"spread":.06,"park":.08,"twist":.28,
-  "tint":Vector3(.92,1.00,.77),"accel":3.75,"sink":.21,"cruise":1.42,
+  "stroke":.76,"mid":.04,"rest":-.015,"spread":.06,"park":.08,"twist":.28,
+  "tint":Vector3(.89,1.04,.81),"accel":3.75,"sink":.21,"cruise":1.42,
  },
  CECROPIA:{
   "kind":6,"hinge":Vector3(.086,.134,.127),"span":Vector2(.077,.237),"cadence":7.55,
@@ -63,6 +66,7 @@ var cecropia: CecropiaMotion
 var monarch: MonarchMotion
 var warm_phase := 0.
 var warm_tick := false
+var warmth := 0.
 var wing_pose := Vector2.ZERO
 
 func bind(visual: MeshInstance3D, id: String) -> void:
@@ -81,6 +85,9 @@ func bind(visual: MeshInstance3D, id: String) -> void:
   monarch.bind(visual)
  sample(0.,0.,0.,0.,0.,0.,0.)
 
+static func luna_footing(visual: MeshInstance3D) -> Vector3:
+ return visual.transform*LUNA_TARSUS
+
 func sample(delta: float, cycle: float, lift: float, landing: float, turn: float,
   inspect: float, display: float, walk := Vector2.ZERO, warm := 0.) -> void:
  seconds += delta
@@ -88,12 +95,19 @@ func sample(delta: float, cycle: float, lift: float, landing: float, turn: float
  drive = clampf(lift,0.,1.)
  contact = clampf(landing,0.,1.)*drive
  var shiver := 0.
- if cecropia:
+ warm_tick = false
+ if cecropia or source==MOTH:
   var previous := warm_phase
-  warm_phase = fposmod(warm_phase+TAU*delta*CecropiaMotion.WARM_RATE,TAU)
-  cecropia.sample(seconds,drive,landing,warm,walk)
-  shiver = .117*cecropia.warmth*sin(warm_phase)
-  warm_tick = cecropia.warmth>.26 and warm_phase>=PI and (previous<PI or warm_phase<previous)
+  var rate := CecropiaMotion.WARM_RATE if cecropia else LUNA_WARM_RATE
+  warm_phase = fposmod(warm_phase+TAU*delta*rate,TAU)
+  warmth = warm*(1.-drive)
+  if cecropia:cecropia.sample(seconds,drive,landing,warm,walk)
+  shiver = (.117 if cecropia else .105)*warmth*sin(warm_phase)
+  warm_tick = warmth>.26 and warm_phase>=PI and (previous<PI or warm_phase<previous)
+ if source==MOTH:
+  # The tails twist and trail behind the hindwings. Resting shivers barely reach the tips.
+  var tail_drive := drive*(1.-.68*contact)
+  coat.set_shader_parameter("luna_tail_motion",Vector3(cycle,tail_drive,turn))
  var flutter := .42 + .58 * smoothstep(.10,.72,.50+.50*sin(seconds*TAU*2.17))
  var airborne := drive
  if source==BUTTERFLY:airborne *= flutter
@@ -117,7 +131,8 @@ func sample(delta: float, cycle: float, lift: float, landing: float, turn: float
   if source==BUTTERFLY:wave = 0.78*wave+.22*(wave*wave*wave)
   var amplitude := range_scale*(1.+side*.19*turn)
   var fore := middle+amplitude*wave+shiver
-  var hind := middle+amplitude*sin(cycle+cycle_bias-.49)+.77*shiver
+  var hind_lag := .68 if source==MOTH else .49
+  var hind := middle+amplitude*sin(cycle+cycle_bias-hind_lag)+.77*shiver
   var feather := float(fit.twist)*cos(cycle+cycle_bias)*airborne
   if source==MOSQUITO:feather = float(fit.twist)*tanh(2.*cos(cycle+cycle_bias))*airborne
   var stroke := Vector4(fore,hind,sweep+.22*side*turn+.095*airborne*cos(cycle),feather)
