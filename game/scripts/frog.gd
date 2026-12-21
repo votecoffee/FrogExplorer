@@ -1559,6 +1559,21 @@ func _physics_process(delta):
    var gap: float = (food-global_position).dot(forward())-float(animal_avatar.controls.reach)*size
    surge=minf(surge,maxf(0.,gap)*7.0)
   desired+=forward()*surge
+ var pike_stroke := Vector4.ZERO
+ var pike_feeding: bool = mode=="SWIM" and animal_avatar and (
+  animal_avatar.profile.id==Wildlife.Catalog.Fish.Swim.PikeStrike.SOURCE
+  and action_name=="Wildlife_Feed" and action_timer>0.)
+ if pike_feeding:
+  var pike := Wildlife.Catalog.Fish.Swim.PikeStrike
+  pike_stroke = pike.stroke(pike.TIME-action_timer)
+  desired *= 1.-.88*pike_stroke.x
+  if desired.dot(forward())>=0.:
+   var surge: float = 2.37*size*pike_stroke.z
+   if food_index>=0 and woodland.forage and food_index<woodland.forage.sites.size():
+    var food: Vector3 = woodland.forage.sites[food_index].global_position
+    var gap: float = (food-global_position).dot(forward())-float(animal_avatar.controls.reach)*size
+    surge = minf(surge,maxf(0.,gap)*8.4)
+   desired += forward()*surge
  var dive_drive := 0.0
  if painted_turtle and mode=="SWIM" and action_name=="Wildlife_Dive" and action_timer>0.:
   var elapsed: float = Wildlife.TURTLE_DIVE_TIME-action_timer
@@ -1597,13 +1612,14 @@ func _physics_process(delta):
   velocity.x=horizontal.x;velocity.z=horizontal.y
  elif mode=="SWIM" and desired.is_zero_approx() and not frozen:
   # Retain momentum after a stroke. Water drag is proportional to speed.
-  var swim_drag := float(aquatic.get("drag",SWIM_GLIDE_DRAG))
+  var swim_drag := float(aquatic.get("drag",SWIM_GLIDE_DRAG))+7.5*pike_stroke.x
   var glide=Vector2(velocity.x,velocity.z)*exp(-swim_drag*delta)
   if glide.length()<SWIM_STOP_SPEED*size:glide=Vector2.ZERO
   velocity.x=glide.x;velocity.z=glide.y
  else:
   var acceleration=3.5 if jumping else 3.5*size
   if not aquatic.is_empty():acceleration=float(aquatic.accel)*size
+  if pike_feeding:acceleration += size*(6.5*pike_stroke.x+12.*pike_stroke.z)
   velocity.x=move_toward(velocity.x,desired.x,delta*acceleration);velocity.z=move_toward(velocity.z,desired.z,delta*acceleration)
  var swim_depth_input=false
  var swim_jump_rise_attempt=false
@@ -1624,6 +1640,7 @@ func _physics_process(delta):
    # still takes priority, and leaving reach cancels the bite at contact.
    if action_name=="Wildlife_Feed" and action_timer>0. and (
     painted_turtle and animal_avatar.turtle_browsing
+    or pike_feeding
     or animal_avatar and animal_avatar.profile.id==Wildlife.Catalog.Fish.Swim.Sturgeon.SOURCE):
     draft=water_depth/size
    velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,draft)

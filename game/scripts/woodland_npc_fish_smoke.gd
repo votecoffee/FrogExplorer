@@ -74,6 +74,9 @@ func _check_surface(npc: Node3D) -> void:
  var expanding_throat := false
  var gape_at_contact := 0.
  var later_gills := false
+ var pike_gather := false
+ var pike_counter := false
+ var pike_wake := false
  for tick in 240:
   _advance(npc,1)
   highest = maxf(highest,npc.body.global_position.y)
@@ -84,7 +87,15 @@ func _check_surface(npc: Node3D) -> void:
    leading_lunge = leading_lunge or (gape<.05 and action.pace()>1.40)
    expanding_throat = expanding_throat or (gape>.65 and suction.x>suction.y+.22)
    later_gills = later_gills or (suction.y>.90 and action.contacted)
+  if action.swimmer.pike:
+   var stroke: Vector4 = action.swimmer.pike.motion
+   var body: PackedVector4Array = action.swimmer.centerline
+   pike_gather = pike_gather or (stroke.z<.05 and gape<.05 and body[3].x*body[6].x<-.013 and action.pace()<.41)
+   pike_counter = pike_counter or (stroke.y*action.swimmer.pike.lead<-.53 and stroke.z>.90 and gape>.55)
   if action.contacted and not was_contact:
+   if action.swimmer.pike:
+    var tail: Vector3 = npc.visual.to_global(action.swimmer.tail_base())
+    pike_wake = Vector2(tail.x,tail.z).distance_to(Vector2(action.voice.position.x,action.voice.position.z))<.003
    contacts += 1
    contact_height = npc.body.global_position.y
    gape_at_contact = gape
@@ -99,6 +110,12 @@ func _check_surface(npc: Node3D) -> void:
    "Bass closes after swallowing and resumes normal gill motion")
  _check(highest>action.profile.crest-.025 and (highest>0.35 if label=="common-sturgeon" else highest<.035),
   label+" reaches the appropriate waterline height")
+ if action.swimmer.pike:
+  _check(pike_gather and pike_counter and pike_wake and gape_at_contact>.56,
+   "Pike gathers an S-bend, reverses it to strike, and places the resident swirl behind the body")
+  var fins: Vector2 = npc.coat.get_shader_parameter("pike_fins")
+  _check(fins.is_zero_approx() and is_zero_approx(float(npc.coat.get_shader_parameter("fish_gape"))),
+   "Pike lets the fins settle and closes its jaws as it returns to cruising")
  if label=="common-sturgeon":
   _check(contact_height<=0.0 and action.cleared_surface,"sturgeon splashes on its return to the water")
  _check(is_equal_approx(npc.body.global_position.y,cruise) and not action.ripple.visible,

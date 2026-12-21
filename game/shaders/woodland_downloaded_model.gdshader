@@ -135,6 +135,7 @@ uniform float fish_breath;
 uniform vec4 fish_jaw;
 uniform float fish_gape;
 uniform vec2 bass_suction;
+uniform vec2 pike_fins;
 uniform bool sturgeon_fit;
 uniform vec3 sturgeon_sift;
 uniform bool fish_whiskers;
@@ -726,6 +727,17 @@ void vertex() {
    float lip = ventral*(1.0-smoothstep(0.66,1.25,oval));
    VERTEX.y -= sturgeon_sift.y*lip*mix(0.078,0.106,smoothstep(0.12,0.67,oval));
    VERTEX.z += sturgeon_sift.y*lip*0.039;
+  }
+  if (pike_fins.x > 0.0 || pike_fins.y > 0.0) {
+   // The original dorsal and anal fins stand above and below the rear flank.
+   float rear = smoothstep(-0.632,-0.541,source_position.z)*(1.0-smoothstep(-0.365,-0.261,source_position.z));
+   float spine = mix(0.112,0.199,smoothstep(-0.59,-0.35,source_position.z));
+   float ray_height = max(0.0,abs(source_position.y)-spine);
+   float rise = rear*ray_height*(0.31*pike_fins.x+0.17*pike_fins.y);
+   VERTEX.y += sign(source_position.y)*rise;
+   VERTEX.z -= rise*0.24;
+   float tail_lobe = smoothstep(0.036,0.175,abs(source_position.y))*smoothstep(0.735,0.935,-source_position.z);
+   VERTEX.y += source_position.y*0.11*tail_lobe*pike_fins.y;
   }
   if (fish_whiskers) {
    float whisker = smoothstep(0.19, 0.35, abs(source_position.x)) * smoothstep(0.59, 0.84, source_position.z);

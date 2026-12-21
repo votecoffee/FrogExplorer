@@ -9298,12 +9298,17 @@
         {
           "type": "text",
           "title": "Ambush",
-          "text": "Pike wait in cover, then close the distance in a short burst. Near the surface, the rush can leave a swirl."
+          "text": "Pike wait in cover. Before a strike, the body bends into an S. The tail then snaps the other way and drives the fish forward as its jaws open. Near the surface, the rush can leave a swirl."
         },
         {
           "type": "link",
           "title": "USFWS · Northern pike",
           "url": "https://www.fws.gov/sites/default/files/documents/northern-pike.pdf"
+        },
+        {
+          "type": "link",
+          "title": "Journal of Experimental Biology · Northern pike strike kinematics",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/14691101/"
         },
         {
           "type": "link",

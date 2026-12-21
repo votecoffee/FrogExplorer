@@ -1657,6 +1657,48 @@ func exercise_bass(pilot: FrogPilot) -> void:
   "Bass plays a short suction cue at the mouth and returns to quiet water")
  pilot.reset_position()
 
+func exercise_pike(pilot: FrogPilot) -> void:
+ var swimmer := pilot.animal_avatar.imported.fish
+ var pike := swimmer.pike
+ var pond: float = pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0.,pond-.43,0.))
+ await create_timer(.16).timeout
+ var start := pilot.position
+ key(KEY_G)
+ key(KEY_G,false)
+ var pose_only := false
+ for frame in 76:
+  await physics_frame
+  pose_only = pose_only or (swimmer.centerline[3].x*swimmer.centerline[6].x<-.009
+   and pike.motion.z==0. and pike.motion.w==0. and not pike.voice.playing)
+ expect(pose_only and Vector2(pilot.position.x-start.x,pilot.position.z-start.z).length()<.035,
+  "Pike can hold a visible S-bend before striking")
+ start = pilot.position
+ var heading: Vector3 = pilot.forward()
+ key(KEY_F)
+ key(KEY_F,false)
+ var loaded := false
+ var snapped := false
+ var sounded := false
+ var speed := 0.
+ var phase_order := false
+ for frame in 73:
+  await physics_frame
+  loaded = loaded or (swimmer.centerline[3].x*swimmer.centerline[6].x<-.013
+   and absf(pike.motion.y)>.76 and pike.motion.z<.05 and pike.motion.w<.05)
+  if pike.motion.y*pike.lead<-.47 and pike.motion.z>.84 and pike.motion.w>.62:
+   snapped = true
+   phase_order = loaded
+  sounded = sounded or pike.voice.playing
+  speed = maxf(speed,pilot.velocity.dot(heading))
+ var wave := pike.voice.stream as AudioStreamWAV
+ expect(loaded and snapped and phase_order and speed>1.1 and (pilot.position-start).dot(heading)>.44,
+  "Pike closes the distance with the counterstroke after gathering with closed jaws")
+ expect(sounded and wave.data.count(0)<wave.data.size() and not pike.voice.playing and pike.motion.is_zero_approx(),
+  "Pike sounds a tail rush on the stroke and settles with closed jaws")
+ pilot.reset_position()
+
+
 func exercise_sturgeon(pilot: FrogPilot) -> void:
  var sift := pilot.animal_avatar.imported.fish.sift
  var world := pilot.woodland
@@ -1940,6 +1982,7 @@ func run() -> void:
   if entry.id==Wildlife.Lake.CRAYFISH_ID:await exercise_crayfish(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.BASS:await exercise_bass(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.Sturgeon.SOURCE:await exercise_sturgeon(pilot)
+  if entry.id==Wildlife.Catalog.Fish.Swim.PikeStrike.SOURCE:await exercise_pike(pilot)
   if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
   if entry.id==Wildlife.Catalog.Models.ForagerMotion.RaccoonProbe.SOURCE:await exercise_raccoon(pilot)
   if entry.id==Wildlife.Catalog.InsectFlight.FLY:await exercise_housefly(pilot)

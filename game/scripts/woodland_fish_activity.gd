@@ -18,7 +18,7 @@ const PROFILES := {
   "nose":Swim.BASS_MOUTH,"pitch":.26,"surge":1.90,"effect":&"strike","stream":SPLASH,
   "rate":1.26,"volume":-27.0,"unit_size":1.2,"reach":8.0,"ring":.34,
  },
- "northern-pike": {
+ Swim.PikeStrike.SOURCE: {
   "interval":Vector2(19.0,32.0),"minimum_depth":.55,"rise":1.18,"hold":.10,"settle":2.08,"crest":-.095,
   "nose":Vector3(0,.025,.91),"pitch":.11,"surge":2.75,"effect":&"swirl","stream":PLIP,
   "rate":.84,"volume":-29.0,"unit_size":1.06,"reach":7.0,"ring":.40,
@@ -159,8 +159,9 @@ func pace() -> float:
  var rise := float(profile.rise)
  if profile.effect==&"strike":
   return lerpf(1.0,float(profile.surge),Swim.bass_strike(bout_age-rise+Swim.BASS_CONTACT).w)
- if profile.effect==&"swirl" and bout_age<rise*.36:
-  return .26
+ if profile.effect==&"swirl":
+  var stroke := Swim.PikeStrike.stroke(bout_age-rise+Swim.PikeStrike.CONTACT)
+  return lerpf(1.,float(profile.surge),stroke.z)*(1.-.76*stroke.x)
  var burst := smoothstep(rise*.36,rise*.84,bout_age)*(1.0-smoothstep(rise,float(profile.settle),bout_age))
  return lerpf(1.0,float(profile.surge),burst)
 
@@ -172,15 +173,18 @@ func pose(delta: float, speed: float, heading: float, burst: bool, body_position
  var effect: StringName = profile.get("effect",&"")
  var gape := 0.
  var strike := Vector4.ZERO
+ if swimmer.pike:
+  swimmer.pike.sample(bout_age-float(profile.rise)+Swim.PikeStrike.CONTACT)
+  gape = swimmer.pike.motion.w
  if not is_inf(bout_age):
   var rise: float = profile.get("rise",0.)
   if effect==&"strike":
    strike = Swim.bass_strike(bout_age-rise+Swim.BASS_CONTACT)
    gape = strike.x
-  elif effect==&"swirl":
-   gape = smoothstep(rise*.51,rise*.93,bout_age)*(1.-smoothstep(rise+.065,rise+.32,bout_age))
  var braking := swimmer.sift.pose.x*.45 if swimmer.sift else 0.
- swimmer.pose(delta,speed if wet else 0.,heading,burst and wet,vertical,braking,gape,0.,Vector2(strike.y,strike.z))
+ if swimmer.pike:braking = swimmer.pike.motion.x*.58
+ var escape := burst and (not swimmer.pike or not swimmer.pike.active)
+ swimmer.pose(delta,speed if wet else 0.,heading,escape and wet,vertical,braking,gape,0.,Vector2(strike.y,strike.z))
  if not surface_action:
   var sweep := smoothstep(.015,.171,bout_age)*(1.0-smoothstep(.171,.28,bout_age))
   coat.set_shader_parameter(&"pectoral_sweep",scrape_side*sweep if wet and not is_inf(bout_age) else 0.0)
@@ -188,11 +192,13 @@ func pose(delta: float, speed: float, heading: float, burst: bool, body_position
  var scan := .065*swimmer.sift.pose.z if swimmer.sift else 0.
  visual.transform = Transform3D(Basis.from_euler(Vector3(pitch+bottom_pitch,scan,0.)),Vector3.ZERO)*neutral
  if wet and water_at.is_valid() and not is_inf(bout_age) and not contacted:
-  var point := body_position if profile.effect==&"breach" else visual.to_global(profile.nose)
+  var point := body_position if effect==&"breach" else visual.to_global(profile.nose)
+  if swimmer.pike:point = visual.to_global(swimmer.tail_base())
   var water := float(water_at.call(point.x,point.z))
   if is_finite(water):
    var above := point.y-water
-   var contact := above>=(-.11 if effect==&"swirl" else 0.0)
+   var contact := above>=0.0
+   if swimmer.pike:contact = above>=-.18 and swimmer.pike.motion.z>.57 and gape>.57
    if effect==&"strike":contact = contact and gape>.55
    if effect==&"breach":
     cleared_surface = cleared_surface or above>.04

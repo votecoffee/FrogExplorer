@@ -124,6 +124,7 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
  if FishSwim.FITS.has(source):
   fish = FishSwim.new()
   fish.bind(visual,source)
+  if fish.pike:fish.pike.bind_voice(visual)
   if source==FishSwim.BASS:
    bass_voice = AudioStreamPlayer3D.new()
    bass_voice.name = "BassSuction"
@@ -484,17 +485,22 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    if fish.sift:
     var age := FishSwim.Sturgeon.FEED_TIME-left if action=="Wildlife_Feed" and left>0. else INF
     fish.sift.sample(age)
+   var pike_age := FishSwim.PikeStrike.TIME-left if fish.pike and action=="Wildlife_Feed" and left>0. else INF
+   if fish.pike:fish.pike.sample(pike_age,display)
    var braking := strike.z if bass else fish.sift.pose.x if fish.sift else feed
+   if fish.pike:braking = fish.pike.motion.x
    fish_brake = move_toward(fish_brake,maxf(decel,maxf(braking*.66,display*.55)),delta*4.6)
    # On a bank, flop from the side. In water, level out and use the fins to
    # trim the dive and to keep the head steady as the tail does the work.
    var kick := action=="Wildlife_Burst"
    var effort := maxf(target_speed,maxf(.95*burst,.85*strike.w)) if swimming else maxf(.31*target_speed,.68*burst)
-   var coil := .53*display if source=="northern-pike" else (.24*wave+.16*strike.w*sin(step)) if bass else 0.
+   var coil := (.24*wave+.16*strike.w*sin(step)) if bass else 0.
    var gape := maxf(strike.x,.20*accent) if bass else maxf(feed,.62*accent)
    if fish.sift:gape = fish.sift.pose.y
+   if fish.pike:gape = maxf(fish.pike.motion.w,.18*accent)
    fish.pose(delta,effort,atan2(forward.x,forward.z),kick,
     clampf(velocity.y*.88,-1.,1.) if swimming else 0.,fish_brake,gape,coil,Vector2(strike.y,strike.z))
+   if fish.pike:fish.pike.rush(pike_age,swimming,fish.tail_base())
    var scrape := absf(sin(time*40.))*signal_power if source=="channel-catfish" else 0.
    coat.set_shader_parameter("pectoral_sweep",scrape)
    var sideways := 1.39-.37*burst*sin(time*27.)+.12*wave
@@ -505,6 +511,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     if fish.sift:
      pitch += .12*fish.trim-.26*fish.sift.pose.x
      yaw = .065*fish.sift.pose.z
+    elif fish.pike:
+     pitch += .12*fish.trim+.034*fish.pike.motion.z
     else:
      pitch += .12*fish.trim+(.10*strike.x if bass else .15*feed)
    else:

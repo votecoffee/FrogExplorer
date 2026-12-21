@@ -3,6 +3,7 @@ extends RefCounted
 ## Swim and fin timing are inspired by the observed mechanics in
 ## doi:10.1093/icb/icq092 and PMID 9318295, 17170154, 10460730 and 8873247.
 const Sturgeon := preload("res://scripts/woodland_sturgeon_sift.gd")
+const PikeStrike := preload("res://scripts/woodland_pike_strike.gd")
 const BASS := "largemouth-bass"
 const BASS_FEED_TIME := .60
 const BASS_CONTACT := BASS_FEED_TIME*.5
@@ -35,7 +36,7 @@ const FITS := {
   "fin_mask":Vector4(.003,.390,-.064,.052),"gill":.52,"waterline":.185,"tone":.91,
   "eye":Vector3(0.,.026,.603),"swim":Vector3(1.35,2.34,2.05),
  },
- "northern-pike":{
+ PikeStrike.SOURCE:{
   "start":.095,"bend":.72,"lag":4.9,"beat":Vector2(.70,3.2),"coast":.014,
   "burst":.76,"fins":Vector4(.080,-.140,.512,.029),
   "fin_mask":Vector4(.240,.543,-.077,.197),"gill":.606,"waterline":.178,"tone":.93,
@@ -58,6 +59,7 @@ var burst_side := 1.
 var was_bursting := false
 var burst_time := 1.
 var sift: Sturgeon
+var pike: PikeStrike
 
 func bind(model: MeshInstance3D, id: String) -> void:
  source = id
@@ -78,6 +80,7 @@ func bind(model: MeshInstance3D, id: String) -> void:
  if id==Sturgeon.SOURCE:
   sift = Sturgeon.new()
   sift.bind(model)
+ if id==PikeStrike.SOURCE:pike = PikeStrike.new()
  pose(0.,0.,0.,false)
 
 # Jaw, throat, gill covers, and the preceding tail-driven forward pulse.
@@ -122,6 +125,7 @@ func pose(delta: float, speed: float, heading: float, burst: bool,
  coat.set_shader_parameter("fish_fin_angles",fin_angles)
  coat.set_shader_parameter("fish_gape",clampf(gape,0.,1.))
  if source==BASS:coat.set_shader_parameter("bass_suction",suction)
+ if pike:coat.set_shader_parameter("pike_fins",Vector2(.81*pike.motion.x+.19*absf(pike.motion.y),pike.motion.z))
  coat.set_shader_parameter("fish_breath",(.50+.50*sin(elapsed*(4.9+effort*3.1)))*(.30+.44*effort))
  coat.set_shader_parameter("fish_barbel_motion",.104*sin(phase-.65)*(.22+.78*effort)+.13*turn)
 
@@ -130,11 +134,13 @@ func _bend(kick: float, burst: bool) -> void:
  var previous_yaw := 0.
  var start: float = fit.start
  var power := float(fit.coast)+float(fit.bend)*effort+(.19 if burst else 0.)
+ if pike:power *= 1.-.93*maxf(pike.motion.x,absf(pike.motion.y))
  for index in SECTIONS:
   var z := FRONT-SEPARATION*index
   var reach := clampf((start-z)/(start-FRONT+SEPARATION*(SECTIONS-1)),0.,1.)
   var yaw := power*pow(reach,1.44)*sin(phase-float(fit.lag)*reach)
   yaw += (turn*.58+kick)*smoothstep(0.,.89,reach)
+  if pike:yaw += PikeStrike.BODY_YAW[index]*pike.motion.y
   yaw = clampf(yaw,-1.07,1.07)
   if index>0:
    var average := (previous_yaw+yaw)*.5
@@ -142,3 +148,8 @@ func _bend(kick: float, burst: bool) -> void:
   centerline[index] = Vector4(pos.x,pos.y,sin(yaw),cos(yaw))
   previous_yaw = yaw
  coat.set_shader_parameter("fish_spine",centerline)
+
+
+func tail_base() -> Vector3:
+ var frame := centerline[SECTIONS-2]
+ return Vector3(frame.x,0.,frame.y)

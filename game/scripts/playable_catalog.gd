@@ -72,7 +72,7 @@ const SWIMMERS := {
  "channel-catfish":[.28,"Rasp","Search bottom","Fan fins"],
  "rainbow-trout":[.35,"Plip","Sip","Flash flank"],
  "common-sturgeon":[.25,"Splash","Sift bottom","Roll"],
- "northern-pike":[.42,"Swirl","Lunge","Coil"],
+ "northern-pike":[.42,"Swirl","Ambush strike","Hold an S-bend"],
 }
 const SMALL := {
  "acorn-weevil":[.53,"Tap","Drill","Sweep snout"],
@@ -157,6 +157,7 @@ static func entries() -> Array:
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
    if id==Fish.Swim.BASS:controls.feed_time = Fish.Swim.BASS_FEED_TIME
+   if id==Fish.Swim.PikeStrike.SOURCE:controls.feed_time = Fish.Swim.PikeStrike.TIME
    if id==Fish.Swim.Sturgeon.SOURCE:controls.feed_time = Fish.Swim.Sturgeon.FEED_TIME
    if id==Models.Diamondback.SOURCE:controls.feed_time = Models.Diamondback.FEED_TIME
    if id==Models.SoilMotion.SNAIL:controls.feed_time = Models.SoilMotion.SNAIL_MEAL
