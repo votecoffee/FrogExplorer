@@ -52,6 +52,7 @@ const LITTLE_BLUESTEM := &"LittleBluestem"
 const BOTTLEBRUSH_GRASS := &"BottlebrushGrass"
 const WOODSORREL := &"MountainWoodsorrel"
 const ROCK_POLYPODY := &"RockPolypody"
+const BLUEBEAD_LILY := &"BluebeadLily"
 const PIPEWORT := &"NorthernPipewort"
 const PIPEWORT_SCAPE_HEIGHT := .35
 const COMMON_MILKWEED := &"CommonMilkweed"
@@ -81,7 +82,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -410,13 +411,13 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
+ if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,BUNCHBERRY,BLUEBEAD_LILY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
    JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,WATERSHIELD,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
@@ -514,6 +515,9 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("leaf_gloss",.61)
   elif species==BOG_BILBERRY:
    detailed.set_shader_parameter("glaucous_leaf_underside",true)
+  elif species==BLUEBEAD_LILY:
+   detailed.set_shader_parameter("arcuate_vein_pairs",2)
+   detailed.set_shader_parameter("leaf_gloss",.49)
   elif species in [BLUEBERRY,TOOTHED_CINQUEFOIL]:
    detailed.set_shader_parameter("leaf_gloss",.47 if species==TOOTHED_CINQUEFOIL else .27)
   else:
@@ -585,6 +589,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   BUNCHBERRY: _bunchberry(surface,rng,variant)
   WOODSORREL: _mountain_woodsorrel(surface,rng,variant)
   ROCK_POLYPODY: _rock_polypody(surface,rng,variant)
+  BLUEBEAD_LILY: _bluebead_lily(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
@@ -790,6 +795,72 @@ static func _fern_fiddlehead(surface: SurfaceTool, rng: RandomNumberGenerator, r
    _fern_scale(surface,base,direction,out,length,tone)
  if sensitive:
   surface.set_uv2(Vector2(-1,-1))
+
+static func _bluebead_lily(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var leaf_count := 2+variant
+ for index in leaf_count:
+  var heading := _radial(phase+index*TAU/leaf_count+rng.randf_range(-.34,.34))
+  var size := Vector3(rng.randf_range(.145,.229),rng.randf_range(.032,.047),rng.randf_range(.048,.108))
+  _bluebead_leaf(surface,heading,size,phase+index,
+   Color("#284c2d").lerp(Color("#486a3e"),rng.randf_range(.15,.72)))
+ # Some rosettes remain vegetative while nearby plants carry summer fruit.
+ if variant==2:
+  return
+ var stalk_height := rng.randf_range(.19,.315)
+ var lean := _radial(phase+.45)
+ var hub := lean*.022+Vector3.UP*stalk_height
+ Forms.tube(surface,[Vector3.DOWN*.016,hub*.37-lean*.004,hub*.72,hub],
+  [.0019,.00158,.00125,.00096],Color("#71804b"),6,.96,.038)
+ var count := rng.randi_range(3,5)
+ for index in count:
+  var ray := _radial(phase+index*TAU/count+rng.randf_range(-.22,.22))
+  var stem := hub-Vector3.UP*(.002+.010*index/count)
+  var center := hub+ray*rng.randf_range(.010,.022)+Vector3.UP*rng.randf_range(.008,.022)
+  var berry := rng.randf_range(.0035,.0046)
+  var axis := (ray*.24+Vector3.UP).normalized()
+  Forms.tube(surface,[stem,stem.lerp(center,.53)-Vector3.UP*.003,center-axis*berry*.86],
+   [.00083,.00067,.00046],Color("#627147"),5)
+  var pigment := Color("#235198").lerp(Color("#396ab8"),rng.randf_range(.19,.78))
+  if variant==1 and index==count-1:
+   pigment = Color("#bbcbb2")
+  surface.set_uv2(Vector2(.15,-1.42))
+  Forms.cluster(surface,center,Vector3(berry,berry*1.12,berry),phase+index,pigment,15,10,.12)
+  surface.set_uv2(Vector2(-1,-1))
+  var scar := center+Vector3.UP*berry*1.11
+  Forms.cluster(surface,scar,Vector3(.00052,.00012,.00048),phase,Color("#37414a"),6,3,.04)
+
+static func _bluebead_leaf(surface: SurfaceTool, heading: Vector3, size: Vector3,
+ phase: float, green: Color) -> void:
+ var across := heading.cross(Vector3.UP)
+ var grid := PackedVector3Array()
+ var texcoords := PackedVector2Array()
+ const ROWS := 14
+ const COLUMNS := 7
+ for row in ROWS:
+  var along := row/float(ROWS-1)
+  var blade := pow(sin(PI*along),.85)*lerpf(.64,1.11,along)
+  var center := heading*(size.x*along)+Vector3.UP*(size.z*sin(along*PI*.71)-.007)
+  center += across*(.008*sin(phase)*along*along)
+  var lift := Vector3.UP.lerp(-heading,.29*(1.0-along)).normalized()
+  for column in COLUMNS:
+   var width := column/float(COLUMNS-1)
+   var signed := width*2.0-1.0
+   var margin := (1.0+.035*sin(14.0*along+phase))*size.y*blade
+   var fold := (-.011*absf(signed)+.014*signed*signed)*blade
+   grid.append(center+across*(signed*margin)+lift*fold)
+   texcoords.append(Vector2(width,along))
+ for row in ROWS-1:
+  var tint := green.lightened(.055*sin(PI*row/float(ROWS-1)))
+  for column in COLUMNS-1:
+   var a := row*COLUMNS+column
+   var b := a+1
+   var c := a+COLUMNS
+   var d := c+1
+   if row>0:
+    Forms.leaf_triangle(surface,grid[a],grid[c],grid[b],texcoords[a],texcoords[c],texcoords[b],tint)
+   if row<ROWS-2:
+    Forms.leaf_triangle(surface,grid[b],grid[c],grid[d],texcoords[b],texcoords[c],texcoords[d],tint)
 
 static func _rock_polypody(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

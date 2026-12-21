@@ -2406,6 +2406,43 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
     moved[animal] = true
  _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
  _ridge_polypody(map,expansion)
+ _ridge_bluebead_lily(map,expansion)
+
+func _ridge_bluebead_lily(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var count := 0
+ var beds := 0
+ var grounded := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.BLUEBEAD_LILY:
+   continue
+  beds += 1
+  count += bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var soil := expansion.terrain_pose(at)
+   grounded = grounded and absf(soil.origin.y-pose.origin.y)<.015
+   grounded = grounded and not is_finite(map.wildlife_habitats.water_at.call(at))
+   grounded = grounded and map.wildlife_habitats.region_at(at)==Landforms.RIDGE_CONIFERS
+   grounded = grounded and Landforms.trail_cover(at)<=.061
+   grounded = grounded and expansion.ridge_canopy.any(func(trunk: Vector2) -> bool:
+    return at.distance_to(trunk)<2.45)
+ var group := expansion.get_node(^"HabitatPlantBeds/adirondack_spruce_fir")
+ var forms := true
+ for variant in 3:
+  var label := "BluebeadLily" if variant==0 else "BluebeadLily_%d"%(variant+1)
+  var patch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if patch==null:
+   forms = false
+   continue
+  var channel: PackedVector2Array = patch.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var berries := false
+  for uv: Vector2 in channel:
+   berries = berries or absf(uv.y+1.42)<.003
+  forms = forms and berries==(variant<2)
+ var subjects: Array = map.field_guide.fixed_by_species.get("Bluebead lily",[])
+ _check(grounded and beds>=3 and count>=30 and subjects.size()==count and forms
+  and map.field_guide.has_subject("Bluebead lily"),
+  "Bluebead lily grows as fruiting and leafy rosettes on spruce–fir soil beside the upper switchbacks")
 
 func _ridge_polypody(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var boulders := expansion.get_node(^"RidgeAndShoreStones/PolypodyBoulders")

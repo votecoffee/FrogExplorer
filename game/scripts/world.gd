@@ -374,7 +374,8 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  habitat_population.cove_rock_footprints = expansion.cove_rock_footprints
  add_child(habitat_population)
  var habitat_flowers := expansion.add_habitat_plant_beds(habitat_population.populate(
-  _pond_shoreline,WoodlandExpansion.shoreline_at,WoodlandExpansion.LAKE_CENTER,expansion.ridge_litter_sites))
+  _pond_shoreline,WoodlandExpansion.shoreline_at,WoodlandExpansion.LAKE_CENTER,
+  expansion.ridge_litter_sites,expansion.ridge_canopy))
  wildlife.add_habitat_darners(expansion.darner_grips)
  lake_wildlife.use_bay_coontail(habitat_population.plant_beds)
  habitat_population.spawn_optional_models()

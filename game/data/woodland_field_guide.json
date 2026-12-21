@@ -3871,6 +3871,57 @@
         }
       ]
     },
+    "Bluebead lily": {
+      "scientific_name": "Clintonia borealis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bluebead-lily-fruit.jpg",
+          "text": "Several rosettes grow together. The young berries are pale, and the ripe berries turn porcelain blue. Each cluster stands on a leafless stalk.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Clintonia_borealis_15-p.bot-lilia.clinto-27.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "bluebead-lily-flower.jpg",
+          "text": "The nodding, pale yellow flowers spread into six narrow segments. This plant was photographed in Peru, on the northeastern edge of the Adirondacks.",
+          "credit": "Doug McGrady",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Clintonia_borealis_(yellow_blue-bead_lily),_Peru,_NY_(31358842863).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "bluebead-lily-foliage.jpg",
+          "text": "Broad, glossy leaves emerge from the base. Look for smooth edges, a conspicuous central vein and a tapered tip.",
+          "credit": "Daniel Estabrooks",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Clintonia_borealis_302538198.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native lily of cool Adirondack woods, including mountain spruce–fir forest and shaded mixed forest. It spreads in colonies by underground rhizomes. Look below the spruce and fir beside Woodland’s upper switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for two to four broad basal leaves and a separate leafless stalk. Nodding pale yellow flowers appear in late spring. In mid- to late summer the fruit ripens from pale green or white to blue."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Wildflowers · Clintonia",
+          "url": "https://wildadirondacks.org/adirondack-wildflowers-clintonia-clintonia-borealis.html"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension · Bluebead lily",
+          "url": "https://plants.ces.ncsu.edu/plants/clintonia-borealis/common-name/bluebead-lily/"
+        }
+      ]
+    },
     "Rock polypody": {
       "scientific_name": "Polypodium virginianum",
       "content": [

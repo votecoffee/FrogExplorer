@@ -24,7 +24,7 @@ var field_animals: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
-              ridge_spruce: Array[Dictionary] = []) -> Dictionary:
+              ridge_spruce: Array[Dictionary] = [], ridge_canopy: Array[Vector2] = []) -> Dictionary:
  _rng.seed = 813071
  var bay := Landforms.BAY_CENTER
  var shoreline := [
@@ -93,6 +93,7 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Landforms.ridge_site(Vector2(-158.0,-153.3)),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
  _ridge_squirrel_site(ridge_spruce)
  _habitat_extensions(layout)
+ _ridge_bluebead_beds(layout,ridge_canopy)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -178,6 +179,35 @@ func _habitat_extensions(layout: Dictionary) -> void:
  _site(&"gorge_perch",Gorge.REGION,Gorge.bank_point(-80.3,1.21),1.0,0.0,Medium.BANK,Vector2(.08,.52))
  _site(&"gorge_strike",Gorge.REGION,Gorge.bank_point(-80.3,.34),1.14,0.0,Medium.WATER,Vector2(.33,1.15))
 
+func _ridge_bluebead_beds(layout: Dictionary, conifers: Array[Vector2]) -> void:
+ var planted: Array[Vector2] = []
+ var height_band := Vector2(14.1,28.2)
+ for trunk in conifers:
+  var distance := Landforms.ridge_trail_distance(trunk)
+  if distance<1.0 or distance>10.7:
+   continue
+  if habitats.region_at(trunk)!=Landforms.RIDGE_CONIFERS:
+   continue
+  for edge in 8:
+   var offset := Vector2.from_angle(float(edge)*GOLDEN_ANGLE+trunk.x*.27)*1.43
+   var center := trunk+offset
+   var clearance := Landforms.ridge_trail_distance(center)
+   if clearance<2.50 or clearance>9.3:
+    continue
+   if planted.any(func(other: Vector2) -> bool: return center.distance_squared_to(other)<4.6*4.6):
+    continue
+   var soil := contact(center,Landforms.RIDGE_CONIFERS,Medium.DRY,height_band)
+   if soil.origin==Vector3.INF or soil.basis.y.y<.82:
+    continue
+   var before := plant_beds.size()
+   _plant_plot([Landforms.RIDGE_CONIFERS,Plants.BLUEBEAD_LILY,center,
+    Vector2(.94,.79),Medium.DRY,height_band,13],layout)
+   if plant_beds.size()>before:
+    planted.append(center)
+    break
+  if planted.size()==5:
+   return
+
 func _ridge_squirrel_site(spruces: Array[Dictionary]) -> void:
  for spruce in spruces:
   var tree: Vector2 = spruce.point
@@ -208,6 +238,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  var count: int = plot[6]
  var planting: Array[Transform3D] = []
  var separation := .30 if species==Plants.DOGWOOD else .14
+ if species==Plants.BLUEBEAD_LILY:
+  separation = .245
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -224,6 +256,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   if medium!=Medium.WATER and (trail_distance.call(point)<.85 or Landforms.trail_cover(point)>.45
     or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79
     or Trails.connector_distance(point)<.68):
+   continue
+  if species==Plants.BLUEBEAD_LILY and Landforms.trail_cover(point)>.06:
    continue
   if species==Plants.PIPEWORT and cove_rock_footprints.any(func(rock: Rect2) -> bool: return rock.has_point(point)):
    continue

@@ -103,6 +103,7 @@ var deadwood_bark: Material
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var ridge_litter_sites: Array[Dictionary] = []
+var ridge_canopy: Array[Vector2] = []
 const COVE_NURSE_LOG := [Vector2(58.50,140.40),Vector2(60.0,142.90)]
 var lake_wildlife: LakeWildlife
 var wildlife_habitats: RefCounted
@@ -550,6 +551,8 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
    else:
     grove[species].append(placement)
  _ridge_regrowth(grove,spruce_trailside,fir_regrowth)
+ for pose: Transform3D in grove[Trees.SPRUCE]+grove[Trees.FIR]+spruce_trailside:
+  ridge_canopy.append(Vector2(pose.origin.x,pose.origin.z))
  for placement in spruce_trailside:
   var perch: Transform3D = placement*Trees.SPRUCE_PERCH
   var perch_point := Vector2(perch.origin.x,perch.origin.z)
