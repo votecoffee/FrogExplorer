@@ -4,6 +4,8 @@ In Echo Valley, open **Speech Laboratory** and choose **Record and analyze**. Sa
 
 **Compare both** shows the compact OpenPronounce result as soon as it is ready, then adds the Pasketti result. **Cancel analysis** stops the remaining work and keeps the take available for playback or another attempt. An early OpenPronounce result stays visible if you cancel or the second recognizer times out. A comparison with only one usable result offers whole-word practice. If you already completed an analysis for the same take and recognizer, a failed or canceled retry shows that previous feedback and restores its practice button below the status message.
 
+Use **Check mic** before recording to check the selected input. Pause briefly before and after saying the word, then choose **Stop check**. The check takes up to five seconds. It reports clipping, a quiet signal, a brief sound, or a word that gets lost in steady background noise using the same audio checks as recording. The short sample is discarded after the check. Your takes and speech feedback stay available.
+
 After recording, use **Hear both** to hear the example and then your take. The button shows which is playing. Press it again to stop and keep the take ready for replay. You can use paired playback with microphone recording alone or while the local recognizers work.
 
 Record the same word twice to enable **Hear both takes**. It plays the earlier recording followed by the latest, with a label for each. The lab keeps the latest two usable takes in memory. A silent or too-short attempt leaves them available. **Analyze** processes the latest usable take. Changing words or microphones clears both takes. Decode Trail syllable review and Word Dictation can carry the takes back to the same word.

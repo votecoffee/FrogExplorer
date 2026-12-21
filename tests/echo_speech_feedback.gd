@@ -782,6 +782,32 @@ func _check_capture_quality(panel: ListeningPanel) -> void:
  _check(pure_levels.activity == CoursePanel.Microphone.TakeSignal.BACKGROUND,
   "Noise at both ends raises the foreground threshold")
 
+ var checks := [
+  [_capture_fixture(7000, 0.25), 0.50, "at least a second", false],
+  [_capture_fixture(0, 1.08), 1.20, "No clear input", false],
+  [_input_noise_fixture(false), 1.20, "Only a brief sound", false],
+  [room_noise, 1.20, "background sound", false],
+  [_capture_fixture(1050, 0.86, 0.25), 1.20, "Input is quiet", false],
+  [_capture_fixture(7000, 0.86, 0.25), 1.20, "Input level looks good", true],
+ ]
+ var capture_signals: Array[bool] = []
+ var on_take := func(accepted: bool) -> void: capture_signals.append(accepted)
+ panel.microphone.take_finished.connect(on_take)
+ for check: Array in checks:
+  panel.microphone._begin(check[0], false)
+  if check[3]:
+   panel.microphone.set_process(false)
+  await create_timer(check[1]).timeout
+  if check[3]:
+   _check(panel.microphone.monitor.get_discarded_frames() > 0, "The check fixture outruns the live meter buffer")
+  _press(panel, "Stop check")
+  _check(check[2] in status.text and panel.microphone.operation.is_empty() and panel.microphone.recorder == null
+   and panel.microphone.recording == good and panel.microphone.previous_recording == earlier
+   and panel.analysis_summary.text == summary and panel.pronunciation.run_number == worker_run,
+   "Check mic reports %s and retains the recordings and feedback: %s" % [check[2], status.text])
+ panel.microphone.take_finished.disconnect(on_take)
+ _check(capture_signals.is_empty(), "Microphone checks never submit a take for analysis")
+
  var offset_wave := _input_noise_fixture(true)
  var offset_levels := CoursePanel.Microphone._measure_recording(offset_wave.data, false, offset_wave.mix_rate)
  _check(offset_levels.activity == CoursePanel.Microphone.TakeSignal.NONE, "A constant PCM offset counts as silence")

@@ -8,8 +8,6 @@ const BUS := "EchoValleyMicrophone"
 const DEFAULT_DEVICE := "Default"
 const RECORD_SECONDS := 8.0
 const MIN_RECORD_SECONDS := 0.2
-const MIN_SIGNAL_SECONDS := 0.025
-const SIGNAL_LEVEL := 0.008
 const CLIP_LEVEL := 0.995
 const CLIP_SECONDS := 0.003
 const PCM_SCALE := 32768.0
@@ -23,6 +21,7 @@ const BACKGROUND_EDGE_WINDOWS := 10
 const BACKGROUND_EDGE_RANK := 2
 const BACKGROUND_MARGIN := 1.7
 const CHECK_SECONDS := 5.0
+const MIN_CHECK_SECONDS := 1.0
 const METER_FLOOR_DB := -60.0
 const QUIET_DB := -27.0
 
@@ -40,9 +39,6 @@ var deadline: Timer
 var operation := ""
 var previous_device := ""
 var meter_peak := 0.0
-var take_peak := 0.0
-var signal_frames := 0
-var clipped_frames := 0
 
 func _ready() -> void:
  capture = AudioStreamPlayer.new()
@@ -89,21 +85,18 @@ func _begin(source: AudioStream, take_recording: bool) -> void:
  monitor.buffer_length = 0.6
  AudioServer.add_bus_effect(bus, monitor)
  stop_playback()
- if take_recording:
-  recorder = AudioEffectRecord.new()
-  recorder.format = AudioStreamWAV.FORMAT_16_BITS
-  AudioServer.add_bus_effect(bus, recorder)
-  recorder.set_recording_active(true)
+ # Check mic inspects the same PCM as Record. The check sample stays local to _finish().
+ recorder = AudioEffectRecord.new()
+ recorder.format = AudioStreamWAV.FORMAT_16_BITS
+ AudioServer.add_bus_effect(bus, recorder)
+ recorder.set_recording_active(true)
  meter_peak = 0.0
- take_peak = 0.0
- signal_frames = 0
- clipped_frames = 0
  operation = "recording" if take_recording else "checking"
  capture.stream = source
  capture.play()
  deadline.start(RECORD_SECONDS if take_recording else CHECK_SECONDS)
  set_process(true)
- _report("Recording. Read the word aloud." if take_recording else "Speak normally to check the input level.")
+ _report("Recording. Read the word aloud." if take_recording else "Pause briefly before and after saying the displayed word.")
 
 func _process(delta: float) -> void:
  var peak := _read_level()
@@ -118,11 +111,6 @@ func _read_level() -> float:
  for sample: Vector2 in monitor.get_buffer(count):
   var magnitude := maxf(absf(sample.x), absf(sample.y))
   peak = maxf(peak, magnitude)
-  if magnitude > SIGNAL_LEVEL:
-   signal_frames += 1
-  if magnitude >= CLIP_LEVEL:
-   clipped_frames += 1
- take_peak = maxf(take_peak, peak)
  return peak
 
 func _db(peak: float) -> float:
@@ -131,62 +119,60 @@ func _db(peak: float) -> float:
 func _finish() -> void:
  if operation.is_empty():
   return
- if recorder == null:
-  _finish_input_check()
-  return
+ var checking := operation == "checking"
  recorder.set_recording_active(false)
  var take := recorder.get_recording()
  _stop_capture()
- _finish_recording(take)
+ _finish_take(take, checking)
 
-func _finish_input_check() -> void:
- _read_level()
- var rate := AudioServer.get_mix_rate()
- var meter_incomplete := monitor.get_discarded_frames() > 0
- _stop_capture()
- level_changed.emit(_db(take_peak))
- if clipped_frames >= ceili(rate * CLIP_SECONDS):
-  _report("Input clipped. Move back from the microphone or lower its input gain.")
- elif meter_incomplete:
-  _report("The input meter missed some sound. Try Check mic again.")
- elif signal_frames < ceili(rate * MIN_SIGNAL_SECONDS):
-  _report("No clear input. Check the selected microphone, its mute switch, and system access.")
- elif _db(take_peak) < QUIET_DB:
-  _report("Input is quiet. Try moving closer to the microphone.")
- else:
-  _report("Input level looks good.")
-
-func _finish_recording(take: AudioStreamWAV) -> void:
+func _finish_take(take: AudioStreamWAV, checking: bool) -> void:
  if take == null or take.get_length() < MIN_RECORD_SECONDS:
-  _reject_take("Recording was too short. Try reading the whole word in one take.")
+  _capture_problem("Keep the mic check open for at least a second while you say the word."
+   if checking else "Recording was too short. Try reading the whole word in one take.", checking)
   return
- # The level meter has its own buffer. Inspect the WAV the learner can play.
+ # The live meter has its own buffer. Inspect the complete PCM for the result.
  var pcm := take.data
  var stereo := take.stereo
  var stride := 4 if stereo else 2
  if take.format != AudioStreamWAV.FORMAT_16_BITS or pcm.size() % stride != 0:
-  _reject_take("Recording audio is incomplete. Try another take.")
+  _capture_problem("Mic check audio is incomplete. Try Check mic again."
+   if checking else "Recording audio is incomplete. Try another take.", checking)
   return
  var levels := _measure_recording(pcm, stereo, take.mix_rate)
  var peak_db := _db(levels.peak)
  level_changed.emit(peak_db)
  if levels.clipped:
-  _reject_take("Recording clipped. Move back from the microphone or lower its input gain.")
+  var source := "Input" if checking else "Recording"
+  _capture_problem("%s clipped. Move back from the microphone or lower its input gain." % source, checking)
   return
- if levels.activity == TakeSignal.NONE:
-  _reject_take("No clear input. Check the selected microphone, its mute switch, and system access.")
+ if checking and take.get_length() < MIN_CHECK_SECONDS:
+  _report("Keep the mic check open for at least a second. Pause before and after saying the word.")
   return
- if levels.activity == TakeSignal.BRIEF:
-  _reject_take("Only a brief sound was detected. Try recording the whole word.")
-  return
- if levels.activity == TakeSignal.BACKGROUND:
-  _reject_take("The word did not stand out from the background sound. Try a quieter spot or move closer to the microphone.")
+ match int(levels.activity):
+  TakeSignal.NONE:
+   _capture_problem("No clear input. Check the selected microphone, its mute switch, and system access.", checking)
+   return
+  TakeSignal.BRIEF:
+   _capture_problem("Only a brief sound was detected. Try saying the whole word.", checking)
+   return
+  TakeSignal.BACKGROUND:
+   _capture_problem("The word did not stand out from the background sound. Try a quieter spot or move closer to the microphone.", checking)
+   return
+ if checking:
+  _report("Input is quiet. Try moving closer to the microphone." if peak_db < QUIET_DB
+   else "Input level looks good. You can record the word.")
   return
  previous_recording = recording
  recording = take
  _report("Recording is quiet. Listen back or move closer and try again." if peak_db < QUIET_DB
   else "Recording ready. Listen back and compare with the example.")
  take_finished.emit(true)
+
+func _capture_problem(message: String, checking: bool) -> void:
+ if checking:
+  _report(message)
+ else:
+  _reject_take(message)
 
 static func _measure_recording(pcm: PackedByteArray, stereo: bool, rate: int) -> Dictionary:
  var stride := 4 if stereo else 2
