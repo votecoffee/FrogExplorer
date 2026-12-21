@@ -547,6 +547,23 @@ func check_food_sites(pilot: FrogPilot) -> void:
   "All %d food portions have an unobstructed approach in the correct habitat"%forage.sites.size())
 
 
+func bed_food_approach(pilot: FrogPilot, diet: StringName, portions: Array, reach: float) -> Dictionary:
+ var world := pilot.woodland
+ var forage := world.forage
+ var size: float = pilot.metrics.factor
+ var entry: float = pilot.animal_avatar.swim_tuning.entry_depth
+ var exclude: Array[RID] = [pilot.get_rid()]
+ for index: int in portions:
+  for step in 24:
+   var angle := TAU*step/24.
+   var heading := Vector3.BACK.rotated(Vector3.UP,angle)
+   var start: Vector3 = forage.sites[index].global_position-heading*reach*size
+   start.y = world.ground_height(start.x,start.z)+.015
+   if world.water_depth_at(start)<entry*size:continue
+   if forage.nearest(diet,start,heading,size,world.tongue_path_clear,exclude,reach)==index:
+    return {"index":index,"start":start,"angle":angle}
+ return {}
+
 func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
  var forage := pilot.woodland.forage
  var flies: int = pilot.flies_caught
@@ -576,10 +593,20 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   if kind==&"Opossum":start.x+=.048
   if dog:start.x+=.065
   start.y = -.09 if water else pilot.woodland.ground_height(start.x,start.z)+.01
+  var angle := 0.
+  if pilot.animal_avatar.swim_tuning.get("bed_walk",false):
+   var approach := bed_food_approach(pilot,diet,portions,reach)
+   if approach.is_empty():
+    check(false,"%s has a reachable food portion from the pond bed"%kind)
+    continue
+   index=approach.index
+   site=forage.sites[index]
+   start=approach.start
+   angle=approach.angle
   pilot.reset_position(start)
-  pilot.heading = 0.
-  pilot.visual_root.basis = Basis.IDENTITY
-  # Let water entry and the return to surface draft finish before feeding.
+  pilot.heading = angle
+  pilot.visual_root.basis = Basis(Vector3.UP,angle)
+  # Let the swimmer settle at its surface draft or on the bottom.
   await wait(1.25 if water else .35)
   var found: bool = pilot.food_target()==index and game.marker.visible and pilot.fly_target()==-1
   var wrong := &"Goose" if water else &"Duck"
@@ -671,7 +698,7 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
   forage.advance(forage.REGROW+.1)
   key(KEY_F);key(KEY_F,false)
   await wait(.08)
-  pilot.heading = PI
+  pilot.heading = angle+PI
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.48)))
   check(site.visible and pilot.meals.get(kind,0)==1,"Turning away before contact cancels the %s bite"%kind)
   if dog:
