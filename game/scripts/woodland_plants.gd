@@ -50,6 +50,7 @@ const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const LITTLE_BLUESTEM := &"LittleBluestem"
 const BOTTLEBRUSH_GRASS := &"BottlebrushGrass"
+const WOODSORREL := &"MountainWoodsorrel"
 const PIPEWORT := &"NorthernPipewort"
 const PIPEWORT_SCAPE_HEIGHT := .35
 const COMMON_MILKWEED := &"CommonMilkweed"
@@ -79,7 +80,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -408,7 +409,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -581,6 +582,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
   WHITE_TURTLEHEAD: host_leaf = _white_turtlehead(surface,rng,variant)
   BUNCHBERRY: _bunchberry(surface,rng,variant)
+  WOODSORREL: _mountain_woodsorrel(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
@@ -786,6 +788,109 @@ static func _fern_fiddlehead(surface: SurfaceTool, rng: RandomNumberGenerator, r
    _fern_scale(surface,base,direction,out,length,tone)
  if sensitive:
   surface.set_uv2(Vector2(-1,-1))
+
+static func _mountain_woodsorrel(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var foliage := Color("#4b733f")
+ var stem := Color("#68523b")
+ for leaf in 5+variant:
+  var heading := _radial(phase+leaf*2.399963)
+  var root := heading*rng.randf_range(.003,.028)+Vector3.DOWN*.005
+  var length := rng.randf_range(.024,.057)
+  var joint := root+heading*rng.randf_range(.019,.044)+Vector3.UP*length
+  var elbow := root.lerp(joint,.55)-heading*.003
+  Forms.tube(surface,[root,elbow,joint],[.00088,.00069,.00043],stem,5,.92,.031)
+  var lean := .53 if variant==1 and leaf%3==0 else rng.randf_range(.07,.27)
+  var turn := phase+.59*leaf
+  for leaflet in 3:
+   var inward := _radial(turn+leaflet*TAU/3.0)
+   var axis := (inward+Vector3.DOWN*lean).normalized()
+   var extent := rng.randf_range(.0063,.0125)
+   _woodsorrel_leaflet(surface,joint,axis,extent,foliage.lightened(rng.randf_range(-.14,.13)))
+ for bloom in (1 if variant==2 else 2):
+  var heading := _radial(phase+.32+2.17*bloom)
+  var root := heading*.018+Vector3.DOWN*.005
+  var crest := root+heading*.031+Vector3.UP*rng.randf_range(.067,.102)
+  var end := crest+heading*.006+Vector3.DOWN*.0036
+  Forms.tube(surface,[root,root.lerp(crest,.59)-heading*.004,crest,end],
+   [.00103,.00084,.00070,.00059],Color("#88684c"),6)
+  var face := (Vector3.UP*.85+heading*.57).normalized()
+  _woodsorrel_flower(surface,end,face,phase+bloom,variant)
+
+static func _woodsorrel_leaflet(surface: SurfaceTool, base: Vector3, direction: Vector3,
+ radius: float, green: Color) -> void:
+ # The broad notch is opposite the attachment on each of the three heart-shaped leaflets.
+ const EDGE := [
+  Vector2(0,0), Vector2(.35,.12), Vector2(.68,.35), Vector2(.89,.60),
+  Vector2(.84,.85), Vector2(.58,.996), Vector2(.30,.973), Vector2(.13,.875),
+  Vector2(0,.766), Vector2(-.13,.875), Vector2(-.31,.979), Vector2(-.54,.993),
+  Vector2(-.79,.86), Vector2(-.87,.62), Vector2(-.69,.34), Vector2(-.34,.12),
+ ]
+ var cross := direction.cross(Vector3.UP).normalized()
+ var up := cross.cross(direction)
+ var crease := base+direction*radius*.51+up*radius*.065
+ for edge in EDGE.size():
+  var a: Vector2 = EDGE[edge]
+  var b: Vector2 = EDGE[(edge+1)%EDGE.size()]
+  var rim_a := base+radius*(cross*a.x+direction*a.y+up*(.098*absf(a.x)-.020*a.y))
+  var rim_b := base+radius*(cross*b.x+direction*b.y+up*(.098*absf(b.x)-.020*b.y))
+  var inner_a := crease.lerp(rim_a,.56)+up*radius*.014
+  var inner_b := crease.lerp(rim_b,.56)+up*radius*.014
+  var ink := green.lightened(.016*sin(edge*1.2))
+  Forms.triangle(surface,crease,inner_a,inner_b,ink)
+  Forms.triangle(surface,inner_a,rim_a,rim_b,ink)
+  Forms.triangle(surface,inner_a,rim_b,inner_b,ink)
+  if edge in [0,3,6,8,11,14]:
+   var branch := crease.lerp(rim_a,.75)+up*.00013
+   var fine := cross*.00014
+   Forms.triangle(surface,crease+up*.00013-fine,branch,crease+up*.00013+fine,green.lightened(.19))
+
+static func _woodsorrel_flower(surface: SurfaceTool, center: Vector3, face: Vector3,
+ phase: float, stage: int) -> void:
+ var side := face.cross(Vector3.RIGHT).normalized()
+ var up := side.cross(face)
+ for petal in 5:
+  var ray := side.rotated(face,phase+petal*TAU/5.0)
+  var across := ray.cross(face)
+  Forms.leaflet(surface,center-face*.001,center+ray*.0027+face*.0015,across,.00052,.00023,Color("#6e7b41"))
+  if stage==2:
+   continue
+  var length := .0087 if stage==0 else .0073
+  var spread := .0038 if stage==0 else .0028
+  var previous := PackedVector3Array()
+  for row in 9:
+   var t := row/8.0
+   var rounded := 1.0-.79*smoothstep(.73,1.0,t)
+   var width := spread*lerpf(.09,1.0,pow(sin(t*PI*.67),.79))*rounded
+   var sites := PackedVector3Array()
+   for col in 5:
+    var cross := (col-2)*.5
+    var notch := (1.0-absf(cross))*.00029*pow(t,8.0)
+    var lip := ray*(length*t-notch)+across*width*cross
+    var cup := face*(.0026*t+.0011*t*t*cross*cross)
+    sites.append(center+lip+cup)
+   if row>0:
+    var milk := Color("#eee7e1").lerp(Color("#f4e98b"),maxf(0.0,1.0-t*3.7))
+    for edge in 4:
+     Forms.triangle(surface,previous[edge],sites[edge],previous[edge+1],milk)
+     Forms.triangle(surface,previous[edge+1],sites[edge],sites[edge+1],milk)
+    if row>1:
+     for vein: int in [1,2,3]:
+      var start := previous[vein]+face*.00007
+      var end := sites[vein]+face*.00007
+      var fine := across*(.000120-.000052*t)
+      var pink := Color("#a75583").lerp(milk,t*.39)
+      Forms.triangle(surface,start-fine,end,start+fine,pink)
+      Forms.triangle(surface,start+fine,end,end+fine*.58,pink)
+   previous = sites
+ if stage==2:
+  Forms.cluster(surface,center+face*.0036,Vector3(.0027,.0044,.0025),phase,Color("#7a8b52"),10,5,.33)
+  for lobe in 5:
+   var radial := side.rotated(face,phase+lobe*TAU/5.0)
+   var mid := center+face*.0035+radial*.0026
+   Forms.triangle(surface,center+radial*.0012,mid+up*.00038,center+face*.0073+radial*.0012,Color("#99a06b"))
+ else:
+  Forms.cluster(surface,center+face*.0019,Vector3(.00125,.00135,.00125),phase,Color("#c4ab58"),8,4)
 
 static func _bunchberry(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)

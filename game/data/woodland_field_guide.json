@@ -3871,6 +3871,57 @@
         }
       ]
     },
+    "Mountain woodsorrel": {
+      "scientific_name": "Oxalis montana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "mountain-woodsorrel-habit.jpg",
+          "text": "Small plants on a mossy forest floor. Each flower stands alone on its own leafless stalk.",
+          "credit": "Jason Hollinger (pellaea)",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Oxalis_montana.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "mountain-woodsorrel-flower.jpg",
+          "text": "Five pale petals have thin violet veins and small yellow marks near their bases.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Oxalis_montana_15-p.bot-oxali.monta-11.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "mountain-woodsorrel-leaves.jpg",
+          "text": "A 1918 New York State Museum plate shows the notched, heart-shaped leaflets and the long stalks rising from the base.",
+          "credit": "Wild Flowers of New York, Homer D. House. Photographers Walter B. Starr and Harold H. Snyder",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Oxalis_montana_WFNY-107B.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native groundcover of cool, shaded Adirondack woods, including moist mixed forest and spruce-fir forest. In Woodland, look uphill from Shallow Cove around the mossy log with hemlock seedlings."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Each leaf splits into three smooth heart-shaped leaflets that can fold downward. The small white to pink flowers have dark veins and yellow at the throat. Fruit develops in a small rounded capsule."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Wildflowers · Common wood sorrel",
+          "url": "https://www.wildadirondacks.org/adirondack-wildflowers-common-wood-sorrel-oxalis-montana.html"
+        },
+        {
+          "type": "link",
+          "title": "U.S. Forest Service · Mountain woodsorrel",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/oxamon"
+        }
+      ]
+    },
     "Mountain sandwort": {
       "scientific_name": "Mononeuria groenlandica",
       "content": [

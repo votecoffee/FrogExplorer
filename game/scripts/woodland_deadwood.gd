@@ -110,6 +110,42 @@ static func bark_contact(profile: Vector4, seed: int, along: float, angle: float
   normal = (c-d).cross(b-d).normalized()
  return Transform3D(Basis(Quaternion(Vector3.UP,normal)),at)
 
+static func moss_cushions(profile: Vector4, seed: int) -> ArrayMesh:
+ var surface := Forms.start()
+ var rng := RandomNumberGenerator.new()
+ rng.seed = seed+5311
+ const SIDES := 14
+ for patch in 12:
+  var t := .13+patch*.066+rng.randf_range(-.028,.025)
+  var bearing := PI*.5+rng.randf_range(-.55,.39)
+  var phase := rng.randf_range(0.0,TAU)
+  var spread := Vector2(rng.randf_range(.102,.24)/profile.x,rng.randf_range(.16,.34))
+  var crest := rng.randf_range(.010,.022)
+  var tint := Color("#526438").lerp(Color("#72834a"),rng.randf_range(.16,.78))
+  var middle := bark_contact(profile,seed,t,bearing)
+  var points := PackedVector3Array([middle.origin+middle.basis.y*(.004+crest)])
+  for ring: float in [.54,1.0]:
+   for edge in SIDES:
+    var angle := edge*TAU/SIDES
+    var outline := .91+.15*cos(3.0*angle+phase)+.08*sin(5.0*angle-phase)
+    var offset := Vector2.from_angle(angle)*spread*outline*ring
+    var root := bark_contact(profile,seed,t+offset.x,bearing+offset.y)
+    points.append(root.origin+root.basis.y*(.004+crest*(1.0-ring*ring)))
+  for edge in SIDES:
+   var next := (edge+1)%SIDES
+   var inner := 1+edge
+   var inner_next := 1+next
+   var outer := inner+SIDES
+   var outer_next := inner_next+SIDES
+   for index: int in [0,inner,inner_next,inner,outer_next,inner_next,inner,outer,outer_next]:
+    var at := points[index]
+    var rim := 0.0 if index==0 else (.54 if index<=SIDES else 1.0)
+    surface.set_color(tint)
+    surface.set_uv(Vector2(at.y,at.z))
+    surface.set_uv2(Vector2(rim,phase))
+    surface.add_vertex(at)
+ return Forms.finish(surface)
+
 static func _broken_face(surface: SurfaceTool, rim: PackedVector3Array, radius: float,
  sign_value: float, seed: float, decay: float) -> void:
  var center := Vector3(0,.0,0)

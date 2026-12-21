@@ -180,7 +180,8 @@ func _check_habitat_map() -> void:
   and "common green darner" in map.details.section_labels.insects.text
   and "pipewort" in map.details.section_labels.plants.text
   and "Watershield" in map.details.section_labels.plants.text
-  and "hemlock saplings" in map.details.section_labels.plants.text
+  and "mountain woodsorrel" in map.details.section_labels.plants.text
+  and "nurse log" in map.details.section_labels.plants.text
   and map.target.distance_to(Landforms.MOUNTAIN_COVE_LANDING)<.02 and not map.jump_button.disabled,
   "The Mountain Lake profile describes its aquatic plants and shore woodland and selects the dry cove approach")
  await _click_legend("Adirondack Meadow")

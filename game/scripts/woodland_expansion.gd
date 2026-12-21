@@ -103,6 +103,7 @@ var deadwood_bark: Material
 var rng := RandomNumberGenerator.new()
 var litter_sites: Array[Dictionary] = []
 var ridge_litter_sites: Array[Dictionary] = []
+const COVE_NURSE_LOG := [Vector2(58.50,140.40),Vector2(60.0,142.90)]
 var lake_wildlife: LakeWildlife
 var wildlife_habitats: RefCounted
 var darner_grips := {}
@@ -747,6 +748,9 @@ func _mountain_lake_regrowth(grove: Node3D, parents: Array, trunks: Array[Vector
 func _mountain_lake_woodland_bed(point: Vector2) -> Transform3D:
  if not Landforms.mountain_lake_contains(point) or Trails.cover(point)>.02 \
    or Landforms.trail_cover(point)>.03 or point.distance_to(Landforms.MOUNTAIN_COVE_LANDING)<4.0:
+  return Transform3D(Basis.IDENTITY,Vector3.INF)
+ var downed := Geometry2D.get_closest_point_to_segment(point,COVE_NURSE_LOG[0],COVE_NURSE_LOG[1])
+ if point.distance_squared_to(downed)<.57*.57:
   return Transform3D(Basis.IDENTITY,Vector3.INF)
  var bed := terrain_pose(point)
  if bed.origin.y<Landforms.MOUNTAIN_LAKE_LEVEL+.40 or bed.basis.y.y<.74:
@@ -1453,7 +1457,9 @@ func _fallen_wood() -> Array[PackedVector2Array]:
   {"label":&"LakesideLog","a":bench-along*1.39,"b":bench+along*1.16,
    "base":.190,"tip":.104,"decay":.84,"moss":.42},
   {"label":&"MountainCoveLog","a":Vector2(62,151.65),"b":Vector2(58.8,153.75),
-   "base":.21,"tip":.11,"decay":.66,"moss":.42}
+   "base":.21,"tip":.11,"decay":.66,"moss":.42},
+  {"label":&"CoveNurseLog","a":COVE_NURSE_LOG[0],"b":COVE_NURSE_LOG[1],
+   "base":.31,"tip":.184,"decay":.83,"moss":.79}
  ]
  for index in specimens.size():
   var site: Dictionary = specimens[index]
@@ -1472,6 +1478,8 @@ func _fallen_wood() -> Array[PackedVector2Array]:
   var wood_seed := 891+index*127
   log.mesh = Deadwood.mesh(length,site.base,site.tip,wood_seed,decay)
   log.material_override = deadwood_bark
+  if site.label==&"CoveNurseLog":
+   log.material_override = Trees.bark_material(Trees.HEMLOCK,bark_color,bark_normal,bark_moss)
   Deadwood.configure(log,length,site.base,site.tip,decay,site.moss)
   stand.add_child(log)
   var obstacle := StaticBody3D.new()
@@ -1483,8 +1491,10 @@ func _fallen_wood() -> Array[PackedVector2Array]:
   log.add_child(obstacle)
   if decay<.78:
    _snapped_limb(log,length,site.base,site.tip,decay,1392+index)
+  var profile := Vector4(length,site.base,site.tip,decay)
+  if site.label==&"CoveNurseLog":
+   _nurse_log_growth(stand,log,profile,wood_seed)
   if fungi:
-   var profile := Vector4(length,site.base,site.tip,decay)
    match index:
     0:
      fungi.mount(log,profile,wood_seed,WoodlandFungi.OYSTER,.56,.38)
@@ -1494,6 +1504,52 @@ func _fallen_wood() -> Array[PackedVector2Array]:
     2:
      fungi.mount(log,profile,wood_seed,WoodlandFungi.OYSTER,.64,.47)
  return paths
+
+func _nurse_log_growth(stand: Node3D, log: MeshInstance3D, profile: Vector4, seed: int) -> void:
+ var moss := MeshInstance3D.new()
+ moss.name = "LogMoss"
+ moss.mesh = Deadwood.moss_cushions(profile,seed)
+ var moss_skin := ShaderMaterial.new()
+ moss_skin.shader = preload("res://shaders/woodland_moss.gdshader")
+ if floor_material is ShaderMaterial:
+  moss_skin.set_shader_parameter("moss_texture",floor_material.get_shader_parameter("moss_texture"))
+ moss.material_override = moss_skin
+ log.add_child(moss)
+
+ var young: Array[Transform3D] = []
+ for mark: Vector3 in [Vector3(.25,-.18,.26),Vector3(.52,.12,.36),Vector3(.73,-.24,.21)]:
+  var root := log.transform*Deadwood.bark_contact(profile,seed,mark.x,PI*.5+mark.y)
+  var seat := root.origin+root.basis.y*.009
+  var upright := Basis(Vector3.UP,mark.x*TAU).scaled_local(Vector3.ONE*mark.z)
+  young.append(Transform3D(upright,seat))
+ var skin := Trees.bark_material(Trees.HEMLOCK,bark_color,bark_normal,bark_moss,true)
+ var seedlings := Trees.sapling(Trees.HEMLOCK,skin,canopy_material,0)
+ _batch(stand,&"NurseLogHemlocks",seedlings,young,Trees.HEMLOCK)
+
+ var samples := RandomNumberGenerator.new()
+ samples.seed = seed+713
+ var planting: Array[Transform3D] = []
+ var along: Vector2 = COVE_NURSE_LOG[0].direction_to(COVE_NURSE_LOG[1])
+ for pocket: Vector2 in [Vector2(.17,.74),Vector2(.46,-.85),Vector2(.74,.82),Vector2(.94,-.72)]:
+  var center: Vector2 = COVE_NURSE_LOG[0].lerp(COVE_NURSE_LOG[1],pocket.x)+along.orthogonal()*pocket.y
+  var count := 0
+  for index in 32:
+   var offset := Vector2.from_angle(index*2.399963+seed)*.66*sqrt((index+.20)/32.0)
+   var point := center+offset
+   var bed := _mountain_lake_woodland_bed(point)
+   if bed.origin==Vector3.INF:
+    continue
+   if planting.any(func(pose: Transform3D) -> bool: return bed.origin.distance_squared_to(pose.origin)<.135*.135):
+    continue
+   var pose := Plants.planting_pose(bed,samples.randf_range(0.0,TAU),samples.randf_range(.80,1.18),.007)
+   planting.append(pose)
+   count += 1
+   if count==15:
+    break
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.041)
+ for batch in Plants.planting_batches(Plants.WOODSORREL,planting,leaves):
+  _batch(stand,batch.label,batch.mesh,batch.poses,Plants.WOODSORREL)
 
 func _snapped_limb(log: MeshInstance3D, length: float, base: float, tip: float,
  decay: float, seed: int) -> void:

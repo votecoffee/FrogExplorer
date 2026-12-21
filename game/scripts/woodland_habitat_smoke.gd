@@ -2127,6 +2127,7 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  _cove_pipewort(map,shore)
  _cove_watershield(map,shore)
  _mountain_lake_regrowth(map,shore)
+ _mountain_lake_nurse_log(map)
  var entry := Vector3(wading.x,water,wading.y)
  map._pond_ripple_step(entry-Vector3.UP*.012,entry+Vector3.UP*.08,1.0,false,0.0,1.6,water)
  map.update_pond_ripples([],0.0)
@@ -2139,6 +2140,41 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  map._update_pond_spray(2.0)
  _check(map.pond_droplets.is_empty(),"Cove droplets disappear when they return to the mountain lake surface")
  map.pond_ripples.pop_back()
+
+func _mountain_lake_nurse_log(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var stand := expansion.get_node(^"WoodlandDeadwood")
+ var log := stand.get_node(^"CoveNurseLog") as MeshInstance3D
+ var axis := WoodlandWorld.WoodlandExpansion.COVE_NURSE_LOG
+ var fits := true
+ for index in 7:
+  var point: Vector2 = axis[0].lerp(axis[1],index/6.0)
+  fits = fits and not is_finite(map.wildlife_habitats.water_at.call(point))
+  fits = fits and Trails.cover(point)<.02 and Landforms.trail_cover(point)<.03
+ var herb := map.field_guide.fixed_by_species.get("Mountain woodsorrel",[]) as Array
+ for plant: Dictionary in herb:
+  var base: Vector3 = plant.base
+  var point := Vector2(base.x,base.z)
+  var ground := expansion.terrain_pose(point)
+  fits = fits and absf(ground.origin.y-base.y)<.014 and Trails.cover(point)<.03
+  fits = fits and not is_finite(map.wildlife_habitats.water_at.call(point))
+ var seedling_count := 0
+ for plant: Dictionary in map.field_guide.fixed_by_species.get("Eastern hemlock",[]):
+  var base: Vector3 = plant.base
+  var perch := log.to_local(expansion.to_global(base))
+  if absf(perch.y)>log.mesh.get_aabb().size.y*.50 or absf(perch.z)>.112 or perch.x<.09 or perch.x>.42:
+   continue
+  var at := expansion.to_global(base)
+  var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*.078,at-Vector3.UP*.092,1)
+  var hit := log.get_world_3d().direct_space_state.intersect_ray(ray)
+  if not hit.is_empty() and hit.collider.get_parent()==log and absf(at.y-hit.position.y)<.047:
+   seedling_count += 1
+ var moss := log.get_node_or_null(^"LogMoss") as MeshInstance3D
+ var saplings := stand.get_node_or_null(^"NurseLogHemlocks") as MultiMeshInstance3D
+ _check(fits and herb.size()>=35 and seedling_count==3 and saplings!=null and saplings.multimesh.instance_count==3,
+  "Woodsorrel roots beside the dry nurse log and its hemlock seedlings have solid bark contact")
+ _check(moss!=null and moss.mesh.get_surface_count()==1 and map.field_guide.has_subject("Mountain woodsorrel"),
+  "The nurse log carries surface-fitted moss and woodsorrel appears in the Field Guide")
 
 func _mountain_lake_regrowth(map: WoodlandWorld, landing: Vector2) -> void:
  var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
@@ -2177,7 +2213,7 @@ func _mountain_lake_regrowth(map: WoodlandWorld, landing: Vector2) -> void:
   for specimen: Dictionary in map.field_guide.fixed_by_species.get(species,[]):
    var base: Vector3 = specimen.base
    var point := Vector2(base.x,base.z)
-   if base.y<Landforms.MOUNTAIN_LAKE_LEVEL or (tree and specimen.height>2.4):
+   if base.y<Landforms.MOUNTAIN_LAKE_LEVEL or (tree and (specimen.height<.46 or specimen.height>2.4)):
     continue
    if not patches.any(func(pocket: Vector4) -> bool:
     return pocket.z>0.0 and point.distance_to(Vector2(pocket.x,pocket.y))<pocket.z+.26):
