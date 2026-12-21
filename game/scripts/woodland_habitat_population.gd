@@ -94,6 +94,7 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  _ridge_squirrel_site(ridge_spruce)
  _habitat_extensions(layout)
  _ridge_bluebead_beds(layout,ridge_canopy)
+ _ridge_wood_fern_beds(layout,ridge_canopy)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -208,6 +209,41 @@ func _ridge_bluebead_beds(layout: Dictionary, conifers: Array[Vector2]) -> void:
   if planted.size()==5:
    return
 
+func _ridge_wood_fern_beds(layout: Dictionary, conifers: Array[Vector2]) -> void:
+ var cover: Dictionary = layout.get(Landforms.RIDGE_CONIFERS,{})
+ var occupied: Array[Vector2] = []
+ for species: StringName in [Plants.BLUEBEAD_LILY,Plants.BLUEBERRY,Plants.BOG_BILBERRY]:
+  for pose: Transform3D in cover.get(species,[]):
+   occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ var band := Vector2(15.5,27.8)
+ # Sample beneath nearby conifers at intervals along the switchbacks.
+ var anchors := [Vector2(97,102),Vector2(103,116),Vector2(92,126),
+  Vector2(98,134),Vector2(89,142),Vector2(81,128)]
+ for anchor: Vector2 in anchors:
+  var best := 8.5*8.5
+  var chosen := Vector2.INF
+  for trunk in conifers:
+   if trunk.distance_squared_to(anchor)>117.0:
+    continue
+   for edge in 18:
+    var reach := 1.46 if edge%2==0 else 2.63
+    var center := trunk+Vector2.from_angle(GOLDEN_ANGLE*edge+trunk.y*.22)*reach
+    var trail := Landforms.ridge_trail_distance(center)
+    var score := center.distance_squared_to(anchor)
+    if score>=best or trail<2.36 or trail>6.8 or Landforms.trail_cover(center)>.018:
+     continue
+    if occupied.any(func(other: Vector2) -> bool: return other.distance_squared_to(center)<1.32*1.32):
+     continue
+    var soil := contact(center,Landforms.RIDGE_CONIFERS,Medium.DRY,band)
+    if soil.origin==Vector3.INF or soil.basis.y.y<.80:
+     continue
+    best = score
+    chosen = center
+  if chosen!=Vector2.INF:
+   _plant_plot([Landforms.RIDGE_CONIFERS,Plants.INTERMEDIATE_FERN,chosen,
+    Vector2(.88,.79),Medium.DRY,band,5],layout)
+   occupied.append(chosen)
+
 func _ridge_squirrel_site(spruces: Array[Dictionary]) -> void:
  for spruce in spruces:
   var tree: Vector2 = spruce.point
@@ -240,6 +276,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  var separation := .30 if species==Plants.DOGWOOD else .14
  if species==Plants.BLUEBEAD_LILY:
   separation = .245
+ elif species==Plants.INTERMEDIATE_FERN:
+  separation = .48
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -257,7 +295,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
     or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79
     or Trails.connector_distance(point)<.68):
    continue
-  if species==Plants.BLUEBEAD_LILY and Landforms.trail_cover(point)>.06:
+  if species in [Plants.BLUEBEAD_LILY,Plants.INTERMEDIATE_FERN] and Landforms.trail_cover(point)>.06:
    continue
   if species==Plants.PIPEWORT and cove_rock_footprints.any(func(rock: Rect2) -> bool: return rock.has_point(point)):
    continue

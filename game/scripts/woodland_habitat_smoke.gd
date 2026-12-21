@@ -2437,6 +2437,7 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
  _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
  _ridge_polypody(map,expansion)
  _ridge_bluebead_lily(map,expansion)
+ _ridge_intermediate_wood_fern(map,expansion)
  _ridge_mountain_ash(map,expansion)
 
 func _ridge_mountain_ash(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
@@ -2462,6 +2463,47 @@ func _ridge_mountain_ash(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandEx
   grounded = grounded and Landforms.trail_cover(point)<.05 and Trails.cover(point)<.05
  _check(grounded and fixtures==4 and subjects.size()==fixtures and map.field_guide.has_subject("American mountain-ash"),
   "Four fruiting mountain-ash trees grow in gaps off the spruce–fir switchbacks and register with the field guide")
+
+func _ridge_intermediate_wood_fern(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var beds := 0
+ var count := 0
+ var grounded := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.INTERMEDIATE_FERN:
+   continue
+  beds += 1
+  count += bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var base := pose.origin
+   var at := Vector2(base.x,base.z)
+   var soil := expansion.terrain_pose(at)
+   grounded = grounded and absf(base.y-soil.origin.y)<.015
+   grounded = grounded and not is_finite(map.wildlife_habitats.water_at.call(at))
+   grounded = grounded and map.wildlife_habitats.region_at(at)==Landforms.RIDGE_CONIFERS
+   grounded = grounded and Landforms.trail_cover(at)<=.061
+   grounded = grounded and expansion.ridge_canopy.any(func(trunk: Vector2) -> bool:
+    return at.distance_squared_to(trunk)<3.6*3.6)
+ var subjects: Array = map.field_guide.fixed_by_species.get("Intermediate wood fern",[])
+ _check(grounded and beds>=4 and count>=20 and subjects.size()==count,
+  "Intermediate wood fern grows in shaded pockets beside the upper switchbacks and registers in the Field Guide")
+ var group := expansion.get_node(^"HabitatPlantBeds/adirondack_spruce_fir")
+ var shape = preload("res://scripts/woodland_intermediate_fern.gd")
+ var forms := true
+ for variant in 3:
+  var label := "IntermediateWoodFern" if variant==0 else "IntermediateWoodFern_%d"%(variant+1)
+  var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null:
+   forms = false
+   continue
+  var mesh := batch.multimesh.mesh
+  var uv: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var has_sori := false
+  for coords in uv:
+   if is_equal_approx(coords.y,shape.SORI_MARK):
+    has_sori = true
+    break
+  forms = forms and has_sori==(variant<2) and mesh.get_aabb().size.y>.30
+ _check(forms,"Wood fern has separate leafy and spore-bearing forms with modeled sori")
 
 func _ridge_bluebead_lily(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var count := 0

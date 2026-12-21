@@ -30,6 +30,7 @@ const PLANT_NAMES := {
  &"MountainWoodsorrel":"Mountain woodsorrel",
  &"RockPolypody":"Rock polypody",
  &"BluebeadLily":"Bluebead lily",
+ &"IntermediateWoodFern":"Intermediate wood fern",
  &"AmericanMountainAsh":"American mountain-ash",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock", &"NorthernPipewort":"Northern pipewort",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",

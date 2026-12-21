@@ -4045,6 +4045,57 @@
         }
       ]
     },
+    "Intermediate wood fern": {
+      "scientific_name": "Dryopteris intermedia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "intermediate-wood-fern-habit.jpg",
+          "text": "Fronds rise in a circular clump from a short rhizome. Each broad frond tapers to a point and has a bare stalk below the blade.",
+          "credit": "Homer Edward Price",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Evergreen-Wood-Fern-cluster_(2997699370).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "intermediate-wood-fern-pinnules.jpg",
+          "text": "Check the side of the lowest leaflet that faces the base of the frond. The innermost toothed division is shorter than its neighbor.",
+          "credit": "Choess",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dryopteris_intermedia_pinnules.JPG"
+        },
+        {
+          "type": "photo",
+          "detail": "sori",
+          "file": "intermediate-wood-fern-sori.jpg",
+          "text": "The round dots on the underside are sori, clusters of spore cases. They line up between the central vein and the edge of each small division.",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dryopteris_intermedia_sori.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native evergreen fern of moist, rocky forests and ravines, including Adirondack spruce–fir and hemlock–hardwood woods. It can also root on decaying wood. In Woodland, look beneath conifers beside the ridge switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Light brown scales cling to the base of the stalk. Each frond divides into leaflets, smaller leaflets, and toothed lobes. Fertile and sterile fronds have similar shapes. Turn over a fertile frond to see the round sori between the veins and edges."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Ferns · Intermediate wood fern",
+          "url": "https://www.wildadirondacks.org/adirondack-ferns-intermediate-wood-fern-dryopteris-intermedia.html"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Evergreen wood fern",
+          "url": "https://gobotany.nativeplanttrust.org/species/dryopteris/intermedia/"
+        }
+      ]
+    },
     "Rock polypody": {
       "scientific_name": "Polypodium virginianum",
       "content": [
