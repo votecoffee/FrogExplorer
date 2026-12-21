@@ -607,7 +607,7 @@ static func _hemlock_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3
  var tip := root+forward*reach+across*rng.randf_range(-.011,.011)*scale-Vector3.UP*reach*.16
  var twig := Color("#8c7556")
  Forms.tube(wood,[root,elbow,tip],[.00223*scale,.00130*scale,.00063*scale],twig,5,1.0,.043,true)
- _hemlock_rank(leaves,root,elbow,tip,tone,rng,scale)
+ hemlock_needle_rows(leaves,root,elbow,tip,tone,rng,scale)
  if scale>=.74:
   for side: float in [-1.0,1.0]:
    var foot := _shoot_position(root,elbow,tip,.52+side*.17)
@@ -615,10 +615,10 @@ static func _hemlock_shoot(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3
    var end := foot+shoot*reach*rng.randf_range(.46,.60)
    var bend := foot.lerp(end,.53)+Vector3.UP*.009*scale
    Forms.tube(wood,[foot,bend,end],[.00162*scale,.00117*scale,.00050*scale],twig.lightened(.08),5,1.0,.039,true)
-   _hemlock_rank(leaves,foot,bend,end,tone.lightened(.06),rng,scale*.83)
+   hemlock_needle_rows(leaves,foot,bend,end,tone.lightened(.06),rng,scale*.83)
  return tip
 
-static func _hemlock_rank(leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
+static func hemlock_needle_rows(leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
                           tone: Color, rng: RandomNumberGenerator, scale: float) -> void:
  var count := maxi(12,roundi(root.distance_to(tip)/.00312))
  var phase := rng.randi_range(0,5)

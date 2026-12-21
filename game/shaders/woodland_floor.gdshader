@@ -6,6 +6,10 @@ uniform sampler2D mud_texture : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D moss_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bedrock_texture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D floor_regions : filter_linear, repeat_disable;
+uniform vec4 mountain_duff_bounds = vec4(0.0);
+uniform float mountain_duff_level = 0.0;
+uniform int mountain_duff_count = 0;
+uniform vec4 mountain_duff_patches[8];
 uniform sampler2D lake_plant_cover : filter_linear_mipmap, repeat_disable;
 uniform vec4 lake_plant_region = vec4(0.0);
 uniform float terrain_half_extent = 18.0;
@@ -289,6 +293,20 @@ void fragment() {
  float litter_edge = track.y * (1.0 - bare_bank) * smoothstep(0.28, 0.72, 0.62 * detail + 0.38 * debris);
  vec3 duff = mix(scattered_leaves * vec3(0.56, 0.48, 0.36), soil * vec3(0.92, 0.84, 0.75), 0.51);
  floor_color = mix(floor_color, duff, 0.64 * litter_edge);
+ if (exterior_tile && mountain_duff_count > 0 && floor_height > mountain_duff_level
+     && all(greaterThanEqual(position, mountain_duff_bounds.xy))
+     && all(lessThanEqual(position, mountain_duff_bounds.zw))) {
+  float shade = 0.0;
+  for (int i = 0; i < mountain_duff_count; i++) {
+   vec4 pocket = mountain_duff_patches[i];
+   float edge = length(position - pocket.xy) / pocket.z;
+   shade = max(shade, pocket.w * (1.0 - smoothstep(0.34, 1.0, edge + 0.17 * (detail - 0.5))));
+  }
+  float raised = smoothstep(0.25, 0.62, floor_height - mountain_duff_level);
+  float moss_fringe = smoothstep(0.50, 0.80, 0.56 * detail + 0.44 * broad);
+  vec3 needles = mix(duff * vec3(0.69, 0.66, 0.59), moss * vec3(0.65, 0.72, 0.62), moss_fringe * 0.72);
+  floor_color = mix(floor_color, needles, shade * raised * (1.0 - path));
+ }
  float plants = 0.0;
  if (exterior_tile && lake_plant_region.z > 0.0) {
   vec2 patch_uv = (position - lake_plant_region.xy) / lake_plant_region.zw;

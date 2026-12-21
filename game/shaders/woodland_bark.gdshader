@@ -211,7 +211,10 @@ void fragment() {
    float wall = smoothstep(0.28 + 0.06 * fiber, 0.49, abs(crest));
    float seam = fract(grain_uv.y * (1.28 + 0.48 * fiber) + 12.3 * fiber + sway * 0.29);
    float split = 1.0 - smoothstep(0.023, 0.143, min(seam, 1.0 - seam));
-   vec3 young = vec3(0.312, 0.289, 0.245) * (0.91 + 0.18 * wash);
+   float twig = 1.0 - smoothstep(0.0025, 0.013, bark_radius);
+   float fine_grain = wrapped_bark_noise(grain_uv * vec2(35.0, 56.0), 35.0);
+   vec3 young = mix(vec3(0.312, 0.289, 0.245), vec3(0.411, 0.324, 0.216), twig)
+    * (0.88 + 0.20 * wash + 0.09 * fine_grain);
    vec3 old = mix(vec3(0.240, 0.176, 0.136), vec3(0.397, 0.291, 0.221), 0.31 + 0.32 * wash + 0.16 * fiber);
    old *= 1.0 - 0.48 * wall - 0.15 * split;
    bark = mix(young, old, bark_maturity);

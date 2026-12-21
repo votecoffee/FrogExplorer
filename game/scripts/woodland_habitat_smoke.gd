@@ -2126,6 +2126,7 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  _check(spatterdock>=12 and rooted,"The cove spatterdock reaches from the sediment to the mountain lake surface")
  _cove_pipewort(map,shore)
  _cove_watershield(map,shore)
+ _mountain_lake_regrowth(map,shore)
  var entry := Vector3(wading.x,water,wading.y)
  map._pond_ripple_step(entry-Vector3.UP*.012,entry+Vector3.UP*.08,1.0,false,0.0,1.6,water)
  map.update_pond_ripples([],0.0)
@@ -2138,6 +2139,59 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  map._update_pond_spray(2.0)
  _check(map.pond_droplets.is_empty(),"Cove droplets disappear when they return to the mountain lake surface")
  map.pond_ripples.pop_back()
+
+func _mountain_lake_regrowth(map: WoodlandWorld, landing: Vector2) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var grove := expansion.get_node(^"MixedForest/MountainLakeWoodland")
+ var young := grove.get_node(^"HemlockUnderstory")
+ var flanks := grove.get_node(^"CoveConifers")
+ var older_tree_count := 0
+ for node: MultiMeshInstance3D in flanks.get_children():
+  older_tree_count += node.multimesh.instance_count
+ var saplings := 0
+ var nodding := true
+ for age in 2:
+  var batch := young.get_node_or_null(NodePath("HemlockRegrowth%d"%age)) as MultiMeshInstance3D
+  if batch==null:
+   nodding = false
+   continue
+  saplings += batch.multimesh.instance_count
+  var wood: Array = batch.multimesh.mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = wood[Mesh.ARRAY_VERTEX]
+  var radius: PackedVector2Array = wood[Mesh.ARRAY_TEX_UV2]
+  var tip := -INF
+  var crest := -INF
+  for index in points.size():
+   crest = maxf(crest,points[index].y)
+   if is_equal_approx(radius[index].x,.0026):
+    tip = maxf(tip,points[index].y)
+  nodding = nodding and is_finite(tip) and crest-tip>.026
+ var floor := expansion.floor_material as ShaderMaterial
+ var patches := Array(floor.get_shader_parameter("mountain_duff_patches"))
+ # The Field Guide retains the authored poses when headless MultiMesh readback returns identity.
+ var groundcover := 0
+ var measured_saplings := 0
+ var rooted := true
+ for species: String in ["Eastern hemlock","Bunchberry","Partridgeberry"]:
+  var tree := species=="Eastern hemlock"
+  for specimen: Dictionary in map.field_guide.fixed_by_species.get(species,[]):
+   var base: Vector3 = specimen.base
+   var point := Vector2(base.x,base.z)
+   if base.y<Landforms.MOUNTAIN_LAKE_LEVEL or (tree and specimen.height>2.4):
+    continue
+   if not patches.any(func(pocket: Vector4) -> bool:
+    return pocket.z>0.0 and point.distance_to(Vector2(pocket.x,pocket.y))<pocket.z+.26):
+    continue
+   var bed := expansion.terrain_pose(point)
+   rooted = rooted and absf(bed.origin.y-base.y)<.032 and point.distance_to(landing)>3.97
+   rooted = rooted and Landforms.mountain_lake_contains(point) and Trails.cover(point)<.04
+   rooted = rooted and Landforms.trail_cover(point)<.05 and not is_finite(map.wildlife_habitats.water_at.call(point))
+   groundcover += int(not tree)
+   measured_saplings += int(tree)
+ _check(rooted and nodding and saplings>=26 and groundcover>=125 and measured_saplings==saplings and older_tree_count==4,
+  "Cove conifers and two ages of hemlock saplings anchor mixed groundcover clear of the water and marked trails")
+ _check(int(floor.get_shader_parameter("mountain_duff_count"))>=6 and map.field_guide.has_subject("Eastern hemlock"),
+  "The mountain lake floor carries needle litter beneath the hemlock stands and the guide identifies the young trees")
 
 func _cove_watershield(map: WoodlandWorld, landing: Vector2) -> void:
  var habitats := map.wildlife_habitats

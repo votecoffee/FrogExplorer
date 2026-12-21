@@ -260,6 +260,8 @@ static func _sapling_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
  var height := profile.x*(.77 if variant==0 else 1.15)
  var reach := profile.y*(.79 if variant==0 else 1.14)
  var radius := .022 if variant==0 else .036
+ if species==HEMLOCK:
+  radius *= .84
  var shade: Color = SAPLING_BARK[species]
  var tone: Color = SAPLING_LEAVES[species]
  var phase := rng.randf_range(-PI,PI)
@@ -272,9 +274,10 @@ static func _sapling_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   var t := float(node)/6.0
   var bend := lean*(.45*t+.55*t*t)+sideways.cross(Vector3.UP)*(.11*reach*sin(PI*t))
   var node_height := lerpf(-.055,height,t)
-  if hemlock and node==6:
-   bend += sideways*reach*.29
-   node_height = stem[-1].y-.027
+  if hemlock and node>=5:
+   # The soft terminal shoot arches and nods past the upper tier.
+   bend += sideways*reach*(.045 if node==5 else .29)
+   node_height = height*(.955 if node==5 else .917)
   stem.append(bend+Vector3.UP*node_height)
   radii.append(lerpf(radius,.0026,pow(t,.83)))
  var maple := species==MAPLE
@@ -290,14 +293,21 @@ static func _sapling_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   var attach := stem[node].lerp(stem[node+1],segment-node)
   var angle := tier*(PI*.5 if maple else 2.39996)+rng.randf_range(-.24,.24)+(phase if maple else 0.0)
   var spread := reach*lerpf(1.0,.34,smoothstep(.28,.91,t))
-  for branch in (3 if hemlock else 2 if species==MAPLE else 1):
-   var azimuth := angle+branch*(TAU/3.0 if hemlock else PI)
+  var branch_count := (2 if (tier+variant)%3==1 else 3) if hemlock else (2 if maple else 1)
+  for branch in branch_count:
+   var azimuth := angle+branch*(TAU/branch_count if hemlock else PI)
+   if hemlock:
+    azimuth += rng.randf_range(-.30,.26)
    var outward := Vector3(cos(azimuth),0,sin(azimuth))
+   var collar := radius*lerpf(.61,.20,t)
+   if hemlock:
+    _hemlock_sapling_bough(wood,leaves,attach,outward,spread*rng.randf_range(.81,1.20),
+     collar*.70,tone.lightened(.048*t),shade,rng,variant)
+    continue
    var side := outward.cross(Vector3.UP)
    var lift := spread*profile.z
    var elbow := attach+outward*spread*.58+side*rng.randf_range(-.08,.08)+Vector3.UP*(.036+lift*.78)
    var tip := attach+outward*spread*rng.randf_range(.81,1.16)+Vector3.UP*lift
-   var collar := radius*lerpf(.61,.20,t)
    Forms.tube(wood,[attach,elbow,tip],[collar,collar*.52,.0017],shade.lightened(.074),6,1.0,.08,bark_taper)
    var twig := elbow.lerp(tip,.61)+side*spread*(.37 if branch%2==0 else -.44)+Vector3.UP*.075
    Forms.tube(wood,[elbow,twig],[collar*.43,.00145],shade.lightened(.12),5,1.0,.08,bark_taper)
@@ -308,29 +318,55 @@ static func _sapling_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
      var interior := attach.lerp(elbow,.7)
      Shoots.append(wood,leaves,interior,outward-side*.76+Vector3.UP*.33,species,tone,rng,.51)
     continue
-   if hemlock:
-    var spray := tip-elbow
-    Shoots.append(wood,leaves,elbow.lerp(tip,.82),spray,species,tone.lightened(.065*t),rng,.71)
-    Shoots.append(wood,leaves,twig.lerp(elbow,.13),twig-elbow,species,tone,rng,.65)
-    Shoots.append(wood,leaves,elbow.lerp(tip,.37),outward-side*.78-Vector3.UP*.14,species,tone,rng,.61)
-    # Fine needle geometry takes over from small sprays when the camera approaches.
-    var spray_size := Vector3(.224,.125,.184)*lerpf(.86,1.10,variant)*(1.0-.24*t)
-    leaf_bough(leaves,elbow.lerp(tip,.77),spray_size,rng,false,species,spray)
-    leaf_bough(leaves,twig,spray_size*.78,rng,false,species,twig-elbow)
-    continue
    var leaves_size := Vector3(.37,.18,.30)*lerpf(.87,1.12,variant)
    leaf_bough(leaves,tip,leaves_size,rng,false,species,tip-elbow,tone.lightened(.075*t))
    leaf_bough(leaves,twig,leaves_size*.64,rng,false,species,twig-elbow,tone)
  var tip := stem[-1]
  if hemlock:
-  Shoots.append(wood,leaves,stem[-2],tip-stem[-2],species,tone.lightened(.085),rng,.61)
-  leaf_bough(leaves,stem[-2].lerp(tip,.62),Vector3(.124,.10,.118),rng,false,species,tip-stem[-2],tone)
+  var leader := tip-stem[-2]
+  var fresh := tone.lerp(Color("#77985b"),.40)
+  Shoots.append(wood,leaves,stem[-2].lerp(tip,.56),leader,species,fresh,rng,.57)
+  leaf_bough(leaves,stem[-2].lerp(tip,.64),Vector3(.122,.088,.112),rng,false,species,leader,fresh)
  elif beech:
   Shoots.append(wood,leaves,tip,(tip-stem[-2]).normalized()*.23+sideways,species,tone,rng,.49)
  else:
   leaf_bough(leaves,tip,Vector3(.244,.25,.21),rng,true,species,tip-stem[-2],tone.lightened(.13))
  var mesh := Forms.finish(wood,null,species==BIRCH or bark_taper)
  return Crown.finish_cards(leaves,mesh)
+
+static func _hemlock_sapling_bough(wood: SurfaceTool, leaves: SurfaceTool, attach: Vector3,
+ outward: Vector3, reach: float, collar: float, tone: Color, bark: Color,
+ rng: RandomNumberGenerator, variant: int) -> void:
+ var across := outward.cross(Vector3.UP)
+ var sway := across*reach*rng.randf_range(-.18,.18)
+ var elbow := attach+outward*reach*.47+Vector3.UP*reach*.145
+ var shoulder := attach+outward*reach*.76+sway*.50+Vector3.UP*reach*.068
+ var tip := attach+outward*reach+sway+Vector3.DOWN*reach*rng.randf_range(.13,.25)
+ Forms.tube(wood,[attach,elbow,shoulder,tip],[collar,collar*.60,collar*.31,.00130],
+  bark.lightened(.11),6,.91,.048,true)
+ var card := Vector3(.182,.108,.149)*lerpf(.87,1.11,variant)
+ for rank: float in [-1.0,1.0]:
+  var seat := elbow.lerp(shoulder,.34+rank*.28)
+  var heading := (outward*.72+across*rank*.85+Vector3.DOWN*.16).normalized()
+  var branch_tip := seat+heading*reach*rng.randf_range(.22,.35)
+  var mid := seat.lerp(branch_tip,.57)+Vector3.UP*reach*.058
+  Forms.tube(wood,[seat,mid,branch_tip],[collar*.37,collar*.20,.00078],bark.lightened(.14),6,.94,.047,true)
+  var spray := (branch_tip-mid).normalized()
+  Shoots.hemlock_needle_rows(leaves,seat.lerp(mid,.46),mid,branch_tip,tone,rng,.71+variant*.09)
+  var live := Shoots.append(wood,leaves,branch_tip,spray,HEMLOCK,tone,rng,.86+variant*.13)
+  leaf_bough(leaves,branch_tip.lerp(live,.29),card*.83,rng,false,HEMLOCK,spray,tone)
+ # Short live side shoots between the longer branchlets keep the fan continuous.
+ for sprig in 3:
+  var seat := attach.lerp(elbow,.65) if sprig==0 else elbow.lerp(shoulder,.21+.24*sprig)
+  var side := -1.0 if sprig%2==0 else 1.0
+  var heading := (outward*.58+across*side*.95+Vector3.DOWN*.16).normalized()
+  var end := Shoots.append(wood,leaves,seat,heading,HEMLOCK,tone,rng,.56+variant*.075)
+  leaf_bough(leaves,seat.lerp(end,.57),card*.70,rng,false,HEMLOCK,heading,tone)
+ Shoots.hemlock_needle_rows(leaves,elbow.lerp(shoulder,.54),shoulder,tip,tone,rng,.77+variant*.08)
+ var heading := tip-shoulder
+ var fresh := tone.lerp(Color("#77935b"),.28)
+ var growth := Shoots.append(wood,leaves,tip,heading,HEMLOCK,fresh,rng,.74+variant*.08)
+ leaf_bough(leaves,tip.lerp(growth,.35),card,rng,false,HEMLOCK,heading,fresh)
 
 static func starter_crown(species: StringName, height: float, radius: float, seed: int,
                           trunk_top_ratio: float) -> Array[ArrayMesh]:

@@ -659,7 +659,99 @@ func _mountain_lake_grove(forest: Node3D, meshes: Dictionary, roots: Dictionary[
  var old_seed := rng.state
  rng.seed = 417353
  _add_specimens(group,meshes,sites,roots)
+ var cove := Node3D.new()
+ cove.name = "CoveConifers"
+ group.add_child(cove)
+ var flanks := {
+  Trees.HEMLOCK:[Vector2(60.30,142.15),Vector2(66.48,151.18)],
+  Trees.SPRUCE:[Vector2(68.22,154.30)],
+  Trees.FIR:[Vector2(69.03,158.25)],
+ }
+ _add_specimens(cove,meshes,flanks,roots)
+ for marks: Array in flanks.values():
+  occupied.append_array(marks)
+ _mountain_lake_regrowth(group,sites[Trees.HEMLOCK]+flanks[Trees.HEMLOCK],occupied,samples)
  rng.state = old_seed
+
+func _mountain_lake_regrowth(grove: Node3D, parents: Array, trunks: Array[Vector2],
+ samples: RandomNumberGenerator) -> void:
+ var group := Node3D.new()
+ group.name = "HemlockUnderstory"
+ grove.add_child(group)
+ var young: Array[Array] = [[],[]]
+ var shoots: Array[Vector2] = []
+ var carpet := {Plants.BUNCHBERRY:[],Plants.PARTRIDGEBERRY:[]}
+ var plants: Array[Vector2] = []
+ var patches := PackedVector4Array()
+ for parent: Vector2 in parents:
+  var below := parent.direction_to(Landforms.MOUNTAIN_LAKE)
+  var pocket := parent+below*.51
+  patches.append(Vector4(pocket.x,pocket.y,samples.randf_range(2.6,3.3),samples.randf_range(.65,.89)))
+  var phase := samples.randf_range(0.0,TAU)
+  var count := 0
+  for index in 38:
+   var offset := Vector2.from_angle(phase+index*2.399963)
+   var point := pocket+offset*lerpf(.74,2.48,sqrt((index+.55)/38.0))
+   var bed := _mountain_lake_woodland_bed(point)
+   if bed.origin==Vector3.INF:
+    continue
+   if trunks.any(func(at: Vector2) -> bool: return point.distance_squared_to(at)<.84*.84) \
+     or shoots.any(func(at: Vector2) -> bool: return point.distance_squared_to(at)<.74*.74):
+    continue
+   var age := count%2
+   var size := samples.randf_range(.75,1.14)
+   var pose := Plants.planting_pose(bed,samples.randf_range(0.0,TAU),size,.024)
+   young[age].append(pose)
+   shoots.append(point)
+   count += 1
+   if count>=4:
+    break
+  for lobe in 2:
+   var center := pocket+Vector2.from_angle(phase+1.45*lobe)*(1.04+.35*lobe)
+   var species := Plants.BUNCHBERRY if lobe==0 else Plants.PARTRIDGEBERRY
+   var planted := 0
+   for index in 44:
+    var offset := Vector2.from_angle(phase+index*2.399963)*1.29*sqrt((index+.28)/44.0)
+    var point := center+offset
+    var bed := _mountain_lake_woodland_bed(point)
+    if bed.origin==Vector3.INF:
+     continue
+    if trunks.any(func(at: Vector2) -> bool: return point.distance_squared_to(at)<.56*.56) \
+      or shoots.any(func(at: Vector2) -> bool: return point.distance_squared_to(at)<.29*.29) \
+      or plants.any(func(at: Vector2) -> bool: return point.distance_squared_to(at)<.27*.27):
+     continue
+    carpet[species].append(Plants.planting_pose(bed,samples.randf_range(0.0,TAU),samples.randf_range(.73,1.20),.012))
+    plants.append(point)
+    planted += 1
+    if planted>=13:
+     break
+ var young_bark := Trees.bark_material(Trees.HEMLOCK,bark_color,bark_normal,bark_moss,true)
+ for age in 2:
+  var mesh := Trees.sapling(Trees.HEMLOCK,young_bark,canopy_material,age)
+  var saplings := _batch(group,StringName("HemlockRegrowth%d"%age),mesh,young[age],Trees.HEMLOCK)
+  if saplings:
+   saplings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.038)
+ for species: StringName in carpet:
+  for batch in Plants.planting_batches(species,carpet[species],leaves):
+   _batch(group,batch.label,batch.mesh,batch.poses,species)
+ if floor_material is ShaderMaterial:
+  var rect := Wilds.LAKE_RECT
+  floor_material.set_shader_parameter("mountain_duff_bounds",Vector4(rect.position.x,rect.position.y,rect.end.x,rect.end.y))
+  floor_material.set_shader_parameter("mountain_duff_level",Landforms.MOUNTAIN_LAKE_LEVEL)
+  floor_material.set_shader_parameter("mountain_duff_count",mini(8,patches.size()))
+  patches.resize(8)
+  floor_material.set_shader_parameter("mountain_duff_patches",patches)
+
+func _mountain_lake_woodland_bed(point: Vector2) -> Transform3D:
+ if not Landforms.mountain_lake_contains(point) or Trails.cover(point)>.02 \
+   or Landforms.trail_cover(point)>.03 or point.distance_to(Landforms.MOUNTAIN_COVE_LANDING)<4.0:
+  return Transform3D(Basis.IDENTITY,Vector3.INF)
+ var bed := terrain_pose(point)
+ if bed.origin.y<Landforms.MOUNTAIN_LAKE_LEVEL+.40 or bed.basis.y.y<.74:
+  return Transform3D(Basis.IDENTITY,Vector3.INF)
+ return bed
 
 func _saplings() -> void:
  var forest := Node3D.new()
