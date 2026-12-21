@@ -703,13 +703,41 @@ func check_rodent_forager(avatar: Wildlife, name: String) -> void:
    name+" rises into its original lookout pose")
   check_groundhog_lookout(avatar)
  else:
-  var raised := float(gait.quills.material_override.get_shader_parameter(&"raised"))
-  expect(raised>.96 and gait.quills.multimesh.instance_count>70 and tail_swing>.09,
-   name+" erects the fitted quills and shakes its tail")
+  expect(tail_swing>.13,name+" braces and begins a tail flick during its display")
+  check_porcupine_quills(avatar)
  for tick in 31:
   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
  expect(gait.sit<.12 and gait.quill_power<.12 and absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,
   name+" relaxes its display and paddles without dry contacts")
+
+
+func check_porcupine_quills(avatar: Wildlife) -> void:
+ var gait := avatar.imported.forager
+ var defense := gait.quills
+ var rig := Wildlife.Catalog.Models.ForagerMotion.Quills
+ var mesh := defense.layer.mesh
+ var geo := mesh.surface_get_arrays(0)
+ var roots: PackedFloat32Array = geo[Mesh.ARRAY_CUSTOM0]
+ var tail_vertices := 0
+ for i in range(2,roots.size(),4):
+  if roots[i]<rig.TAIL_ZONE:tail_vertices += 1
+ expect(tail_vertices>80 and roots.size()>1800,"the porcupine has quills rooted across its back, rump and tail")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var sounded := {}
+ var left := false
+ var right := false
+ var braced := false
+ for tick in 128:
+  var remaining := maxf(0.,rig.TIME-tick*.016)
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",remaining)
+  braced = braced or (gait.quill_power>.93 and gait.chest.y>.043 and gait.lift.is_zero_approx())
+  left = left or gait.tail.y<-.36
+  right = right or gait.tail.y>.36
+  if defense.contact>=0 and defense.voice.playing:sounded[defense.contact] = defense.voice.position
+ expect(left and right and braced and gait.quill_power<.02 and absf(gait.tail.y)<.01,
+  "the porcupine braces, raises its quills, flicks both ways, and returns to rest")
+ expect(sounded.size()==2 and sounded[0].x<-.06 and sounded[1].x>.06 and sounded[1].z<-.55,
+  "the rustle follows the moving tail through both warnings")
 
 
 func check_groundhog_lookout(avatar: Wildlife) -> void:

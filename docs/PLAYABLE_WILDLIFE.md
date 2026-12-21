@@ -78,8 +78,9 @@ The groundhog walks on all four fitted feet. Stop on land and press
 **B / G** to see it rise onto its hind feet, sniff to either side, and
 set its forepaws back down one at a time. Residents also pause during
 feeding to scan their surroundings. Use **Y / F** to see it crop grass or the
-porcupine browse. The porcupine's quills lie along its coat at ease and rise
-during its warning display. Both models have positional footfalls and
+porcupine browse. Stop the porcupine on land and press **B / G** to raise
+its back and tail quills and hear a rustle as the tail flicks. Residents
+also raise and rattle the quills during a close warning. Both models have positional footfalls and
 feeding sounds. See [Pennsylvania Game Commission on woodchucks](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck)
 and [the National Park Service on porcupine quills](https://www.nps.gov/whsa/learn/nature/porcupine.htm).
 

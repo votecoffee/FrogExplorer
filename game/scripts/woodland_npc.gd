@@ -891,8 +891,9 @@ func _pose(delta: float) -> void:
       warning = Vector2(.64*float(reaction_time>0.0),float(coat.get_shader_parameter(&"call_lift")))
      var lookout_age := _groundhog_lookout_age(delta,can_feed) if forager.lookout else -1.
      if lookout_age>=0.:forage = 0.
+     var quill_warning := mammal_voice.call_age if forager.quills and mammal_voice.playing and activity==&"alert" else -1.
      forager.sample(delta,travel_step,supported,0. if forager.raccoon else forage,forage if forager.raccoon else 0.,
-      warning,Vector2(0.,-1.),Vector2.ZERO,lookout_age)
+      warning,Vector2(0.,-1.),Vector2.ZERO,lookout_age,-1.,quill_warning)
      if forager.lookout and forager.lookout.age>=0.:activity = &"watching"
      if forager.raccoon:forager.raccoon.contacts(delta,water_at)
      if forager.bear:mammal_voice.global_position = visual.to_global(forager.bear_muzzle())

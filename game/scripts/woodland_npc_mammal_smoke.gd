@@ -219,10 +219,15 @@ func _check_porcupine(npc: Node3D) -> void:
  var tallest_quills := 0.
  var opened := false
  var planted := true
+ var rattled := false
+ var lowered_head := false
  for tick in 45:
   npc._physics_process(.008)
   var opening := float(npc.coat.get_shader_parameter(&"call_lift"))>.42
   tallest_quills = maxf(tallest_quills,npc.forager.quill_power)
+  var defense: RefCounted = npc.forager.quills
+  rattled = rattled or (defense.contact>=0 and defense.voice.playing and defense.voice.position.z<-.55)
+  lowered_head = lowered_head or npc.forager.head.x>.23
   if opening and not opened:
    opening_count += 1
   opened = opening
@@ -230,6 +235,7 @@ func _check_porcupine(npc: Node3D) -> void:
  _check(opening_count==5 and planted and npc.activity==&"alert" and npc.coat.get_shader_parameter(&"lower_call_jaw"),
   "the porcupine plants its feet and opens its lower muzzle before each of five clacks")
  _check(tallest_quills>.90,"the porcupine erects the quills during its warning")
+ _check(rattled and lowered_head,"the warning braces the body and sounds a rustle at the tail")
  _advance(npc,10)
  _check(npc.activity==&"retreating" and npc.body.position.distance_to(initial)>.03 and _quiet(npc),
   "the porcupine resumes its retreat after chattering")

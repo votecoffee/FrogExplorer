@@ -9481,6 +9481,16 @@
         },
         {
           "type": "text",
+          "title": "Quill warning",
+          "text": "Quills along the back, rump and tail lie close to the coat at rest. When threatened, a porcupine can raise them and rattle the tail. Stop on land and use Rattle quills to try the warning display."
+        },
+        {
+          "type": "link",
+          "title": "San Diego Zoo Wildlife Explorers · North American porcupine",
+          "url": "https://sdzwildlifeexplorers.org/animals/north-american-porcupine"
+        },
+        {
+          "type": "text",
           "title": "Identification",
           "text": "Look for a rounded back, short legs and stiff quills among the coarse outer hairs. The broad tail is also covered in quills."
         },

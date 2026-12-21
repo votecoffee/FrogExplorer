@@ -763,7 +763,11 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   if forager.lookout:
    var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.14
    lookout_age = forager.lookout.player_age(action=="Wildlife_Display" and left>0.,ready,left)
-  forager.sample(delta,distance,planted or climbing,feed,gesture,warning,paddle,Vector2(jump,float(jumping)),lookout_age)
+  var quill_age := -1.
+  if forager.quills:
+   var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.19
+   quill_age = forager.quills.player_age(action=="Wildlife_Display" and left>0.,ready,left)
+  forager.sample(delta,distance,planted or climbing,feed,gesture,warning,paddle,Vector2(jump,float(jumping)),lookout_age,quill_age)
   bounce = 0.
   pitch *= float(swimming)
   yaw = 0.

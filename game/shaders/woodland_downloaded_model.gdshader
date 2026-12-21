@@ -2256,6 +2256,12 @@ void fragment() {
   ALBEDO *= 1.0-0.13*mustelid_wet;
   SPECULAR = mix(0.43,0.58,mustelid_wet);
  }
+ if (rodent_form == 2) {
+  float pale_quills = smoothstep(0.41,0.86,dot(coat,vec3(0.213,0.715,0.072)));
+  ALBEDO *= mix(vec3(0.58,0.47,0.36),vec3(0.94,0.89,0.79),pale_quills);
+  ROUGHNESS = 0.90;
+  SPECULAR = 0.23;
+ }
  if (webbed_feet) {
   float feather = smoothstep(web_mask.y,0.12,source_position.y);
   ROUGHNESS -= web_shine*feather;
