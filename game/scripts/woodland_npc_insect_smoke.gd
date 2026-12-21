@@ -4,6 +4,7 @@ const NPC := preload("res://animals/woodland_npc.tscn")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const Sounds := preload("res://scripts/woodland_insect_sounds.gd")
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
+const BeetleFlight := preload("res://scripts/woodland_beetle_flight.gd")
 const SPECIES := {
  "house-cricket":"House cricket","cicada":"Cicada","honey-bee":"Honey bee",
  "common-housefly":"Fly","aedes-dengue-mosquito":"Mosquito",
@@ -364,28 +365,34 @@ func _check_card(guide: Dictionary, label: String) -> void:
    photos += 1
  _check(photos>0,label+" has a loadable offline identification photo")
 
-func _lady_beetle(npc: Node3D) -> void:
- var driver = npc.lady_beetle
+func _beetle_escape(npc: Node3D, title: String) -> void:
+ var driver: BeetleFlight = npc.beetle
  _advance(npc,6)
  var start: Vector3 = npc.body.global_position
  npc.notice(start+Vector3.LEFT*.045)
+ if npc.species==BeetleFlight.JEWEL_BEETLE:
+  _advance(npc,12)
+  _check(npc.activity==&"defending" and driver.defense>.97 and npc.body.global_position.distance_to(start)<.002
+   and is_zero_approx(driver.cover_open) and not driver.voice.playing,
+   "Jewel beetle stays put and retracts its feet and antennae when a threat approaches closely")
+  _advance(npc,9)
  _advance(npc,3)
  _check(npc.activity==&"loading_jump" and npc.body.global_position.distance_to(start)<.002
   and driver.cover_open>.32 and driver.spread<.02 and not driver.voice.playing,
-  "Lady beetle lifts its wing covers before leaving the leaf")
+  title+" lifts its wing covers before leaving the leaf")
  var high := 0.
  var furthest := 0.
  var unfurled := false
- for tick in 34:
+ for tick in 42:
   _advance(npc,1)
   high = maxf(high,npc.body.global_position.y-start.y)
   furthest = maxf(furthest,Vector2(npc.body.position.x,npc.body.position.z).length())
   unfurled = unfurled or (npc.activity==&"darting" and driver.extension>.94 and driver.voice.level>.8)
  _check(furthest<=npc.radius+.002 and high>.045 and unfurled,
-  "Lady beetle flies away with a wing buzz inside its existing roaming radius")
+  title+" flies away with a wing buzz inside its existing roaming radius")
  _check(npc.leap_duration==0. and absf(npc.body.global_position.y-start.y)<.002
   and driver.cover_open<.04 and not driver.shoulders[0].visible and not driver.voice.playing,
-  "Lady beetle returns to a foothold and closes its wing cases")
+  title+" returns to a foothold and closes its wing cases")
 
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
@@ -444,8 +451,9 @@ func _run() -> void:
    npc.rest = .9
    npc.body.position = Vector3.ZERO
    _fitted_jump(npc)
- if ResourceLoader.exists("res://assets/local_woodland_models/red-ladybug.glb","PackedScene"):
-  _lady_beetle(_create(stage,"red-ladybug"))
+ for beetle: String in BeetleFlight.FITS:
+  if ResourceLoader.exists("res://assets/local_woodland_models/"+beetle+".glb","PackedScene"):
+   _beetle_escape(_create(stage,beetle),SPECIES[beetle])
  if require_models:
   _check(signatures.size()==SPECIES.size(),"all invertebrate cues have distinct waveforms")
  print("WOODLAND_NPC_INSECT_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))

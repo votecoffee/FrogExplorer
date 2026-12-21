@@ -42,9 +42,9 @@ func snapshot(avatar: Wildlife) -> Array:
   var coat := avatar.rig.model.material_override as ShaderMaterial
   for param in ["amount","call_lift","forage_bend","web_foot_near","web_foot_far","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
- if avatar.imported and avatar.imported.lady_beetle:
-  var beetle := avatar.imported.lady_beetle
-  result.append_array([beetle.cover_open,beetle.stroke,beetle.extension])
+ if avatar.imported and avatar.imported.beetle:
+  var beetle := avatar.imported.beetle
+  result.append_array([beetle.cover_open,beetle.stroke,beetle.extension,beetle.defense])
  if avatar.imported and avatar.imported.insect:
   var wing_coat := avatar.imported.insect.coat
   for parameter in ["insect_left","insect_right","insect_limbs","insect_step"]:
@@ -305,7 +305,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
      coast = pilot.bird_flight.step(coast,Vector3.ZERO,0.,0.,INF,pilot.metrics.factor,1./60.)
     expect(coast.is_zero_approx(),name+" brakes to a stationary hover at neutral input")
    if a.imported and a.imported.raptor:check_raptor_pose(a)
-   if a.imported and a.imported.lady_beetle:check_lady_beetle(a)
+   if a.imported and a.imported.beetle:check_beetle(a)
    if a.imported and a.imported.insect:check_insect_pose(a)
    if a.imported and a.imported.insect and a.imported.insect.monarch:check_monarch(a)
    if a.imported and a.imported.small_bird:check_small_bird_pose(a,name)
@@ -1057,13 +1057,22 @@ func check_monarch(avatar: Wildlife) -> void:
  expect(fit.reach<.05 and driver.wing_pose.x<.33,"Monarch recoils its proboscis and opens the wings to bask")
 
 
-func check_lady_beetle(avatar: Wildlife) -> void:
- var beetle := avatar.imported.lady_beetle
+func check_beetle(avatar: Wildlife) -> void:
+ var beetle := avatar.imported.beetle
+ var title: String = avatar.profile.title
  for tick in 24:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
- expect(beetle.visual.get_meta("source_model")==beetle.SOURCE and beetle.covers.size()==2
-  and avatar.imported.wings.is_empty() and not beetle.shoulders[0].visible,"Lady beetle rests with its original spotted covers closed")
+ expect(beetle.visual.get_meta("source_model")==avatar.profile.source and beetle.covers.size()==2
+  and avatar.imported.wings.is_empty() and not beetle.shoulders[0].visible,title+" rests with its original textured covers closed")
+ if beetle.source==beetle.JEWEL_BEETLE:
+  var shell := beetle.covers[0].material_override as StandardMaterial3D
+  expect(shell.metallic>.25 and avatar.controls.diet==&"WhiteTailedDeer",title+" retains a metallic coat and eats leafy shoots")
+  for tick in 13:avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
+  expect(beetle.defense>.96 and float(beetle.coat.get_shader_parameter("beetle_feeler_tuck"))>.96
+   and is_zero_approx(beetle.cover_open),title+" retracts feet and antennae with the wing cases closed")
+  for tick in 13:avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Display",.59)
+  expect(beetle.defense<.01,title+" releases the tuck to walk")
  avatar.animate(.035,Vector3.FORWARD,"FLY",true,"",0.)
- expect(beetle.cover_open>.18 and is_zero_approx(beetle.spread),"Lady beetle opens the covers before deploying its hindwings")
+ expect(beetle.cover_open>.18 and is_zero_approx(beetle.spread),title+" opens the covers before deploying its hindwings")
  var split := 0.
  var least := INF
  var most := -INF
@@ -1074,14 +1083,14 @@ func check_lady_beetle(avatar: Wildlife) -> void:
   most = maxf(most,beetle.stroke.x)
  var stream := beetle.voice.stream as AudioStreamWAV
  expect(beetle.extension>.98 and split>.15 and most-least>1.05
-  and float(beetle.coat.get_shader_parameter("lady_beetle_tuck"))>.98,"Lady beetle beats its opened hindwings and tucks its feet")
+  and float(beetle.coat.get_shader_parameter("beetle_tuck"))>.98,title+" beats its opened hindwings and tucks its feet")
  expect(beetle.voice.playing and beetle.voice.level>.8 and stream.loop_mode==AudioStreamWAV.LOOP_FORWARD
-  and stream.data.count(0)<stream.data.size(),"Lady beetle has its own flight buzz")
+  and beetle.voice.source==beetle.fit.sound and stream.data.count(0)<stream.data.size(),title+" has its own flight buzz")
  for tick in 4:avatar.animate(.035,Vector3.ZERO,"LAND",false,"",0.)
- expect(beetle.cover_open>.93 and beetle.extension<.43,"Lady beetle folds the tips before closing the covers")
+ expect(beetle.cover_open>.93 and beetle.extension<.43,title+" folds the tips before closing the covers")
  for tick in 21:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(is_zero_approx(beetle.cover_open) and not beetle.shoulders[1].visible and not beetle.voice.playing,
-  "Lady beetle parks the wings without buzzing")
+  title+" parks the wings without buzzing")
 
 func check_insect_pose(avatar: Wildlife) -> void:
  var insect := avatar.imported.insect

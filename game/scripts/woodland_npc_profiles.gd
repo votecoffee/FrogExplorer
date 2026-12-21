@@ -50,7 +50,7 @@ const PROFILES := {
  "house-cricket": ["House cricket",.058,Behavior.WALK,Models.CRAWL,.098,.41,{"rotation":Vector3.ZERO,"hop":.078,"hop_speed":1.10}],
  "house-sparrow": ["House sparrow",.17,Behavior.HOP,Models.BODY,.74,.82,{"hop":.041,"hop_stride":.147}],
  "hovering-hummingbird": ["Ruby-throated hummingbird",.13,Behavior.HOVER,Models.AERIAL,1.53,.42,{"wing_rate":82.0,"perch_foot":.24,"perch_sweep":1.61,"perch_fold":.87}],
- "jewel-beetle": ["Jewel beetle",.036,Behavior.WALK,Models.CRAWL,.032,.20],
+ "jewel-beetle": ["Jewel beetle",.036,Behavior.WALK,Models.CRAWL,.032,.20,{"hop":.079,"hop_stride":.185,"hop_speed":.34}],
  "largemouth-bass": ["Largemouth bass",.59,Behavior.FISH,Models.FISH,.63,4.5,{"depth":1.22}],
  "luna-moth": ["Luna moth",.155,Behavior.FLIGHT,Models.WINGS,1.4,1.3,{"anchor":Vector3(.5,.5,.48),"rotation":Models.DORSAL_FRONT,"wing_rate":TAU*9.0,"perch_foot":0.0}],
  "mallard-duck": ["Mallard",.86,Behavior.SURFACE,Models.WATERFOWL,.57,3.3,{"anchor":Vector3(.5,.28,.47)}],

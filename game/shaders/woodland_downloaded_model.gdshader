@@ -93,7 +93,8 @@ uniform bool checkerspot_fit = false;
 varying float monarch_hind;
 varying float monarch_top;
 uniform int arthropod_kind;
-uniform float lady_beetle_tuck = 0.0;
+uniform float beetle_tuck = 0.0;
+uniform float beetle_feeler_tuck = 0.0;
 uniform float arthropod_reach[8];
 uniform float arthropod_lift[8];
 uniform vec4 arthropod_action;
@@ -849,10 +850,16 @@ void vertex() {
    VERTEX.zy += vec2(reach*arthropod_forward,lift);
   }
   if (arthropod_kind == 2) {
-   float toes = (1.0-smoothstep(-0.50,-0.15,source_position.y))*weight*lady_beetle_tuck;
+   float toes = (1.0-smoothstep(-0.50,-0.15,source_position.y))*weight*beetle_tuck;
    VERTEX.x -= source_position.x*0.33*toes;
    VERTEX.y += 0.24*toes;
    VERTEX.z -= 0.075*toes;
+  } else if (arthropod_kind == 3) {
+   float toes = (1.0-smoothstep(-0.346,-0.085,source_position.y))*weight*beetle_tuck;
+   float stowed_x = sign(source_position.x)*0.245;
+   VERTEX.x = mix(VERTEX.x,stowed_x,toes*0.93);
+   VERTEX.y += 0.205*toes;
+   VERTEX.z = mix(VERTEX.z,clamp(source_position.z,-0.62,0.40),toes*0.87);
   }
   float flex = lift * 0.78;
   NORMAL.yz = rotated(NORMAL.yz,flex);
@@ -997,6 +1004,12 @@ void vertex() {
     smoothstep(antenna_y,antenna_y+0.09,source_position.y)*(1.0-weight);
    float sweep = source_position.x<0.0 ? arthropod_action.x : arthropod_action.y;
    VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,base_z),feeler*sweep*0.56)+vec2(0.0,base_z);
+   if (arthropod_kind == 3) {
+    float tip = smoothstep(0.63,0.89,source_position.z)*smoothstep(-0.065,0.105,source_position.y);
+    VERTEX.x = mix(VERTEX.x,source_position.x*0.51,tip*beetle_feeler_tuck);
+    VERTEX.y -= 0.105*tip*beetle_feeler_tuck;
+    VERTEX.z -= 0.19*tip*beetle_feeler_tuck;
+   }
    VERTEX.y -= arthropod_action.z * head * (1.0-weight) * 0.058;
    if (arthropod_kind > 1) {
     float shield = smoothstep(-0.17,0.04,source_position.y) *

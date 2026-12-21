@@ -89,7 +89,7 @@ const SMALL := {
  "green-praying-mantis":[.57,"Foot taps","Strike","Sway"],
  "honey-bee":[.67,"Buzz","Sip nectar","Waggle",11.5],
  "house-cricket":[.92,"Chirp","Chew","Rub wings"],
- "jewel-beetle":[.53,"Foot taps","Chew","Tilt shell",10.],
+ "jewel-beetle":[.53,"Foot taps","Nibble leaves","Tuck legs and antennae",10.],
  "luna-moth":[.51,"Wing rustle","Warm wings","Fan wings",6.9],
  "red-ladybug":[.56,"Foot taps","Bite","Lift wing covers",10.5],
  "swallowtail-butterfly":[.58,"Wing rustle","Sip nectar","Fan wings",6.2],
@@ -109,7 +109,8 @@ static func _diet(id: String) -> StringName:
   "field-mouse","house-sparrow","red-cardinal","blue-jay","quail","black-garden-ant":return &"Chickadee"
   "wolf","wild-coyote","bobcat","canada-lynx","pine-marten","red-fox","american-mink","diamondback-rattlesnake", \
   "american-kestrel","bald-eagle","barn-owl","eastern-screech-owl","peregrine-falcon","flying-red-tailed-hawk":return &"Scraps"
-  "north-american-beaver","north-american-porcupine","cicada","aphid","jewel-beetle":return &"Bark"
+  "north-american-beaver","north-american-porcupine","cicada","aphid":return &"Bark"
+  "jewel-beetle":return &"WhiteTailedDeer"
   "groundhog","elk-bull","bull-moose","caribou","green-grasshopper","green-katydid","garden-snail","house-cricket":return &"Goose"
   "wood-duck","white-swan":return &"Duck"
   "hovering-hummingbird","honey-bee","swallowtail-butterfly",InsectFlight.MONARCH,"aedes-dengue-mosquito":return &"Nectar"
