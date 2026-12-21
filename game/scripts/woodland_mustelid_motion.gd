@@ -2,6 +2,7 @@ extends RefCounted
 ## Paws and tail roots measured in the original GLBs, whose muzzles face +Z.
 const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
+const MinkBankProbe := preload("res://scripts/woodland_mink_bank_probe.gd")
 const WALK := Vector4(.25,.75,0.,.50)
 const LOPE := Vector4(.0,.075,.52,.58)
 const PADDLE := Vector4(0.,.50,.67,.17)
@@ -19,7 +20,7 @@ const FITS := {
   "tail":Vector2(-.285,.21),"stride":Vector2(.55,.99),"speed":Vector2(1.42,2.51),
   "clearance":.119,"arch":.088,"waterline":.226,"foot_volume":-38.,"foot_pitch":1.20,
  },
- "american-mink":{
+ MinkBankProbe.SOURCE:{
   "kind":2,"front":Vector4(.147,.464,-.244,.23),"hind":Vector4(.157,-.191,-.249,.19),
   "tail":Vector2(-.327,.145),"stride":Vector2(.50,.91),"speed":Vector2(1.52,3.02),
   "clearance":.086,"arch":.061,"waterline":.183,"foot_volume":-42.,"foot_pitch":1.33,
@@ -60,6 +61,7 @@ var roll_recovering := false
 var roll_requested := false
 var roll_contact := -1
 var roll_tuck := 0.
+var bank_probe: MinkBankProbe
 
 
 func bind(model: MeshInstance3D, source: String) -> void:
@@ -80,6 +82,10 @@ func bind(model: MeshInstance3D, source: String) -> void:
  voice.max_distance = 4.8
  voice.volume_db = fit.foot_volume
  visual.add_child(voice)
+ if source==MinkBankProbe.SOURCE:
+  bank_probe = MinkBankProbe.new()
+  var fore: Vector4 = fit.front
+  bank_probe.bind(model,Vector3(-fore.x,floor_y,fore.y+.052),paw_sound)
  if source==OTTER:
   roll_voice = AudioStreamPlayer3D.new()
   roll_voice.name = "OtterRollContact"
@@ -184,6 +190,8 @@ func pose(delta: float, distance: float, heading: float, planted: bool, water :=
   if roll_tuck>0.:
    var draw := Vector3(-.095,.144,-.43) if front else Vector3(.11,.107,-.36)
    sample = sample.lerp(draw,roll_tuck)
+  if bank_probe and foot==0:
+   sample += Vector3(bank_probe.foreleg.x,bank_probe.foreleg.y,-.22*bank_probe.brace)
   reach[foot] = sample.x
   lift[foot] = sample.y
   curl[foot] = sample.z
@@ -194,6 +202,9 @@ func pose(delta: float, distance: float, heading: float, planted: bool, water :=
  var run := sin(TAU*phase)
  var arch := float(fit.arch)*lope*effort
  var shoulders := .038*lope*run*effort+.036*undulation*sin(wave)
+ if bank_probe:
+  shoulders -= .078*bank_probe.brace
+  coat.set_shader_parameter(&"mink_probe_head",bank_probe.head)
  var pelvis := -.038*lope*run*effort+.088*undulation*sin(wave-1.13)
  var flex := arch*(.5+.5*cos(TAU*phase))+.055*undulation*sin(wave-.65)
  if fit.kind==1:flex += .10*gesture.y*(1.-swimming)

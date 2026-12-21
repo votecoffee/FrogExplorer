@@ -7936,6 +7936,16 @@
         },
         {
           "type": "text",
+          "title": "Searching the bank",
+          "text": "Mink check holes and crevices along the bank and peer into the water for prey. Stop on the bank and use Probe bank to see the mink brace a forepaw and sweep its nose close to the ground."
+        },
+        {
+          "type": "link",
+          "title": "Oregon Department of Fish and Wildlife · Mink foraging",
+          "url": "https://myodfw.com/wildlife-viewing/species/mink"
+        },
+        {
+          "type": "text",
           "title": "Warning sounds",
           "text": "Mink can hiss or give a short, sharp squeak when disturbed."
         },

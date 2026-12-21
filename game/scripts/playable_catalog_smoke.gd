@@ -77,6 +77,7 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.mustelid:
   var driver := avatar.imported.mustelid
   result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail,driver.roll_pose])
+  if driver.bank_probe:result.append(driver.bank_probe.head)
  if avatar.imported and avatar.imported.canid and avatar.imported.canid.fox:
   var fox := avatar.imported.canid.fox
   result.append_array([fox.attention,fox.leap])
@@ -848,8 +849,45 @@ func check_mustelid_motion(avatar: Wildlife, name: String) -> void:
   expect(is_zero_approx(gait.undulation) and absf(gait.reach.x-gait.reach.y)>.1,name+" keeps paddling when submerged")
  for tick in 30:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(gait.swimming<.01 and gait.lift.is_zero_approx(),name+" settles its paws after leaving the water")
+ if gait.bank_probe:
+  check_mink_bank_probe(avatar)
  if gait.fit.kind==3:
   check_otter_roll(avatar)
+
+
+func check_mink_bank_probe(avatar: Wildlife) -> void:
+ var gait := avatar.imported.mustelid
+ var bank := gait.bank_probe
+ var duration := Wildlife.Catalog.Models.MustelidMotion.MinkBankProbe.TIME
+ var base: float = bank.visual.to_global(Vector3(0.,gait.floor_y,0.)).y
+ var unit: float = bank.visual.global_basis.y.length()
+ var depths := []
+ for rise: float in [0.,.12]:
+  var hits := {}
+  var low := INF
+  var nose_min := INF
+  var planted := true
+  var floor_probe := func(at: Vector3, _size: float) -> Dictionary:
+   return {"position":Vector3(at.x,base+rise*unit,at.z),"normal":Vector3.UP}
+  for frame in 104:
+   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",maxf(0.,duration-frame*.016),
+    Vector4.ZERO,Vector3.ZERO,floor_probe)
+   planted = planted and gait.lift.y==0. and gait.lift.z==0. and gait.lift.w==0.
+   if bank.contact>=0 and bank.voice.playing:hits[bank.contact] = bank.voice.position
+   if bank.age>=0.:
+    nose_min = minf(nose_min,bank.nose_at().y)
+    low = minf(low,bank.nose_at().y-bank.nose_floor)
+  expect(planted and low>=.046 and low<.09 and hits.size()==3 and
+   hits[0].x<0. and hits[1].x>.075 and hits[2].x<-.09,
+   "the mink braces one forepaw and sniffs at two positions clear of the sampled bank")
+  depths.append(nose_min)
+ expect(depths[1]>depths[0]+.10 and bank.head.is_zero_approx(),
+  "the mink holds its nose higher over a raised bank and returns to its normal posture")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-.485)
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Feed",duration-.50)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-.92)
+ expect(bank.age<0. and bank.contact<0 and not bank.voice.playing,
+  "moving breaks off the mink's bank search")
 
 
 func check_otter_roll(avatar: Wildlife) -> void:

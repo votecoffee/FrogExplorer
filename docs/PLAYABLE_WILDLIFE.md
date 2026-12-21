@@ -46,6 +46,11 @@ See [Alaska Fish and Game on marten tracks](https://www.awc.adfg.alaska.gov/inde
 and swimming research on the [mink](https://pubmed.ncbi.nlm.nih.gov/6854200/)
 and [river otter](https://www.researchgate.net/publication/237811649_Association_of_Propulsive_Swimming_Mode_with_Behavior_in_River_Otters_Lutra_canadensis).
 
+Stop the American mink on the bank and press **Y / F** to search. It
+braces a forepaw, follows the ground with its nose, and makes two quiet
+sniffs. Resident mink also search during pauses.
+[Oregon Department of Fish and Wildlife on mink foraging](https://myodfw.com/wildlife-viewing/species/mink)
+
 Use **B / G** to stalk as the bobcat or Canada lynx. Both lower the chest and
 move more slowly, placing each hind paw near the forepaw's previous print.
 They load the hind legs before **X / Space** and reach with the front paws

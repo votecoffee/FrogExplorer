@@ -66,6 +66,7 @@ var owl: OwlMotion
 var crane_meal := -1.
 var crane_next_bow := 19.
 var groundhog_next_lookout := 10.
+var mink_next_probe := 7.
 var forage_until := 0.
 var raptor_pose := false
 var falcon: FalconPerch
@@ -859,6 +860,10 @@ func _pose(delta: float) -> void:
      canid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.,seconds)
     if mustelid:
      var forward := -body.global_basis.z
+     if mustelid.bank_probe:
+      var probe_age := _mink_probe_age(delta)
+      mustelid.bank_probe.sample(delta,probe_age,_terrain_hit)
+      if probe_age>=0.:activity = &"searching_bank"
      mustelid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.)
      mustelid.footfall()
     if feline:
@@ -1075,6 +1080,19 @@ func _pose_canid_pounce(delta: float, phase: float) -> void:
   coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
+
+
+func _mink_probe_age(delta: float) -> float:
+ if not supported or activity!=&"resting" or reaction_time>0. or not body.is_visible_in_tree() or mammal_voice.playing:
+  return -1.
+ var duration := Models.MustelidMotion.MinkBankProbe.TIME
+ if mustelid.bank_probe.age>=0.:
+  var age: float = mustelid.bank_probe.age+delta
+  return age if age<duration else -1.
+ if seconds>=mink_next_probe and rest>duration:
+  mink_next_probe = seconds+random.randf_range(6.,13.)
+  return 0.
+ return -1.
 
 
 func _groundhog_lookout_age(delta: float, calm: bool) -> float:

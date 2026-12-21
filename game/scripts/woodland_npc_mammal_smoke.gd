@@ -564,6 +564,25 @@ func _check_red_squirrel(npc: Node3D) -> void:
   "the squirrel raises its cone again after the observer leaves")
 
 
+func _check_mink_bank_probe(npc: Node3D) -> void:
+ npc.rest = 2.6
+ npc.mink_next_probe = npc.seconds
+ var driver: RefCounted = npc.mustelid.bank_probe
+ var start: Vector3 = npc.body.position
+ var scouted := false
+ var sounded := false
+ for tick in 32:
+  _advance(npc,1)
+  scouted = scouted or (npc.activity==&"searching_bank" and driver.nose_at().y-driver.nose_floor<.090)
+  sounded = sounded or (driver.contact==1 and driver.voice.playing)
+ _check(scouted and sounded and npc.body.position.is_equal_approx(start),
+  "the mink stops to sweep its nose over the existing bank and sounds the sniff")
+ _near(npc)
+ _advance(npc,3)
+ _check(driver.age<0. and not driver.voice.playing and npc.activity!=&"searching_bank",
+  "a startled mink interrupts the quiet bank search")
+
+
 func _check_groundhog_lookout(npc: Node3D) -> void:
  npc.rest = 3.8
  npc.forage_until = npc.seconds+3.8
@@ -796,6 +815,7 @@ func _run() -> void:
   if source=="raccoon":_check_raccoon_shallows(stage)
   if source in ["groundhog","north-american-porcupine"]:_check_cropping(stage,source)
   if source=="groundhog":_check_groundhog_lookout(_create(stage,source))
+  if source=="american-mink":_check_mink_bank_probe(_create(stage,source))
   if source=="field-mouse":
    var threshold_mouse := _create(stage,source)
    _advance(threshold_mouse,1)

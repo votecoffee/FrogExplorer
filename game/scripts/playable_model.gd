@@ -311,7 +311,8 @@ func _pulse(left: float, duration: float) -> float:
  return smoothstep(0.,edge,left)*smoothstep(0.,edge,duration-left)
 
 func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump: float,
-  climb: float, swim: Vector3, flight: Vector4, action: String, left: float, waterline: float, water_depth := NAN) -> void:
+  climb: float, swim: Vector3, flight: Vector4, action: String, left: float, waterline: float, water_depth := NAN,
+  floor_probe := Callable()) -> void:
  time += delta
  var flying := mode=="FLY"
  var swimming := mode=="SWIM"
@@ -710,8 +711,13 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    if not swimming or submerged>.14:
     surface = INF
    mustelid.advance_roll(delta,swimming if mustelid.roll_wet else bank_rest,surface)
+  if mustelid.bank_probe:
+   var ready := grounded and speed<mustelid.mesh_scale*.22
+   var probe_age := mustelid.bank_probe.player_age(action=="Wildlife_Feed" and left>0.,ready,left)
+   var ground := floor_probe.bind(root.get_parent_node_3d().global_basis.y.length()) if floor_probe.is_valid() else Callable()
+   mustelid.bank_probe.sample(delta,probe_age,ground)
   mustelid.pose(delta,distance,atan2(forward.x,forward.z),grounded or climbing,swim_pose,
-   Vector2(feed,0. if source==Models.MustelidMotion.OTTER else display))
+   Vector2(0. if mustelid.bank_probe else feed,0. if source==Models.MustelidMotion.OTTER else display))
   if grounded:
    bounce = 0.
    pitch = 0.

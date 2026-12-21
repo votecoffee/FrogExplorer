@@ -159,6 +159,7 @@ static func entries() -> Array:
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
+   if id==Models.MustelidMotion.MinkBankProbe.SOURCE:controls.feed_time = Models.MustelidMotion.MinkBankProbe.TIME
    if id==Fish.Swim.BASS:controls.feed_time = Fish.Swim.BASS_FEED_TIME
    if id==Fish.Swim.PikeStrike.SOURCE:controls.feed_time = Fish.Swim.PikeStrike.TIME
    if id==Fish.Swim.Sturgeon.SOURCE:controls.feed_time = Fish.Swim.Sturgeon.FEED_TIME

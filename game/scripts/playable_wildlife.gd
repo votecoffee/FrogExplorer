@@ -878,7 +878,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
     rear_float>0. or not turtle_bank_pose.is_empty())
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
-   _waterline_height() if swimming else 0.,surface_depth)
+   _waterline_height() if swimming else 0.,surface_depth,floor_probe)
   paddle_effort = imported.drive if swimming else 0.
   return
  if rig.has("checkerspot"):

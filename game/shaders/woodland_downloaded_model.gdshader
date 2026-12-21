@@ -187,6 +187,7 @@ uniform vec4 mustelid_tail;
 uniform float mustelid_tail_root;
 uniform float mustelid_wet;
 uniform vec2 mustelid_trim;
+uniform vec3 mink_probe_head;
 uniform vec4 otter_roll;
 uniform int feline_kind;
 uniform vec4 feline_front;
@@ -1454,6 +1455,22 @@ void vertex() {
   NORMAL.yz = rotated(NORMAL.yz,mustelid_trim.x);
   TANGENT.yz = rotated(TANGENT.yz,mustelid_trim.x);
   BINORMAL.yz = rotated(BINORMAL.yz,mustelid_trim.x);
+  if (mustelid_kind == 2) {
+   // Blend the rooted shoulders into the flexible neck and preserve the muzzle shape.
+   vec2 mink_neck = vec2(0.075,0.430);
+   float neck_weight = smoothstep(0.388,0.724,source_position.z);
+   float nose_pitch = mink_probe_head.x*neck_weight;
+   float nose_turn = mink_probe_head.y*neck_weight;
+   VERTEX.yz = rotated(VERTEX.yz-mink_neck,nose_pitch)+mink_neck;
+   VERTEX.z += mink_probe_head.z*neck_weight;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,mink_neck.y),nose_turn)+vec2(0.0,mink_neck.y);
+   NORMAL.yz = rotated(NORMAL.yz,nose_pitch);
+   TANGENT.yz = rotated(TANGENT.yz,nose_pitch);
+   BINORMAL.yz = rotated(BINORMAL.yz,nose_pitch);
+   NORMAL.xz = rotated(NORMAL.xz,nose_turn);
+   TANGENT.xz = rotated(TANGENT.xz,nose_turn);
+   BINORMAL.xz = rotated(BINORMAL.xz,nose_turn);
+  }
   if (mustelid_kind == 3) {
    float shoulder = smoothstep(-0.43,0.46,source_position.z);
    float bank = mix(mix(otter_roll.y,otter_roll.x,shoulder),otter_roll.z,back);
