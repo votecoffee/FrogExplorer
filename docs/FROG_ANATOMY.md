@@ -231,9 +231,11 @@ During stance, both tree frogs turn their pad faces toward the bark within
 the reach of the wrist or ankle. Their outer fingers and toes also flex or
 extend toward the trunk's tapered faces while the center pads carry the
 footholds. During a forward stroke, White’s hind foot rolls around the
-center pad to turn the sole toward the bark. During descent, the foot rolls
-around the same contact to lift its outer edge, and the fifth toe lifts
-at its base. A second roll pivots around the line between the ankle and
+center pad to turn the sole toward the bark. During descent, the hind foot
+clears the bark at the end of swing and lowers onto its foothold. A change
+in climb direction eases the raised foot down over several frames. The foot
+rolls around the pad to lift its outer edge, and the fifth toe lifts at
+its base. A second roll pivots around the line between the ankle and
 center pad. It lifts the rounded upper surface of the fifth-toe base as
 far as the other pads can keep their grip. The roll builds as the center
 pad takes weight and tapers off as the trunk widens relative to the frog.

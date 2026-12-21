@@ -20,7 +20,7 @@ const BARK_PROFILES = {
   "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0),
   "trunk_outer_toe_base_degrees":28.0,"trunk_hind_roll_degrees":96.0,
   "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0,"trunk_reverse_ankle_roll_degrees":44.0,
-  "trunk_reverse_hind_spread_m":.045},
+  "trunk_reverse_hind_spread_m":.045,"trunk_reverse_hind_approach_m":.034},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"wide_cycle_m":.33,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
@@ -123,6 +123,7 @@ class Limb:
  var fingers:Array[Finger]=[]
  var grip_digits:Array[GripDigit]=[]
  var outer_hind_toe:GripDigit
+ var bark_approach_weight=0.0
  var bark_foot_rotation=Quaternion.IDENTITY
  var has_bark_foot_rotation=false
 
@@ -332,6 +333,7 @@ func clear(fade_stride:bool=false):
   limb.planted=false
   limb.was_swinging=false
   limb.has_bark_foot_rotation=false
+  limb.bark_approach_weight=0.0
   limb.branch=null
   limb.weight=0.0
   limb.swing_fold=0.0
@@ -539,7 +541,9 @@ func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_
   var phase_step=phase-bark_phase
   bark_reversing=phase_step<0.0
   if absf(phase_step)>.5:
-   for limb in limbs:limb.has_bark_foot_rotation=false
+   for limb in limbs:
+    limb.has_bark_foot_rotation=false
+    limb.bark_approach_weight=0.0
   var travel=origin-bark_origin
   var step=Vector2(travel.dot(tangent),travel.dot(up))
   if step.length_squared()>.00000001:
@@ -587,6 +591,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
  var hind_roll_limit=deg_to_rad(hind_roll_degrees)
  var fore_facet_weight:float=bark_profile.get("fore_facet_weight",0.0)
  var reverse_hind_spread:float=bark_profile.get("trunk_reverse_hind_spread_m",0.0)
+ var reverse_hind_approach:float=bark_profile.get("trunk_reverse_hind_approach_m",0.0)
  for limb in limbs:
   var phase=bark_phase+limb.phase_offset
   var step=fposmod(phase,1.0)
@@ -617,6 +622,15 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
   var settled=smoothstep(0.0,.18,progress)*(1.0-smoothstep(.78,1.0,progress)) if in_stance else 0.0
   var local=WoodlandWorld.trunk_local_point(bark_tree,target)
   var local_normal=Vector3(local.x,0.0,local.z)
+  if limb.outer_hind_toe and reverse_hind_approach>0.0:
+   if descending_hind:
+    # Keep the foot clear across the reverse swing boundary, then follow the landing curve down.
+    var approach=smoothstep(.87,.93,step) if in_stance else 1.0-smoothstep(0.0,.16,step)
+    limb.bark_approach_weight=minf(approach,limb.bark_approach_weight+delta*30.0)
+   else:
+    # Lower the raised foot gradually when the climb changes direction.
+    limb.bark_approach_weight=move_toward(limb.bark_approach_weight,0.0,delta*18.0)
+   target+=bark_tree.basis*local_normal.normalized()*(limb.bark_approach_weight*reverse_hind_approach*body_scale)
   if limb.bark_reach_turn>0.0 and fore_facet_weight>0.0 and settled>0.0:
    var normalized_radius=WoodlandWorld.trunk_radius_at(bark_tree,local.y)/body_scale
    var broad=smoothstep(BARK_WIDE_RADII.x,BARK_WIDE_RADII.y,normalized_radius)

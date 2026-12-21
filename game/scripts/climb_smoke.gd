@@ -13,6 +13,7 @@ var bark_coverage={}
 var bark_errors=[]
 var bark_digit_errors:Array[float]=[]
 var bark_hind_rotations:Dictionary={}
+var bark_hind_approach_clearances:Dictionary={}
 var outer_hind_toe_clearances:Array[float]=[]
 var minimum_outer_hind_toe_base_clearance=INF
 var minimum_outer_hind_toe_surface_clearance=INF
@@ -410,6 +411,11 @@ func sample_bark_contacts():
    var stance:Dictionary=bark_hind_rotations.get_or_add(limb.end,{})
    # Multiple skeleton evaluations can share a gait phase. Keep the final pose for that sample.
    stance[pilot.climb_phase]=rig.get_bone_global_pose(limb.end).basis.orthonormalized().get_rotation_quaternion()
+  if limb.planted and limb.outer_hind_toe and phase>=.86 and phase<=.95:
+   var toe=rig.get_bone_global_pose(limb.outer_hind_toe.base_joint)
+   var surface=rig.to_global(toe*limb.outer_hind_toe.base_surface_offset)
+   var approach:Dictionary=bark_hind_approach_clearances.get_or_add(limb.end,{})
+   approach[pilot.climb_phase]=bark_radial_clearance(surface)
   if not limb.planted or phase<.54 or phase>.88:continue
   var tip=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
   var size=pilot.metrics.factor
@@ -456,17 +462,22 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  bark_digit_errors.clear()
  outer_hind_toe_clearances.clear()
  bark_hind_rotations.clear()
+ bark_hind_approach_clearances.clear()
  minimum_outer_hind_toe_base_clearance=INF
  minimum_outer_hind_toe_surface_clearance=INF
  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
  await step(99)
  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
  var sum:float=bark_digit_errors.reduce(func(total,value):return total+value,0.0)
+ var approach_clearance=INF
+ for samples:Dictionary in bark_hind_approach_clearances.values():
+  approach_clearance=minf(approach_clearance,samples.values().min())
  return {"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":bark_errors.max() if not bark_errors.is_empty() else INF,
   "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size(),
   "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null,
   "minimum_outer_hind_toe_base_clearance_m":minimum_outer_hind_toe_base_clearance if is_finite(minimum_outer_hind_toe_base_clearance) else null,
   "minimum_outer_hind_toe_surface_clearance_m":minimum_outer_hind_toe_surface_clearance if is_finite(minimum_outer_hind_toe_surface_clearance) else null,
+  "minimum_outer_hind_approach_clearance_m":approach_clearance if is_finite(approach_clearance) else null,
   "maximum_hind_stance_turn_degrees":maximum_bark_hind_turn()}
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anchor_limit:float=.027):
@@ -542,6 +553,9 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
   var surface:Variant=result.minimum_outer_hind_toe_surface_clearance_m
   check(surface!=null and surface>=-.004,
    species.name+" limits bark overlap at the rounded outer toe surface during "+label)
+  var approach:Variant=result.minimum_outer_hind_approach_clearance_m
+  check(approach!=null and approach>=-.001,
+   species.name+" keeps the outer toe clear as the hind foot settles during "+label)
   var ankle_turn:float=result.maximum_hind_stance_turn_degrees
   check(ankle_turn>0.0 and ankle_turn<70.0,
    species.name+" limits the ankle turn between planted poses during "+label)
@@ -670,6 +684,30 @@ func check_white_bark_contact():
  await check_bark_traverse("diagonal descent",Vector2.DOWN,.65,3.4,.012)
  await check_bark_traverse("left diagonal descent",Vector2.DOWN,-.65,3.4,.012)
  await check_bark_traverse("circling across the angular seam",Vector2.ZERO,1.0,1.4)
+ await check_white_touchdown_reversal()
+
+func check_white_touchdown_reversal():
+ hold(Vector2.ZERO)
+ await step(2)
+ var plant=pilot.foot_plant
+ plant.clear()
+ pilot.climb_angle=PI-.055
+ pilot.position=pilot._trunk_position(tree,pilot.climb_angle,3.1,pilot.metrics.factor)
+ pilot._sample_climb(0.0)
+ hold(Vector2.DOWN)
+ await step(25)
+ var hind=plant.limbs[1]
+ for frame in range(32):
+  if hind.bark_approach_weight>.9:break
+  await step(1)
+ var lift=hind.bark_approach_weight
+ hold(Vector2.UP)
+ await step(2)
+ check(lift>.9 and hind.bark_approach_weight>.15 and hind.bark_approach_weight<lift,
+  "White’s tree frog eases a raised hind foot down when the climb reverses")
+ await step(8)
+ check(is_zero_approx(hind.bark_approach_weight),
+  "The descent lift has fully released during sustained ascent")
 
 func check_climb_pose_transition():
  pilot.select_species(4)
