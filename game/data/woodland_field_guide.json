@@ -3946,6 +3946,63 @@
         }
       ]
     },
+    "American mountain-ash": {
+      "scientific_name": "Sorbus americana",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "american-mountain-ash-fruit.jpg",
+          "text": "The round, orange-red fruits are pomes. Look for the dark calyx at the tip of each fruit and the branching stalks inside the dense cluster.",
+          "credit": "Bruce Marlin",
+          "license": "CC BY-SA 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Sorbus_americana.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "american-mountain-ash-leaves.jpg",
+          "text": "Each compound leaf has paired, narrow, sharply toothed leaflets and a single leaflet at its tip. The leaflets share one central stalk.",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2025-08-31_11_21_25_Leaves_and_fruit_on_a_Mountain-Ash_along_the_Mid-State_Trail_within_Rothrock_State_Forest_in_Harris_Township,_Centre_County,_Pennsylvania.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "american-mountain-ash-flowers.jpg",
+          "text": "Broad clusters of small white flowers stand above the leaves. The flowers give way to orange or red fruit later in the season.",
+          "credit": "Superior National Forest",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sorbus_americana_6_(5098095672).jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small native tree of cool forests and rocky slopes. In the Adirondacks it is especially characteristic of high mountain slopes. In Woodland, look for its open crown beside the upper switchbacks among red spruce and balsam fir."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Leaves alternate along the twig. Each compound leaf has 11 to 17 narrow toothed leaflets, including a single terminal leaflet. Young bark is smooth gray-brown with small horizontal lenticels. White flower clusters are followed by orange-red pomes, which can persist into winter."
+        },
+        {
+          "type": "link",
+          "title": "U.S. Forest Service · Habitat and ecology",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/sorame"
+        },
+        {
+          "type": "link",
+          "title": "Virginia Tech Dendrology · Leaves, flowers and fruit",
+          "url": "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=405"
+        },
+        {
+          "type": "link",
+          "title": "Iowa State University Extension · Bark photograph",
+          "url": "https://naturalresources.extension.iastate.edu/forestry/iowa_trees/trees/american_mountain_ash.html"
+        }
+      ]
+    },
     "Map lichen": {
       "scientific_name": "Rhizocarpon geographicum",
       "content": [

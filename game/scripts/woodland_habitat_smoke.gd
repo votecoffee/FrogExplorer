@@ -2437,6 +2437,31 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
  _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
  _ridge_polypody(map,expansion)
  _ridge_bluebead_lily(map,expansion)
+ _ridge_mountain_ash(map,expansion)
+
+func _ridge_mountain_ash(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var grove := expansion.get_node_or_null(^"MixedForest/AdirondackRidgeForest/MountainAshGrove")
+ var subjects: Array = map.field_guide.fixed_by_species.get("American mountain-ash",[])
+ var fixtures := 0
+ var grounded := grove!=null and grove.get_child_count()==2
+ if grove:
+  for tree: MultiMeshInstance3D in grove.get_children():
+   var mesh := tree.multimesh.mesh
+   grounded = grounded and mesh.get_surface_count()==3 and mesh.get_aabb().end.y>2.8
+   fixtures += tree.multimesh.instance_count
+ # The headless renderer retains the batch count but does not return instance transforms.
+ # Field Guide registrations retain the same placement transforms used to build the batches.
+ for subject: Dictionary in subjects:
+  var base: Vector3 = subject.base
+  var point := Vector2(base.x,base.z)
+  var soil := expansion.terrain_pose(point)
+  grounded = grounded and absf(soil.origin.y-base.y)<.04 and base.y>=19.8
+  grounded = grounded and map.wildlife_habitats.region_at(point)==Landforms.RIDGE_CONIFERS
+  var trail := Landforms.ridge_trail_distance(point)
+  grounded = grounded and trail>2.8 and trail<5.0
+  grounded = grounded and Landforms.trail_cover(point)<.05 and Trails.cover(point)<.05
+ _check(grounded and fixtures==4 and subjects.size()==fixtures and map.field_guide.has_subject("American mountain-ash"),
+  "Four fruiting mountain-ash trees grow in gaps off the spruce–fir switchbacks and register with the field guide")
 
 func _ridge_bluebead_lily(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var count := 0

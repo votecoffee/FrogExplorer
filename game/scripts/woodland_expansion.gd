@@ -4,6 +4,7 @@ const LakeWildlife = preload("res://scripts/lake_wildlife.gd")
 const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
+const MountainAsh = preload("res://scripts/woodland_mountain_ash.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
@@ -594,6 +595,7 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
  _batch(mountain,&"TrailsideRedSpruce",detailed[Trees.SPRUCE],spruce_trailside,Trees.SPRUCE)
  _batch(mountain,&"SpruceFirRegrowth",detailed[Trees.FIR],fir_regrowth,Trees.FIR)
  _ridge_krummholz(mountain,young_fir)
+ _upper_mountain_ash(mountain)
  _tree_roots(roots,Trees.SPRUCE,spruce_trailside)
  _tree_roots(roots,Trees.FIR,fir_regrowth)
  for site: Vector2 in [Landforms.ridge_site(Vector2(-150.5,-168.0)),Landforms.ridge_site(Vector2(-163.5,-151.2))]:
@@ -637,6 +639,43 @@ func _ridge_krummholz(mountain: Node3D, candidates: Array[Transform3D]) -> void:
    if clear:
     poses.append(pose)
   _batch(ledges,labels[form],mesh,poses,Trees.FIR)
+
+func _upper_mountain_ash(mountain: Node3D) -> void:
+ var grove := Node3D.new()
+ grove.name = "MountainAshGrove"
+ mountain.add_child(grove)
+ var bark := ShaderMaterial.new()
+ bark.shader = preload("res://shaders/woodland_mountain_ash_bark.gdshader")
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("attached_leaf",true)
+ leaves.set_shader_parameter("wind_strength",.012)
+ var fruit := StandardMaterial3D.new()
+ fruit.vertex_color_use_as_albedo = true
+ fruit.roughness = .61
+ var singles: Array[Transform3D] = []
+ var forks: Array[Transform3D] = []
+ # These openings sit beside the switchbacks and clear the spruce and fir trunks.
+ var sites := [Vector2(87,137),Vector2(102,107),Vector2(92,136),Vector2(90,137)]
+ for index in sites.size():
+  var point: Vector2 = sites[index]
+  var support := terrain_pose(point)
+  if Landforms.ridge_habitat(support.origin.y)!=Landforms.RIDGE_CONIFERS:
+   continue
+  if ridge_canopy.any(func(trunk: Vector2) -> bool: return point.distance_squared_to(trunk)<6.25):
+   continue
+  var stature: float = [.96,.87,.82,1.08][index]
+  var pose := Transform3D(Basis(Vector3.UP,index*2.399963).scaled_local(Vector3.ONE*stature),
+   support.origin-Vector3.UP*.028)
+  if index%2==0:
+   singles.append(pose)
+  else:
+   forks.append(pose)
+ for form in 2:
+  var mesh := MountainAsh.mesh_for(form==1,bark,leaves,fruit)
+  var label := &"SingleStem" if form==0 else &"ForkedStems"
+  var trees := _batch(grove,label,mesh,singles if form==0 else forks,MountainAsh.SPECIES)
+  if trees:
+   trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[Transform3D]) -> void:
  var occupied: Array[Vector2] = []
