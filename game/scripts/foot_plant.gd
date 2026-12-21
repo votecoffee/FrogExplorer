@@ -12,7 +12,8 @@ const BARK_PROFILES = {
  "whites":{
   "body":Vector2(-.079,-.170),"fore":Vector2(.115,.155),"hind":Vector2(.139,-.012),
   "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0,
-  "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0)},
+  "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0),
+  "trunk_outer_toe_base_degrees":28.0},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.153),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,
@@ -69,6 +70,7 @@ class GripDigit:
  var joint:int
  var tip:int
  var flex_axis:Vector3
+ var base_joint=-1
 
 class Limb:
  var upper:int
@@ -100,6 +102,7 @@ class Limb:
  var swing_fold=0.0
  var fingers:Array[Finger]=[]
  var grip_digits:Array[GripDigit]=[]
+ var outer_hind_toe:GripDigit
 
 var limbs:Array[Limb]=[]
 var digit_surface=GripSurface.new()
@@ -188,7 +191,8 @@ func _bind_grip_digits(rig:Skeleton3D,limb:Limb,side:String,fore:bool,white:bool
   var group="f" if fore else "r"
   for name in ["index","ring","pinky"]:
    var prefix="DEF-%s_%s" % [group,name]
-   _bind_grip_digit(rig,limb,prefix+".001"+side,prefix+".002"+side)
+   var digit=_bind_grip_digit(rig,limb,prefix+".001"+side,prefix+".002"+side)
+   if digit and not fore and name=="pinky":_bind_outer_hind_toe(rig,limb,digit,side)
  else:
   var group="hand" if fore else "foot"
   for i in range(1,5 if fore else 6):
@@ -196,19 +200,30 @@ func _bind_grip_digits(rig:Skeleton3D,limb:Limb,side:String,fore:bool,white:bool
    var prefix="Digit_%s_%d%s" % [group,i,side]
    _bind_grip_digit(rig,limb,prefix,prefix+"_tip")
 
-func _bind_grip_digit(rig:Skeleton3D,limb:Limb,joint_name:String,tip_name:String):
+func _bind_grip_digit(rig:Skeleton3D,limb:Limb,joint_name:String,tip_name:String)->GripDigit:
  var joint=rig.find_bone(joint_name)
  var tip=rig.find_bone(tip_name)
- if joint<0 or tip<0 or rig.get_bone_parent(tip)!=joint or tip==limb.bark_tip:return
+ if joint<0 or tip<0 or rig.get_bone_parent(tip)!=joint or tip==limb.bark_tip:return null
  var base=rig.get_bone_global_rest(joint)
  var ray=rig.get_bone_global_rest(tip).origin-base.origin
  var axis=(base.basis.inverse()*ray.cross(Vector3.DOWN)).normalized()
- if axis.is_zero_approx():return
+ if axis.is_zero_approx():return null
  var digit=GripDigit.new()
  digit.joint=joint
  digit.tip=tip
  digit.flex_axis=axis
  limb.grip_digits.append(digit)
+ return digit
+
+func _bind_outer_hind_toe(rig:Skeleton3D,limb:Limb,digit:GripDigit,side:String):
+ var base=rig.find_bone("DEF-r_palm.004"+side)
+ if base<0 or rig.get_bone_parent(digit.joint)!=base:return
+ var center=limb.bark_tip
+ while center>=0:
+  if center==base:return
+  center=rig.get_bone_parent(center)
+ digit.base_joint=base
+ limb.outer_hind_toe=digit
 
 func climb_cycle_distance(fallback:float)->float:
  return bark_profile.get("cycle_m",fallback)
@@ -519,6 +534,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
  digit_surface.configure(bark_tree.bark_height,radius,radius*WoodlandWorld.TRUNK_TOP_RATIO,WoodlandWorld.TRUNK_SIDES)
  var to_bark=Transform3D(bark_tree.basis,bark_tree.center).inverse()*rig.global_transform
  var digit_limits:Vector2=bark_profile.trunk_digit_bend_degrees*(PI/180.0)
+ var toe_base_limit=deg_to_rad(bark_profile.get("trunk_outer_toe_base_degrees",0.0))
  for limb in limbs:
   var phase=bark_phase+limb.phase_offset
   var step=fposmod(phase,1.0)
@@ -561,7 +577,10 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
   if settled>0.0:
    var center=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
    var contact=1.0-smoothstep(.014,.038,center.distance_to(target)/body_scale)
-   _place_surface_digits(rig,limb,to_bark,settled*bark_blend*contact,digit_limits)
+   var pressure=settled*bark_blend*contact
+   _place_surface_digits(rig,limb,to_bark,pressure,digit_limits)
+   if limb.outer_hind_toe and toe_base_limit>0.0 and not digit_limits.is_zero_approx():
+    _lift_outer_hind_toe(rig,limb.outer_hind_toe,to_bark,pressure,toe_base_limit)
 
 func _limit_pad_turn(rig:Skeleton3D,limb:Limb,target:Vector3,pad:Vector3,base:Quaternion,turn:Quaternion)->Quaternion:
  var upper=rig.get_bone_global_pose(limb.upper).origin
@@ -657,6 +676,33 @@ func _place_surface_digits(rig:Skeleton3D,limb:Limb,to_surface:Transform3D,press
   if bent_shaft<minf(0.0,shaft)-.0005*body_scale:continue
   var authored=rig.get_bone_pose_rotation(digit.joint)
   rig.set_bone_pose_rotation(digit.joint,authored*Quaternion(digit.flex_axis,bend))
+
+func _lift_outer_hind_toe(rig:Skeleton3D,digit:GripDigit,to_bark:Transform3D,pressure:float,limit:float):
+ if pressure<=.001:return
+ var pad=to_bark*rig.get_bone_global_pose(digit.tip).origin
+ var gap=digit_surface.gap(pad)
+ var clearance=float(bark_profile.clearance)*.75*body_scale
+ if not is_finite(gap) or gap>=clearance:return
+ var base=to_bark*rig.get_bone_global_pose(digit.base_joint)
+ var ray=pad-base.origin
+ # Swing the metatarsal toward the outside of the trunk without twisting the toe.
+ var outward=Vector3(pad.x,0.0,pad.z)
+ var axis=ray.cross(outward).normalized()
+ if axis.is_zero_approx():return
+ var fade=1.0-smoothstep(0.0,clearance,gap)
+ var bend=_surface_digit_bend(base.origin,ray,axis,gap,clearance,Vector2(0.0,limit))*pressure*fade
+ if is_zero_approx(bend):return
+ var turn=Quaternion(axis,bend)
+ var raised_gap=digit_surface.gap(base.origin+turn*ray)
+ if not is_finite(raised_gap) or raised_gap<=gap:return
+ var knuckle=to_bark*rig.get_bone_global_pose(digit.joint).origin
+ for shaft:Vector3 in [base.origin.lerp(knuckle,.5),knuckle,knuckle.lerp(pad,.5)]:
+  var before=digit_surface.gap(shaft)
+  var after=digit_surface.gap(base.origin+turn*(shaft-base.origin))
+  if after<minf(0.0,before)-.0005*body_scale:return
+ var local_axis=(base.basis.inverse()*axis).normalized()
+ var authored=rig.get_bone_pose_rotation(digit.base_joint)
+ rig.set_bone_pose_rotation(digit.base_joint,authored*Quaternion(local_axis,bend))
 
 static func branch_pad_gap(point:Vector3,mesh:CylinderMesh)->float:
  point.y+=mesh.height*.5

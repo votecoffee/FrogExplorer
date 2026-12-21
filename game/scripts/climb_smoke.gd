@@ -12,6 +12,7 @@ var failures=[]
 var bark_coverage={}
 var bark_errors=[]
 var bark_digit_errors:Array[float]=[]
+var outer_hind_toe_clearances:Array[float]=[]
 var bark_measurements={}
 var grab_position_change=0.0
 var grab_rotation_change=0.0
@@ -409,6 +410,7 @@ func sample_bark_contacts():
    var outward:Vector3=tree.basis*Vector3(local.x,0.0,local.z).normalized()
    var clearance=(pad-WoodlandWorld.bark_point(tree,pad,0.0)).dot(outward)/size
    bark_digit_errors.append(absf(clearance-plant.bark_profile.clearance))
+   if digit==limb.outer_hind_toe:outer_hind_toe_clearances.append(clearance)
 
 func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  hold(Vector2.ZERO)
@@ -422,22 +424,29 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  bark_coverage.clear()
  bark_errors.clear()
  bark_digit_errors.clear()
+ outer_hind_toe_clearances.clear()
  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
  await step(99)
  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
  var sum:float=bark_digit_errors.reduce(func(total,value):return total+value,0.0)
  return {"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":bark_errors.max() if not bark_errors.is_empty() else INF,
-  "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size()}
+  "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size(),
+  "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null}
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  var species:Dictionary=FrogPilot.SPECIES[pilot.species]
  var baseline:Dictionary
+ var distal_only:Dictionary
  if label=="ascent":
   var plant=pilot.foot_plant
   var profile:Dictionary=plant.bark_profile
   plant.bark_profile=profile.duplicate()
   plant.bark_profile.trunk_digit_bend_degrees=Vector2.ZERO
   baseline=await measure_bark_traverse(move,strafe,height)
+  if profile.has("trunk_outer_toe_base_degrees"):
+   plant.bark_profile=profile.duplicate()
+   plant.bark_profile.trunk_outer_toe_base_degrees=0.0
+   distal_only=await measure_bark_traverse(move,strafe,height)
   plant.bark_profile=profile
  var result=await measure_bark_traverse(move,strafe,height)
  bark_measurements[species.file+" / "+label]=result
@@ -448,6 +457,12 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
   check(result.outer_pad_samples>0 and baseline.outer_pad_samples>0
    and result.mean_normalized_outer_pad_error_m<.8*baseline.mean_normalized_outer_pad_error_m,
    species.name+" adjusts its outer pads to the bark during ascent")
+ if not distal_only.is_empty():
+  var before=distal_only.minimum_outer_hind_toe_clearance_m
+  var after=result.minimum_outer_hind_toe_clearance_m
+  result.distal_only_outer_hind_toe_clearance_m=before
+  check(before!=null and after!=null and after>=minf(0.0,.5*before),
+   species.name+" improves bark clearance at the outer hind toes during ascent")
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
