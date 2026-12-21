@@ -1154,6 +1154,8 @@ func check_tree_frog_perch_grip():
  var perch=game.woodland.get_node("ClimbableTree_01/WestBankBranch") as MeshInstance3D
  var world=game.woodland as WoodlandWorld
  var branch:StaticBody3D=world.trees[1].perch.collider
+ var branch_mesh=perch.mesh as CylinderMesh
+ var to_branch=perch.global_transform.affine_inverse()
  var center=perch.global_position+Vector3.RIGHT*.35
  var hit=world.ground_hit(center+Vector3.UP*.70,center.y-.40,1,[pilot.get_rid()])
  if hit.is_empty() or hit.collider!=branch:
@@ -1170,6 +1172,7 @@ func check_tree_frog_perch_grip():
   var rig=pilot.skeleton
   var plant=pilot.foot_plant
   var placed:Dictionary
+  var outer_pads:Dictionary
   var measure=func():
    for limb in plant.limbs:
     if not limb.planted or limb.branch!=branch or limb.weight<.8:continue
@@ -1177,10 +1180,17 @@ func check_tree_frog_perch_grip():
     var normal=(pad.basis*limb.bark_pad_up).normalized()
     if pad.origin.distance_to(limb.anchor)<.025 and normal.dot(limb.branch_normal)>.87:
      placed[limb.bark_tip]=true
+    if plant.standing:
+     for digit in limb.grip_digits:
+      var point=to_branch*rig.to_global(rig.get_bone_global_pose(digit.tip).origin)
+      var gap=FrogPilot.FootPlant.branch_pad_gap(point,branch_mesh)
+      if absf(gap-float(plant.bark_profile.clearance))<.004:outer_pads[digit.tip]=true
   rig.skeleton_updated.connect(measure)
   await step(3)
   check(on_perch(perch) and plant.limbs.all(func(limb):return limb.planted and limb.branch==branch)
    and placed.size()>=3,name+" settles its pads around the branch crown")
+  check(outer_pads.size()>=(11 if species==3 else 12),
+   name+" seats its outer pads along the curve of the branch")
   placed.clear()
   hold(Vector2.LEFT*.55)
   await step(100)

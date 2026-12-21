@@ -526,6 +526,11 @@ wide foot placement moves inward across the branch when it needs a
 foothold. The wrist or ankle turns the planted pad toward the bark
 within the reach of the limb.
 
+Once the center pad lands, the articulated outer digits flex or extend
+independently to follow the curvature at each pad. White’s fingers have a
+smaller range of closure. The correction fades as the foot leaves the
+branch, and the center digit continues to carry the limb target.
+
 [White’s tree frog filmed walking on a narrow dowel, figure 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC2732040/#fig05) ·
 [HHMI photographs of a red-eyed tree frog gripping a branch](https://www.beautifulbiology.org/media-detail/seeing-red)
 

@@ -11,10 +11,12 @@ const BARK_SWING_LIFT = .030
 const BARK_PROFILES = {
  "whites":{
   "body":Vector2(-.079,-.170),"fore":Vector2(.115,.155),"hind":Vector2(.139,-.012),
-  "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0},
+  "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0,
+  "digit_bend_degrees":Vector2(-16.0,30.0)},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.153),"hind":Vector2(.105,-.045),
-  "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0},
+  "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,
+  "digit_bend_degrees":Vector2(-24.0,32.0)},
 }
 const TOAD_STRIDE = {
  "cycle_m":.15,"max_cycles_per_second":3.6,"stance_start":.25,"hind_phase_lead":.25,
@@ -43,6 +45,11 @@ class Finger:
  var fan_axis:Vector3
  var bend_axis:Vector3
  var gather:float
+
+class GripDigit:
+ var joint:int
+ var tip:int
+ var flex_axis:Vector3
 
 class Limb:
  var upper:int
@@ -73,6 +80,7 @@ class Limb:
  var swing_clearance=0.0
  var swing_fold=0.0
  var fingers:Array[Finger]=[]
+ var grip_digits:Array[GripDigit]=[]
 
 var limbs:Array[Limb]=[]
 var body_scale=1.0
@@ -153,6 +161,34 @@ func _bind_bark_pads(rig:Skeleton3D,white:bool):
    if pad>=0:limb.bark_tip=pad
   var pad_rest=rig.get_bone_global_rest(limb.bark_tip)
   limb.bark_pad_up=(pad_rest.basis.inverse()*Vector3.UP).normalized()
+  _bind_grip_digits(rig,limb,side,fore,white)
+
+func _bind_grip_digits(rig:Skeleton3D,limb:Limb,side:String,fore:bool,white:bool):
+ if white:
+  var group="f" if fore else "r"
+  for name in ["index","ring","pinky"]:
+   var prefix="DEF-%s_%s" % [group,name]
+   _bind_grip_digit(rig,limb,prefix+".001"+side,prefix+".002"+side)
+ else:
+  var group="hand" if fore else "foot"
+  for i in range(1,5 if fore else 6):
+   if i==3:continue
+   var prefix="Digit_%s_%d%s" % [group,i,side]
+   _bind_grip_digit(rig,limb,prefix,prefix+"_tip")
+
+func _bind_grip_digit(rig:Skeleton3D,limb:Limb,joint_name:String,tip_name:String):
+ var joint=rig.find_bone(joint_name)
+ var tip=rig.find_bone(tip_name)
+ if joint<0 or tip<0 or rig.get_bone_parent(tip)!=joint or tip==limb.bark_tip:return
+ var base=rig.get_bone_global_rest(joint)
+ var ray=rig.get_bone_global_rest(tip).origin-base.origin
+ var axis=(base.basis.inverse()*ray.cross(Vector3.DOWN)).normalized()
+ if axis.is_zero_approx():return
+ var digit=GripDigit.new()
+ digit.joint=joint
+ digit.tip=tip
+ digit.flex_axis=axis
+ limb.grip_digits.append(digit)
 
 func climb_cycle_distance(fallback:float)->float:
  return bark_profile.get("cycle_m",fallback)
@@ -558,6 +594,61 @@ func _place_branch_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pre
   turn=Quaternion.IDENTITY.slerp(Quaternion(authored,normal),pressure*minf(1.0,maximum/angle))
  turn=_limit_pad_turn(rig,limb,target,pad.origin,Quaternion.IDENTITY,turn)
  _place_limb(rig,limb,target,weight,turn,limb.bark_tip)
+ _place_branch_digits(rig,limb,weight*pressure)
+
+func _place_branch_digits(rig:Skeleton3D,limb:Limb,pressure:float):
+ if pressure<=.001 or not is_instance_valid(limb.branch):return
+ var support=limb.branch.get_parent() as MeshInstance3D
+ if not support:return
+ var mesh=support.mesh as CylinderMesh
+ if not mesh:return
+ var to_branch=support.global_transform.affine_inverse()*rig.global_transform
+ var limits:Vector2=bark_profile.digit_bend_degrees*(PI/180.0)
+ var clearance:float=bark_profile.clearance*body_scale
+ for digit in limb.grip_digits:
+  var joint=to_branch*rig.get_bone_global_pose(digit.joint)
+  var pad=to_branch*rig.get_bone_global_pose(digit.tip).origin
+  var ray=pad-joint.origin
+  var gap=branch_pad_gap(pad,mesh)
+  if not is_finite(gap) or absf(clearance-gap)<.0015*body_scale:continue
+  var axis=(joint.basis*digit.flex_axis).normalized()
+  var bend=_branch_digit_bend(mesh,joint.origin,ray,axis,gap,clearance,limits)*pressure
+  if is_zero_approx(bend):continue
+  var shaft=branch_pad_gap(joint.origin+ray*.5,mesh)
+  var bent_shaft=branch_pad_gap(joint.origin+Quaternion(axis,bend)*ray*.5,mesh)
+  if bent_shaft<minf(0.0,shaft)-.0005*body_scale:continue
+  var authored=rig.get_bone_pose_rotation(digit.joint)
+  rig.set_bone_pose_rotation(digit.joint,authored*Quaternion(digit.flex_axis,bend))
+
+static func branch_pad_gap(point:Vector3,mesh:CylinderMesh)->float:
+ var height=point.y/mesh.height+.5
+ if height<0.0 or height>1.0:return INF
+ # The convex perch and the mesh share flat faces on the tapered cylinder.
+ var sector=TAU/mesh.radial_segments
+ var angle=(floorf(atan2(point.x,point.z)/sector)+.5)*sector
+ var face_distance=lerpf(mesh.bottom_radius,mesh.top_radius,height)*cos(sector*.5)
+ return point.x*sin(angle)+point.z*cos(angle)-face_distance
+
+func _branch_digit_bend(mesh:CylinderMesh,pivot:Vector3,ray:Vector3,axis:Vector3,
+ gap:float,clearance:float,limits:Vector2)->float:
+ var direction=signf(clearance-gap)
+ var nearest_gap=gap
+ var best_angle=0.0
+ for limit:float in [limits.x,limits.y]:
+  var endpoint=branch_pad_gap(pivot+Quaternion(axis,limit)*ray,mesh)
+  if not is_finite(endpoint) or (endpoint-nearest_gap)*direction<=0.0:continue
+  best_angle=limit
+  nearest_gap=endpoint
+ if (nearest_gap-clearance)*direction<=0.0:return best_angle
+ # Stop at the first pad contact along the authored flexion arc.
+ var low=0.0
+ var high=best_angle
+ for iteration in range(6):
+  var angle=(low+high)*.5
+  var sample=branch_pad_gap(pivot+Quaternion(axis,angle)*ray,mesh)
+  if is_finite(sample) and (sample-clearance)*direction<0.0:low=angle
+  else:high=angle
+ return low if direction<0.0 else high
 
 func _place_walking_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float):
  var turn=Quaternion.IDENTITY
