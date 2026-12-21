@@ -3064,6 +3064,42 @@ func _ridge_pollinators(map: WoodlandWorld) -> void:
  _check(contact_mesh,"Bilberry nectar anchors sit on the flower mouths and the fruiting variant has no anchors")
  _check(forms_fit,"Bog bilberry has pale leaf undersides, scaled buds, hanging flowers and waxy fruit forms")
 
+func _cinnamon_fern(map: WoodlandWorld) -> void:
+ const CinnamonFern = preload("res://scripts/woodland_cinnamon_fern.gd")
+ var population := map.habitat_population
+ var crowns := 0
+ var on_banks := true
+ for bed: Dictionary in population.plant_beds:
+  if bed.species!=Plants.CINNAMON_FERN:
+   continue
+  for pose: Transform3D in bed.plants:
+   crowns += 1
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(at,&"maple_swamp",WoodlandWorld.HabitatPopulation.Medium.BANK,Vector2(.06,.34))
+   on_banks = on_banks and absf(pose.origin.y-soil.origin.y)<.015
+   on_banks = on_banks and WoodlandWorld.WoodlandWetlands.ROOT_MOUNDS.any(func(mound: Vector4) -> bool:
+    var distance := at.distance_to(Vector2(mound.x,mound.y))
+    return distance>.53 and distance<1.45)
+ var subjects: Array = map.field_guide.fixed_by_species.get("Cinnamon fern",[])
+ var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds/maple_swamp")
+ var forms := true
+ var instanced := 0
+ for variant in 3:
+  var label := "CinnamonFern" if variant==0 else "CinnamonFern_%d"%(variant+1)
+  var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null:
+   forms = false
+   continue
+  instanced += batch.multimesh.instance_count
+  var mesh := batch.multimesh.mesh
+  var channel: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var spore_count := 0
+  for hint in channel:
+   spore_count += int(is_equal_approx(hint.y,CinnamonFern.SPORE_MARK))
+  forms = forms and (spore_count>100)==(variant<2) and mesh.get_aabb().size.y>.40
+ _check(on_banks and crowns==13 and subjects.size()==crowns and instanced==crowns and forms,
+  "Maple Swamp cinnamon fern crowns sit on damp soil and spawn mature and spring forms with guide sightings")
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -4615,6 +4651,7 @@ func _run() -> void:
  root.add_child(game)
  await process_frame
  _habitat_population(game.woodland)
+ _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame
  await physics_frame

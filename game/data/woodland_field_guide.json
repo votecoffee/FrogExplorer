@@ -1450,6 +1450,68 @@
         }
       ]
     },
+    "Cinnamon fern": {
+      "scientific_name": "Osmundastrum cinnamomeum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "cinnamon-fern-crown.jpg",
+          "text": "Arching green fronds surround the shorter rust-brown spore stalks.",
+          "credit": "James St. John",
+          "license": "CC BY 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Osmundastrum_cinnamomeum_(cinnamon_fern)_(Newark,_Ohio,_USA)_1_(27752628721).jpg",
+          "detail": "habit"
+        },
+        {
+          "type": "photo",
+          "file": "cinnamon-fern-spore-frond.jpg",
+          "text": "Young, tightly packed green spore cases on an upright fertile frond. They turn cinnamon-brown as the frond matures.",
+          "credit": "Ushakaron",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Osmundastrum_cinnamomeum_Fertile_Frond.jpg",
+          "detail": "spores"
+        },
+        {
+          "type": "photo",
+          "file": "cinnamon-fern-fiddlehead.jpg",
+          "text": "A close-up of a spring fiddlehead covered in fine woolly hairs.",
+          "credit": "Helen Lowe Metzman / USGS Bee Inventory and Monitoring Lab",
+          "license": "Public domain · resized",
+          "url": "https://www.usgs.gov/media/images/osmundastrum-cinnamomeum-cinnamon-fern-howard-county-md",
+          "detail": "fiddlehead"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for clumps on damp soil in shaded swamps, along wooded shores, and at bog margins. In Woodland, check the raised banks and root mounds in Maple Swamp."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The broad green fronds arch outward from one crown. Look for deeply lobed leaflets and small tawny tufts underneath where the lower leaflets meet the stem."
+        },
+        {
+          "type": "text",
+          "title": "Spore-bearing fronds",
+          "text": "Shorter, upright fronds grow from the center. They start green, then turn cinnamon-brown as the densely packed spore cases mature."
+        },
+        {
+          "type": "text",
+          "title": "Spring growth",
+          "text": "Young fronds emerge as coiled fiddleheads covered in pale or rusty woolly hairs."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Ferns · Cinnamon fern",
+          "url": "https://www.wildadirondacks.org/adirondack-ferns-cinnamon-fern-osmundastrum-cinnamomeum.html"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Cinnamon fern",
+          "url": "https://gobotany.nativeplanttrust.org/species/osmundastrum/cinnamomeum/"
+        }
+      ]
+    },
     "Common duckweed": {
       "scientific_name": "Lemna minor",
       "content": [

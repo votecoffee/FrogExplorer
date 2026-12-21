@@ -106,6 +106,13 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector2(95.43,121.48),Vector2(89.89,129.15),Vector2(80.05,123.88)]:
   _plant_plot([Landforms.RIDGE_CONIFERS,Plants.PAINTED_TRILLIUM,center,
    Vector2(.49,.43),Medium.DRY,Vector2(14.12,27.81),3],layout)
+ # Cinnamon fern crowns grow on the damp flanks of raised swamp mounds.
+ for center: Vector2 in [Vector2(10.28,-29.36),Vector2(12.54,-28.57),Vector2(15.839,-29.186),
+  Vector2(17.269,-32.904),Vector2(19.02,-33.62),Vector2(11.37,-34.82),
+  Vector2(14.035,-35.935),Vector2(8.571,-32.306),Vector2(6.31,-39.42),
+  Vector2(9.49,-43.2),Vector2(11.32,-39.42),Vector2(6.12,-44.52),Vector2(9.62,-45.52)]:
+  _plant_plot([&"maple_swamp",Plants.CINNAMON_FERN,center,
+   Vector2(.19,.16),Medium.BANK,Vector2(.06,.34),1],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:

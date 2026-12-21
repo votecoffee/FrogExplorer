@@ -36,6 +36,7 @@ const PLANT_NAMES := {
  &"StripedMaple":"Striped maple",
  &"CanadaMayflower":"Canada mayflower",
  &"PaintedTrillium":"Painted trillium",
+ &"CinnamonFern":"Cinnamon fern",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock", &"NorthernPipewort":"Northern pipewort",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
