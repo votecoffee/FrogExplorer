@@ -6,7 +6,6 @@ const CRICKET := &"Cricket"
 const TIGER_BEETLE := &"BeachTigerBeetle"
 const WATER_BUG := &"WaterBug"
 const ANT := &"Ant"
-const PILLBUG := &"RolyPoly"
 const WORM := &"Earthworm"
 const INK := Color("#2c221f")
 
@@ -23,7 +22,6 @@ static func sheet(kind: StringName) -> ImageTexture:
    TIGER_BEETLE: _tiger_beetle(image,frame,stride)
    WATER_BUG: _water_bug(image,frame,stride)
    ANT: _ant(image,frame,stride)
-   PILLBUG: _pillbug(image,frame,stride)
    WORM: _worm(image,frame)
  image.fix_alpha_edges()
  image.generate_mipmaps()
@@ -115,26 +113,6 @@ static func _ant(image: Image, frame: int, stride: float) -> void:
  _oval(image,frame,Vector2(.5,.271),Vector2(.101,.112),0.0,Color("#3a2a24"))
  for side: float in [-1.0,1.0]:
   _oval(image,frame,Vector2(.5+side*.080,.249),Vector2(.018,.023),0.0,INK)
-
-static func _pillbug(image: Image, frame: int, stride: float) -> void:
- if frame==3:
-  _oval(image,frame,Vector2(.50,.50),Vector2(.252,.258),0.0,Color("#41434a"))
-  for band in 5:
-   _oval(image,frame,Vector2(.48+band*.016,.37+band*.057),Vector2(.183-band*.027,.077),band*.23,Color("#68666c").lightened(.036*band))
-  return
- for side: float in [-1.0,1.0]:
-  for leg in 7:
-   var y := .27+leg*.071
-   var kick := side*stride*(1.0 if leg%2==0 else -1.0)*.029
-   _line(image,frame,Vector2(.5+side*.118,y),Vector2(.5+side*.236,y+.045+kick),.017,Color("#333139"))
-  _leg(image,frame,Vector2(.5+side*.048,.213),Vector2(.5+side*.117,.123),
-   Vector2(.5+side*.141,.088),.013,Color("#333139"))
- _oval(image,frame,Vector2(.50,.505),Vector2(.197,.320),0.0,Color("#41434a"))
- for band in 8:
-  var width := .168+.028*sin(band*PI/7.0)
-  var center := Vector2(.5,.224+band*.071)
-  _oval(image,frame,center+Vector2(0,.012),Vector2(width,.050),0.0,Color("#36363e"))
-  _oval(image,frame,center,Vector2(width,.049),0.0,Color("#57565e").lightened(.035*sin(band*.93)))
 
 static func _worm(image: Image, frame: int) -> void:
  var points := PackedVector2Array()

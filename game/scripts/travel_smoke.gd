@@ -2951,9 +2951,9 @@ func check_woodland_fauna(pond: WoodlandWorld) -> void:
   "The snake slithers, opossum walks, woodpecker pecks, ants march and monarch wings move")
  small.seconds = 6.1
  small._process(0.0)
- check(small.pillbugs[0].sprite.frame==3 and small.worms[0].sprite.hframes==4
+ check(small.pillbugs[0].node.curl>.98 and small.pillbugs[0].node.hips.size()==14 and small.worms[0].sprite.hframes==4
   and small.water_bugs[0].sprite.hframes==4,
-  "Pillbugs curl and earthworms and water bugs have animated sprite frames")
+  "Pill bugs curl their articulated plates and the earthworm and water bug sprites animate")
  land.seconds = clock
  small.seconds = small_clock
  land._process(0.0)

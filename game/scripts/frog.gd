@@ -693,6 +693,7 @@ func _request_jump():
    if mode!="SWIM" and is_on_floor():velocity.y=.87*metrics.factor
   else:
    action_name="Wildlife_Brace";action_timer=.68
+   if animal_avatar.animal is Wildlife.Pillbug:action_timer=Wildlife.Pillbug.CURL_TIME
   return
  if animal_avatar and animal_avatar.controls.get("x")=="shell":
   if mode=="SWIM":
@@ -1301,6 +1302,8 @@ func _physics_process(delta):
  var remote=controls.velocity_active()
  var frozen=action_timer>0 and action_name in ["Croak",FEED_CLIP]+SILLY
  if frozen:m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
+ if animal_avatar and animal_avatar.animal is Wildlife.Pillbug and action_name=="Wildlife_Brace" and action_timer>0.:
+  m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  var move_command=Vector2(controls.remote_velocity.y,-controls.remote_velocity.x) if remote else m
  var wants_step: bool = move_command.length()>.035 or absf(aux.x)>.1 or (remote and absf(controls.remote_velocity.w)>.1)
  var end_feint: bool = opossum and action_name=="Wildlife_Play" and action_timer>0. and (

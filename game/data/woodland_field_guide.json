@@ -4667,12 +4667,17 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "This terrestrial isopod is a crustacean with seven pairs of walking legs as an adult. A pill bug can curl into a tight ball."
+          "text": "This terrestrial isopod is a crustacean with seven pairs of walking legs as an adult. A pill bug can curl into a tight ball, tucking its legs and antennae beneath the overlapping plates. It mostly eats decaying plant material such as damp fallen leaves."
         },
         {
           "type": "link",
           "title": "Animal Diversity Web",
           "url": "https://animaldiversity.org/accounts/Armadillidium_vulgare/"
+        },
+        {
+          "type": "link",
+          "title": "UC IPM on pill bugs and sowbugs",
+          "url": "https://ipm.ucanr.edu/home-and-landscape/pillbugs-and-sowbugs/"
         }
       ]
     },

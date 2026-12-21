@@ -22,6 +22,7 @@ const PROFILES := {
  "atlas-moth":{"volume":-38.0,"reach":1.55,"unit_size":.27,"event":&"wing","duration":.077},
  "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
  "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":SPIDER_SCRAPE},
+ "pill-bug-litter":{"volume":-43.0,"reach":1.0,"unit_size":.18,"event":&"step","duration":.091,"contact":Vector3(.22,390.,104.)},
  "water-strider-contact":{"volume":-45.0,"reach":1.35,"unit_size":.18,"event":&"step","duration":.086,"contact":Vector3(.31,720,139)},
  "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
  "jewel-beetle":{"volume":-46.0,"reach":.70,"unit_size":.16,"event":&"step","duration":.041,"contact":Vector3(.41,738,92)},
@@ -191,7 +192,7 @@ static func _synthesize(source: String) -> AudioStreamWAV:
      var fundamental := .35*sin(TAU*129.*time)*exp(-time*16.)
      var overtones := (.19*sin(TAU*198.*time)+.11*sin(TAU*287.*time))*exp(-time*33.)
      amplitude = attack*release*(fundamental+overtones+.29*(grain-air)*exp(-time*97.))
-    "water-strider-contact","jewel-beetle","red-ladybug","black-garden-ant","green-praying-mantis":
+    "pill-bug-litter","water-strider-contact","jewel-beetle","red-ladybug","black-garden-ant","green-praying-mantis":
      var grain := random.randf_range(-1.0,1.0)
      air = lerpf(air,grain,contact.x)
      var end := float(settings.duration)

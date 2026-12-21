@@ -10,7 +10,7 @@ const Pond := preload("res://scripts/pond_wildlife.gd")
 const Visitors := preload("res://scripts/woodland_visitors.gd")
 const Jewelwings := preload("res://scripts/woodland_ebony_jewelwings.gd")
 
-class FlowerFixture extends SmallFauna:
+class SmallFaunaFixture extends SmallFauna:
  func _ready() -> void:
   set_process(false)
 class StriderFixture extends Visitors:
@@ -238,7 +238,7 @@ func _cecropia(stage: Node3D, require_models: bool) -> void:
 
 
 func _monarch_rest_and_feed(stage: Node3D, require_models: bool) -> void:
- var fixture := FlowerFixture.new()
+ var fixture := SmallFaunaFixture.new()
  stage.add_child(fixture)
  fixture._add_flier(fixture.butterflies,"MonarchButterfly",Vector2.ZERO,SmallFauna.Wings.woodland_wing(false),Color("#302523"),.86)
  var actor: Dictionary = fixture.butterflies[0]
@@ -298,7 +298,7 @@ func _darner_perch(stage: Node3D) -> void:
 
 
 func _bumblebee_landings(stage: Node3D) -> void:
- var flowers := FlowerFixture.new()
+ var flowers := SmallFaunaFixture.new()
  stage.add_child(flowers)
  var stops := PackedVector3Array([Vector3(.4,.22,.2),Vector3(.8,.26,.5)])
  flowers._add_bumblebee(stops)
@@ -404,6 +404,41 @@ func _jewelwing_motion(stage: Node3D) -> void:
  creek.free()
 
 
+func _pillbug_defense(stage: Node3D) -> void:
+ var ground := SmallFaunaFixture.new()
+ ground.terrain_at = func(point: Vector2) -> Transform3D:
+  return Transform3D(Basis.IDENTITY,Vector3(point.x,0.,point.y))
+ stage.add_child(ground)
+ ground._add_pillbug(Vector2(.25,.60))
+ ground.seconds = 1.65
+ ground._roll_pillbugs(.02)
+ var bug: SmallFauna.Pillbug = ground.pillbugs[0].node
+ var first := bug.hips[0].rotation.x
+ ground.seconds += .27
+ ground._roll_pillbugs(.10)
+ _check(bug.knees.size()==14 and absf(bug.hips[0].rotation.x-first)>.025,
+  "Resident pill bug advances fourteen legs in staggered steps")
+ var place := bug.position
+ ground.pillbug_observers = PackedVector3Array([bug.global_position+Vector3.RIGHT*.19])
+ for tick in 15:
+  ground.seconds += .025
+  ground._roll_pillbugs(.025)
+ _check(bug.curl>.98 and bug.position.distance_to(place)<.002,
+  "A nearby player makes the pill bug retract in place")
+ var gap: float = bug.plates.front().position.distance_to(bug.plates.back().position)
+ _check(gap<SmallFauna.Pillbug.SPACING*1.1 and absf(bug.hips[0].rotation.z)>1.30 and
+  bug.antennae[0].rotation.x< -1.40,"The front and rear plates meet around the retracted appendages")
+ ground.pillbug_observers = PackedVector3Array()
+ for tick in 84:
+  ground.seconds += .025
+  ground._roll_pillbugs(.025)
+ _check(bug.curl<.02 and bug.position.distance_to(place)>.016,
+  "The pill bug uncurls and resumes its original litter route")
+ _check(Vector2(bug.position.x-.25,bug.position.z-.60).length()<=.201,
+  "The pill bug remains on its original patrol")
+ ground.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -471,5 +506,6 @@ func _run() -> void:
  _bumblebee_landings(moth_stage)
  _strider_strokes(moth_stage)
  _jewelwing_motion(moth_stage)
+ _pillbug_defense(moth_stage)
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

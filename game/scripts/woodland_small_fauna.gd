@@ -10,6 +10,7 @@ const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
 const Checkerspot = preload("res://scripts/woodland_fen_checkerspot.gd")
 const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
+const Pillbug := preload("res://scripts/woodland_pillbug.gd")
 const CRICKET_HOMES := [Vector2(2.75,4.16),Vector2(-2.12,3.72),Vector2(-1.32,-3.76),
  Vector2(20.2,-7.2),Vector2(32.7,-10.9),Vector2(111.4,19.1),Vector2(116.6,22.5)]
 const PILLBUG_HOMES := [Vector2(-.59,3.60),Vector2(-3.13,2.91),Vector2(4.60,1.06),
@@ -32,6 +33,7 @@ var shore_beetles: Array[Dictionary] = []
 var water_bugs: Array[Dictionary] = []
 var ants: Array[Dictionary] = []
 var pillbugs: Array[Dictionary] = []
+var pillbug_observers := PackedVector3Array()
 var worms: Array[Dictionary] = []
 var moths: Array[Dictionary] = []
 var butterflies: Array[Dictionary] = []
@@ -64,9 +66,8 @@ func _ready() -> void:
    var actor := _critter("Ant",ants.size(),trail,ant,.061)
    actor.phase = index*TAU/7.0
    ants.append(actor)
- var pillbug := Sprites.sheet(Sprites.PILLBUG)
  for home in PILLBUG_HOMES:
-  pillbugs.append(_critter("RolyPoly",pillbugs.size(),home,pillbug,.100))
+  _add_pillbug(home)
  var worm := Sprites.sheet(Sprites.WORM)
  for home in WORM_HOMES:
   worms.append(_critter("Earthworm",worms.size(),home,worm,.176))
@@ -198,7 +199,7 @@ func _process(delta: float) -> void:
  _scurry_beetles()
  _swim_water_bugs()
  _march_ants()
- _roll_pillbugs()
+ _roll_pillbugs(delta)
  _inch_worms()
  _fly(moths,true,delta)
  _fly(butterflies,false,delta)
@@ -252,16 +253,38 @@ func _march_ants() -> void:
   if actor.model != null:
    Models.pose(actor.model,(seconds+actor.phase)*56.0)
 
-func _roll_pillbugs() -> void:
+func _add_pillbug(home: Vector2) -> void:
+ var insect := Pillbug.new()
+ insect.name = "RolyPoly_%02d"%(pillbugs.size()+1)
+ insect.build()
+ add_child(insect)
+ _field_tag(insect,Pillbug.ID,.013)
+ pillbugs.append({"node":insect,"home":home,"phase":pillbugs.size()*1.14,
+  "pause":0.,"guard":0.,"alert_until":-INF})
+
+
+func _roll_pillbugs(delta: float) -> void:
+ var audible := DisplayServer.get_name()!="headless"
  for actor in pillbugs:
   const CYCLE := 7.8
-  var time: float = seconds+actor.phase
+  var bug: Pillbug = actor.node
+  var near := nearest_frog(bug.global_position,pillbug_observers,1.1)
+  if delta>0. and near.distance_squared_to(bug.global_position)<.34*.34:
+   actor.alert_until = seconds+1.25
+  var alert: bool = seconds<float(actor.alert_until)
+  actor.guard = move_toward(actor.guard,float(alert),delta*(4.75 if alert else 2.85))
+  if alert or actor.guard>.06:actor.pause += delta
+  var time: float = seconds+actor.phase-actor.pause
   var beat := fposmod(time,CYCLE)
   var turning := smoothstep(.12,4.70,beat)
   var angle: float = (floorf(time/CYCLE)+turning)*.92+actor.phase
   var point: Vector2 = actor.home+Vector2.from_angle(angle)*.20
-  _surface_actor(actor.node,point,Vector2(-sin(angle),cos(angle)),.011)
-  actor.sprite.frame = 3 if beat>5.08 and beat<7.05 else floori(time*8.0)%3
+  _surface_actor(bug,point,Vector2(-sin(angle),cos(angle)),.0006)
+  var curl := smoothstep(4.79,5.13,beat)*(1.-smoothstep(6.71,7.20,beat))
+  var march := smoothstep(.12,.62,beat)*(1.-smoothstep(4.18,4.70,beat))
+  bug.sample(delta,.51*march*(1.-float(actor.guard)),maxf(curl,float(actor.guard)),
+   0.,.21*(1.-march),0.,audible and near.is_finite())
+
 
 func _inch_worms() -> void:
  for actor in worms:

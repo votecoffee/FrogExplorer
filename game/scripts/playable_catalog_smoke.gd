@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 79 types.
+## Run after importing the local model pack. --require-models asserts all 80 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -104,6 +104,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+ if avatar.animal is Wildlife.Pillbug:
+  var bug: Wildlife.Pillbug = avatar.animal
+  result.append_array([bug.hips[0].rotation,bug.palps[0].rotation,bug.antennae[0].rotation,bug.curl])
  if avatar.animal is Wildlife.Strider:
   var skater: Wildlife.Strider = avatar.animal
   result.append_array([skater.head.rotation,skater.antennae[0].rotation,skater.feet[0].pad.position,
@@ -142,6 +145,9 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ elif a.animal is Wildlife.Pillbug:
+  var bug: Wildlife.Pillbug = a.animal
+  expect(bug.plates.size()==9 and bug.hips.size()==14 and bug.knees.size()==14,name+" mounts nine plated regions and fourteen legs")
  elif a.animal is Wildlife.Strider:
   var skater: Wildlife.Strider = a.animal
   expect(skater.feet.size()==6 and skater.antennae.size()==2,name+" mounts its modeled legs")
@@ -282,7 +288,17 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    if a.imported and a.imported.feline:check_feline_jump(a,name)
    if a.imported and a.imported.cervid:check_cervid_jump(a,name)
   "burst":expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
-  "brace":expect(pilot.action_name=="Wildlife_Brace",name+" brace")
+  "brace":
+   expect(pilot.action_name=="Wildlife_Brace",name+" brace")
+   if a.animal is Wildlife.Pillbug:
+    var bug: Wildlife.Pillbug = a.animal
+    var spread: float = bug.plates.front().position.distance_to(bug.plates.back().position)
+    a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.5)
+    expect(bug.curl>.98 and bug.plates.front().position.distance_to(bug.plates.back().position)<spread*.20
+     and absf(bug.hips[0].rotation.z)>1.3,name+" closes its plates around the legs")
+    a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,0.)
+    expect(bug.curl<.01 and bug.plates.front().position.distance_to(bug.plates.back().position)>spread*.97,
+     name+" opens the plates again after the curl")
  pilot.reset_position()
  if a.animal is Wildlife.Strider:check_strider_surface(pilot)
  check_meal(pilot)
@@ -1494,7 +1510,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID,Wildlife.Jewelwing.ID] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID,Wildlife.Jewelwing.ID,Wildlife.Pillbug.ID] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1513,7 +1529,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==79),"complete roster")
+ expect(checked>=6 and (not all_models or checked==80),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

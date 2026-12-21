@@ -28,6 +28,7 @@ const AERIAL_HUNTS := {
 }
 const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
 const Strider := preload("res://scripts/woodland_water_strider.gd")
+const Pillbug := preload("res://scripts/woodland_pillbug.gd")
 const BUMBLEBEE_ACTIONS := {
  "x":"flight","swim":"none","climb":false,"voice":Bumblebee.SOURCE,"call":"Buzz",
  "feed":"Sip nectar","feed_time":Bumblebee.FEED_TIME,"diet":&"Nectar","reach":.078,
@@ -116,6 +117,11 @@ const CONTROLS := {
   "x":"flight","swim":"none","climb":false,"voice":KingfisherMotion.SOURCE,
   "call":"Rattle","feed":"Handle a fish","feed_time":KingfisherMotion.FISH_TIME,
   "gestures":[["Wildlife_Scan",KingfisherMotion.SCAN_TIME,"Scan the water"]],"diet":&"",
+ },
+ Pillbug.ID:{
+  "x":"brace","primary":"Curl up","swim":"none","climb":false,"voice":Pillbug.SOURCE,
+  "call":"Rustle litter","call_time":Pillbug.CALL_TIME,"feed":"Chew soft leaves","feed_time":Pillbug.FEED_TIME,
+  "diet":&"Litter","reach":.080,"gestures":[["Wildlife_Probe",Pillbug.SCAN_TIME,"Sweep antennae"]],
  },
  Strider.ID:{
   "x":"burst","primary":"Escape skip","swim":"surface","climb":false,"voice":Strider.SOURCE,
@@ -209,6 +215,7 @@ static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
  {"id":Strider.ID,"group":"Invertebrate","scale":2.2,"speed":.47},
  {"id":Jewelwing.ID,"group":"Invertebrate","scale":2.54,"speed":.48,
   "flight":{"cruise":1.82,"accel":5.5,"climb":1.34,"sink":.13,"launch":.19,"beat":Jewelwing.CADENCE,"coast_drag":2.6}},
+ {"id":Pillbug.ID,"group":"Invertebrate","scale":2.3,"speed":.43},
 ]
 var imported: PlayerModel
 var profile: Dictionary
@@ -319,7 +326,7 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
- if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE]:
+ if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE,Pillbug.SOURCE]:
   voices[source] = Catalog.voice(source)
   return voices[source]
  if source==KingfisherMotion.SOURCE:
@@ -363,6 +370,10 @@ func configure(index: int) -> void:
   &"BankSquirrel", &"Chipmunk":
    rodent = PlayerRodent.new()
    rig = rodent.mount(id==&"Chipmunk")
+  Pillbug.ID:
+   var isopod := Pillbug.new()
+   isopod.build()
+   rig = {"node":isopod,"head":isopod.head}
   Jewelwing.ID:
    builder = Jewelwings.new()
    rig = builder.playable_model()
@@ -782,6 +793,14 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
    _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
+  return
+ if animal is Pillbug:
+  var bug: Pillbug = animal
+  var folding := _wildlife_action(remaining,Pillbug.CURL_TIME,.31) if action=="Wildlife_Brace" else 0.
+  var feed := _wildlife_action(remaining,Pillbug.FEED_TIME) if action=="Wildlife_Feed" else 0.
+  var scan := _wildlife_action(remaining,Pillbug.SCAN_TIME) if action=="Wildlife_Probe" else 0.
+  var shuffle := _wildlife_action(remaining,Pillbug.CALL_TIME) if action=="Wildlife_Call" else 0.
+  bug.sample(delta,minf(1.,moving),folding,feed,scan,shuffle,true)
   return
  if animal is Strider:
   var skater: Strider = animal

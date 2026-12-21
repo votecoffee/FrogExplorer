@@ -371,6 +371,12 @@ for a short escape skip, **A / V** to tap the surface, **B / G** to probe with t
 antennae, or **Y / F** to grasp aquatic larvae within reach.
 See [water strider stroke and glide kinematics](https://pmc.ncbi.nlm.nih.gov/articles/PMC11651905/).
 
+The pill bug walks on seven pairs of legs. Use **X / Space** to curl up,
+**B / G** to sweep the antennae, **A / V** to rustle the litter, or **Y / F**
+to chew decaying leaves at a forage patch. Residents pause and tuck their
+legs and antennae beneath the plates when a player comes close.
+See [UC IPM on pill bug anatomy and feeding](https://ipm.ucanr.edu/home-and-landscape/pillbugs-and-sowbugs/).
+
 The ebony jewelwing flutters over the creek and folds its broad wings above
 its abdomen on a leaf. The playable male has the creek resident's dark wings.
 Use **B / G** to spread them, **A / V** for a short wing flutter, and **Y / F**
