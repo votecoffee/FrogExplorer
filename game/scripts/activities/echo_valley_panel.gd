@@ -1686,9 +1686,7 @@ func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int
  )
  if has_lab:
   var can_replay := review_part >= 0 and microphone.recording != null
-  if can_replay:
-   _button(body, "Play my last take", _play_latest_take)
-  _button(body, "Record another take" if can_replay else "Record this word", func() -> void:
+  _reading_take_actions(can_replay, func() -> void:
    var resume := _resume_decode.bind(review_part, groups.get_child_count() > 0, from_arcade, from_study_focus)
    _speech(-1, task.word, resume, task, review_part)
   )
@@ -2060,9 +2058,9 @@ func _longer_dictation_title() -> String:
  var heading: String = "Spelling retry" if is_dictation_retry else TITLES.longer_dictation
  return "%s  /  %s" % [heading, curriculum.longer_spelling_sets[selected].title]
 
-func _longer_dictation_result(result: String) -> void:
+func _longer_dictation_result(result: String, keep_takes := false) -> void:
  var task := round_questions[cursor]
- _begin_screen("longer_dictation", _longer_dictation_title())
+ _begin_screen("longer_dictation", _longer_dictation_title(), false, keep_takes)
  revealed = true
  _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  sort_sentence = _label(body, task.sentence.replace("___", task.word), 26, GOLD)
@@ -2071,7 +2069,10 @@ func _longer_dictation_result(result: String) -> void:
  _decode_groups(_row(body), task, false)
  _label(body, task.explain, 18, MINT)
  if not task.phones.is_empty():
-  _button(body, "Record this word", _record_dictation_word.bind(result))
+  var can_replay: bool = microphone.recording != null
+  _reading_take_actions(can_replay, _record_dictation_word.bind(result))
+  if can_replay:
+   _button(body, "Clear recordings", _longer_dictation_result.bind(result))
  _button(body, "Continue", _advance).grab_focus()
 
 func _record_dictation_word(result: String) -> void:
@@ -2081,7 +2082,7 @@ func _record_dictation_word(result: String) -> void:
  var resume := func() -> void:
   from_arcade = was_arcade
   from_study_focus = was_study_focus
-  _longer_dictation_result(result)
+  _longer_dictation_result(result, true)
  _speech(-1, task.word, resume, task)
 
 func _skip() -> void:
@@ -2594,7 +2595,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  var spelling_review := reading_mode == "longer_dictation"
  var sentence: String = reading_task.sentence.replace("___", reading_task.word) if spelling_review else ""
  var return_title := str(TITLES.get(reading_mode, "Speaking practice"))
- _begin_screen("speech", "", not resume_speaking.is_valid(), review_part >= 0)
+ _begin_screen("speech", "", not resume_speaking.is_valid(), spelling_review or review_part >= 0)
  speech_return = resume_speaking
  speech_reading_task = reading_task
  speech_reading_mode = reading_mode
@@ -2723,7 +2724,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  body.add_child(listening_card)
  _reset_speech_listening(word.text)
  _clear_analysis(word.text)
- var privacy := ("Recordings stay in memory while you review this word." if reading_mode == "syllables"
+ var privacy := ("Recordings stay in memory while you review this word." if reading
   else "Recordings are cleared when you leave this screen.")
  _label(body, privacy, 15, MINT)
 
@@ -2755,6 +2756,11 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  if microphone.recording != null:
   microphone.report.call("Your previous recording is ready to play. Record another take to compare.", "", true)
  listen.grab_focus()
+
+func _reading_take_actions(can_replay: bool, open_lab: Callable) -> void:
+ if can_replay:
+  _button(body, "Play my last take", _play_latest_take)
+ _button(body, "Record another take" if can_replay else "Record this word", open_lab)
 
 func _play_latest_take() -> void:
  _stop_paired_playback()
