@@ -487,6 +487,11 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
   panel.analysis_engines.add_item("Compare both")
   panel.analysis_engines.set_item_metadata(compare_index, "compare")
  panel.analysis_engines.select(compare_index)
+ panel._update_analysis_controls()
+ var compact_available := panel.openpronounce_index >= 0
+ _check(panel.take_analysis_button.visible == compact_available
+  and (not compact_available or panel.take_analysis_button.text == "Analyze both with OpenPronounce"),
+  "Compare both offers paired analysis when the compact recognizer is available")
 
  # Feed the panel the same messages the local comparison worker sends.
  var analyzer := panel.pronunciation
@@ -1106,6 +1111,16 @@ func _check_models(panel: Control) -> void:
   and not OS.is_process_running(cold_worker), "The idle deadline releases the recognizer process")
  panel.analysis_engines.select(2)
  panel.analysis_engines.item_selected.emit(2)
+ var latest: AudioStreamWAV = panel.microphone.recording
+ _press(panel, "Analyze both with OpenPronounce")
+ _check(panel.pronunciation.busy() and panel.take_analysis_backend == "openpronounce"
+  and panel.speech_backend == "compare" and panel.take_analysis_button.disabled,
+  "The two-take shortcut uses one model and keeps Compare both selected")
+ await _wait_for_analysis(panel)
+ _check("Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
+  and "OpenPronounce" in panel.analysis_summary.text and panel.analysis_engines.get_selected_metadata() == "compare"
+  and panel.microphone.recording == latest and panel.microphone.previous_recording == recording,
+  "The shortcut analyzes both original recordings and leaves single-take comparison ready: " + panel.analysis_summary.text)
  started = Time.get_ticks_msec()
  _press(panel, "Analyze")
  var wait_for_pasketti := "--require-pasketti" in OS.get_cmdline_user_args()

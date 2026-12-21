@@ -3036,19 +3036,28 @@ func _update_analysis_controls() -> void:
  retry_openpronounce.disabled = analyzing or capturing
  retry_openpronounce.text = ("Analyze both with OpenPronounce" if openpronounce_retry == OpenPronounceRetry.PAIR
   else "Try OpenPronounce")
- take_analysis_button.visible = microphone.previous_recording != null and configured
+ var backend := _take_recognizer()
+ take_analysis_button.visible = microphone.previous_recording != null and not backend.is_empty()
  if not take_analysis_button.visible:
   return
+ var compare: bool = analysis_engines.get_selected_metadata() == "compare"
+ take_analysis_button.text = "Analyze both with OpenPronounce" if compare else "Analyze both takes"
+ take_analysis_button.disabled = analyzing or capturing
+ take_analysis_button.tooltip_text = "Use %s on the two recordings of this word." % Pronunciation.backend_label(backend)
+
+func _take_recognizer() -> String:
+ if analysis_engines.selected < 0:
+  return ""
  var backend := str(analysis_engines.get_selected_metadata())
- take_analysis_button.disabled = backend == "compare" or analyzing or capturing
- take_analysis_button.tooltip_text = ("Choose one recognizer to analyze both takes." if backend == "compare"
-  else "Use %s on the two recordings of this word." % Pronunciation.backend_label(backend))
+ if backend == "compare":
+  return "openpronounce" if openpronounce_index >= 0 else ""
+ return backend
 
 func _analyze_takes() -> void:
  if not take_analysis_button.visible or take_analysis_button.disabled:
   return
  openpronounce_retry = OpenPronounceRetry.NONE
- take_analysis_backend = str(analysis_engines.get_selected_metadata())
+ take_analysis_backend = _take_recognizer()
  earlier_take_result = ""
  if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording):
   analysis_practice.hide()
