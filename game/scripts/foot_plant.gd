@@ -8,12 +8,13 @@ const LIMB_REACH_MARGIN = .00005
 const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_SWING_LIFT = .030
+const BARK_HIND_TURN_SPEED = deg_to_rad(1950.0)
 const BARK_PROFILES = {
  "whites":{
   "body":Vector2(-.079,-.170),"fore":Vector2(.115,.155),"hind":Vector2(.139,-.012),
   "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0,
   "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0),
-  "trunk_outer_toe_base_degrees":28.0},
+  "trunk_outer_toe_base_degrees":28.0,"trunk_hind_roll_degrees":96.0},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.153),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,
@@ -103,6 +104,8 @@ class Limb:
  var fingers:Array[Finger]=[]
  var grip_digits:Array[GripDigit]=[]
  var outer_hind_toe:GripDigit
+ var bark_foot_rotation=Quaternion.IDENTITY
+ var has_bark_foot_rotation=false
 
 var limbs:Array[Limb]=[]
 var digit_surface=GripSurface.new()
@@ -130,6 +133,7 @@ var bark_origin=Vector3.ZERO
 var bark_tangent=Vector3.ZERO
 var bark_axis=Vector2.UP
 var bark_phase=0.0
+var bark_reversing=false
 var bark_blend=0.0
 var bark_cycle_distance=0.0
 var bark_body_delta=Vector3.ZERO
@@ -301,6 +305,7 @@ func clear(fade_stride:bool=false):
  for limb in limbs:
   limb.planted=false
   limb.was_swinging=false
+  limb.has_bark_foot_rotation=false
   limb.branch=null
   limb.weight=0.0
   limb.swing_fold=0.0
@@ -503,11 +508,16 @@ func sample_bark(tree:Dictionary,origin:Vector3,phase:float,size:float,distance_
  var tangent=radial.cross(up)
  if bark_tree.is_empty():
   bark_axis=Vector2(0.0,1.0)
+  bark_reversing=false
  elif not is_equal_approx(phase,bark_phase):
+  var phase_step=phase-bark_phase
+  bark_reversing=phase_step<0.0
+  if absf(phase_step)>.5:
+   for limb in limbs:limb.has_bark_foot_rotation=false
   var travel=origin-bark_origin
   var step=Vector2(travel.dot(tangent),travel.dot(up))
   if step.length_squared()>.00000001:
-   bark_axis=step.normalized()*signf(phase-bark_phase)
+   bark_axis=step.normalized()*signf(phase_step)
  bark_tree=tree
  bark_origin=origin
  var mount:Vector2=bark_profile.body*size
@@ -535,6 +545,8 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
  var to_bark=Transform3D(bark_tree.basis,bark_tree.center).inverse()*rig.global_transform
  var digit_limits:Vector2=bark_profile.trunk_digit_bend_degrees*(PI/180.0)
  var toe_base_limit=deg_to_rad(bark_profile.get("trunk_outer_toe_base_degrees",0.0))
+ # The backward stroke loads the sole from the opposite edge.
+ var hind_roll_limit=0.0 if bark_reversing else deg_to_rad(bark_profile.get("trunk_hind_roll_degrees",0.0))
  for limb in limbs:
   var phase=bark_phase+limb.phase_offset
   var step=fposmod(phase,1.0)
@@ -564,6 +576,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
   var pad_turn=Quaternion((to_rig*radial).normalized(),normal_in_rig)
   var target_in_rig=rig.to_local(target)
   var settled=0.0
+  var rolls_hind_foot=limb.outer_hind_toe!=null and hind_roll_limit>0.0 and not digit_limits.is_zero_approx()
   if in_stance:
    settled=smoothstep(0.0,.18,progress)*(1.0-smoothstep(.78,1.0,progress))
    var pad=rig.get_bone_global_pose(limb.bark_tip)
@@ -573,6 +586,11 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
     var align=Quaternion(authored,normal_in_rig)
     var turn=Quaternion.IDENTITY.slerp(align,settled*minf(1.0,turn_limit/error))
     pad_turn=_limit_pad_turn(rig,limb,target_in_rig,pad.origin,pad_turn,turn)
+   if rolls_hind_foot and settled>.001:
+    pad_turn=_roll_hind_foot_on_bark(rig,limb,target_in_rig,pad_turn,to_bark,settled*hind_roll_limit)
+  if rolls_hind_foot and bark_blend>=.9999:
+   pad_turn=_smooth_bark_hind_turn(rig,limb,target_in_rig,pad_turn,delta)
+  else:limb.has_bark_foot_rotation=false
   _place_limb(rig,limb,target_in_rig,bark_blend,pad_turn,limb.bark_tip)
   if settled>0.0:
    var center=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
@@ -581,6 +599,62 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    _place_surface_digits(rig,limb,to_bark,pressure,digit_limits)
    if limb.outer_hind_toe and toe_base_limit>0.0 and not digit_limits.is_zero_approx():
     _lift_outer_hind_toe(rig,limb.outer_hind_toe,to_bark,pressure,toe_base_limit)
+
+func _roll_hind_foot_on_bark(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Quaternion,
+ to_bark:Transform3D,limit:float)->Quaternion:
+ var pad=rig.get_bone_global_pose(limb.bark_tip)
+ var center=to_bark*pad.origin.lerp(target,bark_blend)
+ var original=Quaternion.IDENTITY.slerp(pad_turn,bark_blend)
+ var outer_root=rig.get_bone_global_pose(limb.outer_hind_toe.base_joint).origin
+ var root_ray=to_bark.basis*(original*(outer_root-pad.origin))
+ var root_gap=digit_surface.gap(center+root_ray)
+ if not is_finite(root_gap) or root_gap>=-.010*body_scale:return pad_turn
+ var outward=Vector3(center.x,0.0,center.z).normalized()
+ var pad_face=(pad.basis*limb.bark_pad_up).normalized()
+ var face=(to_bark.basis*(original*pad_face)).normalized()
+ var axis=face.cross(outward).normalized()
+ if axis.is_zero_approx():axis=root_ray.cross(outward).normalized()
+ if axis.is_zero_approx():return pad_turn
+ # Open the buried edge about the center pad while aiming the sole into contact.
+ var facing_angle=face.angle_to(outward)
+ var roll=_surface_digit_bend(center,root_ray,axis,root_gap,0.0,Vector2(0.0,minf(limit,facing_angle)))
+ var rig_axis=(to_bark.basis.inverse()*axis).normalized()
+ var face_before=face.dot(outward)
+ for fraction:float in [1.0,.5,.25]:
+  var turn=Quaternion(rig_axis,roll*fraction)
+  var candidate=_limit_pad_turn(rig,limb,target,pad.origin,pad_turn,turn)
+  var rolled=Quaternion.IDENTITY.slerp(candidate,bark_blend)
+  var raised=to_bark.basis*(rolled*(outer_root-pad.origin))
+  var face_after=(to_bark.basis*(rolled*pad_face)).normalized().dot(outward)
+  if digit_surface.gap(center+raised)<=root_gap+.001*body_scale or face_after<minf(.82,face_before):continue
+  if _hind_roll_keeps_contact(rig,limb,center,pad.origin,to_bark.basis,original,rolled):return candidate
+ return pad_turn
+
+func _smooth_bark_hind_turn(rig:Skeleton3D,limb:Limb,target:Vector3,turn:Quaternion,delta:float)->Quaternion:
+ var ankle=rig.get_bone_global_pose(limb.end).basis.orthonormalized().get_rotation_quaternion()
+ var desired=(turn*ankle).normalized()
+ var applied=turn
+ if limb.has_bark_foot_rotation:
+  # Ease the foot frame itself so authored ankle motion cannot snap the roll on release.
+  var previous=limb.bark_foot_rotation
+  var angle=previous.angle_to(desired)
+  var weight=minf(1.0,BARK_HIND_TURN_SPEED*delta/maxf(angle,.000001))
+  if weight<1.0:
+   var eased=previous.slerp(desired,weight)
+   var pad=rig.get_bone_global_pose(limb.bark_tip).origin
+   applied=_limit_pad_turn(rig,limb,target,pad,turn,eased*desired.inverse())
+ limb.bark_foot_rotation=(applied*ankle).normalized()
+ limb.has_bark_foot_rotation=true
+ return applied
+
+func _hind_roll_keeps_contact(rig:Skeleton3D,limb:Limb,center:Vector3,pad:Vector3,
+ to_bark:Basis,original:Quaternion,rolled:Quaternion)->bool:
+ for digit in limb.grip_digits:
+  var ray=rig.get_bone_global_pose(digit.tip).origin-pad
+  var before=digit_surface.gap(center+to_bark*(original*ray))
+  var after=digit_surface.gap(center+to_bark*(rolled*ray))
+  if after<minf(0.0,before)-.002*body_scale:return false
+ return true
 
 func _limit_pad_turn(rig:Skeleton3D,limb:Limb,target:Vector3,pad:Vector3,base:Quaternion,turn:Quaternion)->Quaternion:
  var upper=rig.get_bone_global_pose(limb.upper).origin

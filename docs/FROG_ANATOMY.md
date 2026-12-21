@@ -221,10 +221,11 @@ close to the trunk. Its four central toe pads provide the contact points.
 During stance, both tree frogs turn their pad faces toward the bark within
 the reach of the wrist or ankle. Their outer fingers and toes also flex or
 extend toward the trunk's tapered faces while the center pads carry the
-footholds. White’s outer hind toes can also lift at the base when their
-pads sit close to the bark. The lift is limited by clearance along the
-toe and fades as the foot starts its next reach. Local and LAN poses
-use the same trunk grip.
+footholds. During a forward stroke, White’s hind foot can roll around the
+center pad when the outer edge presses into the trunk. Ankle reach limits
+the roll, and the foot eases back toward its swing pose as it leaves the
+bark. White’s outer hind toes can also lift at the base. Local and LAN
+poses use the same trunk grip.
 
 [High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3)
 

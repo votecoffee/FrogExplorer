@@ -435,19 +435,25 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  var species:Dictionary=FrogPilot.SPECIES[pilot.species]
+ var plant=pilot.foot_plant
+ var profile:Dictionary=plant.bark_profile
  var baseline:Dictionary
  var distal_only:Dictionary
+ var unrolled:Dictionary
  if label=="ascent":
-  var plant=pilot.foot_plant
-  var profile:Dictionary=plant.bark_profile
   plant.bark_profile=profile.duplicate()
   plant.bark_profile.trunk_digit_bend_degrees=Vector2.ZERO
   baseline=await measure_bark_traverse(move,strafe,height)
   if profile.has("trunk_outer_toe_base_degrees"):
    plant.bark_profile=profile.duplicate()
    plant.bark_profile.trunk_outer_toe_base_degrees=0.0
+   plant.bark_profile.trunk_hind_roll_degrees=0.0
    distal_only=await measure_bark_traverse(move,strafe,height)
-  plant.bark_profile=profile
+ if (label=="ascent" or label=="descent") and profile.has("trunk_hind_roll_degrees"):
+  plant.bark_profile=profile.duplicate()
+  plant.bark_profile.trunk_hind_roll_degrees=0.0
+  unrolled=await measure_bark_traverse(move,strafe,height)
+ plant.bark_profile=profile
  var result=await measure_bark_traverse(move,strafe,height)
  bark_measurements[species.file+" / "+label]=result
  check(pilot.mode=="CLIMB" and result.tips_sampled==4 and result.max_normalized_anchor_error_m<.027,
@@ -463,6 +469,14 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
   result.distal_only_outer_hind_toe_clearance_m=before
   check(before!=null and after!=null and after>=minf(0.0,.5*before),
    species.name+" improves bark clearance at the outer hind toes during ascent")
+ if not unrolled.is_empty():
+  var before=unrolled.minimum_outer_hind_toe_clearance_m
+  var after=result.minimum_outer_hind_toe_clearance_m
+  result.unrolled_outer_hind_toe_clearance_m=before
+  var clearance_fraction=.75 if label=="ascent" else 1.0
+  check(before!=null and after!=null and after>=minf(0.0,clearance_fraction*before)-.0001
+   and result.max_normalized_anchor_error_m<=unrolled.max_normalized_anchor_error_m+.002,
+   species.name+" preserves center footholds and outer hind toe clearance during "+label)
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
