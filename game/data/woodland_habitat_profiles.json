@@ -171,15 +171,15 @@
   "adirondack_meadow": {
     "description": "A shallow swale follows the forest edge below a broad, gently rolling grassland. A short spur ends at an overlook above the flowers and brush.",
     "reference": "Old fields and mixed woodland openings around Lake Placid, including the Heaven Hill Trails.",
-    "plants": "Flat-topped white aster, New England aster, tussock sedge and red-osier dogwood in the swale. Little bluestem grows on the sunny rise.",
+    "plants": "Flat-topped white aster, New England aster, tussock sedge and red-osier dogwood in the swale. Little bluestem grows on the sunny rise and bottlebrush grass follows the partly shaded forest edge.",
     "animals": "An eastern cottontail forages near the dogwood. An optional moose uses the open meadow when its model is installed. Elk once lived in the Adirondacks.",
     "insects": "A common eastern bumble bee visits both kinds of aster.",
-    "tip": "Follow the Meadow Overlook arrow. Look for the low, white flower clusters below the trail."
+    "tip": "Follow the Meadow Overlook arrow for the white asters. Look for the long awns of bottlebrush grass where the ridge trail skirts the meadow."
   },
   "oak_opening": {
     "description": "Scattered white oaks stand above sunlit grasses and wildflowers. The gaps between trees give this oak savanna a different character from the surrounding woods.",
     "reference": "Rush Oak Openings in western New York.",
-    "plants": "White oak, little bluestem, milkweed, butterfly weed and New England aster.",
+    "plants": "White oak, little bluestem, milkweed, butterfly weed and New England aster. Bottlebrush grass and lowbush blueberry grow beneath the oaks.",
     "insects": "Monarch butterflies visit the open flower patches.",
     "tip": "Follow the spur from Pond Meadow into the clearing."
   },

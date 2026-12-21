@@ -25,6 +25,7 @@ const PLANT_NAMES := {
  &"WhiteTrillium":"White trillium", &"WildGinger":"Wild ginger", &"SensitiveFern":"Sensitive fern",
  &"SpottedJewelweed":"Spotted jewelweed", &"NewEnglandAster":"New England aster",
  &"FlatToppedWhiteAster":"Flat-topped white aster", &"RedOsierDogwood":"Red-osier dogwood",
+ &"BottlebrushGrass":"Bottlebrush grass",
  &"WildStrawberry":"Wild strawberry", &"Partridgeberry":"Partridgeberry", &"NorthernSpicebush":"Northern spicebush",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily",

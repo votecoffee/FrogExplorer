@@ -152,6 +152,53 @@ static func bluestem_raceme(surface: SurfaceTool, base: Vector3, side: Vector3, 
    Forms.triangle(surface,foot,center-filament,center+filament,ivory.darkened(.083))
    Forms.triangle(surface,center-filament,end,center+filament,ivory)
 
+static func bottlebrush_spike(surface: SurfaceTool, base: Vector3, aim: Vector3,
+ rng: RandomNumberGenerator, stage: int) -> void:
+ var axis := (Vector3.UP+aim*rng.randf_range(.13,.34)).normalized()
+ var sides := aim.cross(axis).normalized()
+ var length := rng.randf_range(.090,.162)
+ var tip := base+axis*length+aim*.013
+ var green := Color("#82975b").lerp(Color("#9c8355"),[.05,.57,.95][stage])
+ Forms.tube(surface,[base,base.lerp(tip,.52)-aim*.004,tip],
+  [.0018,.0012,.00032],green.darkened(.16),5)
+ var nodes := rng.randi_range(7,10)
+ for node in nodes:
+  var t := float(node+.45)/nodes
+  var seat := base.lerp(tip,t)-aim*.004*sin(PI*t)+sides*.00075*cos(node*PI)
+  for side: float in [-1.0,1.0]:
+   # The paired spikelets turn outward as the spike ripens.
+   var spread := (.63 if stage==0 else .28)+.20*smoothstep(.7,1.0,t)
+   var heading := (sides*side+axis*(spread+rng.randf_range(-.07,.10))+aim*rng.randf_range(-.21,.21)).normalized()
+   if stage==2 and (node+int(side>0.0))%3==0:
+    Forms.tube(surface,[seat,seat+heading*.003],[.0008,.00019],green.darkened(.13),4)
+   else:
+    _bottlebrush_spikelet(surface,seat,heading,axis,rng,green,stage==0)
+
+static func _bottlebrush_spikelet(surface: SurfaceTool, seat: Vector3, heading: Vector3, axis: Vector3,
+ rng: RandomNumberGenerator, tone: Color, in_flower: bool) -> void:
+ var side := heading.cross(axis).normalized()
+ var end := seat+heading*rng.randf_range(.012,.017)
+ Forms.tube(surface,[seat,end],[.00065,.00022],tone.darkened(.16),4)
+ for floret in rng.randi_range(2,3):
+  var start := seat.lerp(end,.18+.245*floret)
+  var out := heading.rotated(side,.12+.09*floret)
+  var lobe := start+out*rng.randf_range(.0076,.0098)
+  var rib := start.lerp(lobe,.59)-axis*.00065
+  var tint := tone.lightened(rng.randf_range(-.065,.16))
+  Forms.tube(surface,[start,rib,lobe],[.00035,.00120,.00028],tint,5,.87,.03)
+  var start_width := .00042
+  var bristle := lobe+out*rng.randf_range(.019,.034)+side*rng.randf_range(-.002,.002)
+  var middle := lobe.lerp(bristle,.55)-axis*.0009
+  var light := tint.lightened(.34)
+  Forms.triangle(surface,lobe-side*start_width,middle,bristle,light)
+  Forms.triangle(surface,lobe-side*start_width,bristle,lobe+side*start_width,light)
+  Forms.triangle(surface,lobe-axis*start_width,bristle,lobe+axis*start_width,light)
+  if in_flower and floret==1:
+   var stamen := start.lerp(lobe,.7)-axis*.001
+   var anther := stamen-axis*.0021
+   Forms.tube(surface,[stamen,anther],[.00014,.00010],Color("#a7a97b"),4)
+   Forms.cluster(surface,anther,Vector3(.00042,.0013,.00045),0.0,Color("#b7a65d"),5,3)
+
 static func aster_head(surface: SurfaceTool, center: Vector3, size: float, phase: float, older: bool) -> Vector3:
  var violet := Color("#7444a5").lerp(Color("#b460b4"),.32+.27*sin(phase))
  _aster_involucre(surface,center,size,phase,false)

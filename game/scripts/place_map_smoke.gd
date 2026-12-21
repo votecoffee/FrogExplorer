@@ -183,8 +183,9 @@ func _check_habitat_map() -> void:
  await _click_legend("Adirondack Meadow")
  _check(map.details.habitat_name.text=="Adirondack Meadow"
   and "bumble bee" in map.details.section_labels.insects.text
+  and "bottlebrush grass" in map.details.section_labels.plants.text
   and map.target.distance_to(Landforms.MEADOW_LOOKOUT)<.02 and not map.jump_button.disabled,
-  "The Adirondack Meadow profile selects the marked lookout and introduces its pollinator")
+  "The Adirondack Meadow profile selects the marked lookout and introduces its woodland-edge grass and pollinator")
  map._inspect(null)
  map._layout_popup(Vector2(640,420))
  await process_frame

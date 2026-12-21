@@ -48,6 +48,7 @@ const CHOKEBERRY := &"BlackChokeberry"
 const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const LITTLE_BLUESTEM := &"LittleBluestem"
+const BOTTLEBRUSH_GRASS := &"BottlebrushGrass"
 const COMMON_MILKWEED := &"CommonMilkweed"
 const BUTTERFLY_WEED := &"ButterflyWeed"
 const VIRGINIA_MOUNTAIN_MINT := &"VirginiaMountainMint"
@@ -75,7 +76,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -403,17 +404,17 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
+ if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
    JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
-  if species in [IRIS,DRY_SEDGE]:
+  if species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS]:
    detailed.set_shader_parameter("parallel_veins",true)
   elif species==FERN:
    detailed.set_shader_parameter("christmas_fern",true)
@@ -564,6 +565,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   SCOURING_RUSH: _scouring_rush(surface,rng,variant)
   WATER_WILLOW: leaf_perches = _water_willow(surface,rng,variant)
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
+  BOTTLEBRUSH_GRASS: _bottlebrush_grass(surface,rng,variant)
   COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
@@ -5772,6 +5774,48 @@ static func _little_bluestem(surface: SurfaceTool, rng: RandomNumberGenerator, v
    _ribbon(surface,[at,at+side*.009+Vector3.UP*.025,at+side*.043+Vector3.UP*.059],
     .0025,side.cross(Vector3.UP),stem_tone,false,false)
    MeadowHeads.bluestem_raceme(surface,at,side,rng,variant==2)
+
+static func _bottlebrush_grass(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var green := Color("#537246").lerp(Color("#839154"),stage*.26)
+ for blade in 9:
+  var facing := _radial(phase+blade*2.399963)
+  var root := facing*rng.randf_range(.006,.063)
+  _bottlebrush_blade(surface,root,facing,rng.randf_range(.17,.31),rng.randf_range(.005,.008),green)
+ for culm in 4+stage:
+  var heading := _radial(phase+culm*2.399963)
+  var height := rng.randf_range(.56,.88)+stage*.038
+  var foot := heading*rng.randf_range(.019,.072)+Vector3.DOWN*.009
+  var joint := foot+Vector3.UP*height*.56+heading*.026
+  var base := foot+Vector3.UP*height+heading*rng.randf_range(.059,.145)
+  Forms.tube(surface,[foot,joint,base],[.0029,.0022,.0015],green,6)
+  for rank in 4:
+   var t := .17+rank*.173
+   var seat := foot.lerp(joint,t/.56) if t<.56 else joint.lerp(base,(t-.56)/.44)
+   var outward := heading.rotated(Vector3.UP,rank*2.399963)
+   var radius := lerpf(.0028,.0018,t)
+   var blade := seat+outward*radius
+   Forms.tube(surface,[seat-Vector3.UP*.066,seat-Vector3.UP*.018,seat],
+    [radius*.92,radius*1.12,radius*1.13],green.lightened(.09),6)
+   var across := outward.cross(Vector3.UP)
+   for side: float in [-1.0,1.0]:
+    var rim := blade+across*radius*side
+    Forms.triangle(surface,rim,seat+across*radius*side-Vector3.UP*.0007,
+     seat+across*radius*side*.49+Vector3.UP*.0025,Color("#acb082"))
+   var length := rng.randf_range(.166,.276)*(1.07-.30*t)
+   _bottlebrush_blade(surface,blade,outward,length,rng.randf_range(.004,.0075),
+    green.lightened(rng.randf_range(-.07,.15)))
+  MeadowHeads.bottlebrush_spike(surface,base,heading,rng,stage)
+
+static func _bottlebrush_blade(surface: SurfaceTool, base: Vector3, heading: Vector3,
+ length: float, width: float, green: Color) -> void:
+ var blade := PackedVector3Array()
+ var across := heading.cross(Vector3.UP)
+ for sample in 8:
+  var t := sample/7.0
+  var lift := length*(.53*sin(PI*t*.82)-.41*t*t)
+  blade.append(base+heading*length*t+Vector3.UP*lift+across*length*.07*sin(PI*t)*t)
+ _ribbon(surface,blade,width,across,green)
 
 static func _common_milkweed(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> PackedVector3Array:
  var nectar := PackedVector3Array()

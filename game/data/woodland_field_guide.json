@@ -949,6 +949,57 @@
         }
       ]
     },
+    "Bottlebrush grass": {
+      "scientific_name": "Elymus hystrix",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bottlebrush-grass-habit.jpg",
+          "text": "Tufts of bottlebrush grass in dappled woodland light. The flower spikes rise well above the arching blades.",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477620.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "bottlebrush-grass-blade.jpg",
+          "text": "A flat, parallel-veined blade and its sheath on a bottlebrush grass stem.",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477660.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "bottlebrush-grass-spike.jpg",
+          "text": "The developing spike shows well-spaced nodes and widely spreading spikelets. The straight bristles are awns.",
+          "credit": "Alex Abair",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477663.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native cool-season grass of deciduous woods, partly shaded trails and woodland margins. In Woodland, look along the dry edge where Adirondack Meadow meets the mixed woods and under the scattered oaks at Oak Opening."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Flat blades arch away from upright stems, with small clasping ears at the junction of blade and sheath. The loose terminal spike usually bears two spikelets at each node. Long, straight awns spread outward as the spikelets ripen. The spike turns straw-colored and the florets fall away, leaving the central stalk."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Eastern bottle-brush grass",
+          "url": "https://gobotany.nativeplanttrust.org/species/elymus/hystrix/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Bottlebrush grass",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/bottlebrush-grass"
+        }
+      ]
+    },
     "Broadleaf arrowhead": {
       "scientific_name": "Sagittaria latifolia",
       "content": [

@@ -6,6 +6,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Bottlebrush grass<br>`bottlebrush-grass-habit.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477620.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Bottlebrush grass<br>`bottlebrush-grass-blade.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477660.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Bottlebrush grass<br>`bottlebrush-grass-spike.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477663.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Flat-topped white aster<br>`flat-topped-white-aster-mendon.jpg` | Douglas Goldman · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:DoellingeriaUmb9.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Flat-topped white aster<br>`flat-topped-white-aster-flowers.jpg` | Gilles Ayotte / Université Laval · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Doellingeria_umbellata_15-p.bot-aster.umbel-05.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Flat-topped white aster<br>`flat-topped-white-aster-leaf.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Doellingeria_umbellata_umbellata_adaxial_leaf_surface.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

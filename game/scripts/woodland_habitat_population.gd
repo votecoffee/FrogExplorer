@@ -149,6 +149,14 @@ func _habitat_extensions(layout: Dictionary) -> void:
   [Landforms.RIDGE_MEADOW,Plants.DOGWOOD,Vector2(104.6,65.73),Vector2(2.4,1.32),Medium.DRY,Vector2(2.1,6.1),16],
   [Landforms.RIDGE_MEADOW,Plants.DOGWOOD,Vector2(109.0,64.45),Vector2(2.4,1.35),Medium.DRY,Vector2(2.1,6.1),17],
   [Landforms.RIDGE_MEADOW,Plants.LITTLE_BLUESTEM,Vector2(129.6,67.45),Vector2(5.36,2.7),Medium.DRY,Vector2(2.1,7.8),42],
+  [Landforms.RIDGE_MEADOW,Plants.BOTTLEBRUSH_GRASS,Vector2(132.55,66.35),Vector2(2.75,2.2),Medium.DRY,Vector2(.95,4.0),43],
+  [Landforms.RIDGE_MIXED,Plants.BOTTLEBRUSH_GRASS,Vector2(138.4,64.42),Vector2(2.9,2.6),Medium.DRY,Vector2(.75,4.8),38],
+  [Landforms.RIDGE_MIXED,Plants.BOTTLEBRUSH_GRASS,Vector2(142.35,79.25),Vector2(2.9,2.25),Medium.DRY,Vector2(.72,3.8),32],
+  [Landforms.RIDGE_MIXED,Plants.FERN,Vector2(140.4,63.55),Vector2(2.3,2.1),Medium.DRY,Vector2(.74,4.1),22],
+  [Landforms.RIDGE_MIXED,Plants.PARTRIDGEBERRY,Vector2(140.2,66.55),Vector2(2.18,1.65),Medium.DRY,Vector2(.72,3.9),27],
+  [Landforms.OAK_OPENING,Plants.BOTTLEBRUSH_GRASS,Vector2(-66.2,84.05),Vector2(2.85,2.2),Medium.DRY,Vector2(.82,5.0),44],
+  [Landforms.OAK_OPENING,Plants.BOTTLEBRUSH_GRASS,Vector2(-70.75,85.2),Vector2(2.27,1.8),Medium.DRY,Vector2(.68,4.6),31],
+  [Landforms.OAK_OPENING,Plants.BLUEBERRY,Vector2(-68.4,85.75),Vector2(3.7,2.25),Medium.DRY,Vector2(.78,4.1),20],
  ]
  for plot in plots:
   _plant_plot(plot,layout)
@@ -191,7 +199,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  var count: int = plot[6]
  var planting: Array[Transform3D] = []
  var separation := .30 if species==Plants.DOGWOOD else .14
- if species==Plants.WHITE_ASTER:
+ if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  if species==Plants.SPATTERDOCK:
   separation = .73

@@ -249,6 +249,7 @@ func _woodland() -> void:
  _northern_expansion(map)
  _mountain_cove(map)
  _mountain_meadow(map)
+ _woodland_edge_grass(map)
  _summit_plants(map)
  _tree_surfaces(map)
  _hemlock_forms(map)
@@ -2169,6 +2170,28 @@ func _mountain_meadow(map: WoodlandWorld) -> void:
   return actor.node.get_meta("habitat_id",&"")==Landforms.RIDGE_MEADOW)
  _check(resident.size()==1 and resident[0].node.is_visible_in_tree(),
   "The mountain meadow cottontail spawns on the dry forest edge")
+
+func _woodland_edge_grass(map: WoodlandWorld) -> void:
+ var regions := {Landforms.RIDGE_MEADOW:0,Landforms.RIDGE_MIXED:0,Landforms.OAK_OPENING:0}
+ var habitats := map.wildlife_habitats
+ var sites := map.habitat_population.animal_sites
+ var roaming: Array[Dictionary] = [sites.get(&"cow-moose",{}),sites.get(&"elk-range",{})]
+ var positioned := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.BOTTLEBRUSH_GRASS:
+   continue
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var root: Transform3D = habitats.terrain_at.call(point)
+   positioned = positioned and regions.has(bed.region) and habitats.region_at(point)==bed.region
+   positioned = positioned and not is_finite(habitats.water_at.call(point)) and Trails.cover(point)<.75
+   positioned = positioned and absf(pose.origin.y-root.origin.y)<.021
+   for area in roaming:
+    positioned = positioned and not area.is_empty() and point.distance_to(area.center)>area.radius+.24
+   regions[bed.region] = regions.get(bed.region,0)+1
+ _check(positioned and regions[Landforms.RIDGE_MEADOW]>=15 and regions[Landforms.RIDGE_MIXED]>=23
+  and regions[Landforms.OAK_OPENING]>=23 and map.field_guide.has_subject("Bottlebrush grass"),
+  "Bottlebrush grass grows on dry woodland edges clear of trails and large-animal patrols and appears in the Field Guide")
 
 func _ridge_ecology(map: WoodlandWorld) -> void:
  var habitats := map.wildlife_habitats
