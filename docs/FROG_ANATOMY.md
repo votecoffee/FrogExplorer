@@ -220,6 +220,9 @@ White’s tree frog climbs with a shorter stroke and holds its compact body
 close to the trunk. Its four central toe pads provide the contact points.
 The red-eyed tree frog places its front pads closer to its shoulders
 along the trunk, leaving some elbow bend when a hand takes weight.
+When a sideways step brings an arm close to full extension, the hand can
+turn along the bark around the planted pad, bringing the wrist closer to
+the shoulder as the fingers keep their grip.
 During stance, both tree frogs turn their pad faces toward the bark within
 the reach of the wrist or ankle. Their outer fingers and toes also flex or
 extend toward the trunk's tapered faces while the center pads carry the

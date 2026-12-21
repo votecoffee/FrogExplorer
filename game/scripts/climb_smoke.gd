@@ -540,6 +540,47 @@ func check_bark_contact():
   "A jump off the trunk releases the bark contacts immediately")
  pilot._apply_size(1.0)
 
+func check_wide_bark_contact():
+ if "--starter-models" in OS.get_cmdline_user_args():return
+ var saved_tree=tree
+ var world:WoodlandWorld=game.woodland
+ var cylinder=CylinderMesh.new()
+ cylinder.height=5.0
+ cylinder.bottom_radius=.48
+ cylinder.top_radius=cylinder.bottom_radius*WoodlandWorld.TRUNK_TOP_RATIO
+ cylinder.radial_segments=WoodlandWorld.TRUNK_SIDES
+ var basis=Basis(Vector3.RIGHT,-.14)
+ var base:Vector3=tree.center+Vector3.UP*12.0
+ var bark=StaticBody3D.new()
+ var collision=CollisionShape3D.new()
+ collision.shape=cylinder.create_convex_shape()
+ bark.add_child(collision)
+ world.add_child(bark)
+ bark.global_transform=Transform3D(basis,base+basis.y*cylinder.height*.5)
+ tree={"center":base,"basis":basis,"radius":cylinder.bottom_radius,"height":cylinder.height-.45,
+  "bark_height":cylinder.height,"canopy":[],"collider":bark}
+ world.trees.append(tree)
+ pilot.select_species(4)
+ pilot.reset_position()
+ pilot._apply_size(1.25)
+ pilot.mode="CLIMB"
+ pilot.tree_index=world.trees.size()-1
+ pilot.climb_pose_time=FrogPilot.CLIMB_POSE_TIME
+ pilot.climb_angle=PI-.055
+ pilot.position=pilot._trunk_position(tree,pilot.climb_angle,1.4,pilot.metrics.factor)
+ pilot._sample_climb(0.0)
+ hold(Vector2.ZERO)
+ await step(10)
+ await check_bark_traverse("a rightward traverse on a broad leaning trunk",Vector2.ZERO,1.0,1.4,.001)
+ await check_bark_traverse("a leftward traverse on a broad leaning trunk",Vector2.ZERO,-1.0,1.4,.001)
+ pilot._leave_tree()
+ pilot._apply_size(1.0)
+ pilot.reset_position()
+ world.trees.pop_back()
+ world.remove_child(bark)
+ bark.queue_free()
+ tree=saved_tree
+
 func check_white_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
  pilot.select_species(3)
@@ -1515,6 +1556,7 @@ func run():
  await check_detach_and_override()
  await check_cadence()
  await check_bark_contact()
+ await check_wide_bark_contact()
  await check_white_bark_contact()
  await check_climb_pose_transition()
  await check_base_pose_transition()

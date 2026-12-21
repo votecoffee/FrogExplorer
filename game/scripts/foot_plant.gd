@@ -19,7 +19,7 @@ const BARK_PROFILES = {
   "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
-  "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,
+  "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
   "digit_bend_degrees":Vector2(-24.0,32.0),"trunk_digit_bend_degrees":Vector2(-22.0,28.0)},
 }
 const TOAD_STRIDE = {
@@ -95,6 +95,7 @@ class Limb:
  var settle_from=Vector3.ZERO
  var bark_home=Vector2.ZERO
  var bark_step=0
+ var bark_reach_turn=0.0
  var branch:StaticBody3D
  var branch_normal=Vector3.UP
  var bark_tip=-1
@@ -180,6 +181,7 @@ func _bind_bark_pads(rig:Skeleton3D,white:bool):
   var limb=limbs[i]
   var fore=i%2==0
   limb.bark_home=bark_profile.fore if fore else bark_profile.hind
+  if fore:limb.bark_reach_turn=deg_to_rad(bark_profile.get("fore_reach_turn_degrees",0.0))
   var side=".L" if i<2 else ".R"
   # The imported rigs name their left and right sides on opposite X axes.
   limb.bark_home.x*=signf(rig.get_bone_global_rest(limb.tip).origin.x)
@@ -595,6 +597,8 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
     var align=Quaternion(authored,normal_in_rig)
     var turn=Quaternion.IDENTITY.slerp(align,settled*minf(1.0,turn_limit/error))
     pad_turn=_limit_pad_turn(rig,limb,target_in_rig,pad.origin,pad_turn,turn)
+   if limb.bark_reach_turn>0.0 and settled>.001 and bark_blend>=.9999:
+    pad_turn=_turn_hand_to_reach(rig,limb,target_in_rig,pad.origin,pad_turn,normal_in_rig,to_bark,settled*limb.bark_reach_turn)
    if rolls_hind_foot and settled>.001:
     pad_turn=_roll_hind_foot_on_bark(rig,limb,target_in_rig,pad_turn,to_bark,settled*hind_roll_limit)
   if rolls_hind_foot and bark_blend>=.9999:
@@ -608,6 +612,34 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    _place_surface_digits(rig,limb,to_bark,pressure,digit_limits)
    if limb.outer_hind_toe and toe_base_limit>0.0 and not digit_limits.is_zero_approx():
     _lift_outer_hind_toe(rig,limb.outer_hind_toe,to_bark,pressure,toe_base_limit)
+
+func _turn_hand_to_reach(rig:Skeleton3D,limb:Limb,target:Vector3,pad:Vector3,pad_turn:Quaternion,
+ normal:Vector3,to_bark:Transform3D,limit:float)->Quaternion:
+ var shoulder=rig.get_bone_global_pose(limb.upper).origin
+ var elbow=rig.get_bone_global_pose(limb.joint).origin
+ var wrist=rig.get_bone_global_pose(limb.end).origin
+ var limits=_limb_reach_limits(shoulder.distance_to(elbow),elbow.distance_to(wrist))
+ var maximum=maxf(limits.x,limits.y*.996)
+ var contact_ray=target-shoulder
+ var offset=pad_turn*(pad-wrist)
+ var wrist_ray=contact_ray-offset
+ if wrist_ray.length_squared()<=maximum*maximum:return pad_turn
+ # Turn in the plane of the bark to bring the wrist closer while the pad stays seated.
+ var planar_offset=offset.slide(normal)
+ var planar_contact=contact_ray.slide(normal)
+ var length_product=planar_offset.length()*planar_contact.length()
+ if length_product<.000001:return pad_turn
+ # The radial part of the wrist reach stays fixed during the turn.
+ var axial=wrist_ray.dot(normal)
+ var minimum_cosine=(planar_offset.length_squared()+planar_contact.length_squared()+axial*axial-maximum*maximum)/(2.0*length_product)
+ var angle=planar_offset.signed_angle_to(planar_contact,normal)
+ var turn=minf(limit,absf(angle)-acos(clampf(minimum_cosine,-1.0,1.0)))
+ if turn<=.0001:return pad_turn
+ var center=to_bark*target
+ for fraction:float in [1.0,.5,.25]:
+  var candidate=Quaternion(normal,signf(angle)*turn*fraction)*pad_turn
+  if _pad_turn_keeps_contact(rig,limb,center,pad,to_bark.basis,pad_turn,candidate):return candidate
+ return pad_turn
 
 func _roll_hind_foot_on_bark(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Quaternion,
  to_bark:Transform3D,limit:float)->Quaternion:
@@ -638,7 +670,7 @@ func _roll_hind_foot_on_bark(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Qu
    var raised=to_bark.basis*(rolled*(outer_root-pad.origin))
    var face_after=(to_bark.basis*(rolled*pad_face)).normalized().dot(outward)
    if digit_surface.gap(center+raised)<=root_gap+.001*body_scale or face_after<minf(.82,face_before):continue
-  if _hind_roll_keeps_contact(rig,limb,center,pad.origin,to_bark.basis,original,rolled):return candidate
+  if _pad_turn_keeps_contact(rig,limb,center,pad.origin,to_bark.basis,original,rolled):return candidate
  return pad_turn
 
 func _smooth_bark_hind_turn(rig:Skeleton3D,limb:Limb,target:Vector3,turn:Quaternion,delta:float,speed:float)->Quaternion:
@@ -658,12 +690,12 @@ func _smooth_bark_hind_turn(rig:Skeleton3D,limb:Limb,target:Vector3,turn:Quatern
  limb.has_bark_foot_rotation=true
  return applied
 
-func _hind_roll_keeps_contact(rig:Skeleton3D,limb:Limb,center:Vector3,pad:Vector3,
- to_bark:Basis,original:Quaternion,rolled:Quaternion)->bool:
+func _pad_turn_keeps_contact(rig:Skeleton3D,limb:Limb,center:Vector3,pad:Vector3,
+ to_bark:Basis,original:Quaternion,turned:Quaternion)->bool:
  for digit in limb.grip_digits:
   var ray=rig.get_bone_global_pose(digit.tip).origin-pad
   var before=digit_surface.gap(center+to_bark*(original*ray))
-  var after=digit_surface.gap(center+to_bark*(rolled*ray))
+  var after=digit_surface.gap(center+to_bark*(turned*ray))
   if after<minf(0.0,before)-.002*body_scale:return false
  return true
 
