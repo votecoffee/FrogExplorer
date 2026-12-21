@@ -111,7 +111,7 @@ def decode_openpronounce(session, tokens, audio):
     return " ".join(phones), phones
 
 
-def recognizer(backend, model_dir):
+def recognizer(backend, model_dir, progress=None):
     decoder = None
 
     def recognize(audio):
@@ -124,7 +124,11 @@ def recognizer(backend, model_dir):
                 if not (model_dir / weights).is_file():
                     raise RecordingError("Local model weights are missing.")
                 load_decoder = load_openpronounce if backend == "openpronounce" else load_pasketti
+                if progress is not None:
+                    progress("loading", backend)
                 decoder = load_decoder(model_dir)
+            if progress is not None:
+                progress("decoding", backend)
             heard, phones = decoder(audio)
             heard = unicodedata.normalize("NFC", " ".join(heard.translate(IPA).split()))
             if not heard:
@@ -160,6 +164,10 @@ def recognize_take(recognize, recording):
         return {"error": str(exc)}
 
 
+def publish_progress(phase, backend):
+    print(json.dumps({"progress": {"phase": phase, "backend": backend}}), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
@@ -169,6 +177,7 @@ def main():
     parser.add_argument("--backend", choices=("pasketti", "openpronounce", "compare"), default="pasketti")
     parser.add_argument("--second-model", type=Path)
     parser.add_argument("--stream-partial", action="store_true", help="Send the compact result before the final comparison")
+    parser.add_argument("--stream-progress", action="store_true", help="Send status while preparing, loading and decoding")
     parser.add_argument("--latest", type=int, nargs=3, metavar=("RATE", "CHANNELS", "SIZE"), help="Decode a second take with the same recognizer")
     args = parser.parse_args()
     if args.backend == "compare" and args.second_model is None:
@@ -176,22 +185,25 @@ def main():
     if args.latest and args.backend == "compare":
         parser.error("--latest requires a single recognizer")
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+    progress = publish_progress if args.stream_progress else None
     try:
         recording = read_recording(args.rate, args.channels, args.size)
-        if args.latest:
-            latest = read_recording(*args.latest)
-            recognize = recognizer(args.backend, args.model)
+        latest = read_recording(*args.latest) if args.latest else None
+        if progress is not None:
+            progress("preparing", "openpronounce" if args.backend == "compare" else args.backend)
+        if latest is not None:
+            recognize = recognizer(args.backend, args.model, progress)
             earlier_result = recognize_take(recognize, recording)
             print(json.dumps({"partial": earlier_result}, ensure_ascii=True), flush=True)
             response = {"takes": [earlier_result, recognize_take(recognize, latest)]}
         elif args.backend == "compare":
             audio = prepare_audio(*recording)
-            compact = recognizer("openpronounce", args.second_model)(audio)
+            compact = recognizer("openpronounce", args.second_model, progress)(audio)
             if args.stream_partial:
                 print(json.dumps({"partial": compact}, ensure_ascii=True), flush=True)
-            response = {"results": [recognizer("pasketti", args.model)(audio), compact]}
+            response = {"results": [recognizer("pasketti", args.model, progress)(audio), compact]}
         else:
-            response = recognize_take(recognizer(args.backend, args.model), recording)
+            response = recognize_take(recognizer(args.backend, args.model, progress), recording)
     except RecordingError as exc:
         response = {"error": str(exc)}
     except (OSError, ImportError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:

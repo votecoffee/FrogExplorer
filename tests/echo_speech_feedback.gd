@@ -34,10 +34,12 @@ func _press(panel: Control, caption: String) -> void:
  _check(false, "Missing enabled action " + caption)
 
 func _run() -> void:
- create_timer(275.0).timeout.connect(func() -> void:
+ var uses_models := "--with-models" in OS.get_cmdline_user_args()
+ create_timer(600.0 if uses_models else 60.0).timeout.connect(func() -> void:
   push_error("Speech feedback test timed out")
   quit(1)
  )
+ _check_progress_deadlines()
  var expected := PackedStringArray(["k", "æ", "t"])
  var alternate := {"heard":"kɛt", "phones":["k", "ɛ", "t"]}
  var reference := {"heard":"kæt", "phones":["k", "æ", "t"]}
@@ -83,6 +85,9 @@ func _run() -> void:
  var partial := feedback.duplicate()
  partial["backend"] = "openpronounce"
  panel._analysis_partial(partial)
+ panel._analysis_progress("loading", "pasketti")
+ _check("OpenPronounce heard" in panel.analysis_summary.text and "Loading Pasketti Phonetic" in panel.analysis_summary.text,
+  "Model-loading status keeps the earlier recognizer result visible")
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("OpenPronounce heard" in panel.analysis_summary.text and panel.analysis_practice.visible,
   "A comparison timeout keeps both the usable result and its practice action")
@@ -107,6 +112,32 @@ func _run() -> void:
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
  quit(0 if failures.is_empty() else 1)
+
+func _check_progress_deadlines() -> void:
+ var analyzer := Speech.new()
+ analyzer.thread = Thread.new()
+ analyzer.run_number = 2
+ analyzer._publish_progress(1, {"phase":"loading", "backend":"openpronounce"})
+ _check(analyzer.expires == 0, "Late progress from a previous job does not renew the deadline")
+ analyzer._publish_progress(2, {"phase":"loading", "backend":"openpronounce"})
+ var remaining: int = analyzer.expires - Time.get_ticks_msec()
+ _check(remaining > Speech.TIMEOUT_MS and remaining <= Speech.MODEL_LOAD_TIMEOUT_MS
+  and "Loading OpenPronounce" in analyzer._timeout_status(),
+  "A confirmed cold load has its own deadline and timeout explanation")
+ analyzer.expires -= 100
+ var unchanged: int = analyzer.expires
+ analyzer._publish_progress(2, {"phase":"loading", "backend":"openpronounce"})
+ _check(analyzer.expires == unchanged, "Duplicate loading messages cannot keep a stalled process alive")
+ analyzer._publish_progress(2, {"phase":"decoding", "backend":"openpronounce"})
+ remaining = analyzer.expires - Time.get_ticks_msec()
+ _check(remaining > Speech.TIMEOUT_MS - 1000 and remaining <= Speech.TIMEOUT_MS
+  and "Analysis with OpenPronounce" in analyzer._timeout_status(),
+  "Decoding gets a fresh, shorter deadline")
+ analyzer._publish_partial(2, {"heard":"k æ t"})
+ analyzer._publish_progress(2, {"phase":"decoding", "backend":"openpronounce"})
+ _check(analyzer.current_phase == "decoding", "The same model can start decoding a second take after the partial result")
+ analyzer.thread = null
+ analyzer.free()
 
 func _check_listening_pair(panel: ListeningPanel) -> void:
  var curriculum := panel.curriculum
@@ -362,12 +393,10 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
   _check(panel.take_analysis_button.visible and not panel.take_analysis_button.disabled,
    "The existing analysis action accepts both retained recordings")
   _press(panel, "Analyze both takes")
-  var deadline := Time.get_ticks_msec() + 132000
-  while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
-   await process_frame
+  await _wait_for_analysis(panel)
   _check(panel.analysis_summary.text.begins_with("The model heard")
    and "Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
-   and panel.analysis_practice.visible, "Real paired worker results reach the plain-language review for the current word")
+   and panel.analysis_practice.visible, "Real paired worker results reach the plain-language review for the current word: " + panel.analysis_summary.text)
  _check_pair_report(panel)
  panel._back()
  _check(panel.cursor == 0 and panel.revealed and panel.decode_compared == 1
@@ -452,6 +481,9 @@ func _check_pair_report(panel: ListeningPanel) -> void:
 
  panel.take_analysis_backend = "openpronounce"
  panel._analysis_partial(changed)
+ panel._analysis_progress("decoding", "openpronounce")
+ _check("Earlier take heard" in panel.analysis_summary.text and "Listening to the latest take" in panel.analysis_summary.text,
+  "The earlier take stays visible while the local model decodes the latest take")
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("Earlier take heard" in panel.analysis_summary.text and "Analysis timed out." in panel.analysis_summary.text
   and not panel.analysis_summary.text.begins_with("The model heard") and not panel.analysis_practice.visible,
@@ -582,9 +614,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
     panel.analysis_engines.item_selected.emit(option)
     break
   _press(panel, "Analyze both takes")
-  var deadline := Time.get_ticks_msec() + 132000
-  while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
-   await process_frame
+  await _wait_for_analysis(panel)
   _check("Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
    and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation",
    "The local model analyzes both retained recordings and keeps the spelling return action: " + panel.analysis_summary.text)
@@ -773,15 +803,19 @@ func _check_models(panel: Control) -> void:
  _check(clip != null, "Bundled test audio is present")
  if clip == null:
   return
+ var phases: Array[String] = []
+ var observe := func(phase: String, backend: String) -> void: phases.append(phase + ":" + backend)
+ panel.pronunciation.progress_changed.connect(observe)
  panel.analyze_after_capture = true
  panel.microphone._begin(clip, true)
  _check(panel.record_and_analyze.text == "Stop and analyze", "Combined capture has an explicit stop control")
  await create_timer(maxf(clip.get_length() + 0.16, 0.45)).timeout
  _press(panel, "Stop and analyze")
  _check(panel.microphone.recording != null and panel.pronunciation.busy(), "Only an accepted recording starts the local worker")
- var deadline := Time.get_ticks_msec() + 132000
- while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
-  await process_frame
+ await _wait_for_analysis(panel)
+ panel.pronunciation.progress_changed.disconnect(observe)
+ _check(phases == ["preparing:openpronounce", "loading:openpronounce", "decoding:openpronounce"],
+  "A real worker reports preparation, model loading, and decoding in order: " + str(phases))
  _check("Model heard" in panel.analysis_summary.text and panel.analysis_practice.visible,
   "Real worker output reaches the game and opens guided practice: " + panel.analysis_summary.text)
  var recording: AudioStreamWAV = panel.microphone.recording
@@ -802,16 +836,18 @@ func _check_models(panel: Control) -> void:
   "A silent retake preserves the successful take and its feedback")
  panel.analysis_engines.select(2)
  _press(panel, "Analyze")
- deadline = Time.get_ticks_msec() + 132000
  var wait_for_pasketti := "--require-pasketti" in OS.get_cmdline_user_args()
- while panel.pronunciation.busy() and Time.get_ticks_msec() < deadline:
-  if not wait_for_pasketti and not panel.analysis_preview.is_empty():
-   _press(panel, "Cancel analysis")
-   break
-  await process_frame
+ await _wait_for_analysis(panel, not wait_for_pasketti)
  _check("OpenPronounce heard" in panel.analysis_summary.text and panel.analysis_practice.visible
   and not panel.pronunciation.busy(),
   "The first real result still offers practice after comparison completes or is canceled: " + panel.analysis_summary.text)
  if wait_for_pasketti:
   _check("Pasketti Phonetic heard" in panel.analysis_summary.text,
    "Both real recognizers returned results: " + panel.analysis_summary.text)
+
+func _wait_for_analysis(panel: Control, cancel_on_preview := false) -> void:
+ while panel.pronunciation.busy():
+  if cancel_on_preview and not panel.analysis_preview.is_empty():
+   _press(panel, "Cancel analysis")
+   return
+  await process_frame

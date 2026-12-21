@@ -202,6 +202,7 @@ func _ready() -> void:
  add_child(pronunciation)
  pronunciation.completed.connect(_analysis_finished)
  pronunciation.partial_result.connect(_analysis_partial)
+ pronunciation.progress_changed.connect(_analysis_progress)
  hide()
 
 func _surface(fill: String, edge: String, width := 1, padding := 12) -> StyleBoxFlat:
@@ -3024,7 +3025,7 @@ func _analyze_takes() -> void:
   analysis_practice.hide()
   _update_analysis_controls()
   analysis_button.grab_focus()
-  _show_take_analysis("Listening to the earlier take…")
+  _show_take_analysis("Starting the local analyzer…")
  else:
   _finish_take_analysis("Could not start the local analyzer.")
 
@@ -3060,10 +3061,30 @@ func _analyze() -> void:
  if pronunciation.start(microphone.recording, backend):
   analysis_practice.hide()
   _update_analysis_controls()
-  var status := "Listening with OpenPronounce first…" if backend == "compare" else "Listening with %s…" % Pronunciation.backend_label(backend)
-  analysis_summary.text = _expected_sounds() + "\n" + status
+  analysis_summary.text = _expected_sounds() + "\nStarting the local analyzer…"
  else:
   analysis_summary.text = _expected_sounds() + "\nCould not start the local analyzer."
+
+func _analysis_progress(phase: String, backend: String) -> void:
+ if mode != "speech" or not visible:
+  return
+ var engine := Pronunciation.backend_label(backend)
+ var status := "Preparing the recording…"
+ if phase == "loading":
+  status = "Loading %s…" % engine
+ elif phase == "decoding":
+  if take_analysis_backend.is_empty():
+   status = "Listening with %s…" % engine
+  else:
+   status = "Listening to the earlier take…" if earlier_take_result.is_empty() else "Listening to the latest take…"
+ if not take_analysis_backend.is_empty():
+  _show_take_analysis(status)
+ else:
+  var lines := PackedStringArray([_expected_sounds()])
+  if not analysis_preview.is_empty():
+   lines.append(_comparison_line(analysis_preview))
+  lines.append(status)
+  _show_analysis(lines)
 
 func _analysis_partial(result: Dictionary) -> void:
  if mode == "speech" and visible:

@@ -3,9 +3,11 @@ extends Node
 
 signal completed(result: Dictionary)
 signal partial_result(result: Dictionary)
+signal progress_changed(phase: String, backend: String)
 
 const WORKER := "res://scripts/activities/echo_valley_phonetic.py"
 const TIMEOUT_MS := 120000
+const MODEL_LOAD_TIMEOUT_MS := 180000
 const CONSONANT_PHONES := [
  "p", "b", "t", "d", "k", "ɡ", "f", "v", "θ", "ð", "s", "z", "ʃ", "ʒ", "h",
  "tʃ", "dʒ", "m", "n", "ŋ", "l", "ɹ", "r", "w", "j",
@@ -20,6 +22,8 @@ enum TakeComparison { UNAVAILABLE, BOTH_EXAMPLE, EARLIER_EXAMPLE, LATEST_EXAMPLE
 var thread: Thread
 var pid := -1
 var expires := 0
+var current_phase := ""
+var current_backend := ""
 var run_number := 0
 
 func _ready() -> void:
@@ -189,7 +193,7 @@ func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStream
  var params := PackedStringArray(["-I", "-B", "-u", ProjectSettings.globalize_path(WORKER),
   _model_path("pasketti" if backend == "compare" else backend)])
  params.append_array(recording_args)
- params.append_array(PackedStringArray(["--backend", backend]))
+ params.append_array(PackedStringArray(["--backend", backend, "--stream-progress"]))
  if backend == "compare":
   params.append_array(PackedStringArray(["--second-model", _model_path("openpronounce"), "--stream-partial"]))
  var latest_pcm := PackedByteArray()
@@ -211,6 +215,8 @@ func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStream
   thread = null
   _terminate()
   return false
+ current_phase = ""
+ current_backend = ""
  expires = Time.get_ticks_msec() + TIMEOUT_MS
  set_process(true)
  return true
@@ -232,7 +238,9 @@ func _exchange(process: Dictionary, pcm: PackedByteArray, latest_pcm: PackedByte
    var response: Variant = parsed.data
    if not response is Dictionary:
     break
-   if response.get("partial") is Dictionary:
+   if response.get("progress") is Dictionary:
+    _publish_progress.call_deferred(run, response.progress)
+   elif response.get("partial") is Dictionary:
     _publish_partial.call_deferred(run, response.partial)
    elif response.get("heard") is String or response.get("error") is String or response.get("results") is Array or response.get("takes") is Array:
     _publish_final.call_deferred(run, response)
@@ -241,8 +249,24 @@ func _exchange(process: Dictionary, pcm: PackedByteArray, latest_pcm: PackedByte
     break
  _publish_final.call_deferred(run, {"error":"No reply from the local analyzer. Check the speech setup and try again."})
 
+func _publish_progress(run: int, progress: Dictionary) -> void:
+ if thread == null or run != run_number:
+  return
+ var phase := str(progress.get("phase", ""))
+ var backend := str(progress.get("backend", ""))
+ if phase not in ["preparing", "loading", "decoding"] or backend not in MODELS:
+  return
+ if phase == current_phase and backend == current_backend:
+  return
+ current_phase = phase
+ current_backend = backend
+ var budget := MODEL_LOAD_TIMEOUT_MS if phase == "loading" else TIMEOUT_MS
+ expires = Time.get_ticks_msec() + budget
+ progress_changed.emit(phase, backend)
+
 func _publish_partial(run: int, result: Dictionary) -> void:
  if thread != null and run == run_number:
+  current_phase = ""
   expires = Time.get_ticks_msec() + TIMEOUT_MS
   partial_result.emit(result)
 
@@ -257,8 +281,20 @@ func _publish_final(run: int, result: Dictionary) -> void:
 
 func _process(_delta: float) -> void:
  if Time.get_ticks_msec() >= expires:
+  var status := _timeout_status()
   cancel()
-  completed.emit({"error":"Analysis timed out. You can try again with this take."})
+  completed.emit({"error":status})
+
+func _timeout_status() -> String:
+ match current_phase:
+  "preparing":
+   return "Preparing the recording timed out. You can try again with this take."
+  "loading":
+   return "Loading %s timed out. You can try again with this take." % backend_label(current_backend)
+  "decoding":
+   return "Analysis with %s timed out. You can try again with this take." % backend_label(current_backend)
+  _:
+   return "The local analyzer stopped responding. You can try again with this take."
 
 func _terminate() -> void:
  if pid >= 0 and OS.is_process_running(pid):
