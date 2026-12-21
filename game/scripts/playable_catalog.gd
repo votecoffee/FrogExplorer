@@ -91,7 +91,7 @@ const SMALL := {
  "house-cricket":[.92,"Chirp","Chew","Rub wings"],
  "jewel-beetle":[.53,"Foot taps","Chew","Tilt shell",10.],
  "luna-moth":[.51,"Wing rustle","Warm wings","Fan wings",6.9],
- "red-ladybug":[.56,"Foot taps","Bite","Tilt shell",10.5],
+ "red-ladybug":[.56,"Foot taps","Bite","Lift wing covers",10.5],
  "swallowtail-butterfly":[.58,"Wing rustle","Sip nectar","Fan wings",6.2],
  "wolf-spider":[1.17,"Drum","Bite","Raise forelegs"],
 }

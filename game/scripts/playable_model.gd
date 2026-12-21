@@ -11,6 +11,7 @@ const FalconPerch = Catalog.FalconPerch
 const RaptorFlight = preload("res://scripts/woodland_raptor_flight.gd")
 const FishSwim = preload("res://scripts/woodland_fish_swim.gd")
 const InsectFlight = preload("res://scripts/woodland_insect_flight.gd")
+const LadyBeetle := preload("res://scripts/woodland_lady_beetle.gd")
 const WING_COLORS := {
  "blue-jay":0x3868a6,"eastern-bluebird":0x3c75ba,"red-cardinal":0xb63928,
  "white-swan":0xe9e8df,"barn-owl":0xbfa484,"sandhill-crane":0x99958e,
@@ -47,6 +48,7 @@ var flight_hum: Catalog.Birds
 var raptor: RaptorFlight
 var falcon: FalconPerch
 var insect: InsectFlight
+var lady_beetle: LadyBeetle
 var insect_foley: Catalog.Insects
 var arthropod: Models.ArthropodGait
 var fish: FishSwim
@@ -187,6 +189,9 @@ func mount(entry: Dictionary, duration: float) -> Dictionary:
   if FalconPerch.FITS.has(source):
    falcon = FalconPerch.new()
    falcon.bind(visual,source)
+ elif source==LadyBeetle.SOURCE:
+  lady_beetle = LadyBeetle.new()
+  lady_beetle.bind(visual)
  elif not cicada and profile.has("flight") and spec.motion not in [Models.AERIAL,Models.WINGS]:
   _extend_wings()
  return {"node":root,"model":visual}
@@ -392,6 +397,14 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
     cicada.sample(delta,travel,planted,airborne,beat,flight,cue_age,meal_age,display)
+    pitch = 0.
+    yaw = 0.
+   elif lady_beetle:
+    var grounded := mode in ["LAND","WADE","CLIMB"] and not jumping
+    var travel := pace*arthropod.stride_meters*2.3*delta if climbing else speed*delta
+    var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. and grounded else INF
+    arthropod.advance(delta,travel,grounded,time,feed if grounded else 0.,display,cue_age)
+    lady_beetle.sample(delta,flying,flight.z,clampf(flight.x/.37,-1.,1.),display)
     pitch = 0.
     yaw = 0.
    elif arthropod:

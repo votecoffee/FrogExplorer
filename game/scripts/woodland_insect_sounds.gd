@@ -30,6 +30,7 @@ const PROFILES := {
  "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
  "jewel-beetle":{"volume":-46.0,"reach":.70,"unit_size":.16,"event":&"step","duration":.041,"contact":Vector3(.41,738,92)},
  "red-ladybug":{"volume":-49.0,"reach":.54,"unit_size":.14,"event":&"step","duration":.030,"contact":Vector3(.27,972,92)},
+ "lady-beetle-flight":{"volume":-44.0,"reach":1.05,"unit_size":.19,"wing_hz":89.0,"buzz":Vector3(.18,.074,.041),"warble":.055},
  "black-garden-ant":{"volume":-53.0,"reach":.45,"unit_size":.11,"event":&"step","duration":.022,"contact":Vector3(.32,1290,158)},
  "green-praying-mantis":{"volume":-45.0,"reach":.87,"unit_size":.19,"event":&"step","duration":.061,"contact":Vector3(.26,490,48)},
  "acorn-weevil":{"volume":-49.0,"reach":.52,"unit_size":.14,"event":&"probe","duration":.095,"texture":Vector3(.37,1280,.52)},

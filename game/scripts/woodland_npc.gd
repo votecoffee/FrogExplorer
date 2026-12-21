@@ -2,6 +2,7 @@ extends Node3D
 
 const Profiles := preload("res://scripts/woodland_npc_profiles.gd")
 const InsectFlight := preload("res://scripts/woodland_insect_flight.gd")
+const LadyBeetle := preload("res://scripts/woodland_lady_beetle.gd")
 const Kingfisher := preload("res://scripts/woodland_kingfisher_motion.gd")
 const FalconPerch := preload("res://scripts/woodland_falcon_perch.gd")
 const RaptorFlight := preload("res://scripts/woodland_raptor_flight.gd")
@@ -68,6 +69,8 @@ var raptor_pose := false
 var falcon: FalconPerch
 var kingfisher: Kingfisher
 var wing_insect: InsectFlight
+var lady_beetle: LadyBeetle
+var next_lady_escape := 0.
 var arthropod: Models.ArthropodGait
 var travel_step := 0.0
 var motion_weight := 0.0
@@ -159,6 +162,9 @@ func _ready() -> void:
  if Models.ArthropodGait.FITS.has(species):
   arthropod = Models.ArthropodGait.new()
   arthropod.bind(visual,species)
+ if species==LadyBeetle.SOURCE:
+  lady_beetle = LadyBeetle.new()
+  lady_beetle.bind(visual)
  if Models.CanidGait.FITS.has(species):
   canid = Models.CanidGait.new()
   canid.bind(visual,species)
@@ -485,6 +491,7 @@ func _route(delta: float) -> void:
  if is_instance_valid(waterfowl) and reaction_time<=0.0:
   speed *= waterfowl.pace()
  var escape_hop := profile.has("hop_speed") and reaction_time>0.0
+ if lady_beetle:escape_hop = escape_hop and seconds>=next_lady_escape
  if ground_bird and species in [Models.GroundBirdMotion.CROW,Models.GroundBirdMotion.ROBIN]:
   escape_hop = escape_hop and not hopping_bird_voice.was_alert
  if behavior==Behavior.HOP or escape_hop:
@@ -497,6 +504,9 @@ func _route(delta: float) -> void:
   leap_from = body.position
   leap_to = to_local(landing.position)
   leap_elapsed = -_insect_windup() if arthropod else 0.0
+  if lady_beetle:
+   leap_elapsed = -LadyBeetle.ESCAPE_PREP
+   next_lady_escape = seconds+1.65
   if ground_bird and ground_bird.hops_on_ground():leap_elapsed = -.046
   var leap_speed := float(profile.get("hop_speed",speed))
   leap_duration = maxf(sqrt(8.0*float(profile.hop)/9.81),stride.length()/leap_speed)
@@ -667,7 +677,8 @@ func _jump(delta: float) -> void:
   rest = .22 if reaction_time>0.0 else random.randf_range(.45,1.17)
   activity = &"alert" if reaction_time>0.0 else &"resting"
  else:
-  activity = &"retreating" if reaction_time>0.0 else &"hopping"
+  if lady_beetle:activity = &"darting"
+  else:activity = &"retreating" if reaction_time>0.0 else &"hopping"
 
 
 func _flight(delta: float) -> void:
@@ -770,6 +781,14 @@ func _face(direction: Vector3, delta: float, normal: Vector3) -> void:
 
 func _pose(delta: float) -> void:
  if cicada:return # Its motion follows the audio clock below the route update.
+ if lady_beetle:
+  var escaping := leap_duration>0.
+  var airborne := escaping and leap_elapsed>=0.
+  lady_beetle.sample(delta,airborne,1.,clampf(alert_turn,-1.,1.),0.,escaping and not airborne)
+  var hit := arthropod.advance(delta,travel_step,supported and not escaping,seconds)
+  var walking := supported and not escaping and activity in [&"walking",&"retreating"]
+  insect_voice.advance_event(delta,walking and body.is_visible_in_tree(),hit)
+  return
  if mouse:
   var quiet := activity==&"resting" and reaction_time<=0.
   var eating := quiet and seconds<forage_until and not mammal_voice.playing

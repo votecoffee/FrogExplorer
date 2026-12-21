@@ -93,6 +93,7 @@ uniform bool checkerspot_fit = false;
 varying float monarch_hind;
 varying float monarch_top;
 uniform int arthropod_kind;
+uniform float lady_beetle_tuck = 0.0;
 uniform float arthropod_reach[8];
 uniform float arthropod_lift[8];
 uniform vec4 arthropod_action;
@@ -846,6 +847,12 @@ void vertex() {
    VERTEX += stroke*(1.0-orb_action.y*pinned)+orb_displacement*weight*pinned;
   } else {
    VERTEX.zy += vec2(reach*arthropod_forward,lift);
+  }
+  if (arthropod_kind == 2) {
+   float toes = (1.0-smoothstep(-0.50,-0.15,source_position.y))*weight*lady_beetle_tuck;
+   VERTEX.x -= source_position.x*0.33*toes;
+   VERTEX.y += 0.24*toes;
+   VERTEX.z -= 0.075*toes;
   }
   float flex = lift * 0.78;
   NORMAL.yz = rotated(NORMAL.yz,flex);
