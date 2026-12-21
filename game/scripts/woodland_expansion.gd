@@ -6,6 +6,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const MountainAsh = preload("res://scripts/woodland_mountain_ash.gd")
 const Hobblebush = preload("res://scripts/woodland_hobblebush.gd")
+const StripedMaple = preload("res://scripts/woodland_striped_maple.gd")
 const WaterLily = preload("res://scripts/woodland_water_lily.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
@@ -598,6 +599,7 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
  _ridge_krummholz(mountain,young_fir)
  _upper_mountain_ash(mountain)
  _ridge_hobblebush(mountain)
+ _ridge_striped_maples(mountain)
  _tree_roots(roots,Trees.SPRUCE,spruce_trailside)
  _tree_roots(roots,Trees.FIR,fir_regrowth)
  for site: Vector2 in [Landforms.ridge_site(Vector2(-150.5,-168.0)),Landforms.ridge_site(Vector2(-163.5,-151.2))]:
@@ -722,6 +724,44 @@ func _ridge_hobblebush(mountain: Node3D) -> void:
    var bounds := bush.mesh.get_aabb()
    var width := maxf(bounds.size.x,bounds.size.z)*.33
    field_guide.add_plant(Hobblebush.SPECIES,pose.origin,bounds.end.y*scale,width*scale)
+
+func _ridge_striped_maples(mountain: Node3D) -> void:
+ var grove := Node3D.new()
+ grove.name = "StripedMapleGrove"
+ mountain.add_child(grove)
+ var bark := ShaderMaterial.new()
+ bark.shader = preload("res://shaders/woodland_striped_maple_bark.gdshader")
+ var foliage := Plants.material()
+ foliage.set_shader_parameter("attached_leaf",true)
+ foliage.set_shader_parameter("striped_maple_leaf",true)
+ foliage.set_shader_parameter("leaf_gloss",.14)
+ foliage.set_shader_parameter("wind_strength",.014)
+ var wings := StandardMaterial3D.new()
+ wings.vertex_color_use_as_albedo = true
+ wings.cull_mode = BaseMaterial3D.CULL_DISABLED
+ wings.roughness = .76
+ var forms: Array[ArrayMesh] = []
+ for variant in 3:
+  forms.append(StripedMaple.sapling(variant,bark,foliage,wings))
+ # Small understory trees spaced along the mixed forest below the spruce–fir band.
+ var sites := [Vector2(137.16,158.01),Vector2(134.98,142.06),Vector2(125.61,145.21),
+  Vector2(127.13,133.23),Vector2(119.59,114.34)]
+ for index in sites.size():
+  var point: Vector2 = sites[index]
+  if not Landforms.ridge_contains(point,terrain_pose,Landforms.RIDGE_MIXED):
+   continue
+  var soil := terrain_pose(point)
+  var stature: float = [.93,1.06,.78,.94,.89][index]
+  var variant: int = [0,1,2,0,2][index]
+  var frame := Basis(Vector3.UP,.41+2.399963*index).scaled_local(Vector3.ONE*stature)
+  var tree := MeshInstance3D.new()
+  tree.name = "StripedMaple%d"%(index+1)
+  tree.mesh = forms[variant]
+  tree.transform = Transform3D(frame,soil.origin-Vector3.UP*.021)
+  grove.add_child(tree)
+  if field_guide:
+   var bounds := tree.mesh.get_aabb()
+   field_guide.add_plant(StripedMaple.SPECIES,tree.position,bounds.end.y*stature,.36*stature)
 
 func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[Transform3D]) -> void:
  var occupied: Array[Vector2] = []

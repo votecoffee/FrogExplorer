@@ -3946,6 +3946,72 @@
         }
       ]
     },
+    "Striped maple": {
+      "scientific_name": "Acer pensylvanicum",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "bark",
+          "file": "striped-maple-bark.jpg",
+          "text": "Long pale stripes run along the smooth green-brown bark. Notice the short crosswise scars where the pale lines break.",
+          "credit": "Brett Marshall, Sault College / Bugwood.org",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Acer_pensylvanicum_5468161.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "striped-maple-foliage.jpg",
+          "text": "The broad leaves have three forward-pointing lobes, finely toothed edges, and prominent veins. A hanging flower cluster is visible between the leaves.",
+          "credit": "Jason Hollinger",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Stiped_Maple_(4750636617).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "striped-maple-samaras.jpg",
+          "text": "Each fruit has two winged halves. The wings spread widely and the fruits hang in long clusters beneath the leaves.",
+          "credit": "Homer Edward Price",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Striped_Maple_samaras_(2984826963).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "twig",
+          "file": "striped-maple-twig.jpg",
+          "text": "The red winter twig carries opposite lateral shoots and pointed, stalked buds. Pale lengthwise lines are visible near the base.",
+          "credit": "Rob Routledge, Sault College / Bugwood.org",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Acer_pensylvanicum_5461553.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small native understory tree of cool, moist woods. It tolerates shade beneath hemlocks and northern hardwoods. In Woodland, look under the taller canopy along the lower Adirondack switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Young stems have smooth green bark with pale lengthwise stripes. The broad opposite leaves typically have three pointed lobes and finely toothed margins. The paired fruits are called samaras. Each pair spreads widely and hangs below the leaves on a slender stalk."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Trees · Striped maple",
+          "url": "https://wildadirondacks.org/trees-of-the-adirondacks-striped-maple-acer-pensylvanicum.html"
+        },
+        {
+          "type": "link",
+          "title": "Virginia Tech Dendrology · Bark, leaves and fruit",
+          "url": "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=4"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Goosefoot maple",
+          "url": "https://gobotany.nativeplanttrust.org/species/acer/pensylvanicum/"
+        }
+      ]
+    },
     "Hobblebush": {
       "scientific_name": "Viburnum lantanoides",
       "content": [

@@ -90,10 +90,10 @@
   "adirondack_ridge": {
     "description": "Lower switchbacks climb through a mix of hardwoods and conifers. Shaded pockets hold ferns and sedges, while canopy gaps let butterflies pass.",
     "reference": "Lower and middle elevations of the Adirondacks.",
-    "plants": "Birch, American beech, sugar maple, eastern hemlock, bunchberry and Christmas fern. Hobblebush arches above the forest floor and rock polypody caps mossy boulders.",
+    "plants": "Birch, American beech, sugar maple, eastern hemlock, bunchberry and Christmas fern. Striped maple and hobblebush grow in the understory. Rock polypody caps mossy boulders.",
     "animals": "Eastern chipmunks near ground cover.",
     "insects": "Canadian tiger swallowtails in open gaps.",
-    "tip": "Look for paired, heart-shaped hobblebush leaves and red-to-purple fruit. Below them, rock polypody hangs over the edges of mossy boulders."
+    "tip": "Look for pale stripes on the green trunks of young striped maples. Nearby hobblebush has paired, heart-shaped leaves and red-to-purple fruit."
   },
   "adirondack_spruce_fir": {
     "description": "Red spruce and balsam fir take over higher up the ridge. Beneath the conifers, low berries and bunchberry occupy cooler openings.",

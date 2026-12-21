@@ -2440,6 +2440,36 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
  _ridge_intermediate_wood_fern(map,expansion)
  _ridge_mountain_ash(map,expansion)
  _ridge_hobblebush(map,expansion)
+ _ridge_striped_maple(map,expansion)
+
+func _ridge_striped_maple(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var grove := expansion.get_node_or_null(^"MixedForest/AdirondackRidgeForest/StripedMapleGrove")
+ var subjects: Array = map.field_guide.fixed_by_species.get("Striped maple",[])
+ var suitable := grove!=null and grove.get_child_count()==5 and subjects.size()==5
+ var seed_bearing := 0
+ if grove:
+  for tree: MeshInstance3D in grove.get_children():
+   var base := tree.position
+   var at := Vector2(base.x,base.z)
+   suitable = suitable and map.wildlife_habitats.region_at(at)==Landforms.RIDGE_MIXED
+   suitable = suitable and not is_finite(map.wildlife_habitats.water_at.call(at))
+   suitable = suitable and absf(expansion.terrain_pose(at).origin.y-base.y)<.028
+   suitable = suitable and subjects.any(func(subject: Dictionary) -> bool:
+    return base.distance_squared_to(subject.base)<.0001)
+   var mesh := tree.mesh
+   var bounds := mesh.get_aabb()
+   var racemes: PackedVector3Array = mesh.get_meta(&"samara_racemes",PackedVector3Array())
+   if not racemes.is_empty():
+    seed_bearing += 1
+   suitable = suitable and mesh.get_surface_count()==(3 if not racemes.is_empty() else 2)
+   suitable = suitable and bounds.end.y*tree.basis.y.length()>2.8
+   for x: float in [bounds.position.x,bounds.end.x]:
+    for z: float in [bounds.position.z,bounds.end.z]:
+     var edge := tree.transform*Vector3(x,0,z)
+     var point := Vector2(edge.x,edge.z)
+     suitable = suitable and Landforms.trail_cover(point)<.04 and Trails.cover(point)<.04
+ _check(suitable and seed_bearing==3,
+  "Striped maple grows under the mixed canopy off the trail, with three seed-bearing saplings and Field Guide sightings")
 
 func _ridge_hobblebush(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var stand := expansion.get_node_or_null(^"MixedForest/AdirondackRidgeForest/HobblebushThickets")

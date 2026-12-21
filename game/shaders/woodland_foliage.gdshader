@@ -27,6 +27,7 @@ uniform bool christmas_fern = false;
 uniform bool glaucous_leaf_underside = false;
 uniform bool partridgeberry_leaf = false;
 uniform bool hobblebush_leaf = false;
+uniform bool striped_maple_leaf = false;
 uniform bool mayapple_leaf = false;
 uniform bool jack_leaf = false;
 uniform bool marigold_leaf = false;
@@ -988,6 +989,16 @@ void fragment() {
    - 0.13 * smoothstep(0.31, 0.50, spread);
   if (!trillium_leaf) {
    tone *= mix(vec3(1.0), vec3(1.27, 1.22, 1.05), max(0.64 * rib, 0.36 * branches));
+  }
+  if (striped_maple_leaf) {
+   // The three main veins diverge from the petiole into the three pointed lobes.
+   float span = 2.0 * spread;
+   float main_ray = abs(tip - 0.663 * pow(span, 0.88));
+   float softness = min(fwidth(main_ray), 0.07);
+   float lateral = (1.0 - smoothstep(0.003, 0.018 + softness, main_ray))
+    * (1.0 - smoothstep(0.86, 1.0, span));
+   tone = mix(tone, tone * vec3(1.29, 1.22, 1.04),
+    max(0.64 * rib, 0.63 * lateral) * (FRONT_FACING ? 1.0 : 0.76));
   }
   if (attached_leaf && !FRONT_FACING) {
    tone *= vec3(1.15, 1.12, 1.22);
