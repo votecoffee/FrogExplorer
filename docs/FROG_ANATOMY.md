@@ -218,6 +218,8 @@ python scripts/frogs/refine_frog_grip.py FACE_GLB_DIR GRIP_GLB_DIR
 
 White’s tree frog climbs with a shorter stroke and holds its compact body
 close to the trunk. Its four central toe pads provide the contact points.
+The red-eyed tree frog places its front pads closer to its shoulders
+along the trunk, leaving some elbow bend when a hand takes weight.
 During stance, both tree frogs turn their pad faces toward the bark within
 the reach of the wrist or ankle. Their outer fingers and toes also flex or
 extend toward the trunk's tapered faces while the center pads carry the
@@ -227,7 +229,8 @@ around the same contact to lift its outer edge, and the fifth toe lifts
 at its base. Ankle reach limits the roll in both directions, and the foot
 eases into and out of contact. Local and LAN poses use the same trunk grip.
 
-[High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3)
+[High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3) ·
+[Red-eyed tree frog gripping a branch, HHMI Beautiful Biology](https://www.hhmi.org/beautifulbiology/media-detail/seeing-red)
 
 ## Tree frog body profiles and resting crouches
 

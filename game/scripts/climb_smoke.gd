@@ -442,7 +442,7 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
   "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null,
   "minimum_outer_hind_toe_base_clearance_m":minimum_outer_hind_toe_base_clearance if is_finite(minimum_outer_hind_toe_base_clearance) else null}
 
-func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
+func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anchor_limit:float=.027):
  var species:Dictionary=FrogPilot.SPECIES[pilot.species]
  var plant=pilot.foot_plant
  var profile:Dictionary=plant.bark_profile
@@ -467,7 +467,7 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float):
  plant.bark_profile=profile
  var result=await measure_bark_traverse(move,strafe,height)
  bark_measurements[species.file+" / "+label]=result
- check(pilot.mode=="CLIMB" and result.tips_sampled==4 and result.max_normalized_anchor_error_m<.027,
+ check(pilot.mode=="CLIMB" and result.tips_sampled==4 and result.max_normalized_anchor_error_m<anchor_limit,
   species.name+" holds all four pad targets in turn during "+label)
  if not baseline.is_empty():
   result.uncorrected_outer_pad_error_m=baseline.mean_normalized_outer_pad_error_m
@@ -504,8 +504,8 @@ func check_bark_contact():
  if not pilot.foot_plant or pilot.foot_plant.bark_root<0:
   check(false,"The red-eyed tree frog uses its four-limb bark placement rig")
   return
- await check_bark_traverse("ascent",Vector2.UP,0.0,.65)
- await check_bark_traverse("descent",Vector2.DOWN,0.0,2.4)
+ await check_bark_traverse("ascent",Vector2.UP,0.0,.65,.002)
+ await check_bark_traverse("descent",Vector2.DOWN,0.0,2.4,.002)
  await check_bark_traverse("circling across the angular seam",Vector2.ZERO,1.0,1.4)
  hold(Vector2.ZERO)
  await step(3)

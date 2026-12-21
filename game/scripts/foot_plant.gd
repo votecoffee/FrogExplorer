@@ -18,7 +18,7 @@ const BARK_PROFILES = {
   "trunk_outer_toe_base_degrees":28.0,"trunk_hind_roll_degrees":96.0,
   "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0},
  "red_eye_original":{
-  "body":Vector2(.016,0.0),"fore":Vector2(.116,.153),"hind":Vector2(.105,-.045),
+  "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,
   "digit_bend_degrees":Vector2(-24.0,32.0),"trunk_digit_bend_degrees":Vector2(-22.0,28.0)},
 }
