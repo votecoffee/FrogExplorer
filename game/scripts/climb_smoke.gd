@@ -12,6 +12,7 @@ var failures=[]
 var bark_coverage={}
 var bark_errors=[]
 var bark_digit_errors:Array[float]=[]
+var bark_hind_rotations:Dictionary={}
 var outer_hind_toe_clearances:Array[float]=[]
 var minimum_outer_hind_toe_base_clearance=INF
 var bark_measurements={}
@@ -404,6 +405,10 @@ func sample_bark_contacts():
  var plant=pilot.foot_plant
  for limb in plant.limbs:
   var phase=fposmod(pilot.climb_phase+limb.phase_offset,1.0)
+  if limb.planted and limb.outer_hind_toe and phase>=.52 and phase<=.86:
+   var stance:Dictionary=bark_hind_rotations.get_or_add(limb.end,{})
+   # Multiple skeleton evaluations can share a gait phase. Keep the final pose for that sample.
+   stance[pilot.climb_phase]=rig.get_bone_global_pose(limb.end).basis.orthonormalized().get_rotation_quaternion()
   if not limb.planted or phase<.54 or phase>.88:continue
   var tip=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
   var size=pilot.metrics.factor
@@ -419,6 +424,20 @@ func sample_bark_contacts():
     var base=rig.to_global(rig.get_bone_global_pose(digit.base_joint).origin)
     minimum_outer_hind_toe_base_clearance=minf(minimum_outer_hind_toe_base_clearance,bark_radial_clearance(base))
 
+func maximum_bark_hind_turn()->float:
+ var maximum=0.0
+ for stance:Dictionary in bark_hind_rotations.values():
+  var previous_phase=INF
+  var previous_pose=Quaternion.IDENTITY
+  for phase:float in stance:
+   var pose:Quaternion=stance[phase]
+   # Skip the interval between planted strokes.
+   if absf(phase-previous_phase)<.1:
+    maximum=maxf(maximum,previous_pose.angle_to(pose))
+   previous_phase=phase
+   previous_pose=pose
+ return rad_to_deg(maximum)
+
 func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  hold(Vector2.ZERO)
  await step(2)
@@ -432,6 +451,7 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  bark_errors.clear()
  bark_digit_errors.clear()
  outer_hind_toe_clearances.clear()
+ bark_hind_rotations.clear()
  minimum_outer_hind_toe_base_clearance=INF
  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
  await step(99)
@@ -440,7 +460,8 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  return {"tips_sampled":bark_coverage.size(),"max_normalized_anchor_error_m":bark_errors.max() if not bark_errors.is_empty() else INF,
   "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size(),
   "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null,
-  "minimum_outer_hind_toe_base_clearance_m":minimum_outer_hind_toe_base_clearance if is_finite(minimum_outer_hind_toe_base_clearance) else null}
+  "minimum_outer_hind_toe_base_clearance_m":minimum_outer_hind_toe_base_clearance if is_finite(minimum_outer_hind_toe_base_clearance) else null,
+  "maximum_hind_stance_turn_degrees":maximum_bark_hind_turn()}
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anchor_limit:float=.027):
  var species:Dictionary=FrogPilot.SPECIES[pilot.species]
@@ -510,6 +531,9 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
    and tip_before!=null and tip_after!=null and tip_after>=minf(0.0,tip_before)-.0001
    and result.max_normalized_anchor_error_m<=without_ankle_roll.max_normalized_anchor_error_m+.002,
    species.name+" rolls the outside of the foot away from the bark around its planted pad during "+label)
+  var ankle_turn:float=result.maximum_hind_stance_turn_degrees
+  check(ankle_turn>0.0 and ankle_turn<90.0,
+   species.name+" limits the ankle turn between planted poses during "+label)
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return

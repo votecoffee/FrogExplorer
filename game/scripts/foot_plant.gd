@@ -631,7 +631,9 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
   if rolls_hind_foot and bark_blend>=.9999:
    pad_turn=_smooth_bark_hind_turn(rig,limb,target_in_rig,pad_turn,delta,hind_turn_speed)
    if ankle_roll_limit>0.0 and settled>.001:
-    pad_turn=_roll_hind_edge_about_ankle(rig,limb,target_in_rig,pad_turn,to_bark,settled*ankle_roll_limit)
+    # The reverse stroke enters stance at high phase. Let the pad take weight before lifting the outer edge.
+    var ankle_load=settled*(1.0-smoothstep(.79,.85,step))
+    pad_turn=_roll_hind_edge_about_ankle(rig,limb,target_in_rig,pad_turn,to_bark,ankle_load*ankle_roll_limit)
   else:limb.has_bark_foot_rotation=false
   _place_limb(rig,limb,target_in_rig,bark_blend,pad_turn,limb.bark_tip)
   if settled>0.0:
