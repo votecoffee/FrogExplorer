@@ -78,6 +78,10 @@ var use_openpronounce: Button
 var retry_openpronounce: Button
 var openpronounce_retry := OpenPronounceRetry.NONE
 var openpronounce_index := -1
+var check_pasketti: Button
+var pasketti_available := false
+var pasketti_check_source: Dictionary = {}
+var checking_with_pasketti := false
 var record_and_analyze: Button
 var analysis_practice: Button
 var analyze_after_capture := false
@@ -2714,6 +2718,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  analysis_engines.size_flags_horizontal = SIZE_EXPAND_FILL
  var engines := pronunciation.engines()
  openpronounce_index = engines.find("openpronounce")
+ pasketti_available = "pasketti" in engines
  if speech_backend not in engines:
   pronunciation.cancel()
  for backend in engines:
@@ -2748,6 +2753,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  use_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
  retry_openpronounce = _button(body, "Try OpenPronounce", _retry_with_openpronounce)
  retry_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ check_pasketti = _button(body, "Check with Pasketti", _check_with_pasketti)
+ check_pasketti.size_flags_horizontal = SIZE_SHRINK_BEGIN
  hear_both_takes = _button(body, "Hear both takes", _toggle_paired_playback.bind(true))
  hear_both_takes.size_flags_horizontal = SIZE_SHRINK_BEGIN
  hear_both_takes.hide()
@@ -2988,6 +2995,8 @@ func _reset_analysis(keep_worker := false) -> void:
  pronunciation.cancel(keep_worker)
  openpronounce_retry = OpenPronounceRetry.NONE
  analysis_preview = {}
+ pasketti_check_source = {}
+ checking_with_pasketti = false
  take_analysis_backend = ""
  earlier_take_result = ""
 
@@ -3036,6 +3045,9 @@ func _update_analysis_controls() -> void:
  retry_openpronounce.disabled = analyzing or capturing
  retry_openpronounce.text = ("Analyze both with OpenPronounce" if openpronounce_retry == OpenPronounceRetry.PAIR
   else "Try OpenPronounce")
+ check_pasketti.visible = (pasketti_available and microphone.recording != null
+  and not pasketti_check_source.is_empty())
+ check_pasketti.disabled = analyzing or capturing
  var backend := _take_recognizer()
  take_analysis_button.visible = microphone.previous_recording != null and not backend.is_empty()
  if not take_analysis_button.visible:
@@ -3057,6 +3069,7 @@ func _analyze_takes() -> void:
  if not take_analysis_button.visible or take_analysis_button.disabled:
   return
  openpronounce_retry = OpenPronounceRetry.NONE
+ pasketti_check_source = {}
  take_analysis_backend = _take_recognizer()
  earlier_take_result = ""
  if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording):
@@ -3101,6 +3114,7 @@ func _analyze() -> void:
  if analysis_engines.selected < 0:
   return
  openpronounce_retry = OpenPronounceRetry.NONE
+ pasketti_check_source = {}
  var backend := str(analysis_engines.get_selected_metadata())
  if pronunciation.start(microphone.recording, backend):
   analysis_practice.hide()
@@ -3148,6 +3162,23 @@ func _retry_with_openpronounce() -> void:
   if had_focus:
    analysis_button.grab_focus()
 
+func _check_with_pasketti() -> void:
+ if not check_pasketti.visible or check_pasketti.disabled:
+  return
+ if not pronunciation.start(microphone.recording, "pasketti"):
+  _show_analysis(PackedStringArray([_expected_sounds(), _comparison_line(pasketti_check_source),
+   "Could not start Pasketti Phonetic. You can try again with this take."]))
+  return
+ var had_focus := check_pasketti.has_focus()
+ analysis_preview = pasketti_check_source
+ pasketti_check_source = {}
+ checking_with_pasketti = true
+ analysis_practice.hide()
+ _update_analysis_controls()
+ _show_comparison_progress("Starting Pasketti Phonetic…")
+ if had_focus:
+  analysis_button.grab_focus()
+
 func _analysis_progress(phase: String, backend: String) -> void:
  if mode != "speech" or not visible:
   return
@@ -3189,6 +3220,15 @@ func _analysis_partial(result: Dictionary) -> void:
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
+ pasketti_check_source = {}
+ if checking_with_pasketti:
+  checking_with_pasketti = false
+  if result.has("error"):
+   pasketti_check_source = analysis_preview
+  result = {"results":[analysis_preview, result.merged({"backend":"pasketti"})]}
+ elif (result.get("backend") == "openpronounce" and not result.has("error")
+  and "?" in str(result.get("heard", ""))):
+  pasketti_check_source = result
  openpronounce_retry = OpenPronounceRetry.NONE
  if speech_backend == "pasketti":
   var responses: Array = result.get("takes", [result])
@@ -3321,6 +3361,8 @@ func _scroll_to_analysis() -> void:
   var target: Control = analysis_summary
   if retry_openpronounce.visible:
    target = retry_openpronounce
+  elif check_pasketti.visible:
+   target = check_pasketti
   elif analysis_practice.visible:
    target = analysis_practice
   elif use_openpronounce.visible:

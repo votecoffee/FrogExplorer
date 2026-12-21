@@ -478,6 +478,7 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  await _record_fixture(panel, clip)
  var take: AudioStreamWAV = panel.microphone.recording
  _check_interrupted_comparison_review(panel, earlier, take)
+ _check_second_opinion_feedback(panel, earlier, take)
  _check_alternate_recognizer_prompt(panel, earlier, take)
  panel._clear_analysis(panel.analysis_target)
  var compare_index := -1
@@ -611,6 +612,38 @@ func _check_interrupted_comparison_review(panel: ListeningPanel, earlier: AudioS
  _check(panel.speech_report == confirmed and panel.analysis_summary.text.contains("Previous feedback for this take")
   and panel.analysis_practice.text == "Review “tab” in Decode Trail",
   "A full result replaces the partial cue and survives an interrupted retry")
+ panel._clear_analysis(panel.analysis_target)
+
+func _check_second_opinion_feedback(panel: ListeningPanel, earlier: AudioStreamWAV, take: AudioStreamWAV) -> void:
+ var available := panel.pasketti_available
+ var unclear := {"backend":"openpronounce", "heard":"t æ b l ə ?", "phones":["t","æ","b","l","ə","?"]}
+ panel.pasketti_available = false
+ panel._analysis_finished(unclear)
+ _check(not panel.check_pasketti.visible, "An unclear result offers no second opinion without Pasketti")
+ panel.pasketti_available = true
+ panel._analysis_finished({"backend":"openpronounce", "error":"No speech sounds detected."})
+ _check(not panel.check_pasketti.visible, "No speech does not suggest a second recognizer")
+ panel._analysis_finished(unclear)
+ _check(panel.check_pasketti.visible and not panel.check_pasketti.disabled
+  and panel.microphone.recording == take and not panel.analysis_practice.visible,
+  "An unclear OpenPronounce result can be checked on the same recording")
+
+ panel.analysis_preview = unclear
+ panel.checking_with_pasketti = true
+ panel._analysis_finished({"error":"Loading Pasketti Phonetic timed out."})
+ _check(panel.check_pasketti.visible and "OpenPronounce heard" in panel.analysis_summary.text
+  and "Loading Pasketti Phonetic timed out" in panel.analysis_summary.text,
+  "A timed-out check retains the original estimate and offers a retry")
+
+ panel.analysis_preview = unclear
+ panel.checking_with_pasketti = true
+ panel._analysis_finished({"backend":"pasketti", "heard":"t æ b l ə d", "phones":["t","æ","b","l","ə","d"]})
+ _check("OpenPronounce heard" in panel.analysis_summary.text and "Pasketti Phonetic heard" in panel.analysis_summary.text
+  and "whole word" in panel.analysis_summary.text and panel.speech_review_part == -1
+  and panel.analysis_practice.text == "Return to Decode Trail" and not panel.check_pasketti.visible
+  and panel.microphone.recording == take and panel.microphone.previous_recording == earlier,
+  "One clear estimate offers whole-word review with both results and both original recordings")
+ panel.pasketti_available = available
  panel._clear_analysis(panel.analysis_target)
 
 func _check_alternate_recognizer_prompt(panel: ListeningPanel, earlier: AudioStreamWAV, take: AudioStreamWAV) -> void:
@@ -1273,7 +1306,28 @@ func _check_models(panel: Control) -> void:
    and "OpenPronounce heard" in str(panel.speech_report.get("summary", ""))
    and "Loading Pasketti Phonetic timed out." in panel.analysis_summary.text,
    "Timing out the second model keeps a real compact estimate and its practice cue")
+ await _check_pasketti_second_opinion(panel)
  await _check_pasketti_retry(panel)
+
+func _check_pasketti_second_opinion(panel: Control) -> void:
+ var recording: AudioStreamWAV = panel.microphone.recording
+ var previous: AudioStreamWAV = panel.microphone.previous_recording
+ panel.analysis_engines.select(panel.openpronounce_index)
+ panel.analysis_engines.item_selected.emit(panel.openpronounce_index)
+ panel._analysis_finished({"backend":"openpronounce", "heard":"t ɹ ? n", "phones":["t","ɹ","?","n"]})
+ _press(panel, "Check with Pasketti")
+ _check(panel.pronunciation.busy() and "pasketti" in panel.pronunciation.worker_args
+  and panel.speech_backend == "openpronounce" and "OpenPronounce heard" in panel.analysis_summary.text,
+  "The button starts only Pasketti, keeps the earlier result and preserves the selected recognizer")
+ if not panel.pronunciation.busy():
+  return
+ panel.pronunciation._publish_progress(panel.pronunciation.run_number, {"phase":"loading", "backend":"pasketti"})
+ panel.pronunciation.expires = Time.get_ticks_msec() - 1
+ panel.pronunciation._process(0.0)
+ _check(not panel.pronunciation.busy() and panel.check_pasketti.visible
+  and "OpenPronounce heard" in panel.analysis_summary.text and "Loading Pasketti Phonetic timed out" in panel.analysis_summary.text
+  and panel.microphone.recording == recording and panel.microphone.previous_recording == previous,
+  "The actual check can be interrupted without losing the first estimate or either recording")
 
 func _check_pasketti_retry(panel: Control) -> void:
  var pasketti_index := -1
