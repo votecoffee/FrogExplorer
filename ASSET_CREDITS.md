@@ -339,6 +339,10 @@ and [The Canadian Encyclopedia](https://www.thecanadianencyclopedia.ca/en/articl
 The plastron colour and faded central blotch follow this
 [Midland painted turtle underside photograph](https://commons.wikimedia.org/wiki/File:Midland_painted_turtle,_plastron.jpg).
 The markings are drawn by the Godot shader in bind coordinates.
+Submerged feeding draws on the [NatureServe habitat and feeding account](https://explorer.natureserve.org/Taxon/ELEMENT_GLOBAL.2.637723/Chrysemys_picta)
+and this [underwater painted turtle photograph](https://www.loudoun.gov/ImageRepository/Document?documentID=142517).
+The pondweed choice follows the [documented plant and turtle association](https://www.illinoiswildflowers.info/wetland/plants/sl_pondwd.html).
+Run `python scripts/make_audio.py --turtle-pondweed-bite` to rebuild the synthesized leaf clip.
 The basking posture and limb emergence from under the rim use the
 [Canadian Herpetological Society's Midland painted turtle photographs](https://canadianherpetology.ca/species/species_page.html?cname=Midland+Painted+Turtle).
 The low shell and rear leg extension also reference

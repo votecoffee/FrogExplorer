@@ -108,6 +108,7 @@ func run() -> void:
  await check_turtle_bank_handoff(pilot)
  await check_turtle_reverse(pilot)
  await check_turtle_quick_dive(pilot)
+ await check_turtle_pondweed(pilot)
  pilot.position=Vector3(0,-.30,0)
  pilot.velocity=Vector3.ZERO
  await wait(.22)
@@ -535,6 +536,9 @@ func check_food_sites(pilot: FrogPilot) -> void:
     var height: float = world.ground_height(origin.x,origin.z)
     if (floating and height>-.16) or (not floating and height<0.):continue
     origin.y = -.09 if floating else height
+    if kind==forage.TURTLE_PONDWEED:
+     origin.y = point.y-.04
+     if origin.y<height+.035:continue
     if forage.nearest(kind,origin,heading,1.,world.tongue_path_clear,exclude)==index:
      reachable += 1
      break
@@ -1353,6 +1357,66 @@ func check_turtle_quick_dive(pilot: FrogPilot) -> void:
  await physics_frame
  await physics_frame
  check(pilot.action_timer<=0.,"Space below the surface leaves normal depth controls active")
+ pilot.reset_position()
+
+func check_turtle_pondweed(pilot: FrogPilot) -> void:
+ var avatar := pilot.animal_avatar
+ var water := pilot.woodland
+ var forage := water.forage
+ var index: int = forage.by_species[forage.TURTLE_PONDWEED][0]
+ var shoot := forage.sites[index]
+ var target: Vector3 = shoot.global_position
+ var start: Vector3 = target-Vector3.BACK*float(forage.REACH[forage.TURTLE_PONDWEED])*pilot.metrics.factor
+ start.x+=.036
+ start.y = -.085
+ pilot.reset_position(start)
+ pilot.heading=0.
+ pilot.visual_root.basis=Basis.IDENTITY
+ await wait(.28)
+ var from_surface := pilot.food_target()!=index
+ key(KEY_K)
+ for tick in 100:
+  await physics_frame
+  if pilot.position.y<=target.y-.044:break
+ key(KEY_K,false)
+ var found := pilot.food_target()==index and pilot.food_score().contains("Pondweed shoots")
+ check(from_surface and found and pilot.mode=="SWIM",
+  "Pondweed becomes a food target only when the turtle dives to the submerged shoots")
+ var kind := &"PaintedTurtle"
+ var count: int = pilot.meals.get(kind,0)
+ var cue := CallPlayback.new(avatar.turtle_crop_voice)
+ var start_depth := pilot.position.y
+ var drift := 0.
+ var lowest_gap := INF
+ var gaped := false
+ var gulp := false
+ key(KEY_F);key(KEY_F,false)
+ for tick in 38:
+  await physics_frame
+  if pilot.action_timer>0.:drift=maxf(drift,absf(pilot.position.y-start_depth))
+  if shoot.visible:
+   lowest_gap=minf(lowest_gap,avatar.turtle_beak_position().distance_to(target))
+   gaped=gaped or avatar.animal.get_meta("jaw").rotation.x<-.19
+  gulp=gulp or avatar.turtle_swallow
+ check(gaped and lowest_gap<.031 and drift<.032,
+  "The turtle sculls at the same depth and reaches the leaf with its beak (%.3f m clearance, %.3f m depth change)"%[lowest_gap,drift])
+ check(gulp and cue.played() and not shoot.visible and (shoot.get_parent() as MeshInstance3D).visible
+  and pilot.meals.get(kind,0)==count+1,
+  "A submerged bite plays one leaf clip and removes just the tender tips, leaving the stems")
+ forage.advance(forage.REGROW)
+ check(shoot.visible,"The submerged shoots regrow through the shared food timer")
+ start.y=start_depth
+ pilot.reset_position(start)
+ pilot.heading=0.
+ pilot.visual_root.basis=Basis.IDENTITY
+ for tick in 3:await physics_frame
+ key(KEY_F);key(KEY_F,false)
+ await wait(.14)
+ var reached_for_food := pilot.food_index==index
+ pilot.heading=PI
+ await wait(.35)
+ check(reached_for_food and shoot.visible and pilot.meals.get(kind,0)==count+1,
+  "Turning the turtle away before the underwater bite leaves the leaf on its stem")
  pilot.reset_position()
 
 func check_turtle_land(pilot: FrogPilot) -> void:

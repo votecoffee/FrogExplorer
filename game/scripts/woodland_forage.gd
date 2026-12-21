@@ -3,6 +3,8 @@ extends Node3D
 ## while empty so two players cannot eat the same portion.
 
 const Forms := preload("res://scripts/woodland_forms.gd")
+const TURTLE_PONDWEED := &"TurtlePondweed"
+const PONDWEED_HEIGHT := .21
 const FOOD := {
  &"BankSquirrel":"Acorns", &"Chipmunk":"Sunflower seeds", &"Cone":"Spruce seeds",
  &"Aquatic":"Aquatic larvae", &"Scraps":"Meat scraps", &"Bark":"Bark",
@@ -10,6 +12,7 @@ const FOOD := {
  &"GoldenRetriever": "Dog biscuit",
  &"Opossum": "Berries",
  &"PaintedTurtle": "Duckweed",
+ TURTLE_PONDWEED: "Pondweed shoots",
  &"Chickadee": "Seeds",
  &"Duck": "Pondweed",
  &"Goose": "Grass",
@@ -21,12 +24,13 @@ const REACH := {
  &"WhiteTailedDeer":.379, &"EasternCottontail":.152,
  &"BankSquirrel":.14, &"Chipmunk":.11, &"Cone":.13, &"Aquatic":.26,
  &"Scraps":.31, &"Bark":.18, &"Nectar":.11, &"Grubs":.14, &"Litter":.12,
- &"GoldenRetriever":.30, &"Opossum":.25, &"PaintedTurtle":.22,
+ &"GoldenRetriever":.30, &"Opossum":.25, &"PaintedTurtle":.22, TURTLE_PONDWEED:.22,
  &"Chickadee":.105, &"Duck":.51, &"Goose":.76,
 }
 const REGROW := 22.
 const NECTAR_CENTER := Vector3(0.,.039,0.)
 static var meshes := {}
+static var pondweed_stems: ArrayMesh
 var sites: Array[MeshInstance3D] = []
 var by_species := {}
 var timers := PackedFloat32Array()
@@ -72,16 +76,33 @@ func populate(terrain: Callable, shoreline: Callable, lily_cover: Callable) -> v
   var edge: Vector2 = shoreline.call(TAU*(i+.82)/12.)
   var kind: StringName = &"WhiteTailedDeer" if i%2==0 else &"EasternCottontail"
   _place(kind,terrain.call(edge+edge.normalized()*(1.18+.085*(i%3))))
+ # Put the edible new growth at the top of rooted shoots, well below the duckweed.
+ for i in 4:
+  var edge: Vector2 = shoreline.call(TAU*(i+.42)/4.)
+  var bottom: Transform3D = terrain.call(edge*.61)
+  _place(TURTLE_PONDWEED,Transform3D(Basis.IDENTITY,bottom.origin+Vector3.UP*PONDWEED_HEIGHT))
 
 
 static func floating(kind: StringName) -> bool:
- return kind in [&"PaintedTurtle",&"Duck",&"Aquatic"]
+ return kind in [&"PaintedTurtle",&"Duck",&"Aquatic",TURTLE_PONDWEED]
 
 
 func _place(kind: StringName, pose: Transform3D) -> void:
  var portion := make_food(kind)
- add_child(portion)
- portion.transform = pose
+ if kind==TURTLE_PONDWEED:
+  var stems := MeshInstance3D.new()
+  stems.name = "PondweedStems"
+  if not pondweed_stems:
+   var surface := Forms.start()
+   _pondweed_shoots(surface)
+   pondweed_stems = _finish_food(surface)
+  stems.mesh = pondweed_stems
+  add_child(stems)
+  stems.transform = pose
+  stems.add_child(portion)
+ else:
+  add_child(portion)
+  portion.transform = pose
  if not by_species.has(kind):by_species[kind] = []
  by_species[kind].append(sites.size())
  sites.append(portion)
@@ -96,7 +117,7 @@ func nearest(kind: StringName, position_world: Vector3, heading: Vector3, size: 
  var distance := maxf(.09*size,.35*reach)+.035
  if kind==&"WhiteTailedDeer":distance = .072*size+.052
  if kind==&"EasternCottontail":distance = .041*size+.036
- var turtle := kind==&"PaintedTurtle"
+ var turtle := kind==&"PaintedTurtle" or kind==TURTLE_PONDWEED
  # Catalog animals can share the berry patches with their own muzzle reach.
  var built_in_berry_reach := kind==&"Opossum" and mouth_reach<=0.
  var min_forward := 0.
@@ -157,9 +178,10 @@ func advance(delta: float) -> void:
 
 
 func sync(remaining: PackedFloat32Array) -> void:
- if remaining.size()!=sites.size():return
- timers = remaining.duplicate()
- for i in sites.size():sites[i].visible = timers[i]<=0.
+ # New sites are appended. Preserve the shared prefix with an older peer.
+ for i in mini(sites.size(),remaining.size()):
+  timers[i]=remaining[i]
+  sites[i].visible = timers[i]<=0.
 
 
 static func make_food(kind: StringName) -> MeshInstance3D:
@@ -218,6 +240,10 @@ static func make_food(kind: StringName) -> MeshInstance3D:
      var size := Vector3(.013,.012,.013) if berries else Vector3(.006,.005,.013)
      var color := Color("#a12148") if berries else Color("#e4b565")
      Forms.cluster(surface,center+Vector3.UP*size.y,size,i,color.lightened(.08*(i%4)))
+   TURTLE_PONDWEED:
+    Forms.leaflet(surface,Vector3(0,-.031,.024),Vector3.ZERO,Vector3.RIGHT,.011,.006,Color("#9eb550"))
+    Forms.leaflet(surface,Vector3(0,-.037,.028),Vector3(-.024,-.008,.013),Vector3.BACK,.010,.005,Color("#8ea74c"))
+    Forms.leaflet(surface,Vector3(0,-.039,.030),Vector3(.020,-.017,.011),Vector3.BACK,.008,.005,Color("#79934e"))
    &"Duck", &"PaintedTurtle":
     for i in 24:
      var out := Vector3.RIGHT.rotated(Vector3.UP,i*2.40)
@@ -228,16 +254,35 @@ static func make_food(kind: StringName) -> MeshInstance3D:
       Forms.leaflet(surface,center-out*.035,center+out*.036,out.cross(Vector3.UP),.012,.007,Color("#538246"))
    _:
     _greens(surface,kind)
-  var material := StandardMaterial3D.new()
-  material.vertex_color_use_as_albedo = true
-  material.vertex_color_is_srgb = true
-  material.cull_mode = BaseMaterial3D.CULL_DISABLED
-  material.roughness = .91
-  var mesh := Forms.finish(surface)
-  mesh.surface_set_material(0,material)
-  meshes[kind] = mesh
+  meshes[kind] = _finish_food(surface)
  node.mesh = meshes[kind]
  return node
+
+
+static func _finish_food(surface: SurfaceTool) -> ArrayMesh:
+ var material := StandardMaterial3D.new()
+ material.vertex_color_use_as_albedo = true
+ material.vertex_color_is_srgb = true
+ material.cull_mode = BaseMaterial3D.CULL_DISABLED
+ material.roughness = .91
+ var mesh := Forms.finish(surface)
+ mesh.surface_set_material(0,material)
+ return mesh
+
+
+static func _pondweed_shoots(surface: SurfaceTool) -> void:
+ for i in 3:
+  var axis := Vector3.RIGHT.rotated(Vector3.UP,2.40*i)
+  var root := Vector3.DOWN*PONDWEED_HEIGHT+axis*.035*float(i)
+  var crown := axis*.028*float(i)+Vector3.DOWN*(.031+.034*i)+Vector3.BACK*.024
+  var bend := root.lerp(crown,.55)+axis*.025
+  Forms.tube(surface,[root,bend,crown],[.0035,.0027,.0014],Color("#658148"),5)
+  for j in 5:
+   var height := .28+.16*j
+   var start := bend.lerp(crown,(height-.55)/.45) if height>.55 else root.lerp(bend,height/.55)
+   var side := axis.cross(Vector3.UP)*(1. if j%2==0 else -1.)
+   var tip := start+Vector3.UP*.023+side*(.047-.004*j)
+   Forms.leaflet(surface,start,tip,axis,.017-.002*j,.009,Color("#74934c").lightened(.05*j))
 
 
 static func _greens(surface: SurfaceTool, kind: StringName) -> void:

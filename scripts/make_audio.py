@@ -152,6 +152,23 @@ def save_retriever_scratch():
     write_native_stream("retriever_scratch.tres", pcm16(duration, sample))
 
 
+def save_turtle_pondweed_bite():
+    """Synthesize a brief, muffled clip of an underwater leaf."""
+    noise = random.Random(981)
+    fast = slow = 0.0
+    duration = .091
+
+    def sample(t):
+        nonlocal fast, slow
+        white = noise.uniform(-1., 1.)
+        fast += .16 * (white - fast)
+        slow += .039 * (white - slow)
+        clip = math.exp(-((t-.016)/.007)**2) + .52 * math.exp(-((t-.045)/.013)**2)
+        return (fast - slow) * clip * min(1., t / .006, (duration - t) / .012)
+
+    write_native_stream("turtle_pondweed_bite.tres", pcm16(duration, sample))
+
+
 def save_opossum_hiss():
     noise = random.Random(814)
     fast = slow = throat = 0.0
@@ -281,6 +298,7 @@ def main():
     mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
     mode.add_argument("--retriever-pant", action="store_true", help="Generate only the golden retriever's panting breath.")
     mode.add_argument("--retriever-scratch", action="store_true", help="Generate only the retriever's coat scratch.")
+    mode.add_argument("--turtle-pondweed-bite", action="store_true", help="Generate only the turtle's pondweed bite.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
     mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
     mode.add_argument("--opossum-flank", action="store_true", help="Generate only the opossum's landing rustle.")
@@ -299,6 +317,9 @@ def main():
         return
     if args.retriever_scratch:
         save_retriever_scratch()
+        return
+    if args.turtle_pondweed_bite:
+        save_turtle_pondweed_bite()
         return
     if args.opossum_hiss:
         save_opossum_hiss()
@@ -325,6 +346,7 @@ def main():
         save_retriever_shake()
         save_retriever_pant()
         save_retriever_scratch()
+        save_turtle_pondweed_bite()
         save_opossum_hiss()
         save_opossum_bark_step()
         save_opossum_flank()

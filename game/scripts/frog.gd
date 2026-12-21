@@ -398,7 +398,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
    elif animal_avatar.rig.has("checkerspot"):
     animal_avatar.rig.checkerspot.monarch.nectar_target = patch.to_global(Wildlife.Forage.NECTAR_CENTER)
    elif animal_avatar.profile.id==&"PaintedTurtle":
-    animal_avatar.turtle_meal = patch.to_global(Wildlife.DUCKWEED_FROND)
+    animal_avatar.turtle_browsing = site in woodland.forage.by_species.get(Wildlife.Forage.TURTLE_PONDWEED,[])
+    animal_avatar.turtle_meal = patch.global_position if animal_avatar.turtle_browsing else patch.to_global(Wildlife.DUCKWEED_FROND)
    elif animal_avatar.profile.id==&"Opossum":
     animal_avatar.opossum_meal = patch.to_global(Wildlife.OPOSSUM_BERRY)
    elif action_name=="Wildlife_Biscuit" and animal_avatar.animal is Wildlife.Retriever:
@@ -860,6 +861,7 @@ func request_action(action):
    if animal_avatar.profile.id==&"PaintedTurtle":
     animal_avatar.turtle_meal = Vector3.INF
     animal_avatar.turtle_swallow = false
+    animal_avatar.turtle_browsing = food_index>=0 and _forage_diet()==Wildlife.Forage.TURTLE_PONDWEED
     if food_index<0:action_timer=.45
    elif animal_avatar.profile.id==&"Opossum":
     animal_avatar.opossum_meal = Vector3.INF
@@ -1091,11 +1093,17 @@ func _aerial_catch(hunt: Dictionary) -> void:
  event_occurred.emit("food_eaten",{"food":"Flying insects","count":meals[kind]})
 
 
+func _forage_diet() -> StringName:
+ var kind: StringName = animal_avatar.profile.id
+ if kind==&"PaintedTurtle" and mode=="SWIM" and woodland and woodland.water_depth_at(global_position)>.19*metrics.factor:
+  return Wildlife.Forage.TURTLE_PONDWEED
+ return animal_avatar.controls.get("diet",kind)
+
+
 func food_target() -> int:
  if not animal_avatar or not woodland.forage or (rides and rides.active()):return -1
  if not is_physics_processing():return replica_food_index
- var kind: StringName = animal_avatar.profile.id
- var diet: StringName = animal_avatar.controls.get("diet",kind)
+ var diet := _forage_diet()
  if diet==&"":return -1
  if Wildlife.Forage.floating(diet):
   if mode not in ["WADE","SWIM"]:return -1
@@ -1123,9 +1131,11 @@ func food_score() -> String:
  if Wildlife.AERIAL_HUNTS.has(kind):
   var count := "Flying insects  %02d"%meals.get(kind,0)
   return count+"  ·  F / Y" if fly_target()>=0 else count
- var diet: StringName = animal_avatar.controls.get("diet",kind)
+ var diet := _forage_diet()
  if not Wildlife.Forage.FOOD.has(diet):return ""
- var score := "%s  %02d"%[Wildlife.Forage.FOOD[diet],meals.get(kind,0)]
+ var count: int = meals.get(kind,0)
+ var score := "%s  %02d"%[Wildlife.Forage.FOOD[diet],count]
+ if kind==&"PaintedTurtle":score="Pond plants  %02d  ·  %s"%[count,Wildlife.Forage.FOOD[diet]]
  if not woodland.forage:return score
  var food := food_target()
  var hint := "F / Y" if food>=0 else woodland.forage.hint(diet,global_position,forward(),metrics.factor)
@@ -1140,10 +1150,9 @@ func _bite_food() -> void:
  food_index = -1
  if action_name not in ["Wildlife_Feed","Wildlife_Biscuit"] or index!=food_target():return
  var kind: StringName = animal_avatar.profile.id
- var diet: StringName = animal_avatar.controls.get("diet",kind)
+ var diet := _forage_diet()
  if kind==&"PaintedTurtle":
-  var frond := woodland.forage.sites[index].to_global(Wildlife.DUCKWEED_FROND)
-  if animal_avatar.turtle_beak_position().distance_to(frond)>.035*metrics.factor:return
+  if animal_avatar.turtle_beak_position().distance_to(animal_avatar.turtle_meal)>.035*metrics.factor:return
  elif kind==&"Opossum":
   var berry := woodland.forage.sites[index].to_global(Wildlife.OPOSSUM_BERRY)
   if animal_avatar.opossum_mouth_position().distance_to(berry)>.030*metrics.factor:return
@@ -1151,7 +1160,9 @@ func _bite_food() -> void:
   var biscuit := woodland.forage.sites[index].to_global(Wildlife.Retriever.BISCUIT_CENTER)
   if animal_avatar.animal.biscuit_mouth_position().distance_to(biscuit)>.035*metrics.factor:return
  if not woodland.forage.eat(diet,index):return
- if kind==&"PaintedTurtle":animal_avatar.turtle_swallow = true
+ if kind==&"PaintedTurtle":
+  animal_avatar.turtle_swallow = true
+  if animal_avatar.turtle_browsing:animal_avatar.sound_turtle_crop()
  if kind==&"Opossum":animal_avatar.opossum_chewing = true
  if animal_avatar.animal is Wildlife.Retriever:animal_avatar.animal.biscuit_taken = true
  if animal_avatar.animal is Wildlife.Strider:animal_avatar.animal.fed = true
@@ -1532,7 +1543,12 @@ func _physics_process(delta):
    rise*=smoothstep(.105,.22,water_depth/size)
    velocity.y=move_toward(velocity.y,(-.68+2.04*rise)*size,delta*9.1*size)
   else:
-   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,float(aquatic.get("draft",SWIM_FLOAT_DEPTH)))
+   var draft := float(aquatic.get("draft",SWIM_FLOAT_DEPTH))
+   # Gentle sculling holds depth while cropping a submerged leaf. Depth input
+   # still takes priority, and leaving reach cancels the bite at contact.
+   if painted_turtle and action_name=="Wildlife_Feed" and action_timer>0. and animal_avatar.turtle_browsing:
+    draft=water_depth/size
+   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,draft)
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
   dive_speed=maxf(dive_speed,-up)
  elif mode!="FLY":

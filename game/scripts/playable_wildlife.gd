@@ -64,6 +64,7 @@ const TURTLE_NOSTRILS := Vector3(0,.011,-.041)
 static var turtle_claw_tap: AudioStreamWAV
 const TURTLE_BEAK := Vector3(0,.003,-.044)
 const DUCKWEED_FROND := Vector3(0,.004,0)
+const TURTLE_CROP_SOUND := preload("res://assets/audio/turtle_pondweed_bite.tres")
 
 # Add a profile only once the species' controls and motions pass character_smoke.gd.
 # X is a bound, a species-specific alternative, or takeoff/approach for a flier.
@@ -96,7 +97,7 @@ const CONTROLS := {
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
-  "feed":"Snap at duckweed","feed_time":TURTLE_FEED_TIME,"call":"Hiss and retract","call_time":1.60,
+  "feed":"Eat duckweed or submerged pondweed","feed_time":TURTLE_FEED_TIME,"call":"Hiss and retract","call_time":1.60,
   "gestures":[["Wildlife_Play",TURTLE_BASK_TIME,"Stretch out and bask"]],
  },
  &"Chickadee":{
@@ -269,6 +270,8 @@ var turtle_reverse_cycle := 0.0
 var turtle_reverse_swim := 0.0
 var turtle_meal := Vector3.INF
 var turtle_swallow := false
+var turtle_browsing := false
+var turtle_crop_voice: AudioStreamPlayer3D
 var turtle_was_shallow := false
 var turtle_bank_time := 0.0
 var turtle_bank_pose: Array[Transform3D] = []
@@ -533,6 +536,14 @@ func configure(index: int) -> void:
     palm.add_child(grip_voice)
     opossum_grip_voices.append(grip_voice)
   if id==&"PaintedTurtle":
+   turtle_crop_voice = AudioStreamPlayer3D.new()
+   turtle_crop_voice.name = "PondweedBite"
+   turtle_crop_voice.stream = TURTLE_CROP_SOUND
+   turtle_crop_voice.top_level = true
+   turtle_crop_voice.max_distance = 3.
+   turtle_crop_voice.unit_size = .80
+   turtle_crop_voice.volume_db = -11.
+   animal.add_child(turtle_crop_voice)
    if not turtle_claw_tap:turtle_claw_tap = PlayerGrazer._footfall(false)
    for leg in ground_stride.legs:
     var joints := turtle_hind_joints if leg.hind else turtle_fore_joints
@@ -684,6 +695,8 @@ func release_footholds() -> void:
  turtle_reverse_swim = 0.
  turtle_meal = Vector3.INF
  turtle_swallow = false
+ turtle_browsing = false
+ if turtle_crop_voice:turtle_crop_voice.stop()
  turtle_was_shallow = false
  turtle_touchdowns = 0
  for step in turtle_step_voices:step.stop()
@@ -914,6 +927,7 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   else:
    turtle_meal = Vector3.INF
    turtle_swallow = false
+   turtle_browsing = false
   return
  if opossum:
   if action!="Wildlife_Feed" or remaining<=0.:
@@ -1186,7 +1200,9 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   var turning := absf(turtle_steer)*(1.0-smoothstep(.04,.24,traveling))
   var effort := maxf(maxf(traveling,.74*reverse_intent),.79*absf(turtle_steer))
   paddle_effort = move_toward(paddle_effort,effort,delta*5.0)
-  turtle_turn_cycle = fposmod(turtle_turn_cycle+delta*turning*1.45,1.0)
+  var foraging := action=="Wildlife_Feed" and remaining>0. and turtle_browsing
+  var browse := _wildlife_action(remaining,TURTLE_FEED_TIME) if foraging else 0.
+  turtle_turn_cycle = fposmod(turtle_turn_cycle+delta*(turning*1.45+browse*.9),1.)
   var beat_angle := (stroke.x+turtle_turn_cycle)*TAU
   # Level the neck while cruising below the surface, even after the
   # descent stops. Let the feet trail briefly as momentum carries the shell.
@@ -1201,11 +1217,11 @@ func _pose_painted_turtle(delta: float, movement: Vector3, mode: String, airborn
   else:
    turtle_reverse_cycle = 0.
   animal.position.y = _waterline_height()+.007*cos(beat_angle*2.0)*paddle_effort
-  animal.rotation.x = clampf(movement.y*.28,-.24,.22)+.021*cos(beat_angle*2.0)*paddle_effort
+  animal.rotation.x = clampf(movement.y*.28,-.24,.22)+.021*cos(beat_angle*2.0)*paddle_effort-.085*browse
   animal.rotation.z = (.026*sin(beat_angle)*paddle_effort-.038*turtle_steer*(1.-forward_swim))*(1.-turtle_reverse_swim)
   var alert := _wildlife_action(remaining,1.05) if action=="Wildlife_Call" else 0.0
   var bite := _wildlife_action(remaining,.45)*smoothstep(.21,.33,remaining) if action=="Wildlife_Feed" else 0.0
-  Pond.pose_turtle_strokes(animal,beat_angle,paddle_effort,maxf(lily_dip,maxf(dive,.82*alert)),
+  Pond.pose_turtle_strokes(animal,beat_angle,maxf(paddle_effort,.25*browse),maxf(lily_dip,maxf(dive,.82*alert)),
    turtle_steer,bite,coast,forward_swim,Vector2(turtle_reverse_cycle,turtle_reverse_swim))
   var neck: Node3D = rig.head
   neck.rotation.x += .19*bank
@@ -1386,6 +1402,10 @@ func turtle_beak_position() -> Vector3:
  var skull: Node3D = animal.get_meta("skull")
  return skull.to_global(TURTLE_BEAK)
 
+func sound_turtle_crop() -> void:
+ turtle_crop_voice.global_position = turtle_meal
+ turtle_crop_voice.play()
+
 func _pose_turtle_meal(remaining: float) -> void:
  var neck: Node3D = rig.head
  var skull: Node3D = animal.get_meta("skull")
@@ -1398,7 +1418,8 @@ func _pose_turtle_meal(remaining: float) -> void:
  # Skim the floating fronds with a shallow angle at the beak. Let the
  # neck pitch farther than the skull and draw back toward the shell.
  var yaw := clampf(atan2(-from_neck.x,-from_neck.z),-.64,.64)
- var skull_basis := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-.12)
+ var incline := clampf(atan2(from_neck.y,Vector2(from_neck.x,from_neck.z).length()),-.63,.16) if turtle_browsing else -.12
+ var skull_basis := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,incline)
  var skull_target := target-skull_basis*TURTLE_BEAK
  var neck_ray := skull_target-neck.position
  var neck_yaw := clampf(atan2(-neck_ray.x,-neck_ray.z),-.80,.80)
@@ -1415,7 +1436,7 @@ func _pose_turtle_meal(remaining: float) -> void:
  jaw.rotation.x = -.38*gape
  if turtle_swallow:
   var gulp := smoothstep(.345,.416,elapsed)*(1.-smoothstep(.444,.535,elapsed))
-  neck.position += Vector3(0,-.003,.009)*gulp
+  neck.position += Vector3(0,-.003,.018 if turtle_browsing else .009)*gulp
   var throat := animal.get_meta("throat",null) as Node3D
   if throat:throat.position.y -= .009*gulp
 
