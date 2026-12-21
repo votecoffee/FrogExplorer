@@ -97,6 +97,7 @@ func _run() -> void:
  _check_listening_pair(panel)
  _check_decode_recording(panel)
  await _check_decode_retakes(panel)
+ await _check_decode_whole_word_review(panel)
  _check_dictation_speech_return(panel)
  await _check_dictation_retakes(panel)
  if "--with-models" in OS.get_cmdline_user_args():
@@ -316,15 +317,22 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
  _press(panel, "Record this word")
  await _record_fixture(panel, clip)
  _check(panel.microphone.recording != null, "The recorder accepts the fixture")
+ var beginning := {"heard":"d æ b l ə t", "phones":["d", "æ", "b", "l", "ə", "t"]}
+ panel._analysis_finished(beginning)
  panel._back()
- _check(panel.microphone.recording == null, "Back from an ordinary lab visit discards the recording")
+ _check(panel.microphone.recording == null and not panel.body.has_node("SpeechFeedbackRecap"),
+  "Back from an ordinary visit releases the take and the report")
  _press(panel, "Record this word")
  await _record_fixture(panel, clip)
  var first: AudioStreamWAV = panel.microphone.recording
- panel._analysis_finished({"heard":"d æ b l ə t", "phones":["d", "æ", "b", "l", "ə", "t"]})
+ panel._analysis_finished(beginning)
+ var first_report := panel.analysis_summary.text
+ var worker_run := panel.pronunciation.run_number
  _press(panel, "Review “tab” in Decode Trail")
- _check(first != null and panel.microphone.recording == first and panel.decode_compared == 0,
-  "Targeted review carries the accepted take to the original exercise")
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(first != null and panel.microphone.recording == first and panel.decode_compared == 0
+   and recap != null and "listening for “tab”" in recap.text,
+  "Targeted review carries the accepted take and the listening cue to the original exercise")
  _press(panel, "Play my last take")
  _check(panel.microphone.playback.stream == first and panel.decode_compared == 0,
   "Playback of a take is independent of the example comparison")
@@ -335,8 +343,13 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
  _check(panel.microphone.playback.stream == null and panel.microphone.recording == first and not panel.hear_both.disabled
   and panel.body.get_node("SpeechSoundGuide").visible and _has_label(panel, "Practice “tab”, then say the whole word."),
   "The lab reopens on the highlighted part with the original take ready to compare")
+ _check(panel.analysis_summary.text == first_report and panel.pronunciation.run_number == worker_run
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Review “tab” in Decode Trail",
+  "The original report and syllable review action return without restarting the analyzer")
 
  await _record_fixture(panel, clip)
+ _check(panel.speech_report.is_empty() and not panel.analysis_practice.visible,
+  "Accepting a new Decode Trail take clears the old speech report")
  var latest: AudioStreamWAV = panel.microphone.recording
  _check(latest != null and latest != first and panel.microphone.previous_recording == first
   and panel.hear_both_takes.visible and not panel.hear_both_takes.disabled,
@@ -360,9 +373,52 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
   and panel.microphone.recording == latest and panel.microphone.previous_recording == first
   and panel.audio_reference.stream == null and _has_label(panel, "Practice “tab”, then say the whole word."),
   "Returning from the retry preserves review and stops in-progress playback")
+ _press(panel, "Record another take")
+ _check("Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Review “let” in Decode Trail",
+  "The last complete comparison survives an interrupted rerun and offers its own syllable")
+ _press(panel, "Review “let” in Decode Trail")
+ _check(panel.cursor == 0 and _has_label(panel, "Practice “let”, then say the whole word.") and panel.decode_compared == 1,
+  "The restored review action switches the highlighted part on the same turn")
  _press(panel, "Next word")
- _check(panel.cursor == 1 and panel.microphone.recording == null and panel.microphone.previous_recording == null,
-  "Advancing releases both takes before the new word")
+ _check(panel.cursor == 1 and panel.microphone.recording == null and panel.microphone.previous_recording == null
+  and not panel.body.has_node("SpeechFeedbackRecap"),
+  "Advancing releases both takes and their report before the new word")
+ panel.simulate_listening = false
+ AudioServer.set_bus_mute(0, original_mute)
+
+func _check_decode_whole_word_review(panel: ListeningPanel) -> void:
+ var index := panel.Journal.lesson_index(panel.curriculum.syllable_sets, "decode-two-closed-parts")
+ panel._play_arcade("syllables", index, true)
+ var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
+ if clip == null:
+  return
+ _press(panel, "Record this word")
+ await _record_fixture(panel, clip)
+ var take: AudioStreamWAV = panel.microphone.recording
+ panel._analysis_finished({"heard":"k æ t", "phones":["k", "æ", "t"]})
+ var summary := panel.analysis_summary.text
+ _press(panel, "Return to Decode Trail")
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(take != null and panel.microphone.recording == take and recap != null and "whole word" in recap.text
+  and not _has_label(panel, "Practice “tab”, then say the whole word.") and panel.decode_compared == 0,
+  "Whole-word feedback carries the take without adding a syllable highlight")
+ _press(panel, "Record another take")
+ _check(panel.analysis_summary.text == summary and panel.analysis_practice.text == "Return to Decode Trail",
+  "Whole-word analysis also returns without a rerun")
+ panel._back()
+ _check(panel.microphone.recording == take and panel.body.has_node("SpeechFeedbackRecap"),
+  "Back from a reopened review keeps the earlier take and its report")
+ panel.simulate_listening = true
+ var original_mute := AudioServer.is_bus_mute(0)
+ AudioServer.set_bus_mute(0, false)
+ _press(panel, "Hear and compare  ·  L / Y")
+ _press(panel, "Play my last take")
+ _press(panel, "Clear recordings")
+ _check(panel.cursor == 0 and panel.revealed and panel.decode_compared == 1
+  and panel.microphone.recording == null and panel.microphone.playback.stream == null and not panel.body.has_node("SpeechFeedbackRecap")
+  and _has_button(panel, "Record this word"),
+  "Clearing stops playback, releases the report and leaves the reviewed word and reference open")
  panel.simulate_listening = false
  AudioServer.set_bus_mute(0, original_mute)
 
@@ -448,7 +504,7 @@ func _check_dictation_speech_return(panel: ListeningPanel) -> void:
     and panel.feedback.text == prior_feedback and panel.section_title.text == prior_instruction
     and panel.sort_sentence.text == task.sentence.replace("___", task.word)
     and panel.correct == prior_correct and panel.independent == prior_independent
-    and panel.journal.course.exposures == prior_exposures and not panel.body.has_node("DictationSpeechFeedback"),
+    and panel.journal.course.exposures == prior_exposures and not panel.body.has_node("SpeechFeedbackRecap"),
     "Returning preserves the revealed spelling, earlier response and progress without recording another exposure")
    if turn + 1 < panel.round_questions.size():
     _press(panel, "Continue")
@@ -498,7 +554,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  _press(panel, "Return to Word Dictation")
  _check(first != null and panel.microphone.recording == first and panel.cursor == 0 and panel.feedback.text == result,
   "The feedback button returns the usable recording to the same spelling result")
- var recap := panel.body.get_node_or_null("DictationSpeechFeedback") as Label
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
  _check(recap != null and "whole word" in recap.text and "Expected" not in recap.text,
   "Word Dictation shows the listening cue beside the spelling result")
  _press(panel, "Play my last take")
@@ -512,7 +568,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   _check(panel.analysis_engines.get_selected_metadata() == user_backend, "The selector shows the recognizer choice associated with the retained result")
  await _record_fixture(panel, clip)
  _check("Model heard" not in panel.analysis_summary.text and not panel.analysis_practice.visible
-  and panel.dictation_speech_report.is_empty(), "A newly accepted take invalidates the last take's analysis")
+  and panel.speech_report.is_empty(), "A newly accepted take invalidates the last take's analysis")
  var latest: AudioStreamWAV = panel.microphone.recording
  _check(latest != null and latest != first and panel.microphone.previous_recording == first
   and not panel.hear_both_takes.disabled, "A retake made after returning to spelling enables paired playback")
@@ -538,7 +594,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("Analysis timed out." in panel.analysis_summary.text, "A failed repeat analysis reports its error in the lab")
  panel._back()
- recap = panel.body.get_node_or_null("DictationSpeechFeedback") as Label
+ recap = panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
  _check(recap != null and paired_summary.get_slice("\n", 0) in recap.text and "Analysis timed out." not in recap.text,
   "A failed repeat analysis keeps the most recent completed paired result on the spelling screen")
  _check(panel.cursor == 0 and panel.feedback.text == result and panel.microphone.recording == latest
@@ -558,7 +614,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  _check(panel.microphone.recording == null and panel.microphone.previous_recording == null
   and panel.microphone.playback.stream == null and not _has_button(panel, "Play my last take")
   and _has_button(panel, "Record this word") and panel.cursor == 0 and panel.feedback.text == result
-  and not panel.body.has_node("DictationSpeechFeedback"),
+  and not panel.body.has_node("SpeechFeedbackRecap"),
   "Clearing recordings also clears speech feedback and keeps the spelling result")
  _check(panel.correct == correct and panel.independent == independent and panel.journal.course.exposures == exposures,
   "Recording, replay and clearing do not change scores or exposures")
@@ -569,7 +625,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  panel._back()
  _press(panel, "Continue")
  _check(panel.cursor == 1 and panel.microphone.recording == null and panel.microphone.previous_recording == null
-  and not _has_button(panel, "Record another take") and panel.dictation_speech_report.is_empty(),
+  and not _has_button(panel, "Record another take") and panel.speech_report.is_empty(),
   "Continuing releases the clips and feedback before the next prompt")
  var next_word: String = panel.round_questions[1].word
  panel.dictation_input.entry.text = next_word
@@ -580,7 +636,7 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  panel._back()
  panel._back()
  _check(panel.mode == "arcade_levels" and panel.microphone.recording == null and panel.microphone.previous_recording == null
-  and panel.dictation_speech_report.is_empty(), "Leaving Word Dictation releases retained recordings and feedback")
+  and panel.speech_report.is_empty(), "Leaving Word Dictation releases retained recordings and feedback")
 
 func _has_button(panel: Control, caption: String) -> bool:
  return panel.body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
