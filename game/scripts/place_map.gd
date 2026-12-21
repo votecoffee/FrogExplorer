@@ -13,8 +13,9 @@ const LEGEND_WIDTH := 232.0
 const WOODLAND_LANDMARKS := {
  Expansion.OAK_POINT+Vector2(2.6,0):"Great Oak",
  Expansion.Gorge.FALLS_OVERLOOK:"Gorge Falls",
+ WoodlandWorld.WoodlandLandforms.FIRE_TOWER_TRAIL:"Adirondack Fire Tower",
 }
-const LANDMARK_PROFILES := {"Great Oak":&"great_oak","Gorge Falls":&"gorge_falls"}
+const LANDMARK_PROFILES := {"Great Oak":&"great_oak","Gorge Falls":&"gorge_falls","Adirondack Fire Tower":&"adirondack_fire_tower"}
 const WETLAND_STOPS := [
  {"id":&"woodland_marsh", "landing":Wetlands.MARSH, "look":Wetlands.CHANNEL},
  {"id":HabitatOverlay.REED_BED, "landing":Wetlands.REED_LOOKOUT, "look":Wetlands.REED_BED},
@@ -356,6 +357,7 @@ func _actor_point(slot: Node3D) -> Vector2:
 
 func _set_view(view: View, slot: Node3D) -> void:
  var overlay: Texture2D = habitat_overlay.texture if habitat_overlay != null else null
+ view.shoreline_north = habitat_overlay != null
  view.set_view(world.travel_bounds, scenery, _actor_point(slot), slot.pilot.heading, overlay)
 
 func open(slot: Node3D) -> void:
@@ -491,7 +493,7 @@ func _move_target(direction: Vector2) -> void:
   return
  var extent := large_map.bounds.size
  var step := minf(extent.x, extent.y) * .025
- _aim(target + direction * step)
+ _aim(target + large_map.world_direction(direction) * step)
 
 func _input(event: InputEvent) -> void:
  if event is InputEventKey and event.pressed:

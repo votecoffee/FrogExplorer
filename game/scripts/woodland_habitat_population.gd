@@ -47,7 +47,7 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   [&"ontario_barrier_beach",Plants.BEACHGRASS,Vector2(162.68,-16.04),Vector2(2.6,1.05),Medium.DRY,Vector2(.27,1.80),11],
   [&"ontario_dune_woodland",Plants.BLUEBERRY,_coast_at(122.0,9.70),Vector2(2.7,1.25),Medium.DRY,Vector2(.28,3.5),22],
   [&"ontario_dune_woodland",Plants.BLUEBERRY,_coast_at(198.4,9.30),Vector2(2.7,1.32),Medium.DRY,Vector2(.28,3.5),19],
-  [&"adirondack_ridge",Plants.FERN,Vector2(-133.2,-145.6),Vector2(2.75,2.0),Medium.DRY,Vector2(2.5,17.0),18],
+  [&"adirondack_ridge",Plants.FERN,Landforms.ridge_site(Vector2(-133.2,-145.6)),Vector2(2.75,2.0),Medium.DRY,Vector2(2.5,17.0),18],
   [&"hardwood_forest",Plants.GINGER,Vector2(-9.0,-7.2),Vector2(1.6,1.28),Medium.DRY,Vector2(.10,2.8),20],
   [&"hardwood_forest",Plants.FERN,Vector2(17.6,-13.2),Vector2(2.15,1.3),Medium.DRY,Vector2(.16,2.8),19],
  ]
@@ -55,13 +55,13 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  for plot in shoreline:
   _plant_plot(plot,layout)
  var ridge_plots := [
-  [Landforms.RIDGE_MIXED,Plants.BUNCHBERRY,Vector2(-138.1,-148.2),Vector2(2.5,1.55),Medium.DRY,Vector2(4.0,13.5),26],
-  [Landforms.RIDGE_MIXED,Plants.DRY_SEDGE,Vector2(-129.2,-141.3),Vector2(2.4,1.65),Medium.DRY,Vector2(3.0,11.0),24],
-  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-152.1,-158.3),Vector2(2.9,1.85),Medium.DRY,Vector2(16.0,26.6),32],
-  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-164.2,-154.2),Vector2(2.65,1.78),Medium.DRY,Vector2(17.0,28.0),30],
-  [Landforms.RIDGE_CONIFERS,Plants.BLUEBERRY,Vector2(-161.9,-147.6),Vector2(2.6,1.65),Medium.DRY,Vector2(18.0,26.3),20],
-  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-172.3,-162.4),Vector2(2.85,1.70),Medium.DRY,Vector2(28.5,33.7),15],
-  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Vector2(-177.1,-171.7),Vector2(2.75,1.85),Medium.DRY,Vector2(28.5,33.4),12],
+  [Landforms.RIDGE_MIXED,Plants.BUNCHBERRY,Landforms.ridge_site(Vector2(-138.1,-148.2)),Vector2(2.5,1.55),Medium.DRY,Vector2(4.0,13.5),26],
+  [Landforms.RIDGE_MIXED,Plants.DRY_SEDGE,Landforms.ridge_site(Vector2(-129.2,-141.3)),Vector2(2.4,1.65),Medium.DRY,Vector2(3.0,11.0),24],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Landforms.ridge_site(Vector2(-152.1,-158.3)),Vector2(2.9,1.85),Medium.DRY,Vector2(16.0,26.6),32],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Landforms.ridge_site(Vector2(-164.2,-154.2)),Vector2(2.65,1.78),Medium.DRY,Vector2(17.0,28.0),30],
+  [Landforms.RIDGE_CONIFERS,Plants.BLUEBERRY,Landforms.ridge_site(Vector2(-161.9,-147.6)),Vector2(2.6,1.65),Medium.DRY,Vector2(18.0,26.3),20],
+  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Landforms.ridge_site(Vector2(-172.3,-162.4)),Vector2(2.85,1.70),Medium.DRY,Vector2(28.5,33.7),15],
+  [Landforms.RIDGE_LEDGE,Plants.BLUEBERRY,Landforms.ridge_site(Vector2(-177.1,-171.7)),Vector2(2.75,1.85),Medium.DRY,Vector2(28.5,33.4),12],
   [Landforms.RIDGE_CONIFERS,Plants.BOG_BILBERRY,Landforms.BILBERRY_SLOPE,Vector2(1.65,1.30),Medium.DRY,Vector2(20.5,28.4),16],
   [Landforms.RIDGE_LEDGE,Plants.BOG_BILBERRY,Landforms.BILBERRY_LEDGE,Vector2(1.65,1.25),Medium.DRY,Vector2(28.5,33.7),14],
  ]
@@ -83,14 +83,35 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   7.0,1.75,Medium.WATER,Vector2(.68,3.7))
  _site(&"green-grasshopper",&"ontario_backshore_meadow",Vector2(112.1,18.25),3.0,.46,Medium.DRY,Vector2(.10,2.6))
  _site(&"wild-coyote",&"hardwood_forest",Vector2(18.8,-16.0),6.8,3.5,Medium.DRY,Vector2(.30,3.6))
- _site(&"ridge_tiger_lower",Landforms.RIDGE_MIXED,Vector2(-136.6,-145.8),5.2,1.16,Medium.DRY,Vector2(4.0,13.5))
- _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Vector2(-158.0,-153.3),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
+ _site(&"cow-moose",Landforms.RIDGE_MEADOW,Landforms.LARGE_ANIMAL_MEADOW+Vector2(-9,0),
+  4.5,7.2,Medium.DRY,Vector2(2.0,8.8))
+ _site(&"elk-range",Landforms.RIDGE_MEADOW,Landforms.LARGE_ANIMAL_MEADOW+Vector2(10,1.0),
+  4.5,7.8,Medium.DRY,Vector2(2.0,8.8))
+ _site(&"ridge_tiger_lower",Landforms.RIDGE_MIXED,Landforms.ridge_site(Vector2(-136.6,-145.8)),5.2,1.16,Medium.DRY,Vector2(4.0,13.5))
+ _site(&"ridge_tiger_upper",Landforms.RIDGE_CONIFERS,Landforms.ridge_site(Vector2(-158.0,-153.3)),6.2,1.16,Medium.DRY,Vector2(17.0,26.6))
  _ridge_squirrel_site(ridge_spruce)
  _habitat_extensions(layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
  var plots := [
+  [Landforms.OAK_OPENING,Plants.LITTLE_BLUESTEM,Vector2(-60,75),Vector2(12,9),Medium.DRY,Vector2(-1,9),115],
+  [Landforms.OAK_OPENING,Plants.LITTLE_BLUESTEM,Vector2(-50,81),Vector2(10,8),Medium.DRY,Vector2(-1,9),80],
+  [Landforms.OAK_OPENING,Plants.BUTTERFLY_WEED,Vector2(-58,70),Vector2(8,5),Medium.DRY,Vector2(-1,9),37],
+  [Landforms.OAK_OPENING,Plants.COMMON_MILKWEED,Vector2(-52,77),Vector2(8,7),Medium.DRY,Vector2(-1,9),26],
+  [Landforms.OAK_OPENING,Plants.ASTER,Vector2(-65,82),Vector2(7,5),Medium.DRY,Vector2(-1,9),32],
+  [Landforms.OAK_OPENING,Plants.DRY_SEDGE,Vector2(-45,74),Vector2(9,6),Medium.DRY,Vector2(-1,9),54],
+  [Landforms.RIDGE_MEADOW,Plants.DRY_SEDGE,Vector2(118,77),Vector2(19,13),Medium.DRY,Vector2(2,9),85],
+  [Landforms.RIDGE_MEADOW,Plants.ASTER,Vector2(106,70),Vector2(7,6),Medium.DRY,Vector2(2,9),34],
+  [Landforms.RIDGE_MEADOW,Plants.LITTLE_BLUESTEM,Vector2(122,84),Vector2(17,9),Medium.DRY,Vector2(2,9),90],
+  [Landforms.RIDGE_LAKE,Plants.BUR_REED,Vector2(42,169),Vector2(13,5),Medium.WATER,Vector2(.10,.40),30],
+  [Landforms.RIDGE_LAKE,Plants.SEDGE,Vector2(20,151),Vector2(5,11),Medium.BANK,Vector2(.025,.48),36],
+  [Landforms.RIDGE_LAKE,Plants.DOGWOOD,Vector2(48,134),Vector2(12,4),Medium.BANK,Vector2(.035,.78),26],
+  [&"woodland_marsh",Plants.BULRUSH,Vector2(24,-34.5),Vector2(4.6,3),Medium.WATER,Vector2(.12,.48),54],
+  [&"woodland_marsh",Plants.CATTAIL,Vector2(25,-36),Vector2(6,2.3),Medium.WATER,Vector2(.05,.37),52],
+  [&"maple_swamp",Plants.SENSITIVE_FERN,Vector2(8,-43),Vector2(6,6),Medium.BANK,Vector2(.04,.40),49],
+  [Fen.MARL,Plants.CRAWES_SEDGE,Vector2(-7,-26),Vector2(6,4),Medium.BANK,Vector2(.01,.24),49],
+  [Fen.CEDARS,Plants.SENSITIVE_FERN,Vector2(-8,-37),Vector2(8,5),Medium.BANK,Vector2(.035,.45),49],
   [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(-4.45,9.43),Vector2(2.18,1.1),Medium.DRY,Vector2(.10,1.15),29],
   [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(4.73,9.79),Vector2(2.44,1.06),Medium.DRY,Vector2(.10,1.3),32],
   [&"pond_meadow",Plants.COMMON_MILKWEED,Vector2(2.12,8.47),Vector2(1.63,.89),Medium.DRY,Vector2(.13,1.1),14],
@@ -103,8 +124,8 @@ func _habitat_extensions(layout: Dictionary) -> void:
   [&"maple_swamp",Plants.CABBAGE,Vector2(11.13,-33.97),Vector2(1.54,1.2),Medium.BANK,Vector2(.025,.31),11],
   [Fen.MARL,Plants.CRAWES_SEDGE,Vector2(.54,-27.3),Vector2(1.38,1.28),Medium.BANK,Vector2(.012,.18),17],
   [Fen.CEDARS,Plants.SENSITIVE_FERN,Vector2(.65,-36.76),Vector2(1.44,1.20),Medium.BANK,Vector2(.04,.31),15],
-  [Landforms.RIDGE_MIXED,Plants.FERN,Vector2(-132.0,-147.9),Vector2(2.63,2.0),Medium.DRY,Vector2(4.0,13.5),24],
-  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Vector2(-155.0,-165.2),Vector2(3.3,2.4),Medium.DRY,Vector2(14.3,28.0),30],
+  [Landforms.RIDGE_MIXED,Plants.FERN,Landforms.ridge_site(Vector2(-132.0,-147.9)),Vector2(2.63,2.0),Medium.DRY,Vector2(4.0,13.5),24],
+  [Landforms.RIDGE_CONIFERS,Plants.BUNCHBERRY,Landforms.ridge_site(Vector2(-155.0,-165.2)),Vector2(3.3,2.4),Medium.DRY,Vector2(14.3,28.0),30],
   [Gorge.REGION,Plants.WATER_WILLOW,Gorge.bank_point(-97.0,.91),Vector2(.83,2.2),Medium.WATER,Vector2(.065,.29),21],
   [Gorge.REGION,Plants.SCOURING_RUSH,Gorge.bank_point(-88.2,-1.22),Vector2(.87,2.13),Medium.BANK,Vector2(.035,.39),20],
   [Gorge.REGION,Plants.CARDINAL,Gorge.bank_point(-74.8,-1.22),Vector2(.91,2.2),Medium.BANK,Vector2(.05,.49),14],
@@ -234,7 +255,7 @@ func _patrol_fits(center: Vector2, radius: float, region: StringName, medium: in
 
 func spawn_optional_models() -> void:
  for source: String in ["wood-duck","north-american-beaver","american-mink","northern-pike",
-                        "green-grasshopper","wild-coyote","red-squirrel"]:
+                        "green-grasshopper","wild-coyote","red-squirrel","cow-moose"]:
   var key := StringName(source)
   if not animal_sites.has(key) or not ResourceLoader.exists(Models.DIRECTORY+source+".glb","PackedScene"):
    continue

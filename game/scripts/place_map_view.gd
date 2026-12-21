@@ -14,6 +14,7 @@ var heading := 0.0
 var target: Variant
 var expanded := false
 var landmarks := {}
+var shoreline_north := false
 var habitat_layer: Texture2D
 var trails: Array = []
 
@@ -33,18 +34,30 @@ func map_rect() -> Rect2:
  var inner := (size - Vector2.ONE * 8).max(Vector2.ZERO)
  if not bounds.has_area():
   return Rect2(Vector2.ZERO, inner)
- var extent := bounds.size * minf(inner.x / bounds.size.x, inner.y / bounds.size.y)
+ var dimensions := Vector2(bounds.size.y,bounds.size.x) if shoreline_north else bounds.size
+ var extent := dimensions * minf(inner.x / dimensions.x, inner.y / dimensions.y)
  return Rect2((size - extent) * .5, extent)
 
 func position_on_map(pixel: Vector2) -> Variant:
  var area := map_rect()
  if bounds.has_area() and area.has_point(pixel):
-  return bounds.position + (pixel - area.position) / area.size * bounds.size
+  var uv := (pixel-area.position)/area.size
+  if shoreline_north:
+   uv = Vector2(1.0-uv.y,uv.x)
+  return bounds.position + uv*bounds.size
  return null
 
 func map_pixel(position_on_map: Vector2) -> Vector2:
  var area := map_rect()
- return area.position + (position_on_map - bounds.position) / bounds.size * area.size if bounds.has_area() else area.get_center()
+ if not bounds.has_area():
+  return area.get_center()
+ var uv := (position_on_map-bounds.position)/bounds.size
+ if shoreline_north:
+  uv = Vector2(uv.y,1.0-uv.x)
+ return area.position + uv*area.size
+
+func world_direction(map_direction: Vector2) -> Vector2:
+ return Vector2(-map_direction.y,map_direction.x) if shoreline_north else map_direction
 
 func set_target(next: Variant) -> void:
  if target == next:
@@ -103,10 +116,17 @@ func _draw() -> void:
  if not area.has_area():
   return
  draw_rect(area, FRAME)
+ var image_area := area
+ if shoreline_north:
+  var rotated := Vector2(area.size.y,area.size.x)
+  draw_set_transform(area.get_center(),-PI*.5)
+  image_area = Rect2(-rotated*.5,rotated)
  if scenery != null:
-  draw_texture_rect(scenery,area,false)
+  draw_texture_rect(scenery,image_area,false)
  if habitat_layer != null:
-  draw_texture_rect(habitat_layer,area,false)
+  draw_texture_rect(habitat_layer,image_area,false)
+ if shoreline_north:
+  draw_set_transform(Vector2.ZERO)
  _draw_trails()
  draw_rect(area, BORDER, false, 1)
  var font := get_theme_default_font()
@@ -121,6 +141,8 @@ func _draw() -> void:
 
  var player := _marker_position(point,area)
  var direction := Vector2(sin(heading), cos(heading))
+ if shoreline_north:
+  direction = Vector2(direction.y,-direction.x)
  var side := direction.orthogonal()
  var radius := 7.0 if expanded else 5.0
  draw_circle(player, radius + 3.0, FRAME, true, -1, true)

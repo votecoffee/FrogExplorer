@@ -161,6 +161,31 @@
     "plants": "White oak.",
     "tip": "Climb to the perch and look for acorns beside the landing branch."
   },
+  "adirondack_mountain_lake": {
+    "description": "A basin in the broader Adirondack uplands holds a lake above the lowland waters. Shallow shelves give way to a deep, quiet center.",
+    "reference": "The wooded Essex Chain Lakes in the Adirondacks.",
+    "plants": "Giant bur-reed, tussock sedge and red-osier dogwood.",
+    "tip": "Follow the signed loop for a shore-level view and the switchbacks for a view from the fire tower."
+  },
+  "adirondack_meadow": {
+    "description": "A broad, gently rolling grassland breaks up the wooded lower slopes. The walking trail skirts the open interior.",
+    "reference": "Openings at the edge of Adirondack mixed forest.",
+    "plants": "Little bluestem, sedges and New England asters.",
+    "animals": "A moose can browse here when the optional model is installed. Elk once lived in the Adirondacks.",
+    "tip": "Look across the open ground from the path."
+  },
+  "oak_opening": {
+    "description": "Scattered white oaks stand above sunlit grasses and wildflowers. The gaps between trees give this oak savanna a different character from the surrounding woods.",
+    "reference": "Rush Oak Openings in western New York.",
+    "plants": "White oak, little bluestem, milkweed, butterfly weed and New England aster.",
+    "insects": "Monarch butterflies visit the open flower patches.",
+    "tip": "Follow the spur from Pond Meadow into the clearing."
+  },
+  "adirondack_fire_tower": {
+    "description": "A steel lookout frame rises above the granite ledges. Switchback stairs lead to an observation cab with views over the wooded slopes and mountain lake.",
+    "reference": "Goodnow Mountain Fire Tower in Newcomb.",
+    "tip": "Start at the signed ridge landing and climb the stairs to the cab."
+  },
   "gorge_falls": {
     "description": "Water spills over a resistant sandstone lip into a deep pool within an amphitheater of rock. Mist hangs over the base and rapids begin downstream.",
     "reference": "Taughannock Falls for the main drop, with the surrounding gorge drawing on Letchworth.",

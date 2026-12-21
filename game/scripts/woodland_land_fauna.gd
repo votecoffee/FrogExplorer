@@ -4,6 +4,7 @@ const Rodent = preload("res://scripts/woodland_rodent.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const ImportedOpossum = preload("res://scripts/woodland_imported_opossum.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
+const Landforms = preload("res://scripts/woodland_landforms.gd")
 const SNAKE_RINGS := 32
 const CHIPMUNK_NOTICE := 1.62
 const BOLT := .64
@@ -26,7 +27,7 @@ func _ready() -> void:
  _chipmunk(Vector2(-2.37,-3.59),PackedVector2Array([Vector2(-3.10,-4.48),Vector2(-1.25,-4.43)]))
  _chipmunk(Vector2(10.17,-1.22),PackedVector2Array([Vector2(9.68,-2.62),Vector2(11.0,-2.44)]))
  _chipmunk(Vector2(34.3,-7.2),PackedVector2Array([Vector2(33.0,-8.02),Vector2(34.92,-5.84)]))
- _chipmunk(Vector2(-131.5,-143.9),PackedVector2Array([Vector2(-132.8,-144.3),Vector2(-130.8,-145.6)]))
+ _chipmunk(Landforms.ridge_site(Vector2(-131.5,-143.9)),PackedVector2Array([Landforms.ridge_site(Vector2(-132.8,-144.3)),Landforms.ridge_site(Vector2(-130.8,-145.6))]))
  _chipmunk_cover()
  _snake(Vector2(0,-4.28))
  _snake(Vector2(32,-20.2))

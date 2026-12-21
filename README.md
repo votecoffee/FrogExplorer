@@ -334,9 +334,10 @@ Ground jumps start with a brief crouch. The pose follows takeoff, ascent and des
 
 Walk into a trunk and keep holding your approach direction to climb in any camera view. The right stick or J/L circles the trunk while you climb. Release movement or change direction to use up/down for ascent and descent and either horizontal input for circling. The climb animation follows the distance the frog moves, reverses on descent, and holds when the frog stops or hits an obstacle. The body and first-person camera ease into and out of the climb pose. X/Space turns the frog outward and jumps away. Circle to the side facing another trunk and jump while holding movement toward it to catch the bark and keep climbing. Try the close pair of trees on the north side of Woodland Pond.
 
-You start on the south bank of the Vernal Pond in Woodland. Open the map with
-**U** to find it at the center. The northeast trail leads through the woods to
-Woodland Lake, which opens onto Lake Ontario.
+You start on the bank of the isolated Vernal Pond. Open the map with **U** to
+find it near the center. Lake Ontario runs along the top edge. Follow the
+signed paths to the wetland loop, Woodland Lake, the Oak Opening, or the
+Adirondack mountain lake and fire tower in the northeast.
 
 At Woodland Pond, watch for green darners over the sedge, painted turtles
 swimming in the shallows or basking on the bank, black-capped chickadees
@@ -364,8 +365,8 @@ moss around tree roots.
 The climbable trunks have ridged bark, and the south-bank log shows growth
 rings at both ends.
 
-The woodland extends 420 × 420 m. Follow the signs northeast from the starting
-pond to the Great Oak and Woodland Lake. Climb the oak's thick trunk and step
+The woodland extends 420 × 420 m. Follow the signs from the starting pond to
+the Great Oak and Woodland Lake. Climb the oak's thick trunk and step
 onto its lower branch. The lake is roughly 58 × 48 m and reaches about 7 m deep.
 Watch for a white-tailed doe and an antlered buck browsing along the trail.
 Eastern cottontails hop at the edge of the brush. The [deer and rabbits](docs/ASSETS.md#rebuild-the-bundled-deer-and-rabbit)

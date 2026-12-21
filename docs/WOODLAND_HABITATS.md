@@ -15,15 +15,17 @@ bed and quiet, tea-colored water. Calling wood frogs and groups of jelly-covered
 eggs occupy its shallows. Green frog clutches occupy Woodland Lake's shore.
 [NYSDEC woodland pool wildlife guide](https://extapps.dec.ny.gov/docs/remediation_hudson_pdf/hrepwpwid.pdf)
 Woodland Creek uses the generated channel and banks for its boundary, with
-the inlet assigned to the lake. The Genesee River Gorge enters Woodland Lake
-from the north. Follow the west-rim trail past the first gorge overlook to see
+the inlet assigned to the lake. Follow the rim trail from Woodland Lake past
+the first Genesee River Gorge overlook to see
 Gorge Falls. A sandstone lip caps the waterfall, and broken shale collects at
 the foot of the amphitheater around the plunge pool. Gravel bars mark the
 inside of river bends, with bedrock rapids downstream.
 [Geology of Taughannock Falls](https://earthathome.org/finger-lakes-geology/geology-taughannock-falls)
-The northwest ridge, the sand barrier,
-the sheltered bay, and the open Lake Ontario edge use the landform generator
-for their boundaries. The rest of the map uses the hardwood forest assignment.
+Lake Ontario spans the top of the overhead map, with Barrier Beach and the
+Sodus Bay-inspired inlet along its shore. The wider Adirondack terrain occupies
+the northeast and rises through mixed forest and spruce–fir forest to exposed
+granite ledges. The mountain lake has its own water level and a dry shore trail.
+The overhead map and minimap use the same orientation and show the same paths.
 [New York ecological communities](https://gisservices.dec.ny.gov/gis/erm/naturalHeritageCommunities.html)
 
 ## Walking between habitats
@@ -36,11 +38,13 @@ landing and see the habitat's features, real-world reference and encounters.
 
 | Route | Follow the signs |
 | --- | --- |
-| Vernal Pond to the meadow, creek and lake | Take the meadow spur south, or follow the east-bank trail to the Woodland Creek spur and Woodland Lake. |
-| Fen, cedar swamp and marsh | Take the Marl Fen fork from the pond-to-lake trail. Continue along the dry edge to the cedar swamp lookout, or cross the woodland link to the reed-bed lookout in Woodland Marsh. |
+| Vernal Pond to the meadow, creek and lake | Take the meadow spur or follow the Woodland Lake signs past the Woodland Creek spur. |
+| Fen, cedar swamp and marsh | Take the Marl Fen fork from the pond-to-lake trail. Continue to the cedar swamp lookout and follow the wetland loop across short boardwalks to the bog and gorge junction. The marsh spur leads to the reed-bed lookout. |
 | Marsh to gorge, bog and swamp | Follow the outer marsh bank to the gorge fork. One arm follows the west rim to the Genesee Gorge overlook. The other leads to the sphagnum bog and Maple Swamp lookouts. |
-| Vernal Pond to Adirondack Ledges | Take the west-bank trail through hardwood forest to the switchbacks through mixed woods and spruce–fir forest. |
-| Woodland Lake to Lake Ontario | Take the south-shore trail, with branches to Backshore Meadow, Barrier Bay and the dune-side Quiet Shore lookout. The main trail reaches Barrier Beach on Lake Ontario. |
+| Vernal Pond to Adirondack Ledges | Take the Adirondack fork at Pond Meadow past the mountain meadow and up the switchbacks. At the summit, follow the short spur to the fire tower stairs. |
+| Adirondack Mountain Lake | From the switchback junction, follow the loop to a shore-level lookout. Continue around the east side of the lake to the lower trailhead. |
+| Pond Meadow to Oak Opening | Take the signed spur from the meadow fork into the clearing among scattered white oaks. |
+| Woodland Lake to Lake Ontario | Follow the Barrier Beach signs. Branches reach Backshore Meadow, Barrier Bay and Quiet Shore. Take the north shore fork to continue toward the Adirondacks. |
 
 ## Woodland habitat rosters
 
@@ -57,12 +61,15 @@ placements drawn from the [Western New York native species inventory](WESTERN_NY
 | `adirondack_ridge` | The lower switchbacks pass through mixed birch, beech, sugar maple and hemlock with spruce and fir scattered among them. Bunchberry, Pennsylvania sedge and Christmas fern grow off the path. The fern clumps include scaly spring fiddleheads, broad arching fronds, and taller fertile fronds with rust-colored sori beneath the tips. Some sedge clumps carry a narrow pollen spike above shorter flowering or fruiting spikes. A chipmunk uses ground cover and a Canadian tiger swallowtail flies in a gap. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) |
 | `adirondack_spruce_fir` | Red spruce and balsam fir form the upper forest. Spruce shoots carry pointed needles on pegs and hanging cones. Fir shoots carry flattened needles with two pale bands underneath. Selected mature firs along the switchbacks have upright cones in their upper crowns. Bunchberry forms low colonies beneath the canopy, with curved leaf veins, white-bracted flower heads, and clusters of red fruit. Blueberry and bog bilberry occupy openings, and a tricolored bumble bee visits hanging bilberry flowers. Boreal chickadees perch on spruce branches and a second Canadian tiger swallowtail flies in a sunny opening. With the optional model installed, an American red squirrel handles a spruce cone beside a tree off the switchbacks. | [NYSDEC boreal chickadee assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Birds/boreal_chickadee.pdf) · [SUNY ESF red squirrel profile](https://www.esf.edu/aec/adks/mammals/redsquirrel.php) |
 | `adirondack_ledge` | Bare bedrock surrounds the overlook. Wind-stunted balsam firs, lowbush blueberry and bog bilberry grow in sheltered strips. Mountain sandwort forms tight tufts and three-toothed cinquefoil spreads through shallow soil beside granite. A second tricolored bumble bee visits the bilberry flowers. | [SUNY ESF Adirondack forest communities](https://www.esf.edu/aec/adks/forestcomm.php) · [University of Minnesota Bee Atlas](https://minnesotabeeatlas.umn.edu/species-guide/bees/bombus/bombus-ternarius) |
+| `adirondack_mountain_lake` | Giant bur-reed grows in shallow water and tussock sedge and red-osier dogwood grow on the bank. The loop and a climbable steel fire tower overlook the basin. | [Essex Chain Lakes](https://newcombny.gov/essex-chain-lakes/) · [Goodnow Mountain Fire Tower](https://www.esf.edu/newcomb/firetower/index.php) |
+| `adirondack_meadow` | Little bluestem, sedges and New England asters grow between the forest edge and two separate areas for large animals. Moose can spawn when the optional model is installed. The other area is reserved for a future historical elk encounter. | [NYSDEC moose](https://dec.ny.gov/nature/animals-fish-plants/moose) · [NYSDEC on New York’s historic elk](https://dec.ny.gov/sites/default/files/2024-04/febmar24cons.pdf#page=31) |
+| `oak_opening` | Scattered white oaks stand over little bluestem, common milkweed, butterfly weed and New England aster. Monarchs visit the flowers. | [Rush Oak Openings](https://dec.ny.gov/places/rush-oak-openings-unique-area) |
 | `woodland_marsh` | The signed spur from the Woodland Lake trail reaches open water and a dense bed of cattail and softstem bulrush. Marsh marigold, chokeberry, and northern blue flag grow around the edges. Blue flag clumps show flowers, green fruits, and open seed capsules. A male red-winged blackbird sings from a tall cattail near the lookout, and a female perches lower in the reeds. | Add Eastern pondhawks over the open water. |
 | `maple_swamp` | A shallow channel connects the marsh to flooded willows, maple root mounds and shaded deadfall. Sensitive fern, jewelweed and skunk cabbage grow on damp ground beside the pools. Water striders use a shallow western backwater. Allegheny vine climbs fallen timber. | |
 | `sphagnum_bog` | A drier saddle leads to the peat basin. Purple pitcher plants grow on sphagnum hummocks. Round-leaved sundews sit low on damp moss. Small cranberry creeps over the hummocks, leatherleaf lines the higher rim and water striders use a gap in the mat. A four-toed salamander tends eggs under a moss overhang. | [Houghton Preserve bog flora](https://www.wnyprism.org/field-notes-2022-houghton-preserve/) · [Moss Lake Preserve bog flora](https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/) |
 | `marl_fen` | A limestone seep threads through pale marl and low Crawe’s sedge. Kalm’s lobelia and white turtlehead grow along the wet margin, with small white lady’s slipper on low hummocks. Baltimore checkerspot caterpillars crawl on turtlehead, and an adult visits Virginia mountain mint. | Add more native fen specialists as the planting fills out. |
 | `northern_white_cedar_swamp` | Northern white cedars and exposed roots occupy raised mounds above shallow pockets, with sensitive fern around their margins. A northern waterthrush forages along the muddy pool edge and sings from a fallen cedar branch. | |
-| `ontario_barrier_beach` | The eastbound trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
+| `ontario_barrier_beach` | The shoreline trail leads to a low sand ridge with American beachgrass and cobbles above the swash. Ring-billed gulls walk and peck along the exposed sand. Hairy-necked tiger beetles make short runs between stops in the open sand above the waterline. | Maintain open sand between the dune plants and swash. [NYSDEC species status assessment](https://extapps.dec.ny.gov/fs/programs/dfw/SWAP2025/Beetles/Cicindela%20hirticollis.pdf) |
 | `ontario_dune_woodland` | Eastern cottonwood stands behind the dunes west of Barrier Beach and east of the bay inlet. Short saplings grow toward the water, below the taller inland crowns. A luna moth patrols a sheltered grove. | Add dune shrubs and associated insects. [New York Sea Grant dune flora](https://www.nyseagrant.net/glhabitat/dune/flora.htm) |
 | `ontario_quiet_shore` | A piping plover makes short feeding runs across open sand at the west end of Barrier Beach. Look from the signed dune edge. The bird circles offshore in between visits. | Keep the open sand and pebble margin clear of beachgrass. [USFWS piping plover profile](https://www.fws.gov/species/piping-plover-charadrius-melodus) |
 | `ontario_barrier_bay` | A narrow channel connects a Sodus Bay-inspired basin to Lake Ontario. A mallard pair dabbles on shallow shelves near giant bur-reed, tussock sedge and common waterweed. A small yellow perch school keeps to deeper water inside the sheltered basin. | Add other wetland wildlife around the sheltered beds. [NYSDEC Crescent Beach description](https://dec.ny.gov/news/environmental-notice-bulletin/2023-06-14/completed-application/crescent-beach-0) |

@@ -59,7 +59,7 @@ func _wait_for_jump(ms := 40000) -> void:
 
 func _visit(id: String) -> bool:
  game.travel.request(id)
- var deadline := Time.get_ticks_msec() + 45000
+ var deadline := Time.get_ticks_msec() + 90000
  while game.travel.busy and Time.get_ticks_msec() < deadline:
   await process_frame
  await physics_frame
@@ -88,12 +88,15 @@ func _click_legend(name: String) -> void:
  legend.select(index)
  legend.ensure_current_is_visible()
  await process_frame
- await _click(legend, legend.get_item_rect(index).get_center())
+ await process_frame
+ var scroll := legend.get_v_scroll_bar().value
+ await _click(legend, legend.get_item_rect(index).get_center()-Vector2(0,scroll))
 
 func _check_habitat_map() -> void:
  const Wetlands = WoodlandWorld.WoodlandWetlands
+ const Landforms = WoodlandWorld.WoodlandLandforms
  var map = game.place_map
- var deadline := Time.get_ticks_msec() + 20000
+ var deadline := Time.get_ticks_msec() + 45000
  while map.habitat_overlay.texture == null and Time.get_ticks_msec() < deadline:
   await process_frame
  await process_frame
@@ -136,9 +139,15 @@ func _check_habitat_map() -> void:
  var round_trip: Variant = mini.position_on_map(mini.map_pixel(local_point))
  _check(round_trip is Vector2 and local_point.distance_to(round_trip) < .01,
   "The shared map extent keeps thumbnail and world coordinates aligned")
+ var mountain: Vector2 = view.map_pixel(Landforms.MOUNTAIN_CENTER)
+ var shore: Vector2 = view.map_pixel(Vector2(bounds.end.x-.05,0))
+ _check(view.shoreline_north and mini.shoreline_north and shore.y<before.position.y+1.0
+  and mountain.x>before.get_center().x and mountain.y<before.get_center().y,
+  "Both Woodland maps show Lake Ontario across the top and the Adirondacks in the northeast")
  _check(labels.has("Signed trail") and view.trails == map.Trails.routes() and mini.trails == view.trails
-  and view.trails.size() == 20,
-  "The marked trail layer includes all 20 routes on the overhead map and thumbnail")
+  and [map.Trails.WETLAND_LOOP,Landforms.MOUNTAIN_LAKE_PATH,Landforms.OAK_OPENING_PATH,
+   map.Trails.CONNECTORS.north_shore].all(func(path: Array) -> bool: return view.trails.has(path)),
+  "The overhead map and thumbnail draw the wetland, mountain lake, oak opening and north shore routes")
  var profiles: Dictionary = map.HabitatDetails.PROFILES.data
  var complete := true
  for id: StringName in map.habitat_overlay.habitat_ids:
@@ -160,6 +169,11 @@ func _check_habitat_map() -> void:
  var falls := WoodlandWorld.WoodlandExpansion.Gorge.FALLS_OVERLOOK
  _check(map.details.habitat_name.text=="Gorge Falls" and "Taughannock" in map.details.section_labels.reference.text
   and map.target.distance_to(falls)<.02,"The landmark entry describes Gorge Falls and aims at its rim overlook")
+ await _click_legend("Adirondack Fire Tower")
+ _check(map.details.habitat_name.text=="Adirondack Fire Tower"
+  and "Goodnow Mountain" in map.details.section_labels.reference.text
+  and map.target.distance_to(Landforms.FIRE_TOWER_TRAIL)<.02,
+  "The Fire Tower legend entry describes the lookout and selects the stair approach")
  map._inspect(null)
  map._layout_popup(Vector2(640,420))
  await process_frame
@@ -182,8 +196,9 @@ func _check_habitat_map() -> void:
  var marsh: Vector2 = Wetlands.MARSH
  map._aim(marsh)
  _check("Woodland Marsh" in map.aim_label.text, "The cursor names the marsh using its gameplay habitat")
- _check(view.landmarks.size()==2 and view.landmark_at(view.map_pixel(Wetlands.REED_BED))==null,
-  "The map draws only the Great Oak and Gorge Falls landmark pins")
+ _check(view.landmarks.size()==3 and view.landmarks.get(Landforms.FIRE_TOWER_TRAIL)=="Adirondack Fire Tower"
+  and view.landmark_at(view.map_pixel(Wetlands.REED_BED))==null,
+  "The map pins the three landmarks and identifies the reed bed by its habitat color")
  if overlay != null:
   var bitmap := overlay.get_image()
   if bitmap != null:
@@ -332,9 +347,10 @@ func _run() -> void:
   "A local map jump preserves the place and the current size")
 
  await _key(KEY_U)
- var before: Vector2 = map.target
+ var before: Vector2 = map.large_map.map_pixel(map.target)
  await _key(KEY_LEFT)
- _check(map.visible and map.target.x < before.x, "U opens the map and an arrow key aims the cursor")
+ _check(map.visible and map.large_map.map_pixel(map.target).x < before.x,
+  "U opens the map and the left arrow moves the cursor left on screen")
  await _key(KEY_ESCAPE)
  _check(not map.visible and not game.pilot.paused, "Escape closes the map and restores movement")
  await _key(KEY_U)

@@ -145,6 +145,7 @@ var marsh_blackbirds: MarshBlackbirds
 var _woodland_surface: Callable
 var _wildlife_observers := PackedVector3Array()
 static var _daylight_sky: Sky
+static var _baked_lake_depth: ImageTexture
 
 func activate():
  staging=false
@@ -212,6 +213,10 @@ func water_level_at(x:float,z:float)->float:
  if not pond_water_enabled:return -INF
  var offset=global_position
  var point=Vector2(x-offset.x,z-offset.z)
+ if WoodlandLandforms.mountain_lake_contains(point):
+  var shore: Transform3D = _woodland_surface.call(point)
+  if shore.origin.y<WoodlandLandforms.MOUNTAIN_LAKE_LEVEL:
+   return offset.y+WoodlandLandforms.MOUNTAIN_LAKE_LEVEL
  if WoodlandFen.wet_at(point,_woodland_surface):
   return offset.y+WoodlandFen.grade(point.y)
  if WoodlandGorge.water_possible(point):
@@ -284,6 +289,9 @@ func _ready():
   WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_CONIFERS))
  wildlife_habitats.register_region(WoodlandLandforms.RIDGE_LEDGE,"exposed_ridge_ledge",
   WoodlandLandforms.ridge_contains.bind(_woodland_surface,WoodlandLandforms.RIDGE_LEDGE))
+ wildlife_habitats.register_region(WoodlandLandforms.RIDGE_LAKE,"mountain_lake",WoodlandLandforms.mountain_lake_contains)
+ wildlife_habitats.register_region(WoodlandLandforms.RIDGE_MEADOW,"mountain_meadow",WoodlandLandforms.mountain_meadow_contains)
+ wildlife_habitats.register_region(WoodlandLandforms.OAK_OPENING,"oak_savanna",WoodlandLandforms.oak_opening_contains)
  wildlife_habitats.register_region(&"ontario_quiet_shore","sand_and_cobble_beach",WoodlandLandforms.plover_beach_contains)
  wildlife_habitats.register_region(&"ontario_dune_woodland","great_lakes_dune_woodland",WoodlandLandforms.dune_woodland_contains)
  wildlife_habitats.register_region(&"ontario_barrier_beach","barrier_beach",WoodlandLandforms.beach_contains)
@@ -773,7 +781,10 @@ func _large_lake() -> MeshInstance3D:
  var inlet := mouth-center
  lake_material.set_shader_parameter("creek_inlet",Vector4(inlet.x,inlet.y,stream_heading.x,stream_heading.y))
  lake_material.set_shader_parameter("depth_range",WoodlandExpansion.LAKE_DEPTH)
- lake_material.set_shader_parameter("bed_depth",_pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(704,864)))
+ # This bathymetry is derived from the same fixed terrain on every Woodland visit.
+ if _baked_lake_depth==null:
+  _baked_lake_depth = _pond_depth_texture(center,extent,WoodlandExpansion.LAKE_DEPTH,Vector2i(704,864))
+ lake_material.set_shader_parameter("bed_depth",_baked_lake_depth)
  lake_material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
  lake_material.set_shader_parameter("deep_color",Color(.063,.14,.17))
  var bay := WoodlandLandforms.BAY_CENTER-center

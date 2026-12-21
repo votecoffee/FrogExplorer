@@ -7,7 +7,7 @@ const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const Vines = preload("res://scripts/woodland_vines.gd")
 const Bog = preload("res://scripts/woodland_bog.gd")
 
-const AREA := Rect2(4.0,-45.0,29.8,26.1)
+const AREA := Rect2(3.95,-55.0,30.85,36.1)
 const MARSH := Vector2(25.0,-27.55)
 const SWAMP := Vector2(13.65,-32.1)
 const SWAMP_BACKWATER := Vector2(7.46,-34.64)
@@ -32,7 +32,9 @@ const ROOT_MOUNDS := [
  Vector4(15.31,-29.63,.98,.58), Vector4(16.74,-32.46,1.14,.64),
  Vector4(14.66,-33.83,1.17,.66), Vector4(10.68,-34.82,1.12,.60),
  Vector4(13.17,-36.25,1.15,.62), Vector4(18.33,-33.62,1.03,.55),
- Vector4(9.10,-32.75,1.04,.55)
+ Vector4(9.10,-32.75,1.04,.55),Vector4(6.43,-40.1,1.30,.65),
+ Vector4(8.8,-43.2,1.36,.61),Vector4(11.2,-40.1,1.16,.57),
+ Vector4(6.0,-45.2,1.26,.59),Vector4(9.5,-46.2,1.11,.57)
 ]
 const FLOODED_WILLOWS := [Vector2(21.65,-28.82),Vector2(26.47,-30.65)]
 
@@ -54,7 +56,10 @@ static func _outline(point: Vector2, center: Vector2, radii: Vector2, tilt: floa
 static func basins(point: Vector2) -> Vector3:
  var swamp := minf(_outline(point,SWAMP,SWAMP_RADII,-.29,2.27),
   _outline(point,SWAMP_BACKWATER,Vector2(1.82,1.30),.25,1.17))
- return Vector3(_outline(point,MARSH,MARSH_RADII,.20,.60),
+ swamp = minf(swamp,_outline(point,Vector2(8.0,-41.3),Vector2(4.6,6.1),-.29,.84))
+ var marsh := minf(_outline(point,MARSH,MARSH_RADII,.20,.60),
+  _outline(point,Vector2(24.0,-32.9),Vector2(5.7,3.82),.12,1.49))
+ return Vector3(marsh,
   swamp,
   _outline(point,CHANNEL,Vector2(4.35,1.98),.43,3.35))
 

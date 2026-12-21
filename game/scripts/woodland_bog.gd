@@ -7,21 +7,24 @@ const Sundew = preload("res://scripts/woodland_sundew.gd")
 const Shrubs = preload("res://scripts/woodland_bog_shrubs.gd")
 
 const CENTER := Vector2(16.75,-40.33)
-const REGION := Rect2(10.8,-45.0,12.5,8.85)
+const REGION := Rect2(7.8,-54.0,17.2,17.85)
 const RADII := Vector2(3.16,2.14)
 const TILT := -.19
 const HUMMOCKS := [
  Vector4(14.35,-39.73,.68,.18),Vector4(15.54,-39.01,.72,.16),Vector4(17.09,-38.69,.61,.14),
  Vector4(18.15,-39.18,.73,.16),Vector4(19.17,-40.12,.88,.19),Vector4(18.74,-41.31,.76,.17),
  Vector4(16.80,-41.89,.79,.18),Vector4(15.26,-41.71,.60,.16),Vector4(14.53,-40.84,.86,.16),
- Vector4(17.86,-40.57,.99,.31),Vector4(15.81,-39.60,.81,.24)
+ Vector4(17.86,-40.57,.99,.31),Vector4(15.81,-39.60,.81,.24),
+ Vector4(14.1,-44.6,.86,.28),Vector4(16.5,-45.9,1.02,.33),
+ Vector4(12.3,-46.2,.82,.27),Vector4(15.1,-49.0,1.04,.29),Vector4(18.7,-46.3,.92,.26)
 ]
 
 static func basin_radius(point: Vector2) -> float:
  var scale := (point-CENTER).rotated(-TILT)/RADII
  var angle := scale.angle()
  var edge := 1.0+.11*sin(3.0*angle+.47)+.068*cos(5.0*angle-1.1)
- return scale.length()/edge
+ var lobe := (point-Vector2(15.3,-45.7)).rotated(.32)/Vector2(4.4,4.5)
+ return minf(scale.length()/edge,lobe.length()/(1.0+.07*sin(lobe.angle()*3.0)))
 
 static func contains_surface(point: Vector2) -> bool:
  return REGION.has_point(point) and basin_radius(point)<1.12

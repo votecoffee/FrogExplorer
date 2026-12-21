@@ -17,6 +17,7 @@ const WoodlandFungi = preload("res://scripts/woodland_fungi.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Trails = preload("res://scripts/woodland_trails.gd")
 const Waypost = preload("res://scripts/woodland_waypost.gd")
+const Wilds = preload("res://scripts/woodland_wilds.gd")
 const PLAY_HALF := 210.0
 const TILE_SIZE := Trails.TILE_SIZE
 const TILE_HALF := TILE_SIZE / 2.0
@@ -145,7 +146,7 @@ static func height_at(x: float, z: float) -> float:
  dry = Landforms.mountain_height(point,dry)
  dry = Landforms.coast_height(point,dry)
  dry = Wetlands.terrain_height(point,Creek.carve(point,dry-trail_cut(point,across)))
- return Gorge.terrain_height(point,Fen.terrain_height(point,dry))
+ return Trails.wetland_tread(point,Gorge.terrain_height(point,Fen.terrain_height(point,dry)))
 
 static func _knoll(point: Vector2, center: Vector2, spread: Vector2, rise: float) -> float:
  return rise*(1.0-smoothstep(0.0,1.0,((point-center)/spread).length_squared()))
@@ -215,6 +216,7 @@ func _ready() -> void:
  _trail_margins()
  _wetlands()
  _fen()
+ Wilds.build(self,terrain_pose)
  _lake_ground_cover()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
@@ -369,8 +371,10 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     colors.append(Color(clampf(.5+.15*depth,0.0,1.0),Landforms.sand_cover(point),
      trail_cover,float(Gorge.contains(point))))
    else:
-    colors.append(Color(Landforms.mountain_weight(point),Landforms.sand_cover(point),
-     trail_cover,Landforms.backshore_cover(point)))
+    var grassland := maxf(Landforms.backshore_cover(point),
+     maxf(Landforms.opening_weight(point,Landforms.OAK_OPENING_CENTER,Landforms.OAK_OPENING_RADII),
+      Landforms.opening_weight(point,Landforms.LARGE_ANIMAL_MEADOW,Landforms.LARGE_ANIMAL_RADII)))
+    colors.append(Color(Landforms.mountain_weight(point),Landforms.sand_cover(point),trail_cover,grassland))
    if row < steps and column < steps:
     var a := row * side + column
     indices.append_array(PackedInt32Array([a, a + 1, a + side, a + 1, a + side + 1, a + side]))
@@ -446,7 +450,9 @@ func _forest() -> void:
      continue
     if Fen.habitat_contains(point,Fen.MARL) or Fen.habitat_contains(point,Fen.CEDARS):
      continue
-    if Landforms.mountain_contains(point) or Landforms.backshore_contains(point) or Landforms.trail_cover(point)>.14:
+    if (Landforms.mountain_contains(point) or Landforms.backshore_contains(point) or Landforms.trail_cover(point)>.14
+     or Landforms.oak_opening_contains(point) or Landforms.mountain_meadow_contains(point)
+     or Wetlands.Bog.mat_cover(point)>.28 or Fen.soil_cover(point).x>.48):
      continue
     if Landforms.dune_woodland_contains(point):
      continue
@@ -466,6 +472,13 @@ func _forest() -> void:
     if detailed:
      _tree_roots(roots,species,batches[species])
  _mountain_groves(grove,detailed_meshes,simple_meshes,roots)
+ var opening := Node3D.new()
+ opening.name = "OakOpeningTrees"
+ grove.add_child(opening)
+ var oak_sites: Array[Vector2] = []
+ for offset: Vector2 in [Vector2(-11,6),Vector2(-3,-9),Vector2(6,7),Vector2(13,-4),Vector2(-14,-4),Vector2(5,-11)]:
+  oak_sites.append(Landforms.OAK_OPENING_CENTER+offset)
+ _add_specimens(opening,detailed_meshes,{Trees.OAK:oak_sites},roots)
  _gorge_grove(grove,detailed_meshes,roots)
  _dune_cottonwoods(trailside,detailed_meshes[Trees.COTTONWOOD],roots)
  var pond_woodland := Node3D.new()
@@ -501,11 +514,12 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
  var spruce_trailside: Array[Transform3D] = []
  var fir_regrowth: Array[Transform3D] = []
  var perch_choices: Array[Transform3D] = []
- for row in 22:
-  for column in 22:
-   var point := Landforms.MOUNTAIN_CENTER+6.1*Vector2(column-10.5,row-10.5)
+ for row in 28:
+  for column in 31:
+   var point := Landforms.MOUNTAIN_CENTER+6.1*Vector2(column-15.0,row-13.5)
    point += Vector2(rng.randf_range(-2.9,2.9),rng.randf_range(-2.9,2.9))
-   if not Landforms.mountain_contains(point) or Landforms.trail_cover(point)>.09:
+   if (not Landforms.mountain_contains(point) or Landforms.trail_cover(point)>.09
+    or Landforms.mountain_lake_radius(point)<1.18 or Landforms.mountain_meadow_contains(point)):
     continue
    var support := terrain_pose(point)
    var height := support.origin.y
@@ -568,7 +582,7 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
  _batch(mountain,&"WindStuntedFir",detailed[Trees.FIR],young_fir,Trees.FIR)
  _tree_roots(roots,Trees.SPRUCE,spruce_trailside)
  _tree_roots(roots,Trees.FIR,fir_regrowth)
- for site: Vector2 in [Vector2(-150.5,-168.0),Vector2(-163.5,-151.2)]:
+ for site: Vector2 in [Landforms.ridge_site(Vector2(-150.5,-168.0)),Landforms.ridge_site(Vector2(-163.5,-151.2))]:
   var nearest := INF
   var chosen := Transform3D.IDENTITY
   for option in perch_choices:
@@ -586,7 +600,8 @@ func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[T
  var occupied: Array[Vector2] = []
  for pose: Transform3D in grove[Trees.SPRUCE]+grove[Trees.FIR]+spruce:
   occupied.append(Vector2(pose.origin.x,pose.origin.z))
- for center: Vector2 in [Vector2(-147.9,-163.0),Vector2(-157.4,-155.1),Vector2(-165.6,-153.0)]:
+ for source: Vector2 in [Vector2(-147.9,-163.0),Vector2(-157.4,-155.1),Vector2(-165.6,-153.0)]:
+  var center := Landforms.ridge_site(source)
   var count := 0
   for candidate in 95:
    var point := center+Vector2.from_angle(candidate*2.399963)*6.4*sqrt((candidate+.5)/95.0)
@@ -738,10 +753,10 @@ func _trail_groves(grove: Node3D, meshes: Dictionary, roots: Dictionary[StringNa
 func _dune_cottonwoods(trailside: Node3D, crown: ArrayMesh, roots: Dictionary[StringName, SurfaceTool]) -> void:
  # Pairs are metres along the shore and inland from the lake-facing waterline.
  var mature_sites := [Vector2(115.3,8.5),Vector2(120.8,9.6),Vector2(125.5,8.6),Vector2(130.4,7.8),
-  Vector2(187.9,9.2),Vector2(195.1,9.8),Vector2(202.7,9.4),Vector2(211.5,10.1)]
+  Vector2(187.9,9.2),Vector2(192.1,9.8),Vector2(196.8,9.4),Vector2(199.3,8.1)]
  var sapling_sites := [Vector2(113.5,6.4),Vector2(117.7,6.3),Vector2(122.5,6.7),Vector2(127.4,6.3),
-  Vector2(130.4,5.8),Vector2(186.1,6.0),Vector2(192.3,6.8),Vector2(199.4,6.6),
-  Vector2(206.0,6.0),Vector2(214.1,6.8)]
+  Vector2(130.4,5.8),Vector2(186.1,6.0),Vector2(190.2,6.8),Vector2(195.0,6.6),
+  Vector2(197.9,6.0),Vector2(200.6,6.8)]
  var landscape_seed := rng.state
  rng.seed = 531205
  var mature := _cottonwood_placements(mature_sites,false)

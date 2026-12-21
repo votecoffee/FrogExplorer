@@ -7,7 +7,7 @@ const Stone = preload("res://scripts/woodland_stone.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
-const AREA := Rect2(-4.0,-40.0,7.9,22.0)
+const AREA := Rect2(-19.0,-47.5,22.9,29.5)
 const MARL_CENTER := Vector2(1.05,-25.5)
 const MARL_RADII := Vector2(2.4,4.8)
 const CEDAR_CENTER := Vector2(.0,-34.1)
@@ -16,7 +16,9 @@ const SEEP := Vector2(-2.0,-33.15)
 const MOUNDS := [
  Vector4(-2.01,-35.91,1.19,.47),Vector4(.72,-37.24,1.12,.42),
  Vector4(1.69,-34.75,1.11,.46),Vector4(-1.74,-32.16,1.08,.39),
- Vector4(.87,-31.59,1.04,.46)
+ Vector4(.87,-31.59,1.04,.46),Vector4(-7.3,-34.6,1.60,.59),
+ Vector4(-10.4,-38.2,1.45,.54),Vector4(-3.6,-39.3,1.50,.50),
+ Vector4(-13.5,-35.1,1.35,.56),Vector4(-7.5,-41.2,1.64,.59)
 ]
 const TRAIL := [Vector2(3.0,-7.0),Vector2(6.0,-10.25),Vector2(8.4,-14.5),
  Vector2(9.0,-18.0),Vector2(7.7,-20.0),Vector2(4.45,-20.6)]
@@ -53,7 +55,11 @@ static func _rill(point: Vector2) -> float:
  return Vector2((point.x-x)/.71,(point.y+30.40)/3.85).length()
 
 static func _basins(point: Vector2) -> Vector2:
- return Vector2(_outline(point,MARL_CENTER,MARL_RADII),_outline(point,CEDAR_CENTER,CEDAR_RADII))
+ var marl := minf(_outline(point,MARL_CENTER,MARL_RADII),
+  _outline(point,Vector2(-7.0,-26.4),Vector2(6.9,4.4)))
+ var cedars := minf(_outline(point,CEDAR_CENTER,CEDAR_RADII),
+  _outline(point,Vector2(-7.4,-36.4),Vector2(8.6,6.5)))
+ return Vector2(marl,cedars)
 
 static func _edge(point: Vector2, basins: Vector2) -> float:
  return minf(minf(basins.x,basins.y),_rill(point))
@@ -251,7 +257,7 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()
  seed.seed = 52971
  var groups := [{Plants.CRAWES_SEDGE:[],Plants.SEDGE:[],Plants.WHITE_TURTLEHEAD:[]},{Plants.SENSITIVE_FERN:[]}]
- for attempt in 360:
+ for attempt in 1150:
   var point := AREA.position+Vector2(seed.randf(),seed.randf())*AREA.size
   var basins := _basins(point)
   var in_fen := basins.x<=basins.y

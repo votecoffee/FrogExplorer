@@ -100,6 +100,13 @@ func _ready() -> void:
   butterflies.back().nectar_stops = PackedVector3Array([meadow_milkweed,meadow_aster])
  _add_bumblebee(_bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64))
  _add_bumblebee(_bee_flower_stops(backshore,Plants.ASTER,Vector2(118.1,20.6),.64))
+ var oak_flowers: Dictionary = habitat_flowers.get(Landforms.OAK_OPENING,{})
+ var oak_home := Landforms.OAK_OPENING_CENTER+Vector2(2.8,0)
+ var oak_milkweed := _nearest_bloom(oak_flowers,Plants.COMMON_MILKWEED,oak_home,7.5)
+ var oak_butterfly_weed := _nearest_bloom(oak_flowers,Plants.BUTTERFLY_WEED,oak_home,11.0)
+ if oak_milkweed.is_finite() and oak_butterfly_weed.is_finite():
+  _add_flier(butterflies,"MonarchButterfly",oak_home,monarch,Color("#302523"),.88)
+  butterflies.back().nectar_stops = PackedVector3Array([oak_milkweed,oak_butterfly_weed])
  _fen_checkerspots()
  var bilberry_sites := {Landforms.RIDGE_CONIFERS:Landforms.BILBERRY_SLOPE,Landforms.RIDGE_LEDGE:Landforms.BILBERRY_LEDGE}
  for region: StringName in bilberry_sites:

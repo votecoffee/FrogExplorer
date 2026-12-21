@@ -82,7 +82,7 @@ func _pond_meadow(map: WoodlandWorld) -> void:
    var foot: Vector3 = specimen.base
    var world_foot := map.to_global(foot)
    var region := map.wildlife_habitats.region_at(Vector2(foot.x,foot.z))
-   if region==&"ontario_backshore_meadow" and name!="Butterfly weed":
+   if region in [&"ontario_backshore_meadow",Landforms.OAK_OPENING,Landforms.RIDGE_MEADOW]:
     continue
    meadow_count += 1
    correctly_planted = correctly_planted and region==&"pond_meadow" and foot.y>=.04
@@ -246,6 +246,7 @@ func _woodland() -> void:
  _woodland_understory_forms(map)
  _meadow_nectar_surfaces(map)
  _ridge_ecology(map)
+ _northern_expansion(map)
  _summit_plants(map)
  _tree_surfaces(map)
  _hemlock_forms(map)
@@ -2001,7 +2002,7 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
  var foot := map.vegetation.surface_at.call(Landforms.OVERLOOK) as Transform3D
  _check(map.travel_bounds.has_point(Landforms.OVERLOOK) and foot.origin.y>29.0
   and map.wildlife_habitats.region_at(Landforms.OVERLOOK)==Landforms.RIDGE_LEDGE and mountain_grade<.92,
-  "The dry northwest trail climbs to a rocky overlook within the map (steepest grade %.2f)" % mountain_grade)
+  "The dry Adirondack trail climbs to a rocky overlook (steepest grade %.2f)" % mountain_grade)
  _check(Landforms.sand_cover(Landforms.BARRIER_BEACH)>.7 and beach_grade<.92
   and map.wildlife_habitats.region_at(Landforms.BARRIER_BEACH)==&"ontario_barrier_beach",
   "The marked shoreline trail reaches the dry sandy barrier (steepest grade %.2f)" % beach_grade)
@@ -2033,9 +2034,54 @@ func _regional_landscapes(map: WoodlandWorld) -> void:
     count += 1
   _check(count>=10 and map.field_guide.has_subject(name),"%s has %d discoverable plants in its new habitat" % [name,count])
 
+func _northern_expansion(map: WoodlandWorld) -> void:
+ var habitats := map.wildlife_habitats
+ var bounds: Rect2 = map.travel_bounds
+ var open_water := true
+ for sample in 43:
+  var point := Vector2(bounds.end.x-.35,lerpf(bounds.position.y+.1,bounds.end.y-.1,sample/42.0))
+  open_water = open_water and habitats.region_at(point)==&"lake_ontario_shore"
+  open_water = open_water and is_finite(habitats.water_at.call(point))
+ _check(open_water,"Lake Ontario has navigable water along the full north edge")
+ var lake := Landforms.MOUNTAIN_LAKE
+ var view := Landforms.MOUNTAIN_LAKE_LOOKOUT
+ var bed: Transform3D = habitats.terrain_at.call(lake)
+ _check(habitats.region_at(lake)==Landforms.RIDGE_LAKE and habitats.region_at(view)==Landforms.RIDGE_LAKE
+  and is_equal_approx(habitats.water_at.call(lake),Landforms.MOUNTAIN_LAKE_LEVEL)
+  and Landforms.MOUNTAIN_LAKE_LEVEL-bed.origin.y>3.0 and not is_finite(habitats.water_at.call(view))
+  and _dry_trail_grade(map,Landforms.MOUNTAIN_LAKE_PATH)<.78,
+  "Mountain Lake has a deep swimming basin, a dry overlook and a walkable loop")
+ var population := map.habitat_population
+ var moose: Dictionary = population.animal_sites.get(&"cow-moose",{})
+ var elk: Dictionary = population.animal_sites.get(&"elk-range",{})
+ _check(not moose.is_empty() and not elk.is_empty()
+  and moose.region==Landforms.RIDGE_MEADOW and elk.region==Landforms.RIDGE_MEADOW
+  and moose.center.distance_to(elk.center)>moose.radius+elk.radius,
+  "The mountain meadow has separate dry roaming areas for moose and elk")
+ var oak: Vector2 = Landforms.OAK_OPENING_CENTER
+ _check(habitats.region_at(oak)==Landforms.OAK_OPENING and _dry_trail_grade(map,Landforms.OAK_OPENING_PATH)<.78
+  and map.get_node_or_null(^"WoodlandExpansion/MixedForest/OakOpeningTrees")!=null,
+  "The Oak Opening is a distinct habitat with a dry walking connection")
+ var features := map.get_node(^"WoodlandExpansion/NorthernWoodland")
+ var tower := features.get_node(^"AdirondackFireTower") as Node3D
+ var space := tower.get_world_3d().direct_space_state
+ var stairs_clear := true
+ for flight in 5:
+  var side := 1.0 if flight%2==0 else -1.0
+  var step := Vector3(0,(flight+.5)*1.74,-.76*side)
+  var floor := tower.to_global(step)
+  var ray := PhysicsRayQueryParameters3D.create(floor+Vector3.UP*.19,floor-Vector3.UP*.19,1)
+  stairs_clear = stairs_clear and not space.intersect_ray(ray).is_empty()
+ var entry := tower.to_global(Vector3(-1.55,8.7,-.77))
+ var cab := tower.to_global(Vector3(.45,8.7,.33))
+ var entry_ray := PhysicsRayQueryParameters3D.create(entry+Vector3.UP*.65,cab+Vector3.UP*.65,1)
+ var cab_ray := PhysicsRayQueryParameters3D.create(cab+Vector3.UP*.23,cab-Vector3.UP*.23,1)
+ _check(stairs_clear and space.intersect_ray(entry_ray).is_empty() and not space.intersect_ray(cab_ray).is_empty(),
+  "All fire tower flights are solid and the top landing opens into the cab")
+
 func _ridge_ecology(map: WoodlandWorld) -> void:
  var habitats := map.wildlife_habitats
- var stops: Array = [Vector2(-135,-146),Vector2(-158,-151),Landforms.OVERLOOK]
+ var stops: Array = [Landforms.ridge_site(Vector2(-135,-146)),Landforms.ridge_site(Vector2(-158,-151)),Landforms.OVERLOOK]
  var bands := [Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS,Landforms.RIDGE_LEDGE]
  for index in bands.size():
   _check(habitats.region_at(stops[index])==bands[index],"The switchbacks reach "+String(bands[index]))
