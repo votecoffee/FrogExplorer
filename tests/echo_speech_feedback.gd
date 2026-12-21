@@ -477,6 +477,7 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  var earlier: AudioStreamWAV = panel.microphone.recording
  await _record_fixture(panel, clip)
  var take: AudioStreamWAV = panel.microphone.recording
+ _check_interrupted_comparison_review(panel, earlier, take)
  _check_alternate_recognizer_prompt(panel, earlier, take)
  panel._clear_analysis(panel.analysis_target)
  var compare_index := -1
@@ -579,6 +580,38 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
   "Clearing stops playback, releases the report and leaves the reviewed word and reference open")
  panel.simulate_listening = false
  AudioServer.set_bus_mute(0, original_mute)
+
+func _check_interrupted_comparison_review(panel: ListeningPanel, earlier: AudioStreamWAV, latest: AudioStreamWAV) -> void:
+ var estimate := {"backend":"openpronounce", "heard":"d æ b l ə t", "phones":["d","æ","b","l","ə","t"]}
+ panel._analysis_partial(estimate)
+ panel._analysis_finished({"error":"Loading Pasketti Phonetic timed out."})
+ var summary := panel.analysis_summary.text
+ _check("OpenPronounce heard" in summary and "timed out" in summary and "whole word" in summary
+  and panel.speech_report.get("summary") == summary and panel.speech_review_part == -1
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Decode Trail",
+  "A usable estimate survives comparison timeout as whole-word feedback")
+ var worker_run := panel.pronunciation.run_number
+ _press(panel, "Return to Decode Trail")
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(panel.mode == "syllables" and panel.cursor == 0 and panel.decode_compared == 0 and not panel.revealed
+  and recap != null and "whole word" in recap.text and "timed out" not in recap.text
+  and not _has_label(panel, "Practice “tab”, then say the whole word.")
+  and panel.microphone.previous_recording == earlier and panel.microphone.recording == latest,
+  "Whole-word feedback returns to the same Decode Trail turn with both recordings and no new syllable cue")
+ _press(panel, "Record another take")
+ _check(panel.analysis_summary.text == summary and panel.pronunciation.run_number == worker_run,
+  "Reopening the lab restores the partial comparison without rerunning the worker")
+
+ var second := estimate.duplicate()
+ second["backend"] = "pasketti"
+ panel._analysis_finished({"results":[estimate, second]})
+ var confirmed := panel.speech_report.duplicate()
+ panel._analysis_partial(estimate)
+ panel._analysis_finished({"error":"Analysis canceled."})
+ _check(panel.speech_report == confirmed and panel.analysis_summary.text.contains("Previous feedback for this take")
+  and panel.analysis_practice.text == "Review “tab” in Decode Trail",
+  "A full result replaces the partial cue and survives an interrupted retry")
+ panel._clear_analysis(panel.analysis_target)
 
 func _check_alternate_recognizer_prompt(panel: ListeningPanel, earlier: AudioStreamWAV, take: AudioStreamWAV) -> void:
  var backend := panel.speech_backend
@@ -813,6 +846,20 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   and not panel.hear_both_takes.disabled, "A retake made after returning to spelling enables paired playback")
  _press(panel, "Hear both takes")
  _check(panel.audio_reference.stream == first and panel.queued_reference == latest, "Word Dictation plays both takes in order")
+ var usable_model := heard.duplicate()
+ usable_model["backend"] = "pasketti"
+ panel._analysis_finished({"results":[usable_model, {"backend":"openpronounce", "heard":"?",
+  "phones":["?"]}]})
+ _check(panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation"
+  and not panel.speech_report.is_empty() and "? marks an unclear sound" in panel.analysis_summary.text,
+  "One usable recognizer offers a saved whole-word cue when its counterpart is unclear")
+ _press(panel, "Return to Word Dictation")
+ recap = panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(panel.cursor == 0 and panel.feedback.text == result and recap != null
+  and "whole word" in recap.text and panel.microphone.recording == latest,
+  "A partial model comparison returns its cue to the same spelling result")
+ _press(panel, "Record another take")
+ panel._clear_analysis(panel.analysis_target)
  panel.take_analysis_backend = "openpronounce"
  panel._analysis_finished({"takes":[{"error":"No speech sounds detected."}, heard]})
  _check(panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation",
@@ -1217,12 +1264,15 @@ func _check_models(panel: Control) -> void:
   "An actual worker offers a usable compact result and practice before Pasketti finishes: " + panel.analysis_summary.text)
  if panel.use_openpronounce.visible:
   var process := int(panel.pronunciation.worker.get("pid", -1))
-  _press(panel, "Use OpenPronounce result")
+  panel.pronunciation._publish_progress(panel.pronunciation.run_number, {"phase":"loading", "backend":"pasketti"})
+  panel.pronunciation.expires = Time.get_ticks_msec() - 1
+  panel.pronunciation._process(0.0)
   await create_timer(0.15).timeout
   _check(not panel.pronunciation.busy() and not OS.is_process_running(process)
    and panel.microphone.previous_recording == previous and panel.analysis_practice.visible
-   and "Using OpenPronounce for this take." in panel.analysis_summary.text,
-   "Accepting a real early result stops the other model and keeps the take available for practice")
+   and "OpenPronounce heard" in str(panel.speech_report.get("summary", ""))
+   and "Loading Pasketti Phonetic timed out." in panel.analysis_summary.text,
+   "Timing out the second model keeps a real compact estimate and its practice cue")
  await _check_pasketti_retry(panel)
 
 func _check_pasketti_retry(panel: Control) -> void:

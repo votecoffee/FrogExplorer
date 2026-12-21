@@ -3223,10 +3223,11 @@ func _analysis_finished(result: Dictionary) -> void:
  elif estimates.any(func(item: Dictionary) -> bool: return not item.has("error")):
   lines.append("The recognizer did not identify clear sounds. Play your take or try again.")
  analysis_preview = {}
- if not complete:
+ var preserve_report := not complete and not speech_report.is_empty()
+ if preserve_report:
   _append_previous_speech_feedback(lines)
  _show_analysis(lines)
- if complete:
+ if not preserve_report:
   _remember_speech_report(cue)
 
 func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
