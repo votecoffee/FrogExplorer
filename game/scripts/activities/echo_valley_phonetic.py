@@ -189,7 +189,8 @@ def recognizer(backend, model_dir, progress=None):
             if decoder is None:
                 weights = OPENPRONOUNCE_WEIGHTS if backend == "openpronounce" else "model.safetensors"
                 if not (model_dir / weights).is_file():
-                    raise RecordingError("Local model weights are missing.")
+                    response.update(error="Local model weights are missing.", model_error=True)
+                    return response
                 load_decoder = load_openpronounce if backend == "openpronounce" else load_pasketti
                 if progress is not None:
                     progress("loading", backend)
@@ -208,7 +209,7 @@ def recognizer(backend, model_dir, progress=None):
             if not reported_error:
                 print(f"{backend}: {type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
                 reported_error = True
-            response["error"] = "Could not run this recognizer. Check the local speech setup."
+            response.update(error="Could not run this recognizer. Check the local speech setup.", model_error=True)
         return response
 
     return recognize

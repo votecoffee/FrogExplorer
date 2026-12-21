@@ -142,6 +142,18 @@ func _check_progress_deadlines() -> void:
  analyzer._publish_progress(2, {"phase":"decoding", "backend":"openpronounce"})
  _check(analyzer.current_phase == "decoding", "The same model can start decoding a second take after the partial result")
  analyzer.thread = null
+ var replies: Array[Dictionary] = []
+ analyzer.completed.connect(func(result: Dictionary) -> void: replies.append(result))
+ for phase in ["loading", "preparing"]:
+  analyzer.thread = Thread.new()
+  analyzer.thread.start(func() -> void: pass)
+  analyzer.current_backend = "pasketti"
+  analyzer.current_phase = phase
+  analyzer.expires = Time.get_ticks_msec() - 1
+  analyzer._process(0.0)
+ _check(replies.size() == 2 and replies[0].get("backend") == "pasketti" and replies[0].get("model_error") == true
+  and replies[1].get("model_error") == false,
+  "Only a model timeout, rather than a recording preparation timeout, allows another recognizer")
  analyzer.free()
 
 func _check_listening_pair(panel: ListeningPanel) -> void:
@@ -464,6 +476,7 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  var earlier: AudioStreamWAV = panel.microphone.recording
  await _record_fixture(panel, clip)
  var take: AudioStreamWAV = panel.microphone.recording
+ _check_alternate_recognizer_prompt(panel, earlier, take)
  var compare_index := -1
  for index_option in panel.analysis_engines.item_count:
   if panel.analysis_engines.get_item_metadata(index_option) == "compare":
@@ -527,6 +540,32 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
   "Clearing stops playback, releases the report and leaves the reviewed word and reference open")
  panel.simulate_listening = false
  AudioServer.set_bus_mute(0, original_mute)
+
+func _check_alternate_recognizer_prompt(panel: ListeningPanel, earlier: AudioStreamWAV, take: AudioStreamWAV) -> void:
+ var backend := panel.speech_backend
+ var open_index := panel.openpronounce_index
+ var failure := {"backend":"pasketti", "error":"Could not run this recognizer.", "model_error":true}
+ panel.speech_backend = "pasketti"
+ panel.openpronounce_index = -1
+ panel._analysis_finished(failure)
+ _check(not panel.retry_openpronounce.visible, "The fallback is hidden when OpenPronounce is unavailable")
+ # Exercise the availability rule with an injected option index and a recorded take.
+ panel.openpronounce_index = maxi(0, open_index)
+ panel._analysis_finished({"backend":"pasketti", "error":"No speech sounds detected."})
+ _check(not panel.retry_openpronounce.visible, "An unclear or absent utterance is not a setup failure")
+ panel._analysis_finished(failure)
+ _check(panel.retry_openpronounce.is_visible_in_tree() and panel.retry_openpronounce.text == "Try OpenPronounce"
+  and panel.microphone.recording == take, "A Pasketti model error offers a retry on the same take")
+ panel.take_analysis_backend = "pasketti"
+ panel._analysis_finished({"takes":[failure, {"heard":"k æ t", "phones":["k","æ","t"]}]})
+ _check(panel.retry_openpronounce.visible and panel.retry_openpronounce.text == "Analyze both with OpenPronounce"
+  and panel.microphone.previous_recording == earlier and panel.microphone.recording == take,
+  "A one-sided model failure offers a retry with both recordings")
+ panel.speech_backend = "compare"
+ panel._analysis_finished(failure)
+ _check(not panel.retry_openpronounce.visible, "Compare both does not offer to run the compact recognizer again")
+ panel.speech_backend = backend
+ panel.openpronounce_index = open_index
 
 func _check_pair_report(panel: ListeningPanel) -> void:
  var example := {"heard":"t æ b l ə t", "phones":["t", "æ", "b", "l", "ə", "t"]}
@@ -1093,6 +1132,36 @@ func _check_models(panel: Control) -> void:
    and panel.microphone.previous_recording == previous and panel.analysis_practice.visible
    and "Using OpenPronounce for this take." in panel.analysis_summary.text,
    "Accepting a real early result stops the other model and keeps the take available for practice")
+ await _check_pasketti_retry(panel)
+
+func _check_pasketti_retry(panel: Control) -> void:
+ var pasketti_index := -1
+ for index in panel.analysis_engines.item_count:
+  if panel.analysis_engines.get_item_metadata(index) == "pasketti":
+   pasketti_index = index
+   break
+ _check(pasketti_index >= 0 and panel.openpronounce_index >= 0, "Both recognizers are available for a real retry")
+ if pasketti_index < 0 or panel.openpronounce_index < 0:
+  return
+ var recording: AudioStreamWAV = panel.microphone.recording
+ var previous: AudioStreamWAV = panel.microphone.previous_recording
+ panel.analysis_engines.select(pasketti_index)
+ panel.analysis_engines.item_selected.emit(pasketti_index)
+ _press(panel, "Analyze both takes")
+ _check(panel.pronunciation.busy(), "The real two-take Pasketti request starts")
+ if not panel.pronunciation.busy():
+  return
+ panel.pronunciation._publish_progress(panel.pronunciation.run_number, {"phase":"loading", "backend":"pasketti"})
+ panel.pronunciation.expires = Time.get_ticks_msec() - 1
+ panel.pronunciation._process(0.0)
+ _check(panel.retry_openpronounce.is_visible_in_tree() and "Loading Pasketti" in panel.analysis_summary.text,
+  "Expiring a loading Pasketti request exposes the compact retry")
+ _press(panel, "Analyze both with OpenPronounce")
+ await _wait_for_analysis(panel)
+ _check(panel.speech_backend == "openpronounce" and "Earlier take heard" in panel.analysis_summary.text
+  and "Latest take heard" in panel.analysis_summary.text and not panel.retry_openpronounce.visible
+  and panel.microphone.recording == recording and panel.microphone.previous_recording == previous,
+  "The compact worker analyzes the same two takes without another recording: " + panel.analysis_summary.text)
 
 func _wait_for_analysis(panel: Control, cancel_on_preview := false) -> void:
  while panel.pronunciation.busy():

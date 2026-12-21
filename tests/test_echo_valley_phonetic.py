@@ -45,6 +45,22 @@ class PhoneTokensTests(unittest.TestCase):
         self.assertEqual(heard, "k ? t ?")
 
 
+class RecognizerFailureTests(unittest.TestCase):
+    def test_missing_weights_yields_a_model_error(self):
+        with patch.object(Path, "is_file", return_value=False):
+            result = speech.recognizer("pasketti", Path("missing"))("waveform")
+        self.assertEqual(result, {"backend": "pasketti", "error": "Local model weights are missing.",
+                                  "model_error": True})
+
+    def test_an_empty_decode_is_not_a_model_error(self):
+        with (
+            patch.object(Path, "is_file", return_value=True),
+            patch.object(speech, "load_pasketti", return_value=lambda _audio: ("", [])),
+        ):
+            result = speech.recognizer("pasketti", Path("model"))("waveform")
+        self.assertEqual(result, {"backend": "pasketti", "error": "No speech sounds detected."})
+
+
 class WorkerProgressTests(unittest.TestCase):
     @staticmethod
     def _run_worker(arguments):

@@ -75,6 +75,9 @@ var queued_reference: Variant = null
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
 var use_openpronounce: Button
+var retry_openpronounce: Button
+var openpronounce_retry := OpenPronounceRetry.NONE
+var openpronounce_index := -1
 var record_and_analyze: Button
 var analysis_practice: Button
 var analyze_after_capture := false
@@ -137,6 +140,7 @@ var check_sounds: Button
 var dictation_input: DictationInput
 var reveal_spelling: Button
 enum DecodeDisplay { WORD, PARTS, REFERENCE }
+enum OpenPronounceRetry { NONE, TAKE, PAIR }
 var decode_compared := 0
 var story_audio_used := false
 var report_review_steps: Array[String] = []
@@ -2709,6 +2713,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  analysis_engines.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
  analysis_engines.size_flags_horizontal = SIZE_EXPAND_FILL
  var engines := pronunciation.engines()
+ openpronounce_index = engines.find("openpronounce")
  if speech_backend not in engines:
   pronunciation.cancel()
  for backend in engines:
@@ -2717,7 +2722,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  if not engines.is_empty():
   var engine_index := engines.find(speech_backend)
   if engine_index < 0:
-   engine_index = maxi(0, engines.find("openpronounce"))
+   engine_index = maxi(0, openpronounce_index)
   analysis_engines.select(engine_index)
   speech_backend = engines[engine_index]
  else:
@@ -2741,6 +2746,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  analysis_summary.name = "PronunciationResult"
  use_openpronounce = _button(body, "Use OpenPronounce result", _use_openpronounce_result)
  use_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ retry_openpronounce = _button(body, "Try OpenPronounce", _retry_with_openpronounce)
+ retry_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
  hear_both_takes = _button(body, "Hear both takes", _toggle_paired_playback.bind(true))
  hear_both_takes.size_flags_horizontal = SIZE_SHRINK_BEGIN
  hear_both_takes.hide()
@@ -2979,6 +2986,7 @@ func _reset_analysis(keep_worker := false) -> void:
  speech_review_part = -1
  analyze_after_capture = false
  pronunciation.cancel(keep_worker)
+ openpronounce_retry = OpenPronounceRetry.NONE
  analysis_preview = {}
  take_analysis_backend = ""
  earlier_take_result = ""
@@ -3023,6 +3031,11 @@ func _update_analysis_controls() -> void:
  record_and_analyze.text = "Stop and analyze" if auto_recording else "Record and analyze"
  record_and_analyze.disabled = analyzing or (capturing and not auto_recording)
  use_openpronounce.visible = _can_use_openpronounce()
+ retry_openpronounce.visible = (openpronounce_index >= 0 and microphone.recording != null
+  and openpronounce_retry != OpenPronounceRetry.NONE)
+ retry_openpronounce.disabled = analyzing or capturing
+ retry_openpronounce.text = ("Analyze both with OpenPronounce" if openpronounce_retry == OpenPronounceRetry.PAIR
+  else "Try OpenPronounce")
  take_analysis_button.visible = microphone.previous_recording != null and configured
  if not take_analysis_button.visible:
   return
@@ -3034,6 +3047,7 @@ func _update_analysis_controls() -> void:
 func _analyze_takes() -> void:
  if not take_analysis_button.visible or take_analysis_button.disabled:
   return
+ openpronounce_retry = OpenPronounceRetry.NONE
  take_analysis_backend = str(analysis_engines.get_selected_metadata())
  earlier_take_result = ""
  if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording):
@@ -3077,6 +3091,7 @@ func _analyze() -> void:
   return
  if analysis_engines.selected < 0:
   return
+ openpronounce_retry = OpenPronounceRetry.NONE
  var backend := str(analysis_engines.get_selected_metadata())
  if pronunciation.start(microphone.recording, backend):
   analysis_practice.hide()
@@ -3106,6 +3121,23 @@ func _use_openpronounce_result() -> void:
  _remember_speech_report(cue)
  if had_focus:
   (analysis_practice if analysis_practice.visible else analysis_button).grab_focus()
+
+func _retry_with_openpronounce() -> void:
+ if not retry_openpronounce.visible or retry_openpronounce.disabled:
+  return
+ var paired := openpronounce_retry == OpenPronounceRetry.PAIR
+ var had_focus := retry_openpronounce.has_focus()
+ pronunciation.cancel()
+ analysis_engines.select(openpronounce_index)
+ speech_backend = "openpronounce"
+ openpronounce_retry = OpenPronounceRetry.NONE
+ _update_analysis_controls()
+ if paired:
+  _analyze_takes()
+ else:
+  _analyze()
+  if had_focus:
+   analysis_button.grab_focus()
 
 func _analysis_progress(phase: String, backend: String) -> void:
  if mode != "speech" or not visible:
@@ -3141,6 +3173,11 @@ func _analysis_partial(result: Dictionary) -> void:
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
+ openpronounce_retry = OpenPronounceRetry.NONE
+ if speech_backend == "pasketti":
+  var responses: Array = result.get("takes", [result])
+  if responses.any(func(item: Dictionary) -> bool: return item.get("backend") == "pasketti" and item.get("model_error", false)):
+   openpronounce_retry = OpenPronounceRetry.TAKE if take_analysis_backend.is_empty() else OpenPronounceRetry.PAIR
  if not take_analysis_backend.is_empty():
   if result.get("takes", []).size() == 2:
    _report_take_comparison(result.takes[0], result.takes[1])
@@ -3258,7 +3295,9 @@ func _scroll_to_analysis() -> void:
  if mode == "speech" and visible and is_instance_valid(analysis_summary) and analysis_summary.is_inside_tree():
   var scroll := body.get_parent() as ScrollContainer
   var target: Control = analysis_summary
-  if analysis_practice.visible:
+  if retry_openpronounce.visible:
+   target = retry_openpronounce
+  elif analysis_practice.visible:
    target = analysis_practice
   elif use_openpronounce.visible:
    target = use_openpronounce

@@ -299,11 +299,13 @@ func _publish_final(run: int, result: Dictionary, reusable: bool) -> void:
 func _process(_delta: float) -> void:
  if Time.get_ticks_msec() < expires:
   return
- var was_busy := busy()
- var status := _timeout_status() if was_busy else ""
+ var result: Dictionary = {}
+ if busy():
+  result = {"error":_timeout_status(), "backend":current_backend,
+   "model_error":current_phase in ["loading", "decoding"]}
  cancel()
- if was_busy:
-  completed.emit({"error":status})
+ if not result.is_empty():
+  completed.emit(result)
 
 func _timeout_status() -> String:
  match current_phase:
