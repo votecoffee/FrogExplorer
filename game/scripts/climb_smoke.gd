@@ -532,7 +532,7 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
    and result.max_normalized_anchor_error_m<=without_ankle_roll.max_normalized_anchor_error_m+.002,
    species.name+" rolls the outside of the foot away from the bark around its planted pad during "+label)
   var ankle_turn:float=result.maximum_hind_stance_turn_degrees
-  check(ankle_turn>0.0 and ankle_turn<90.0,
+  check(ankle_turn>0.0 and ankle_turn<70.0,
    species.name+" limits the ankle turn between planted poses during "+label)
 
 func check_bark_contact():
@@ -656,7 +656,8 @@ func check_white_bark_contact():
   "White’s tree frog uses a shorter climbing stroke")
  await check_bark_traverse("ascent",Vector2.UP,0.0,.65)
  await check_bark_traverse("descent",Vector2.DOWN,0.0,2.4)
- await check_bark_traverse("diagonal descent",Vector2.DOWN,.65,3.4)
+ await check_bark_traverse("diagonal descent",Vector2.DOWN,.65,3.4,.012)
+ await check_bark_traverse("left diagonal descent",Vector2.DOWN,-.65,3.4,.012)
  await check_bark_traverse("circling across the angular seam",Vector2.ZERO,1.0,1.4)
 
 func check_climb_pose_transition():

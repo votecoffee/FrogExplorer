@@ -10,6 +10,7 @@ const BARK_SWING = .44
 const BARK_SWING_LIFT = .030
 const BARK_WIDE_RADII = Vector2(.60,1.0)
 const BARK_ANKLE_ROLL_RADII = Vector2(.26,.34)
+const BARK_REVERSE_SOLE_FADE = Vector2(deg_to_rad(140.0),deg_to_rad(175.0))
 const BARK_HIND_TURN_SPEED = deg_to_rad(1950.0)
 const BARK_HIND_REVERSE_TURN_SPEED = deg_to_rad(4200.0)
 const BARK_PROFILES = {
@@ -18,7 +19,8 @@ const BARK_PROFILES = {
   "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0,
   "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0),
   "trunk_outer_toe_base_degrees":28.0,"trunk_hind_roll_degrees":96.0,
-  "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0,"trunk_reverse_ankle_roll_degrees":36.0},
+  "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0,"trunk_reverse_ankle_roll_degrees":36.0,
+  "trunk_reverse_hind_spread_m":.045},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"wide_cycle_m":.33,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
@@ -579,6 +581,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
  var toe_base_limit=deg_to_rad(toe_base_degrees)
  var hind_roll_limit=deg_to_rad(hind_roll_degrees)
  var fore_facet_weight:float=bark_profile.get("fore_facet_weight",0.0)
+ var reverse_hind_spread:float=bark_profile.get("trunk_reverse_hind_spread_m",0.0)
  for limb in limbs:
   var phase=bark_phase+limb.phase_offset
   var step=fposmod(phase,1.0)
@@ -586,8 +589,12 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
   var progress=(step-BARK_SWING)/(1.0-BARK_SWING) if in_stance else step/BARK_SWING
   var sweep=lerpf(half_stride,-half_stride,progress) if in_stance else lerpf(-half_stride,half_stride,smoothstep(0.0,1.0,progress))
   var offset=limb.bark_home*body_scale+bark_axis*sweep
-  # Keep swing targets on their own side of the torso during a sideways step.
   var side=signf(limb.bark_home.x)
+  var descending_hind=limb.outer_hind_toe!=null and bark_reversing and reverse_hind_spread>0.0
+  # Set the hind footholds farther around the trunk as the descent moves sideways.
+  if descending_hind:
+   offset.x+=side*body_scale*absf(bark_axis.x)*reverse_hind_spread
+  # Keep swing targets on their own side of the torso during a sideways step.
   offset.x=side*maxf(.024*body_scale,offset.x*side)
   var clearance=pad_clearance if in_stance else pad_clearance+BARK_SWING_LIFT*pow(sin(progress*PI),2)
   var target=WoodlandWorld.bark_point(bark_tree,bark_origin+bark_tangent*offset.x+up*offset.y,clearance*body_scale)
@@ -622,7 +629,11 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    var error=authored.angle_to(normal_in_rig)
    if error>.0001:
     var align=Quaternion(authored,normal_in_rig)
-    var turn=Quaternion.IDENTITY.slerp(align,settled*minf(1.0,turn_limit/error))
+    var turn_weight=settled*minf(1.0,turn_limit/error)
+    # The shortest sole turn can change direction abruptly near opposite normals.
+    if descending_hind:
+     turn_weight*=1.0-smoothstep(BARK_REVERSE_SOLE_FADE.x,BARK_REVERSE_SOLE_FADE.y,error)
+    var turn=Quaternion.IDENTITY.slerp(align,turn_weight)
     pad_turn=_limit_pad_turn(rig,limb,target_in_rig,pad.origin,pad_turn,turn)
    if limb.bark_reach_turn>0.0 and settled>.001 and bark_blend>=.9999:
     pad_turn=_turn_hand_to_reach(rig,limb,target_in_rig,pad.origin,pad_turn,normal_in_rig,to_bark,settled*limb.bark_reach_turn)
