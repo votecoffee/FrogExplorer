@@ -94,6 +94,7 @@ var field_guide: FieldGuide
 var fungi: WoodlandFungi
 var floor_material: Material
 var canopy_material: Material
+var mountain_lake_material: ShaderMaterial
 var bark_color: Texture2D
 var bark_normal: Texture2D
 var bark_moss: Texture2D
@@ -216,7 +217,7 @@ func _ready() -> void:
  _trail_margins()
  _wetlands()
  _fen()
- Wilds.build(self,terrain_pose)
+ mountain_lake_material = Wilds.build(self,terrain_pose)
  _lake_ground_cover()
  var log_paths := _fallen_wood()
  Deadwood.add_hollow_trunk(self,terrain_pose(Vector2(26.5,-8.6)).origin,2.95)
@@ -472,6 +473,7 @@ func _forest() -> void:
     if detailed:
      _tree_roots(roots,species,batches[species])
  _mountain_groves(grove,detailed_meshes,simple_meshes,roots)
+ _mountain_lake_grove(grove,detailed_meshes,roots)
  var opening := Node3D.new()
  opening.name = "OakOpeningTrees"
  grove.add_child(opening)
@@ -625,6 +627,38 @@ func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[T
    count += 1
    if count==5:
     break
+func _mountain_lake_grove(forest: Node3D, meshes: Dictionary, roots: Dictionary[StringName, SurfaceTool]) -> void:
+ var group := Node3D.new()
+ group.name = "MountainLakeWoodland"
+ forest.add_child(group)
+ var sites := {Trees.HEMLOCK:[],Trees.SPRUCE:[],Trees.FIR:[]}
+ var occupied: Array[Vector2] = []
+ var samples := RandomNumberGenerator.new()
+ samples.seed = 160931
+ for cluster: float in [-2.84,-2.18,-1.55,2.65]:
+  var count := 0
+  for attempt in 42:
+   var angle := cluster+samples.randf_range(-.29,.27)
+   var radius := samples.randf_range(1.09,1.174)
+   var center := Landforms.MOUNTAIN_LAKE
+   var ray := (Vector2.from_angle(angle)*Landforms.MOUNTAIN_LAKE_RADII).rotated(.21)
+   var point := center+ray*radius/Landforms.mountain_lake_radius(center+ray)
+   var floor := terrain_pose(point)
+   if floor.origin.y<Landforms.MOUNTAIN_LAKE_LEVEL+.42 or floor.basis.y.y<.69 or Trails.cover(point)>.06:
+    continue
+   if occupied.any(func(other: Vector2) -> bool: return other.distance_squared_to(point)<5.25):
+    continue
+   var species: StringName = [Trees.HEMLOCK,Trees.SPRUCE,Trees.FIR][(count+roundi(absf(cluster)*3.0))%3]
+   occupied.append(point)
+   sites[species].append(point)
+   count += 1
+   if count==5:
+    break
+ var old_seed := rng.state
+ rng.seed = 417353
+ _add_specimens(group,meshes,sites,roots)
+ rng.state = old_seed
+
 func _saplings() -> void:
  var forest := Node3D.new()
  forest.name = "YoungTrees"
@@ -812,6 +846,7 @@ func _regional_rock_fields() -> void:
  slab.surface_set_material(0,Stone.material(0,.19))
  _batch(group,&"RidgeGranite",slab,ridge_scree)
  _summit_pockets(group,slab.get_aabb())
+ _cove_stones(group)
  var beach: Array[Transform3D] = []
  for cluster in 22:
   var center := Vector2(samples.randf_range(119.0,197.0),samples.randf_range(-20.0,-9.5))
@@ -843,6 +878,34 @@ func _regional_rock_fields() -> void:
  gravel_material.set_shader_parameter("base_tone",Color("#756b5e"))
  beach_gravel.surface_set_material(0,gravel_material)
  _batch(group,&"QuietShorePebbles",beach_gravel,pebbles)
+
+func _cove_stones(group: Node3D) -> void:
+ var cove := Landforms.MOUNTAIN_COVE_LANDING
+ var samples := RandomNumberGenerator.new()
+ samples.seed = 385385
+ var cobbles: Array[Transform3D] = []
+ var skin := Stone.material(0,.12,-100.0,Landforms.MOUNTAIN_LAKE_LEVEL)
+ var mesh := Stone.rock_mesh(0,41.6,2)
+ mesh.surface_set_material(0,skin)
+ for index in 220:
+  var point := cove+Vector2(samples.randf_range(-5.8,.35),samples.randf_range(-5.4,5.4))
+  var support := terrain_pose(point)
+  var relative := support.origin.y-Landforms.MOUNTAIN_LAKE_LEVEL
+  if relative<-.43 or relative>.62 or Trails.cover(point)>.28:
+   continue
+  var size := samples.randf_range(.055,.37)
+  var yaw := samples.randf_range(0.0,TAU)
+  var turn := support.basis*Basis(Vector3.UP,yaw)
+  cobbles.append(Transform3D(turn.scaled_local(Vector3(size*1.48,size*.66,size)),support.origin))
+ _batch(group,&"MountainCoveCobble",mesh,cobbles)
+ for point: Vector2 in [Vector2(59.3,144.42),Vector2(60.2,153.48),Vector2(62.17,153.24)]:
+  var slab := MeshInstance3D.new()
+  slab.name = "MountainCoveGranite"
+  slab.mesh = Stone.rock_mesh(0,point.x*.41,3,Vector3(.69,.42,.56))
+  slab.material_override = skin
+  slab.transform = terrain_pose(point).rotated_local(Vector3.UP,point.y)
+  group.add_child(slab)
+  slab.create_trimesh_collision()
 
 func _regional_plants() -> void:
  var group := Node3D.new()
@@ -1254,7 +1317,9 @@ func _fallen_wood() -> Array[PackedVector2Array]:
   {"label":&"OakGroveLog","a":Vector2(22.85,-15.05),"b":Vector2(19.62,-15.87),
    "base":.322,"tip":.210,"decay":.68,"moss":.85},
   {"label":&"LakesideLog","a":bench-along*1.39,"b":bench+along*1.16,
-   "base":.190,"tip":.104,"decay":.84,"moss":.42}
+   "base":.190,"tip":.104,"decay":.84,"moss":.42},
+  {"label":&"MountainCoveLog","a":Vector2(62,151.65),"b":Vector2(58.8,153.75),
+   "base":.21,"tip":.11,"decay":.66,"moss":.42}
  ]
  for index in specimens.size():
   var site: Dictionary = specimens[index]
@@ -2220,6 +2285,10 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
  forage_leaves.set_shader_parameter("wind_strength",.006)
  var flowers := {}
  var celery := _water_mesh_material(true)
+ var mountain_leaves := Plants.material()
+ var lake_origin := to_global(Vector3(Landforms.MOUNTAIN_LAKE.x,0.0,Landforms.MOUNTAIN_LAKE.y))
+ mountain_leaves.set_shader_parameter("water_wave_origin",Vector2(lake_origin.x,lake_origin.z))
+ mountain_leaves.set_shader_parameter("water_wave_scale",Landforms.MOUNTAIN_LAKE_WAVE)
  for region: StringName in layout:
   var group := Node3D.new()
   group.name = region
@@ -2228,9 +2297,11 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
    var forage := species in [Plants.ASTER,Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED,Plants.BOG_BILBERRY]
    var grips := PackedVector3Array()
    var host := (region==&"ontario_barrier_bay" and species==Plants.PICKEREL) \
-    or (region==&"woodland_lakeshore" and species==Plants.BUR_REED)
+    or (region in [&"woodland_lakeshore",Landforms.RIDGE_LAKE] and species==Plants.BUR_REED)
    var centers := PackedVector3Array()
    var material := forage_leaves if forage or host else leaves
+   if region==Landforms.RIDGE_LAKE and species==Plants.SPATTERDOCK:
+    material = mountain_leaves
    if species==Plants.CELERY:
     material = celery
    for batch in Plants.planting_batches(species,layout[region][species],material):
@@ -2242,7 +2313,9 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
     if host:
      for pose: Transform3D in batch.poses:
       for anchor: Vector3 in batch.mesh.get_meta("darner_grips",PackedVector3Array()):
-       grips.append(pose*anchor)
+       var grip := pose*anchor
+       if region!=Landforms.RIDGE_LAKE or Landforms.MOUNTAIN_COVE_BOUNDS.has_point(Vector2(grip.x,grip.z)):
+        grips.append(grip)
    if not centers.is_empty():
     if not flowers.has(region):flowers[region] = {}
     flowers[region][species] = centers

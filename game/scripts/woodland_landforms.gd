@@ -21,6 +21,9 @@ const MOUNTAIN_LAKE := Vector2(42,153)
 const MOUNTAIN_LAKE_RADII := Vector2(24,17)
 const MOUNTAIN_LAKE_LEVEL := 15.8
 const MOUNTAIN_LAKE_LOOKOUT := Vector2(64,143)
+const MOUNTAIN_COVE_LANDING := Vector2(62.78,149.15)
+const MOUNTAIN_COVE_BOUNDS := Rect2(52,142.5,13.5,13)
+const MOUNTAIN_LAKE_WAVE := .55
 const FIRE_TOWER := OVERLOOK+Vector2(-4.8,1.9)
 const FIRE_TOWER_TRAIL := OVERLOOK+Vector2(-2.6,1.5)
 const LARGE_ANIMAL_MEADOW := Vector2(120,77)
@@ -108,6 +111,12 @@ static func mountain_height(point: Vector2, base: float) -> float:
   basin += .13*sin(point.x*.47+point.y*.35)
   var margin := lerpf(MOUNTAIN_LAKE_LEVEL+.9,height,smoothstep(1.24,1.72,lake))
   height = lerpf(basin,maxf(height,margin),smoothstep(1.08,1.72,lake))
+ if MOUNTAIN_COVE_BOUNDS.has_point(point):
+  var across := point.y-149.0
+  var bank := 61.9-.116*across*across+.13*sin(across*1.2)
+  var shelf := MOUNTAIN_LAKE_LEVEL+clampf((point.x-bank)*.225,-1.65,1.04)
+  var rim := smoothstep(52.0,56.0,point.x)*(1.0-smoothstep(63.1,65.5,point.x))
+  height = lerpf(height,shelf,rim*(1.0-smoothstep(2.8,6.5,absf(across))))
  var clearing := opening_weight(point,LARGE_ANIMAL_MEADOW,LARGE_ANIMAL_RADII)
  height = lerpf(height,4.1+.7*sin(point.y*.09)+.44*cos(point.x*.12),clearing*.94)
  if Rect2(129,56,34,116).has_point(point):

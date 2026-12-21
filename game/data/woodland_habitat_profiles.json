@@ -162,10 +162,11 @@
     "tip": "Climb to the perch and look for acorns beside the landing branch."
   },
   "adirondack_mountain_lake": {
-    "description": "A basin in the broader Adirondack uplands holds a lake above the lowland waters. Shallow shelves give way to a deep, quiet center.",
+    "description": "A sheltered cove cuts into the wooded shore. Its gravel shelf slopes into the deeper lake, with granite boulders and a fallen trunk at the waterline.",
     "reference": "The wooded Essex Chain Lakes in the Adirondacks.",
-    "plants": "Giant bur-reed, tussock sedge and red-osier dogwood.",
-    "tip": "Follow the signed loop for a shore-level view and the switchbacks for a view from the fire tower."
+    "plants": "Giant bur-reed, spatterdock and northern blue flag in the cove. Hemlock, spruce and fir along the far bank.",
+    "insects": "Water striders skate across the shallows. A common green darner hunts over the cove and returns to a bur-reed stem.",
+    "tip": "Follow the Shallow Cove sign to wade in along the open gravel shelf. Take the switchbacks for a view from the fire tower."
   },
   "adirondack_meadow": {
     "description": "A broad, gently rolling grassland breaks up the wooded lower slopes. The walking trail skirts the open interior.",

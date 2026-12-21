@@ -73,7 +73,8 @@ func _ready() -> void:
   var home := Vector2(reach.x,Creek.center(reach.x)+Creek.width(reach.x)*reach.y)
   _strider(home,.17)
  for key in [&"bay_strider_west",&"bay_strider_south",&"creek_strider_pool",
-  &"maple_swamp_strider",&"bog_strider",&"gorge_strider"]:
+  &"maple_swamp_strider",&"bog_strider",&"gorge_strider",&"mountain_cove_strider_inlet",
+  &"mountain_cove_strider_shelf"]:
   if habitat_sites.has(key):
    var site: Dictionary = habitat_sites[key]
    _strider(site.center,float(site.radius)*.81)

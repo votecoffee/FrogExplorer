@@ -107,6 +107,7 @@ var pond_material:ShaderMaterial
 var lake_material:ShaderMaterial
 var wetland_material:ShaderMaterial
 var fen_material:ShaderMaterial
+var mountain_lake_material:ShaderMaterial
 var pond_reflection: ReflectionProbe
 var pond_tracks:Dictionary={}
 var pond_ripples:Array[Dictionary]=[]
@@ -362,6 +363,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  lake_wildlife = expansion.lake_wildlife
  wetland_material = expansion.wetlands.water_material
  fen_material = expansion.fen.water_material
+ mountain_lake_material = expansion.mountain_lake_material
  var lake := _large_lake()
  expansion.add_aquatic_plants(_pond_shoreline,water_level_at,POND_REFLECTION_SOURCES,lake,WATER_MESH_LIFT)
  expansion.add_riparian_plants(water_level_at)
@@ -863,6 +865,10 @@ func _create_pond_spray():
  pond_spray.custom_aabb=AABB(Vector3(-POND.x-4.0,0,-POND.y-4.0),Vector3(2*POND.x+8.0,2.0,2*POND.y+8.0))
  var lake := WoodlandLandforms.WATER_BOUNDS
  pond_spray.custom_aabb = pond_spray.custom_aabb.merge(AABB(Vector3(lake.position.x,0,lake.position.y),Vector3(lake.size.x,2.0,lake.size.y)))
+ var upland := WoodlandExpansion.Wilds.LAKE_RECT
+ var height := WoodlandLandforms.MOUNTAIN_LAKE_LEVEL
+ pond_spray.custom_aabb = pond_spray.custom_aabb.merge(
+  AABB(Vector3(upland.position.x,height,upland.position.y),Vector3(upland.size.x,4.0,upland.size.y)))
  var spray=MultiMeshInstance3D.new()
  spray.name="PondSpray"
  spray.multimesh=pond_spray
@@ -944,7 +950,7 @@ func _emit_pond_splash(at:Vector3,size_scale:float,power:float):
   var velocity=(outward*spread+Vector3.UP*lift)*size_scale
   var origin=at+outward*(.045*size_scale)+Vector3.UP*.018
   var diameter=lerpf(.011,.024,power)*size_scale*lerpf(.75,1.20,variation)
-  pond_droplets.append({"position":origin,"velocity":velocity,"diameter":diameter})
+  pond_droplets.append({"position":origin,"velocity":velocity,"diameter":diameter,"surface":at.y})
 
 func _update_pond_spray(delta:float):
  if pond_droplets.is_empty():return
@@ -953,7 +959,7 @@ func _update_pond_spray(delta:float):
  for drop in pond_droplets:
   drop.position+=(drop.velocity+.5*gravity*delta)*delta
   drop.velocity+=gravity*delta
-  var height:float=drop.position.y-WATER
+  var height:float=drop.position.y-drop.surface
   if height<=0.0:continue
   # Shrink the last part of each arc as the droplet rejoins the pond.
   var fade=smoothstep(0.0,.030,height) if drop.velocity.y<0.0 else 1.0
@@ -1013,13 +1019,15 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
   if not previous.is_empty() and is_equal_approx(size,previous.size):
    var from:Vector3=previous.position
    # Skip resets and teleports before sampling contact or kick motion.
-   if at.distance_to(from)<=.26*maxf(1.0,size) and is_finite(water_level_at(frog.global_position.x,frog.global_position.z)):
-    # Sliding along a pad rim can lower the capsule even with zero vertical velocity.
-    var downward_motion=(from.y-at.y)/sample_duration
-    var impact_speed=maxf(downward_motion,-minf(vertical_speed,previous.vertical_speed))
-    var wade_fallback:bool=frog.mode=="WADE" and not frog.foot_plant
-    stride=_pond_ripple_step(at,from,size,wade_fallback,previous.stride,impact_speed)
-    if swimming and previous.swimming:_swim_wake_step(frog,(WATER-at.y)/size,previous.swim_phase)
+   if at.distance_to(from)<=.26*maxf(1.0,size):
+    var surface := water_level_at(frog.global_position.x,frog.global_position.z)-global_position.y
+    if is_finite(surface):
+     # Sliding along a pad rim can lower the capsule even with zero vertical velocity.
+     var downward_motion=(from.y-at.y)/sample_duration
+     var impact_speed=maxf(downward_motion,-minf(vertical_speed,previous.vertical_speed))
+     var wade_fallback:bool=frog.mode=="WADE" and not frog.foot_plant
+     stride=_pond_ripple_step(at,from,size,wade_fallback,previous.stride,impact_speed,surface)
+     if swimming and previous.swimming:_swim_wake_step(frog,(surface-at.y)/size,previous.swim_phase)
   next_tracks[key]={"position":at,"size":size,"stride":stride,"vertical_speed":vertical_speed,
    "swimming":swimming,"swim_phase":frog.swim_phase}
  pond_tracks=next_tracks
@@ -1042,7 +1050,7 @@ func update_pond_ripples(players:Array[Dictionary],delta:float):
  if lake_material:
   lake_material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
   if not pond_ripples.is_empty():lake_material.set_shader_parameter("pond_ripples",shader_ripples)
- for material: ShaderMaterial in [wetland_material,fen_material]:
+ for material: ShaderMaterial in [wetland_material,fen_material,mountain_lake_material]:
   if material:
    material.set_shader_parameter("pond_ripple_count",pond_ripples.size())
    if not pond_ripples.is_empty():material.set_shader_parameter("pond_ripples",shader_ripples)
@@ -1076,13 +1084,14 @@ func _swim_wake_step(frog,depth:float,previous_phase:float):
   var local=to_local(point)
   _add_pond_ripple(Vector2(local.x,local.z),radius_scale*.80,strength,POND_SWIM_WAKE_START_RADIUS)
 
-func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wade_fallback:bool,stride:float,impact_speed:float)->float:
+func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wade_fallback:bool,stride:float,
+ impact_speed:float,surface:float)->float:
  var travel=at-from
  var center=Vector2(at.x,at.z)
  var radius_scale=clampf(sqrt(size),.5,2.5)
  if travel.y<0.0 and impact_speed>.30*sqrt(size):
-  if from.y>WATER and at.y<=WATER:
-   var entry=from.lerp(at,inverse_lerp(from.y,at.y,WATER))
+  if from.y>surface and at.y<=surface:
+   var entry=from.lerp(at,inverse_lerp(from.y,at.y,surface))
    var power=smoothstep(.65,3.0,impact_speed/sqrt(size))
    _add_pond_ripple(Vector2(entry.x,entry.z),radius_scale*lerpf(.68,1.20,power),lerpf(.40,.92,power))
    _emit_pond_splash(entry,radius_scale,power)
@@ -1095,7 +1104,7 @@ func _pond_ripple_step(at:Vector3,from:Vector3,size:float,wade_fallback:bool,str
    _add_pond_ripple(center,radius_scale,.52,leaf.x)
    return 0.0
 
- if not wade_fallback or WATER-at.y>.18*size:return 0.0
+ if not wade_fallback or surface-at.y>.18*size:return 0.0
  stride+=Vector2(travel.x,travel.z).length()
  var spacing=.24*size
  if stride>=spacing:

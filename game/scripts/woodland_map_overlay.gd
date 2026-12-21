@@ -100,7 +100,7 @@ func _seed_anchors(habitats: Habitats) -> void:
   Landforms.RIDGE_MIXED:Landforms.RIDGE_PATH[2],
   Landforms.RIDGE_CONIFERS:Landforms.RIDGE_PATH[5],
   Landforms.RIDGE_LEDGE:Landforms.OVERLOOK,
-  Landforms.RIDGE_LAKE:Landforms.MOUNTAIN_LAKE_LOOKOUT,
+  Landforms.RIDGE_LAKE:Landforms.MOUNTAIN_COVE_LANDING,
   Landforms.RIDGE_MEADOW:Landforms.LARGE_ANIMAL_MEADOW,
   Landforms.OAK_OPENING:Landforms.OAK_OPENING_CENTER,
   &"ontario_quiet_shore":Vector2(131,Landforms.open_shore_z(131)+2.0),

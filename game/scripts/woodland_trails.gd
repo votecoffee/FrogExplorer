@@ -36,6 +36,7 @@ const CONNECTORS := {
  &"creek_view":[CREEK_FORK,Vector2(22.65,-7.0),Vector2(23.45,-5.58),Vector2(24.0,-5.10)],
  &"wetland_loop":WETLAND_LOOP,
  &"fire_tower":[Landforms.OVERLOOK,Landforms.FIRE_TOWER_TRAIL],
+ &"mountain_cove":[Landforms.MOUNTAIN_LAKE_LOOKOUT,Vector2(63.25,146.1),Landforms.MOUNTAIN_COVE_LANDING],
  &"north_shore":[Landforms.BEACH_PATH[8],Vector2(101,32),Vector2(129,39),Vector2(145,48),
   Vector2(155,65),Vector2(158,88),Vector2(159,111),Landforms.MOUNTAIN_APPROACH[8]],
 }
@@ -79,6 +80,9 @@ const WAYPOSTS := {
   ["Vernal Pond",Landforms.MOUNTAIN_APPROACH[-2]]]],
  &"mountain_lake":[Landforms.RIDGE_PATH[7],Landforms.RIDGE_PATH[7]+Vector2(-.4,-1.1),[
   ["Mountain Lake",Landforms.MOUNTAIN_LAKE_PATH[1]],["Fire Tower",Landforms.RIDGE_PATH[8]]]],
+ &"mountain_cove":[Landforms.MOUNTAIN_LAKE_LOOKOUT,Landforms.MOUNTAIN_LAKE_LOOKOUT+Vector2(.73,-.57),[
+  ["Shallow Cove",CONNECTORS.mountain_cove[1]],["Fire Tower",Landforms.MOUNTAIN_LAKE_PATH[2]],
+  ["Ridge Trailhead",Landforms.MOUNTAIN_LAKE_PATH[4]]]],
  &"backshore_fork":[Landforms.BEACH_PATH[10],Vector2(105.95,6.02),[
   ["Backshore Meadow",CONNECTORS.coast_meadow[1]],["Barrier Beach",Landforms.BEACH_PATH[11]],
   ["Woodland Lake",Landforms.BEACH_PATH[9]]]],

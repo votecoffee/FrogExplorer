@@ -247,6 +247,7 @@ func _woodland() -> void:
  _meadow_nectar_surfaces(map)
  _ridge_ecology(map)
  _northern_expansion(map)
+ _mountain_cove(map)
  _summit_plants(map)
  _tree_surfaces(map)
  _hemlock_forms(map)
@@ -2079,6 +2080,61 @@ func _northern_expansion(map: WoodlandWorld) -> void:
  _check(stairs_clear and space.intersect_ray(entry_ray).is_empty() and not space.intersect_ray(cab_ray).is_empty(),
   "All fire tower flights are solid and the top landing opens into the cab")
 
+func _mountain_cove(map: WoodlandWorld) -> void:
+ var habitats := map.wildlife_habitats
+ var shore := Landforms.MOUNTAIN_COVE_LANDING
+ var wading := shore-Vector2(1.32,0)
+ var swimming := shore-Vector2(3.4,0)
+ var shallow: Transform3D = habitats.terrain_at.call(wading)
+ var deep: Transform3D = habitats.terrain_at.call(swimming)
+ var water: float = habitats.water_at.call(wading)
+ _check(not is_finite(habitats.water_at.call(shore)) and is_finite(water)
+  and water-shallow.origin.y>.045 and water-shallow.origin.y<.23
+  and water-deep.origin.y>.46 and shallow.basis.y.y>.90
+  and _dry_trail_grade(map,Trails.CONNECTORS.mountain_cove)<.75,
+  "The signed mountain cove spur reaches a dry bank with a gradual entry into swimming water")
+ var visitor := map.visitors
+ var sites: Array[Dictionary] = visitor.striders.filter(func(actor: Dictionary) -> bool:
+  return Landforms.MOUNTAIN_COVE_BOUNDS.has_point(actor.home))
+ var stays_wet := true
+ var original := visitor.seconds
+ for tick in 48:
+  visitor.seconds = original+tick*.17
+  visitor._skate_striders(0.0)
+  for site in sites:
+   var local: Vector3 = site.node.position
+   var surface: float = habitats.water_at.call(Vector2(local.x,local.z))
+   stays_wet = stays_wet and site.node.get_meta("habitat_id")==Landforms.RIDGE_LAKE
+   stays_wet = stays_wet and absf(local.y-surface-WoodlandWorld.WoodlandVisitors.Strider.SURFACE_HEIGHT)<.002
+ visitor.seconds = original
+ visitor._skate_striders(0.0)
+ _check(sites.size()==2 and stays_wet,"Two cove striders skate at the elevation of the mountain lake")
+ var spatterdock := 0
+ var rooted := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.region!=Landforms.RIDGE_LAKE or bed.species!=Plants.SPATTERDOCK:
+   continue
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var floor: Transform3D = habitats.terrain_at.call(point)
+   var root := pose*(Vector3.DOWN*Plants.SPATTERDOCK_STEM_DEPTH)
+   spatterdock += 1
+   rooted = rooted and is_equal_approx(pose.origin.y,Landforms.MOUNTAIN_LAKE_LEVEL)
+   rooted = rooted and absf(root.y-floor.origin.y)<.002
+ _check(spatterdock>=12 and rooted,"The cove spatterdock reaches from the sediment to the mountain lake surface")
+ var entry := Vector3(wading.x,water,wading.y)
+ map._pond_ripple_step(entry-Vector3.UP*.012,entry+Vector3.UP*.08,1.0,false,0.0,1.6,water)
+ map.update_pond_ripples([],0.0)
+ var rings: Array = map.mountain_lake_material.get_shader_parameter("pond_ripples")
+ var ripple_at_entry := rings.any(func(ring: Vector4) -> bool:
+  return Vector2(ring.x,ring.y).distance_to(wading)<.01 and ring.w>0.0)
+ _check(ripple_at_entry and not map.pond_droplets.is_empty()
+  and is_equal_approx(map.pond_droplets[0].surface,water),
+  "A splash at the elevated cove creates ripples and spray at the local waterline")
+ map._update_pond_spray(2.0)
+ _check(map.pond_droplets.is_empty(),"Cove droplets disappear when they return to the mountain lake surface")
+ map.pond_ripples.pop_back()
+
 func _ridge_ecology(map: WoodlandWorld) -> void:
  var habitats := map.wildlife_habitats
  var stops: Array = [Landforms.ridge_site(Vector2(-135,-146)),Landforms.ridge_site(Vector2(-158,-151)),Landforms.OVERLOOK]
@@ -2382,9 +2438,9 @@ func _wetland_darners(map: WoodlandWorld) -> void:
  wildlife.frog_positions = original_players
  wildlife._update_darners()
  wildlife._respect_habitats()
- _check(wildlife.dragonflies.size()==4 and wildlife.habitat_darners.size()==2 and seen.has_all([
-  &"woodland_lakeshore",&"ontario_barrier_bay"]) and map.field_guide.has_subject("Common green darner"),
-  "Woodland Lake and Barrier Bay both have their own darner and share the Field Guide entry")
+ _check(wildlife.dragonflies.size()==4 and wildlife.habitat_darners.size()==3 and seen.has_all([
+  &"woodland_lakeshore",&"ontario_barrier_bay",Landforms.RIDGE_LAKE]) and map.field_guide.has_subject("Common green darner"),
+  "Woodland Lake, Barrier Bay and the mountain cove each have a darner and share the Field Guide entry")
 
 func _ridge_pollinators(map: WoodlandWorld) -> void:
  var regions := {Landforms.RIDGE_CONIFERS:0,Landforms.RIDGE_LEDGE:0}

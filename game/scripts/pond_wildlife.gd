@@ -6,6 +6,7 @@ const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Voice = preload("res://scripts/woodland_bird_calls.gd")
 const ImportedTurtle = preload("res://scripts/woodland_painted_turtle.gd")
 const DarnerMotion := preload("res://scripts/woodland_darner_motion.gd")
+const Landforms := preload("res://scripts/woodland_landforms.gd")
 const InsectSounds := preload("res://scripts/woodland_insect_sounds.gd")
 const MEMBRANE = preload("res://shaders/pond_dragonfly_wing.gdshader")
 const INK := Color("#272a2a")
@@ -335,7 +336,7 @@ func _add_darner_reed(index: int) -> void:
 
 
 func add_habitat_darners(grips: Dictionary) -> void:
- for region in [&"woodland_lakeshore",&"ontario_barrier_bay"]:
+ for region in [&"woodland_lakeshore",&"ontario_barrier_bay",Landforms.RIDGE_LAKE]:
   var site := _wetland_darner_site(region,grips.get(region,PackedVector3Array()))
   if site.is_empty():continue
   var insect := _dragonfly("HabitatDarner%d" % (habitat_darners.size()+1),region==&"ontario_barrier_bay")

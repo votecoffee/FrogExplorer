@@ -6,24 +6,23 @@ const WATER = preload("res://shaders/water.gdshader")
 const LAKE_RECT := Rect2(Land.MOUNTAIN_LAKE-Vector2(32,25),Vector2(64,50))
 const DEPTH := 4.6
 
-static func build(parent: Node3D, terrain: Callable) -> void:
+static func build(parent: Node3D, terrain: Callable) -> ShaderMaterial:
  var features := Node3D.new()
  features.name = "NorthernWoodland"
  parent.add_child(features)
- _lake(features,terrain)
+ var water := _lake(features,terrain)
  _tower(features,terrain)
  _wetland_walk(features,terrain)
- parent._add_sign(Land.MOUNTAIN_LAKE_LOOKOUT+Vector2(.75,-.5),
-  "Adirondack Mountain Lake\nQuiet shoreline and mountain loop")
  parent._add_sign(Land.FIRE_TOWER_TRAIL+Vector2(-.1,-.8),
   "Adirondack Fire Tower\nStairs to the observation cab")
  parent._add_sign(Land.OAK_OPENING_CENTER+Vector2(-1.1,.7),
   "Oak Opening\nSunny grassland among scattered white oaks")
  parent._add_sign(Land.MOUNTAIN_APPROACH[5]+Vector2(.4,1.2),
   "Adirondack Meadow\nLeave room for wildlife beyond the trail")
+ return water
 
-static func _lake(parent: Node3D, terrain: Callable) -> void:
- var depth := Image.create_empty(200,156,false,Image.FORMAT_R8)
+static func _lake(parent: Node3D, terrain: Callable) -> ShaderMaterial:
+ var depth := Image.create_empty(256,200,false,Image.FORMAT_R8)
  for row in depth.get_height():
   for column in depth.get_width():
    var uv := (Vector2(column,row)+Vector2.ONE*.5)/Vector2(depth.get_size())
@@ -50,10 +49,13 @@ static func _lake(parent: Node3D, terrain: Callable) -> void:
  material.set_shader_parameter("depth_range",DEPTH)
  material.set_shader_parameter("shallow_color",Color(.24,.33,.26))
  material.set_shader_parameter("deep_color",Color(.056,.145,.143))
- material.set_shader_parameter("wave_scale",.55)
+ material.set_shader_parameter("wave_scale",Land.MOUNTAIN_LAKE_WAVE)
  material.set_shader_parameter("wind_strength",.42)
+ var cove := Land.MOUNTAIN_COVE_LANDING-Land.MOUNTAIN_LAKE-Vector2(2.0,0.0)
+ material.set_shader_parameter("sheltered_water",Vector4(cove.x,cove.y,8.0,6.0))
  water.material_override = material
  parent.add_child(water)
+ return material
 
 static func _tower(parent: Node3D, terrain: Callable) -> void:
  var tower := Node3D.new()

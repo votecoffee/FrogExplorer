@@ -145,7 +145,8 @@ func _check_habitat_map() -> void:
   and mountain.x>before.get_center().x and mountain.y<before.get_center().y,
   "Both Woodland maps show Lake Ontario across the top and the Adirondacks in the northeast")
  _check(labels.has("Signed trail") and view.trails == map.Trails.routes() and mini.trails == view.trails
-  and [map.Trails.WETLAND_LOOP,Landforms.MOUNTAIN_LAKE_PATH,Landforms.OAK_OPENING_PATH,
+  and [map.Trails.WETLAND_LOOP,Landforms.MOUNTAIN_LAKE_PATH,map.Trails.CONNECTORS.mountain_cove,
+   Landforms.OAK_OPENING_PATH,
    map.Trails.CONNECTORS.north_shore].all(func(path: Array) -> bool: return view.trails.has(path)),
   "The overhead map and thumbnail draw the wetland, mountain lake, oak opening and north shore routes")
  var profiles: Dictionary = map.HabitatDetails.PROFILES.data
@@ -174,6 +175,11 @@ func _check_habitat_map() -> void:
   and "Goodnow Mountain" in map.details.section_labels.reference.text
   and map.target.distance_to(Landforms.FIRE_TOWER_TRAIL)<.02,
   "The Fire Tower legend entry describes the lookout and selects the stair approach")
+ await _click_legend("Adirondack Mountain Lake")
+ _check(map.details.habitat_name.text=="Adirondack Mountain Lake"
+  and "common green darner" in map.details.section_labels.insects.text
+  and map.target.distance_to(Landforms.MOUNTAIN_COVE_LANDING)<.02 and not map.jump_button.disabled,
+  "The Mountain Lake profile describes its insects and selects the dry cove approach")
  map._inspect(null)
  map._layout_popup(Vector2(640,420))
  await process_frame

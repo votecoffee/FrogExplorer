@@ -560,7 +560,7 @@ func check_expanded_woodland(game) -> void:
  check_waterfowl_feeding(game,wildlife)
  var visitors := pond.visitors
  check(visitors.herons.size()==2 and visitors.muskrats.size()==3 and visitors.salamanders.size()==3
-  and visitors.swallowtails.size()==6 and visitors.striders.size()==13
+  and visitors.swallowtails.size()==6 and visitors.striders.size()==15
   and visitors.find_children("*","CollisionObject3D",true,false).is_empty(),
   "The woodland adds five ambient wildlife types without blocking frog movement")
  var marsh_ready := true
@@ -3179,7 +3179,7 @@ func run(game):
  check(game.woodland.environment.sky==daylight,"Returning home reuses the baked daylight sky")
  check(game.woodland.travel_bounds.size==Vector2(420,420) and is_instance_valid(game.woodland.lake_material)
   and game.woodland.has_node("GreatOak"),"Returning home restores the large lake and Great Oak")
- check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==13,
+ check(is_instance_valid(game.woodland.visitors) and game.woodland.visitors.striders.size()==15,
   "Returning home restores the woodland visitors and their sprite animations")
  check(is_instance_valid(game.woodland.land_fauna) and is_instance_valid(game.woodland.small_fauna)
   and game.woodland.land_fauna.snakes.size()==2 and game.woodland.small_fauna.ants.size()==28,

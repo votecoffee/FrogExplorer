@@ -135,6 +135,11 @@ func _habitat_extensions(layout: Dictionary) -> void:
   [Gorge.REGION,Plants.GINGER,Gorge.bank_point(-68.7,3.28),Vector2(1.48,2.34),Medium.DRY,Vector2(4.6,11.6),16],
   [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(-1.73,10.27),Vector2(1.98,.85),Medium.DRY,Vector2(.14,1.20),24],
   [&"pond_meadow",Plants.LITTLE_BLUESTEM,Vector2(6.68,7.63),Vector2(1.30,.91),Medium.DRY,Vector2(.14,1.24),18],
+  [Landforms.RIDGE_LAKE,Plants.BUR_REED,Vector2(60.35,146.9),Vector2(1.18,1.15),Medium.WATER,Vector2(.12,.43),15],
+  [Landforms.RIDGE_LAKE,Plants.BUR_REED,Vector2(60.1,151.25),Vector2(1.05,1.18),Medium.WATER,Vector2(.12,.44),14],
+  [Landforms.RIDGE_LAKE,Plants.SPATTERDOCK,Vector2(57.8,147.0),Vector2(2.05,1.42),Medium.WATER,Vector2(.42,.93),13],
+  [Landforms.RIDGE_LAKE,Plants.SPATTERDOCK,Vector2(57.5,152.1),Vector2(2.12,1.51),Medium.WATER,Vector2(.43,.95),16],
+  [Landforms.RIDGE_LAKE,Plants.IRIS,Vector2(61.5,151.65),Vector2(1.44,1.65),Medium.BANK,Vector2(.035,.36),16],
  ]
  for plot in plots:
   _plant_plot(plot,layout)
@@ -142,6 +147,8 @@ func _habitat_extensions(layout: Dictionary) -> void:
  _site(&"maple_swamp_strider",&"maple_swamp",Wetlands.SWAMP_BACKWATER,1.35,.23,Medium.WATER,Vector2(.065,.38))
  _site(&"bog_strider",&"sphagnum_bog",Wetlands.Bog.CENTER,1.0,.18,Medium.WATER,Vector2(.08,.28))
  _site(&"gorge_strider",Gorge.REGION,Gorge.bank_point(-96.4,-.55),1.55,.27,Medium.WATER,Vector2(.21,.96))
+ _site(&"mountain_cove_strider_inlet",Landforms.RIDGE_LAKE,Vector2(59.85,145.25),1.3,.37,Medium.WATER,Vector2(.13,.64))
+ _site(&"mountain_cove_strider_shelf",Landforms.RIDGE_LAKE,Vector2(60.25,150.0),1.35,.46,Medium.WATER,Vector2(.19,.63))
  _site(&"gorge_perch",Gorge.REGION,Gorge.bank_point(-80.3,1.21),1.0,0.0,Medium.BANK,Vector2(.08,.52))
  _site(&"gorge_strike",Gorge.REGION,Gorge.bank_point(-80.3,.34),1.14,0.0,Medium.WATER,Vector2(.33,1.15))
 
@@ -175,6 +182,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  var count: int = plot[6]
  var planting: Array[Transform3D] = []
  var separation := .30 if species==Plants.DOGWOOD else .14
+ if species==Plants.SPATTERDOCK:
+  separation = .73
  var azimuth := _rng.randf_range(0.0,TAU)
  for index in 116:
   var radial := Vector2.from_angle(azimuth+GOLDEN_ANGLE*index)*sqrt((float(index)+.2)/116.0)
@@ -186,7 +195,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
   var planting_origin := support.origin
-  if species==Plants.CELERY:
+  if species in [Plants.CELERY,Plants.SPATTERDOCK]:
    planting_origin.y = habitats.water_at.call(point)
   if planting.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(planting_origin)<separation*separation):
    continue
@@ -194,6 +203,10 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   var yaw := _rng.randf_range(0.0,TAU)
   var pose := Plants.wild_celery_pose(support.origin,planting_origin.y,yaw,size) if species==Plants.CELERY \
    else Plants.planting_pose(support,yaw,size,.012)
+  if species==Plants.SPATTERDOCK:
+   var depth := planting_origin.y-support.origin.y
+   var shape := Vector3(size,depth/Plants.SPATTERDOCK_STEM_DEPTH,size)
+   pose = Transform3D(Basis(Vector3.UP,yaw).scaled_local(shape),planting_origin)
   pose.origin.x = point.x
   pose.origin.z = point.y
   if species in Plants.SUBMERGED_HEIGHTS:
