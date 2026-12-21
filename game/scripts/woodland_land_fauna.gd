@@ -374,14 +374,21 @@ func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:
  _colored_detail(fan,digits,.8)
  _colored_detail(knuckles,tips,.8)
  if hind:
-  # The shorter opposing digit curls independently, without a claw.
+  # The opposable toe hinges at the base and between its two phalanges.
   var thumb := _pivot(palm,Vector3(-side*.012,-.010,-.008))
   thumb.name = "Hallux"
+  var tip := _pivot(thumb,Vector3(-side*.017,-.005,.001))
+  tip.name = "Distal"
   var pad := Forms.start()
-  Forms.tube(pad,[Vector3.ZERO,Vector3(-side*.012,-.005,.002),
-   Vector3(-side*.024,-.006,0),Vector3(-side*.030,-.008,-.005),
-   Vector3(-side*.032,-.008,-.008)],[.0063,.0053,.0046,.0036,.0015],pink,10)
+  Forms.tube(pad,[Vector3.ZERO,Vector3(-side*.011,-.004,.002),tip.position,
+   tip.position+Vector3(-side*.003,-.001,-.001)],[.0063,.0055,.0048,.0025],pink,10)
   _colored_detail(thumb,pad,.82)
+  var last := Forms.start()
+  Forms.tube(last,[Vector3(side*.003,0,0),Vector3.ZERO,Vector3(-side*.007,-.001,-.002),
+   Vector3(-side*.013,-.003,-.006),Vector3(-side*.015,-.003,-.009)],
+   [.0025,.0047,.0044,.0036,.0015],pink.lightened(.035),10)
+  _colored_detail(tip,last,.82)
+  _pivot(tip,Vector3(-side*.013,-.006,-.006)).name = "Pad"
 
 func _opossum_feet(body: Node3D, fur: Color, dark: Color) -> Dictionary:
  var legs: Array[Node3D] = []

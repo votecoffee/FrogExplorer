@@ -41,6 +41,7 @@ func fit(animal: Node3D, sockets: Array, palms: Array, is_turtle: bool) -> void:
   legs.append({"socket":socket,"hinge":hinge,"palm":palm,"rest":rest,
    "base":socket.position,"pole":pole,"hind":hind,"side":side,
    "digits":palm.get_node_or_null("Digits"),"thumb":palm.get_node_or_null("Hallux"),
+   "thumb_tip":palm.get_node_or_null("Hallux/Distal"),"thumb_pad":palm.get_node_or_null("Hallux/Distal/Pad"),
    "knuckles":palm.get_node_or_null("Digits/Knuckles"),
    "height":maxf(.005,rest.y+animal.position.y/animal.scale.y),
    "contact":Vector3.INF,"normal":Vector3.UP,"stance":false,"previous_pad":Vector3.INF,"follow_mark":Vector3.INF})
@@ -68,6 +69,7 @@ func release() -> void:
   if leg.digits:leg.digits.rotation.x = 0.
   if leg.knuckles:leg.knuckles.rotation.x = 0.
   if leg.thumb:leg.thumb.rotation = Vector3.ZERO
+  if leg.thumb_tip:leg.thumb_tip.rotation.z = 0.
 
 func walk(animal: Node3D, velocity: Vector3, delta: float, floor_probe: Callable,
           paddle := Vector4.ZERO, wading := 0., pad_speed := 0.) -> int:
@@ -354,6 +356,14 @@ func _transfer_paw(leg: Dictionary, goal: Vector3, normal: Vector3, reach: float
  leg.knuckles.rotation.x = -.54*plant
  if leg.thumb:leg.thumb.rotation.y=leg.side*(.38*lift-.46*plant)
  _solve(leg,point,hand)
+ _curl_hallux(leg,reach*plant,reach*lift,_transfer_bark if reach>.88 else Callable())
+
+func _transfer_bark(point: Vector3) -> Dictionary:
+ var tree: Dictionary = transfer.tree
+ var surface := WoodlandWorld.bark_point(tree,point,0.)
+ var radial := WoodlandWorld.trunk_local_point(tree,surface)
+ radial.y = 0.
+ return {"position":surface,"normal":tree.basis*radial.normalized()}
 
 # Pass the loaded palms to the first stride so ending the turn onto
 # the trunk doesn't move every foot to a new place in one frame.
@@ -378,6 +388,7 @@ func finish_transfer(animal: Node3D) -> void:
    leg.digits.rotation.x = 0.
    leg.knuckles.rotation.x = 0.
    if leg.thumb:leg.thumb.rotation = Vector3.ZERO
+   if leg.thumb_tip:leg.thumb_tip.rotation.z = 0.
  transfer.clear()
 
 # A short reverse step still backs down. On a longer descent the pilot
@@ -429,7 +440,7 @@ func _pivot_grip(leg: Dictionary, animal: Node3D, probe: Callable, size: float) 
  leg.normal = up
  var target := animal.to_local(pad+up*(.028*size*lift))
  var normal := animal.global_basis.orthonormalized().transposed()*up
- _grip(leg,target,normal,lift,_bark_aperture(swing),direction)
+ _grip(leg,target,normal,lift,_bark_aperture(swing),direction,probe)
 
 # Hold the loaded palms in world space, even on sloping or tapered trunks.
 # Local +Y is the outward bark normal. Local -Z follows the head.
@@ -506,7 +517,7 @@ func climb(animal: Node3D, delta: float, phase: float, probe: Callable) -> int:
    target.y = .050
   target += normal*.026*lift*lift
   var aperture := _bark_aperture(swing) if not stance else 0.
-  _grip(leg,target,normal,lift,aperture,Basis.IDENTITY)
+  _grip(leg,target,normal,lift,aperture,Basis.IDENTITY,probe if grip>=.999 else Callable())
  return _bark_contacts(size,probe.is_valid() and grip>=.999)
 
 func _bark_contacts(size: float, attached: bool) -> int:
@@ -528,7 +539,8 @@ static func _bark_aperture(swing: float) -> float:
  # Spread the digits even during a slow reach, then close onto the bark.
  return smoothstep(0.,.23,swing)*(1.-smoothstep(.73,1.,swing))
 
-func _grip(leg: Dictionary, target: Vector3, normal: Vector3, lift: float, aperture: float, direction: Basis) -> void:
+func _grip(leg: Dictionary, target: Vector3, normal: Vector3, lift: float, aperture: float, direction: Basis,
+           probe: Callable) -> void:
  var socket: Node3D = leg.socket
  var body := socket.get_parent_node_3d().transform
  # Reach from the shoulder, with the elbows and knees remaining flexed.
@@ -548,8 +560,40 @@ func _grip(leg: Dictionary, target: Vector3, normal: Vector3, lift: float, apert
  leg.digits.rotation.x = lerpf(.19,-.10,close)
  leg.knuckles.rotation.x = -.54*close
  if leg.thumb:
-  leg.thumb.rotation = Vector3(0.,leg.side*lerpf(.42,-.46,close),leg.side*.16*close)
+  leg.thumb.rotation = Vector3(0.,leg.side*lerpf(.42,-.46,close),leg.side*.047*close)
  _solve(leg,reach,body.basis.inverse()*hand)
+ _curl_hallux(leg,close,aperture,probe)
+
+static func _curl_hallux(leg: Dictionary, close: float, aperture: float, probe: Callable) -> void:
+ var tip: Node3D = leg.thumb_tip
+ if not tip:return
+ # Let the claws hook first, then finish closing the opposing pad.
+ var angle := .93*smoothstep(.49,.99,close)-.24*aperture
+ var side: float = leg.side
+ if probe.is_valid() and angle>0.:
+  angle = _fit_hallux_to_bark(tip,leg.thumb_pad.position,side,angle,probe)
+ tip.rotation.z = side*angle
+
+static func _fit_hallux_to_bark(tip: Node3D, pad: Vector3, side: float, angle: float, probe: Callable) -> float:
+ var base := tip.get_parent_node_3d().global_transform
+ var joint := base*tip.position
+ var clearance := .002*base.basis.x.length()
+ var point := joint+base.basis*pad.rotated(Vector3.BACK,side*angle)
+ if _hallux_clears_bark(point,probe,clearance):return angle
+ # Back off the last joint if the pad has reached the bark. The wrist
+ # and the base of the toe stay planted throughout the adjustment.
+ var open := -.56
+ var closed := angle
+ for sample in 6:
+  var trial := .5*(open+closed)
+  point = joint+base.basis*pad.rotated(Vector3.BACK,side*trial)
+  if _hallux_clears_bark(point,probe,clearance):open = trial
+  else:closed = trial
+ return open
+
+static func _hallux_clears_bark(point: Vector3, probe: Callable, clearance: float) -> bool:
+ var surface: Dictionary = probe.call(point)
+ return (point-surface.position).dot(surface.normal)>=clearance
 
 static func _solve(leg: Dictionary, target: Vector3, palm_basis: Basis) -> void:
  var socket: Node3D = leg.socket

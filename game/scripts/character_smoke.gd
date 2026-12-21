@@ -2010,6 +2010,9 @@ func check_opossum(pilot: FrogPilot) -> void:
  var planted := 0
  var lifts := {}
  var opened := {}
+ var extended := {}
+ var curled := {}
+ var toe_clearance := Vector2(INF,-INF)
  var grip_voices := possum.opossum_grip_voices
  var grip_positions := PackedVector3Array()
  for voice in grip_voices:grip_positions.append(voice.global_position)
@@ -2031,15 +2034,26 @@ func check_opossum(pilot: FrogPilot) -> void:
    if leg.contact.is_finite():
     loaded+=1
     if wrist.distance_to(leg.contact)<.004:planted+=1
+    if leg.thumb_tip:
+     var pad: Vector3 = leg.thumb_pad.global_position
+     var surface := pilot._opossum_bark(pad)
+     var gap: float = (pad-surface.position).dot(surface.normal)/possum.animal.global_basis.x.length()
+     toe_clearance.x = minf(toe_clearance.x,gap)
+     toe_clearance.y = maxf(toe_clearance.y,gap)
+     if leg.thumb_tip.rotation.z*leg.side>.16:curled[index]=true
    else:
     lifts[leg.palm]=true
     if leg.thumb and leg.thumb.rotation.y*leg.side>.12 and leg.knuckles.rotation.x>-.20:opened[leg.thumb]=true
+    if leg.thumb_tip and leg.thumb_tip.rotation.z*leg.side<-.15:extended[index]=true
  if loaded<=105 or planted<=.9*loaded or lifts.size()!=4:
   print("Climbing support samples ",planted," of ",loaded,", distinct paws lifted ",lifts.size())
  check(loaded>105 and planted>.9*loaded and lifts.size()==4,
   "All four climbing paws alternate between a fixed bark grip and a reaching stroke")
  check(aligned_grips and heard_grips.size()==4 and heard_grips.values().all(func(heard):return heard),
   "Each opossum paw scratches at its own contact on the trunk")
+ check(extended.size()==2 and curled.size()==2 and toe_clearance.x>=.0015 and toe_clearance.y<.009,
+  "Both hind toe tips extend on reach and curl to the bark during grip (%.3f to %.3f m clearance)"%
+  [toe_clearance.x,toe_clearance.y])
  controls.remote_move=Vector2.ZERO
  controls.remote_until=0
  await wait(.22)

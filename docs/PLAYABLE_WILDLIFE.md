@@ -368,6 +368,10 @@ When it pauses to listen, one ear turns ahead of its head. The ears fold
 back during the warning hiss and rise as the opossum relaxes.
 [Virginia opossum warning display](https://www.chesapeakebay.net/discover/field-guide/entry/virginia-opossum).
 
+The claws take hold first. The tip of the opposing hind toe then curls
+toward the bark as the rest of the paw holds its grip.
+[William Wise's photograph of a climbing Virginia opossum](https://www.inaturalist.org/observations/25635605).
+
 On land, **B / G** tips the opossum onto its side. The flank makes a single
 leaf-litter rustle on contact. The opossum holds still with its eyes open
 and its tongue drooping past the lower teeth. Move or press **B / G** again
