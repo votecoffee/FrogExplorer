@@ -284,6 +284,8 @@ play bow, sit, lie-down, and scratch. To scratch, the dog settles onto one
 haunch, rakes the fur below its ear with a hind paw, and replants it before moving.
 As it speeds up, the four-beat walk opens into a longer trot with diagonal
 paws landing together. It takes a short finishing step when you stop mid-stride.
+In the behind or first-person view, hold **S** or pull the left stick back
+to back up slowly. The dog picks up its hind paws and takes short steps.
 It can also jump and paddle at the water's surface. In deep water it keeps
 treading when you release movement. Steer to lengthen the outside strokes.
 The forepaws fold inward on recovery, and stronger strokes make a soft rush

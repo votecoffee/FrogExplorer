@@ -1512,6 +1512,8 @@ func _physics_process(delta):
  if feline and mode=="LAND":speed*=lerpf(1.,.46,feline.crouch)
  if action_name=="Wildlife_Brace" and action_timer>0.:speed*=.16
  var jumping=action_timer>0 and jump_phase==JumpPhase.FLIGHT
+ if retriever and mode=="LAND" and steering and m.y>0. and not remote:
+  speed=minf(speed,Wildlife.Retriever.BACKWARD_WALK_SPEED*size)
  if jumping:
   var air_steer := .20 if retriever or grazer else .28 if feline else FrogBodyMetrics.WALK_SPEED
   speed=air_steer*sqrt(jump_factor)

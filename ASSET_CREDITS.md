@@ -204,6 +204,7 @@ The retriever's head sweep and closed-mouth sniff draw on
 [observations of dogs locating a scent](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902392/).
 The retriever's forward head carriage at a trot follows the gait photographs
 in the [GRCA illustrated study guide](https://grca.org/wp-content/uploads/2017/09/Final-GRCA-Study-Guide-2017-rev.pdf#page=37).
+The backward steps reference a [canine backward-walk demonstration by Dr. Kirkby Shaw](https://caninearthritis.org/video/video-teaching-dogs-to-back-up/).
 The paw sweep and shake-off use high-speed observations of
 [domestic dog paddling](https://doi.org/10.1002/ar.24396) and
 [water shedding in mammals](https://pmc.ncbi.nlm.nih.gov/articles/PMC3481573/).

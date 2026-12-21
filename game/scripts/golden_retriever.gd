@@ -31,6 +31,7 @@ const PADDLE_WASH := preload("res://assets/audio/retriever_paddle.tres")
 const TREAD_EFFORT := .24
 const TREAD_RATE := 1.03
 const PADDLE_WASH_PHASE := .22
+const BACKWARD_WALK_SPEED := .46
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
 const TAIL_AT := Vector3(0,.536,.350)
@@ -86,6 +87,7 @@ var swim_turn := 0.0
 var paddle_voice: AudioStreamPlayer3D
 var last_water_phase := 0.0
 var trot_blend := 0.0
+var backing := 0.0
 var departure := 0.0
 var last_yaw := NAN
 var idle_seconds := 0.0
@@ -579,6 +581,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   _stop_shake()
   _stop_pant()
   shake_brace = 0.0
+  backing = 0.
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,dry_ground,floor_probe)
   return
@@ -649,14 +652,18 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
  var lean := rise_from*sin(PI*smoothstep(.22,1.,sit_blend/rise_from)) if rising else 0.
+ var reverse_share := smoothstep(.35,.90,local_velocity.z/maxf(step_speed,.001))
+ var reverse_pose := reverse_share*smoothstep(.048,.36,local_velocity.z) if dry_ground and not swimming else 0.
+ backing = move_toward(backing,reverse_pose,delta*5.2)
  var previous_trot := trot_blend
- trot_blend = move_toward(trot_blend,smoothstep(.43,.86,horizontal.length()),delta*3.0)
+ var trotting := smoothstep(.43,.86,horizontal.length())*(1.-reverse_share)
+ trot_blend = move_toward(trot_blend,trotting,delta*3.0)
  # A short first step unloads the paws under the standing dog. Open
  # the stride as the hind feet start following the forefeet's tracks.
  var forward := smoothstep(.20,.90,-local_velocity.z/maxf(step_speed,.001))
  var extension := trot_blend*forward
  departure = 0. if step_speed<.025 else minf(1.,departure+step_speed*delta/.29)
- var cycle_length := lerpf(.42,.57,trot_blend)+.27*extension
+ var cycle_length := lerpf(lerpf(.42,.57,trot_blend)+.27*extension,.32,backing)
  cycle_length *= lerpf(.51,1.,smoothstep(0.,1.,departure))*(1.-.24*wading*(1.-afloat))
  if rising:
   # The second hind paw lands as the rise ends. Join the walk in its
@@ -715,6 +722,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  # Each diagonal yields under the load, then pushes up into the handoff.
  body.position.y -= extension*(.026-.004*cos(2.*gait))*(1.-afloat)
  body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
+ # Load the hindquarters during the shorter backward steps.
+ body.position += Vector3(0,-.019,.030)*backing
+ body.rotation.x += .049*backing
  # Shift weight onto the forepaws before lowering the muzzle to the path.
  body.position += (Vector3(0,-.054,-.055) if aiming_biscuit else Vector3(0,-.055,-.03))*bite
  body.rotation.x -= (.215 if aiming_biscuit else .37)*bite
@@ -768,6 +778,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  head.rotation.z = -.62*body.rotation.z
  if head_float<1.:
   neck.rotation.x += .049*sit-.11*trot_blend*stride-.16*lean
+  neck.position.z += .012*backing
+  head.rotation.x -= .045*backing
   # Counter the rising chest before turning to listen. Keep the nose level
   # through the fold and let it follow the weight transfer on the way up.
   head.rotation.x -= .035*trot_blend*stride+.668*sit+.051*brace-.074*lean
@@ -802,8 +814,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  else:
   lap_clock = 0.
  tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
- var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
- _pose_tail(wag*(1.-.92*hips_down)*(1.-.86*afloat),-.09*bark+.055*sniff+.14*paddling-.46*bow,
+ var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)*(1.-.56*backing)
+ _pose_tail(wag*(1.-.92*hips_down)*(1.-.86*afloat),-.09*bark+.055*sniff+.14*paddling-.46*bow+.085*backing,
   -.083*turn_rate*stride*(1.-afloat)-.14*swim_turn*afloat,maxf(sit,.89*hips_down))
  if shake_remaining>0.0:
   _pose_shake(prior_shake,shake_age)
@@ -824,7 +836,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    var was_standing: bool = leg.stance
    _place_ground_paw(leg,local_velocity,turn_rate,step_speed,cycle_length,stride,sit,floor_probe,delta,weight,wading)
    if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
-    _sound_paw(leg,was_standing,stride)
+    _sound_paw(leg,was_standing,stride*(1.-.29*backing))
  _sync_control_bones()
  if swimming and fore_float>.52:_sound_paddle(paddle_advance,drive)
 
@@ -1076,7 +1088,7 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
  # Walk lands hind then fore on the same side. At the trot, each diagonal lands together.
  var offset := (0.5 if leg.side>0.0 else 0.0)+(0.0 if leg.rear else lerpf(.24,.50,trot_blend))
  var step := fposmod(gait/TAU-offset,1.0)
- var duty := lerpf(.66,.50,trot_blend)
+ var duty := lerpf(lerpf(.66,.50,trot_blend),.76,backing)
  var standing := speed<.025
  var stance := standing or step<duty
  var travel := lerpf(0.0,cycle_length,smoothstep(.025,.22,speed))
@@ -1088,6 +1100,7 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
  # and each hind foot comes up behind the departing forefoot.
  var track := trot_blend*smoothstep(.20,.90,-direction.z)
  target.x = lerpf(rest.x,.074*float(leg.side),track)
+ if leg.rear:target.x += .016*float(leg.side)*backing
  target.z = lerpf(rest.z,.324 if leg.rear else -.238,track)
  var planted := floor_probe.is_valid() and water<.70 and not rising and sit_blend<=0. and bow_phase<=0.
  var previous_pad: Vector3 = leg.paw.position
@@ -1129,11 +1142,12 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
    target = to_local(aim)
   target = launch.lerp(target,smoothstep(0.,1.,swing))
   var effort := smoothstep(.04,.44,speed)
-  var lift := lerpf(.042,.077,trot_blend)*effort
+  # Pick the hind paw up clear of the path before placing it behind the hip.
+  var lift := lerpf(lerpf(.042,.077,trot_blend),.067 if leg.rear else .041,backing)*effort
   target.y += lift*clearance*clearance
-  pitch = (.40+.72*track)*clearance*cos(swing*PI)*effort
+  pitch = lerpf(.40+.72*track,-.34,backing)*clearance*cos(swing*PI)*effort
   target.y += .029*maxf(0.,pitch)
-  flex = clearance*stride
+  flex = clearance*(stride+(.17*backing if leg.rear else 0.))
  var gather := 0.0
  if not leg.rear:
   if bow_phase>0.:
@@ -1306,6 +1320,7 @@ func release_footholds() -> void:
  for segment in tongue:segment.hide()
  last_yaw = NAN
  departure = 0.
+ backing = 0.
  idle_seconds = 0.0
  sit_blend = 0.0
  bow_phase = 0.0

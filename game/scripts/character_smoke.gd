@@ -2196,6 +2196,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(blades_counter_rotate,"The shoulder blades glide in opposite directions during the stride")
  check_retriever_footfalls(dog)
  check_retriever_transfer()
+ await check_retriever_back_up(pilot,dog)
  pilot.reset_position()
  await wait(.23)
  check(await observe_wildlife_call(pilot,func():return dog.jaw.rotation.x<-.20),
@@ -2307,6 +2308,72 @@ func check_retriever(pilot: FrogPilot) -> void:
  await check_retriever_shore(pilot,dog)
  await check_retriever_paddle(pilot,dog)
  await check_retriever_drink(pilot,dog)
+
+
+func check_retriever_back_up(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ pilot.reset_position()
+ var original_view: int = pilot.camera_rig.view_mode
+ pilot.camera_rig.view_mode = 1
+ await wait(.27)
+ var origin := pilot.position
+ var ahead: Vector3 = pilot.forward()
+ var heading: float = pilot.heading
+ var counted := 0
+ var supported := 0
+ var fastest := 0.
+ var yaw_drift := 0.
+ var slip := 0.
+ var peaks := PackedFloat32Array([0.,0.,0.,0.])
+ var prior_contacts := PackedVector3Array([Vector3.INF,Vector3.INF,Vector3.INF,Vector3.INF])
+ var prior_paws := PackedVector3Array([Vector3.INF,Vector3.INF,Vector3.INF,Vector3.INF])
+ var cues: Array[CallPlayback] = []
+ for leg in dog.legs:cues.append(CallPlayback.new(leg.footfall))
+ key(KEY_S)
+ for tick in 113:
+  await physics_frame
+  if tick<26:continue
+  counted += 1
+  fastest = maxf(fastest,-pilot.velocity.dot(ahead))
+  yaw_drift = maxf(yaw_drift,absf(angle_difference(heading,pilot.heading)))
+  if dog.legs.filter(func(leg):return leg.stance and leg.contact.is_finite()).size()>=3:supported+=1
+  for index in dog.legs.size():
+   var leg: Dictionary = dog.legs[index]
+   var paw: Node3D = leg.paw
+   if leg.contact.is_finite() and prior_contacts[index].is_equal_approx(leg.contact):
+    slip = maxf(slip,prior_paws[index].distance_to(paw.global_position))
+   if not leg.stance:peaks[index] = maxf(peaks[index],paw.position.y-leg.rest.y)
+   prior_contacts[index]=leg.contact
+   prior_paws[index]=paw.global_position
+ key(KEY_S,false)
+ var left_side := cues[0].played() and cues[2].played()
+ var right_side := cues[1].played() and cues[3].played()
+ check(pilot.mode=="LAND" and (pilot.position-origin).dot(ahead)<-.52 and yaw_drift<.02 and (
+  fastest>.39 and fastest<=FrogPilot.Wildlife.Retriever.BACKWARD_WALK_SPEED+.015 and dog.backing>.90 and dog.trot_blend<.05),
+  "The retriever backs up slowly without turning around (%.3f m/s)"%fastest)
+ check(supported>=floori(.68*counted) and slip<.006 and left_side and right_side,
+  "The backward walk keeps three paws down on most ticks and sounds all four contacts (%.3f m slip)"%slip)
+ check(minf(peaks[2],peaks[3])>maxf(peaks[0],peaks[1])+.006,
+  "The hind paws clear the ground higher than the forepaws when backing up")
+ key(KEY_W)
+ var largest := 0.
+ for tick in 103:
+  await physics_frame
+  # Observe the paw handoff across zero speed, then let the normal
+  # acceleration ramp carry the dog all the way to a trot.
+  if tick>=50:continue
+  for index in dog.legs.size():
+   var point: Vector3 = dog.legs[index].paw.global_position
+   largest = maxf(largest,point.distance_to(prior_paws[index]))
+   prior_paws[index]=point
+ key(KEY_W,false)
+ var forward_speed := pilot.velocity.dot(ahead)
+ check(largest<.046 and forward_speed>.78 and dog.trot_blend>.70 and dog.backing<.02,
+  "The dog brakes out of reverse and trots forward (%.3f m largest paw step, %.3f m/s forward)"%[largest,forward_speed])
+ await wait(.40)
+ check(dog.legs.all(func(leg):return leg.stance and leg.contact.is_finite()),
+  "Stopping leaves all four retriever paws planted")
+ pilot.camera_rig.view_mode = original_view
+ pilot.reset_position()
 
 
 func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
@@ -2869,12 +2936,14 @@ func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
   dog.pose(1.0/60.0,forward*.88,false,false,"",0.0,Vector3.ZERO)
  var paired := true
  var stance_changes := 0
- for tick in 54:
+ var left_planted: bool = dog.legs[0].stance
+ # Observe two full cycles regardless of the phase left by the preceding walk.
+ for tick in 122:
   dog.pose(1.0/60.0,forward*.88,false,false,"",0.0,Vector3.ZERO)
   paired = paired and dog.legs[0].stance==dog.legs[3].stance and dog.legs[1].stance==dog.legs[2].stance
-  if dog.legs[0].stance!=previous[0]:stance_changes+=1
-  previous[0] = dog.legs[0].stance
- check(paired and stance_changes>=3,"The trot alternates synchronized diagonal paw pairs")
+  if dog.legs[0].stance!=left_planted:stance_changes+=1
+  left_planted = dog.legs[0].stance
+ check(paired and stance_changes>=4,"The trot alternates synchronized diagonal paw pairs")
  var original := dog.quaternion
  var raised := false
  for tick in 24:
