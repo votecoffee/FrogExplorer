@@ -63,6 +63,7 @@ const REGIONAL_AQUATIC_BEDS := {
   "depths":Vector2(.50,.62),"depth_range":.165}
 }
 const OAK_POINT := Vector2(24, -12.7)
+const RIDGE_FIR_YAW := -1.12
 const TRAIL := Trails.LAKE_TRAIL
 const TRAIL_WORK_AREA := Rect2(5.0,-20.6,31.5,23.2)
 # Downstream position, bank offset, size, and heading of the large stones.
@@ -544,8 +545,13 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
     continue
    var placement := _tree_placement(point,species)
    if habitat==Landforms.RIDGE_LEDGE:
-    placement.basis = placement.basis.scaled_local(Vector3(.82,rng.randf_range(.19,.38),.72))
-    young_fir.append(placement)
+    var spread := rng.randf_range(.79,1.16)
+    var slope := support.basis.get_rotation_quaternion()
+    var tilt := Basis(Quaternion.IDENTITY.slerp(slope,.65))
+    var yaw := RIDGE_FIR_YAW+.19*sin(point.x*.71+point.y*.46)
+    var stature := .70+.31*placement.basis.y.length()
+    var frame := (tilt*Basis(Vector3.UP,yaw)).scaled_local(Vector3(spread,stature,spread))
+    young_fir.append(Transform3D(frame,support.origin-Vector3.UP*.032))
    elif species==Trees.SPRUCE and Landforms.ridge_trail_distance(point)<7.0:
     spruce_trailside.append(placement)
    else:
@@ -587,7 +593,7 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
   _tree_roots(roots,Trees.FIR,cone_firs)
  _batch(mountain,&"TrailsideRedSpruce",detailed[Trees.SPRUCE],spruce_trailside,Trees.SPRUCE)
  _batch(mountain,&"SpruceFirRegrowth",detailed[Trees.FIR],fir_regrowth,Trees.FIR)
- _batch(mountain,&"WindStuntedFir",detailed[Trees.FIR],young_fir,Trees.FIR)
+ _ridge_krummholz(mountain,young_fir)
  _tree_roots(roots,Trees.SPRUCE,spruce_trailside)
  _tree_roots(roots,Trees.FIR,fir_regrowth)
  for site: Vector2 in [Landforms.ridge_site(Vector2(-150.5,-168.0)),Landforms.ridge_site(Vector2(-163.5,-151.2))]:
@@ -603,6 +609,34 @@ func _mountain_groves(forest: Node3D, detailed: Dictionary, simple: Dictionary,
   if is_finite(nearest):
    ridge_spruce_perches.append(chosen)
  rng.state = original_seed
+
+func _ridge_krummholz(mountain: Node3D, candidates: Array[Transform3D]) -> void:
+ var ledges := Node3D.new()
+ ledges.name = "WindStuntedFir"
+ mountain.add_child(ledges)
+ var foliage := canopy_material.duplicate() as ShaderMaterial
+ foliage.set_shader_parameter("wind_strength",.034)
+ var skin := Trees.bark_material(Trees.FIR,bark_color,bark_normal,bark_moss,true)
+ if skin is ShaderMaterial:
+  skin.set_shader_parameter("bark_photo_strength",.40)
+ var labels: Array[StringName] = [&"FirMat",&"CrookedFir",&"FlagFir"]
+ for form in labels.size():
+  var mesh := Trees.krummholz_fir(skin,foliage,form)
+  var bounds := mesh.get_aabb()
+  var poses: Array[Transform3D] = []
+  for index in range(form,candidates.size(),labels.size()):
+   var pose := candidates[index]
+   var clear := true
+   # Include the leeward branch tips when checking clearance.
+   for x: float in [bounds.position.x,bounds.get_center().x,bounds.end.x]:
+    for z: float in [bounds.position.z,bounds.get_center().z,bounds.end.z]:
+     var at := pose*Vector3(x,0,z)
+     var point := Vector2(at.x,at.z)
+     clear = clear and Landforms.trail_cover(point)<.10 and Trails.cover(point)<.10
+     clear = clear and point.distance_squared_to(Landforms.FIRE_TOWER)>3.82*3.82
+   if clear:
+    poses.append(pose)
+  _batch(ledges,labels[form],mesh,poses,Trees.FIR)
 
 func _ridge_regrowth(grove: Dictionary, spruce: Array[Transform3D], fir: Array[Transform3D]) -> void:
  var occupied: Array[Vector2] = []

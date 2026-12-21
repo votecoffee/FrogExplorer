@@ -27,6 +27,12 @@ static func finish_cards(cards: SurfaceTool, tree: ArrayMesh = null) -> ArrayMes
   mesh.set_meta(CROWN, cards.get_meta(CROWN))
  return mesh
 
+static func attach_modeled_foliage(tree: ArrayMesh, leaves: SurfaceTool) -> void:
+ var recipe := CrownRecipe.new()
+ leaves.set_material(_crown_blades())
+ recipe.mesh = Forms.finish(leaves)
+ tree.set_meta(CROWN,recipe)
+
 static func add_instance(parent: Node3D, source: Mesh, pose: Transform3D, layers: int) -> MeshInstance3D:
  if not source.has_meta(CROWN):
   return null
@@ -57,6 +63,12 @@ static func _make_mesh(boughs: Array[Dictionary]) -> ArrayMesh:
   _twig_skin = StandardMaterial3D.new()
   _twig_skin.vertex_color_use_as_albedo = true
   _twig_skin.roughness = .90
+ wood.set_material(_twig_skin)
+ leaves.set_material(_crown_blades())
+ return Forms.finish(leaves, Forms.finish(wood))
+
+static func _crown_blades() -> ShaderMaterial:
+ if _blade_skin == null:
   _blade_skin = ShaderMaterial.new()
   _blade_skin.shader = preload("res://shaders/woodland_foliage.gdshader")
   _blade_skin.set_shader_parameter("attached_leaf", true)
@@ -64,9 +76,7 @@ static func _make_mesh(boughs: Array[Dictionary]) -> ArrayMesh:
   _blade_skin.set_shader_parameter("crown_card_fade", FADE)
   _blade_skin.set_shader_parameter("wind_strength", .075)
   _blade_skin.set_shader_parameter("sugar_maple_tissue", Shoots.sugar_maple_tissue())
- wood.set_material(_twig_skin)
- leaves.set_material(_blade_skin)
- return Forms.finish(leaves, Forms.finish(wood))
+ return _blade_skin
 
 static func _model_bough(wood: SurfaceTool, leaves: SurfaceTool, bough: Dictionary,
  rng: RandomNumberGenerator) -> void:

@@ -6,6 +6,7 @@ uniform sampler2D moss_color : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2D bark_photo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 bark_photo_scale = vec3(2.0, 1.0, 1.0);
 uniform bool use_bark_photo = false;
+uniform float bark_photo_strength : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 bark_tint = vec3(0.62, 0.55, 0.46);
 // Columns per material repeat, plates per meter, relief, and broken seams.
 uniform vec4 bark_profile = vec4(9.0, 1.8, 0.46, 0.55);
@@ -430,7 +431,7 @@ void fragment() {
   photo_uv += photo_warp * vec2(sin(photo_uv.y * 1.91 + UV.x * TAU),
    sin(UV.x * TAU * 2.0 - photo_uv.y * 0.64));
   vec4 photo = texture(bark_photo, photo_uv);
-  float photo_weight = use_bark_photo ? 0.91 * (1.0 - stripped) : 0.0;
+  float photo_weight = use_bark_photo ? 0.91 * bark_photo_strength * (1.0 - stripped) : 0.0;
   if (white_cedar) {
    photo_weight *= mix(0.026, 0.68, bark_maturity);
   } else if (white_pine) {

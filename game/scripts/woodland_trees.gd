@@ -9,6 +9,7 @@ static var _sapling_templates: Dictionary[Vector2i, ArrayMesh] = {}
 static var _forest_templates: Dictionary[Vector3i, ArrayMesh] = {}
 static var _fruiting_willow: ArrayMesh
 static var _cone_bearing_fir: ArrayMesh
+static var _krummholz_templates: Dictionary[int, ArrayMesh] = {}
 const BIRCH_SHADER = preload("res://shaders/paper_birch.gdshader")
 const OAK := &"WhiteOak"
 const PINE := &"EasternWhitePine"
@@ -206,6 +207,109 @@ static func cone_bearing_fir(bark: Material, foliage: Material) -> ArrayMesh:
  if _cone_bearing_fir==null:
   _cone_bearing_fir = _mature_shape(FIR,true,false,true)
  return _tree_materials(_cone_bearing_fir,bark,foliage)
+
+static func krummholz_fir(bark: Material, foliage: Material, form: int) -> ArrayMesh:
+ if not _krummholz_templates.has(form):
+  _krummholz_templates[form] = _krummholz_shape(form)
+ return _tree_materials(_krummholz_templates[form],bark,foliage)
+
+static func _krummholz_shape(form: int) -> ArrayMesh:
+ var wood := Forms.start()
+ var needles := Forms.start()
+ var distant := Forms.start()
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 187429+form*2213
+ var cards := RandomNumberGenerator.new()
+ cards.seed = rng.seed+81829
+ var leaf: Color = LEAF_TONES[FIR].lerp(Color("#4d704a"),.56)
+ # Low mats, bank-side thickets, and a single taller flag mixed into the treeline.
+ var height: float = [.49,.80,1.36][form]
+ var leaders := 4 if form<2 else 3
+ for leader in leaders:
+  var offset := Vector3(0.05*leader,0.0,(leader%2*2-1)*(.038+.068*leader))
+  var tall := height if leader==0 else height*rng.randf_range(.38,.80)
+  if form==2 and leader>0:
+   tall = rng.randf_range(.35,.63)
+  # The bole starts upright, then bends in the direction of the surviving limbs.
+  var lean := Vector3(rng.randf_range(.18,.41),0,rng.randf_range(-.15,.14))
+  var stem := func(t: float) -> Vector3:
+   return offset+lean*t*t+Vector3(0,tall*t,-.034*sin(t*PI*2.1+leader)*sin(t*PI))
+  var path := PackedVector3Array([offset-Vector3.UP*.086])
+  var girth := .049 if leader==0 else .022+leader*.003
+  var radii := PackedFloat32Array([girth*.99])
+  for t: float in [.19,.43,.68,.87,1.0]:
+   path.append(stem.call(t))
+   radii.append(girth*(1.0-.946*pow(t,.87)))
+  Forms.tube(wood,path,radii,Color.WHITE,8,1.0,.079,true)
+
+  for tier in 3:
+   var t := .28+.23*tier+rng.randf_range(-.041,.043)
+   var joint: Vector3 = stem.call(t)
+   var spread := lerpf(1.00,.65,float(tier)*.5)
+   for hand: float in [-1.0,1.0]:
+    var yaw := hand*rng.randf_range(.25,.98)+.10*sin(leader*2.1+tier)
+    var heading := Vector3(cos(yaw),0,sin(yaw))
+    var reach := rng.randf_range(.47,.79)*spread
+    if form==0:
+     reach *= 1.19
+    var branch_tint := leaf.lerp(Color("#515d3c"),rng.randf_range(.12,.46))
+    _krummholz_branch(wood,needles,distant,joint,heading,reach,girth*lerpf(.57,.35,t),
+     rng.randf_range(.045,.133),branch_tint,rng,cards)
+   # Small clipped branches remain visible on the exposed side.
+   var weather := joint+Vector3(-rng.randf_range(.115,.234),.05,rng.randf_range(-.14,.15))
+   var elbow := joint.lerp(weather,.63)-Vector3.UP*.015
+   Forms.tube(wood,[joint,elbow,weather],[girth*.32,girth*.17,.0041],Color("#a99d84"),6,1.0,.047,true)
+   var splinter := weather+elbow.direction_to(weather)*rng.randf_range(.012,.033)+Vector3.UP*.013
+   Forms.tube(wood,[weather,splinter],[.0032,.0007],Color("#c3b597"),5,1.0,.069,true)
+  var peak: Vector3 = stem.call(.90)
+  if form!=2 or leader!=0:
+   var heading := Vector3(.72,.38,(leader%2*2-1)*.22).normalized()
+   _krummholz_branch(wood,needles,distant,peak,heading,.30,girth*.19,.11,leaf.lightened(.09),rng,cards)
+   if leader==0:
+    Shoots.append(wood,needles,peak+heading*.28,heading,FIR,leaf.lightened(.19),rng)
+  elif form==2:
+   var top: Vector3 = path[-1]
+   Forms.tube(wood,[path[-2],top,top+Vector3(.022,.045,.013)],
+    [.0084,.0044,.0007],Color("#bbac92"),6,1.0,.057,true)
+
+ # A few low, spreading limbs hug the snow-sheltered part of the crown.
+ for runner in 3:
+  var fan: float = [-.94,.04,1.03][runner]
+  var heading := Vector3(cos(fan),0,sin(fan))
+  _krummholz_branch(wood,needles,distant,Vector3(.075,.115,(runner-1)*.105),heading,
+   rng.randf_range(.57,.86),.023,.046,leaf.darkened(.04),rng,cards)
+ Shoots.fir_spray(wood,needles,Vector3(.008,.081,0),Vector3(-.21,.158,-.058),leaf,rng)
+ Shoots.fir_spray(wood,needles,Vector3(.058,.113,.085),Vector3(-.102,.145,.161),leaf,rng)
+ var tree := Forms.finish(distant,Forms.finish(wood,null,true))
+ Crown.attach_modeled_foliage(tree,needles)
+ return tree
+
+static func _krummholz_branch(wood: SurfaceTool, needles: SurfaceTool, distant: SurfaceTool, joint: Vector3,
+ heading: Vector3, reach: float, girth: float, rise: float, tone: Color,
+ rng: RandomNumberGenerator, cards: RandomNumberGenerator) -> void:
+ var across := heading.cross(Vector3.UP).normalized()
+ var sag := joint+heading*reach*.48+Vector3.DOWN*(.027+.04*reach)
+ var tip := joint+heading*reach+Vector3.UP*rise+across*rng.randf_range(-.076,.074)
+ var shoulder := sag.lerp(tip,.50)-Vector3.UP*.038
+ Forms.tube(wood,[joint,sag,shoulder,tip],[girth,girth*.67,girth*.37,.0017],Color.WHITE,6,1.0,.068,true)
+ for fork in 4:
+  var t := fork/3.0
+  var along := .09+.83*t
+  var start := sag.lerp(shoulder,along*2.0) if along<.50 else shoulder.lerp(tip,(along-.50)*2.0)
+  for side: float in [-1.0,1.0]:
+   var forward := (heading*(.50+.29*t)+across*side*(.87-.23*t)+Vector3.UP*(.23+.16*sin(fork+side))).normalized()
+   var end := start+forward*lerpf(.26,.11,t)*rng.randf_range(.86,1.18)
+   Shoots.fir_spray(wood,needles,start,end,tone,rng)
+   if fork in [0,2]:
+    var collar := start.lerp(end,.52)+Vector3.UP*.017
+    var spray := collar+(heading*.64-across*side*.34+Vector3.UP*.49).normalized()*.126
+    Shoots.fir_spray(wood,needles,collar,spray,tone.lightened(.08),rng)
+ var top := tip+heading*.107+Vector3.UP*.069
+ Shoots.fir_spray(wood,needles,shoulder.lerp(tip,.46),top,tone.lightened(.12),rng)
+ # Match distant foliage to the authored sprays and let the shader fade it at eye level.
+ var pack := Vector3(.29,.145,.23)*lerpf(.65,1.15,smoothstep(.3,.9,reach))
+ leaf_bough(distant,sag.lerp(shoulder,.56),pack,cards,false,FIR,heading,tone,false)
+ leaf_bough(distant,shoulder.lerp(tip,.70),pack*.88,cards,false,FIR,heading,tone,false)
 
 static func _mature_shape(species: StringName, detailed: bool, old_pine: bool, reproductive := false) -> ArrayMesh:
  var wood := Forms.start()
@@ -1000,7 +1104,8 @@ static func _hickory_plates(wood: SurfaceTool, rng: RandomNumberGenerator,
 
 static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
                        rng: RandomNumberGenerator, detailed: bool, species: StringName,
-                       heading: Vector3 = Vector3.ZERO, young_tone := Color.TRANSPARENT) -> void:
+                       heading: Vector3 = Vector3.ZERO, young_tone := Color.TRANSPARENT,
+                       register_detail := true) -> void:
  var tone: Color = LEAF_TONES[species]
  if young_tone.a>0.0:
   tone = young_tone
@@ -1011,7 +1116,8 @@ static func leaf_bough(surface: SurfaceTool, center: Vector3, size: Vector3,
   tone = tone.lerp(Color("#c99a40") if rng.randf()<.68 else Color("#7f853a"),rng.randf_range(.23,.71))
  elif species==BEECH or species==HICKORY:
   tone = tone.lerp(Color("#a48c35"),rng.randf_range(.0,.48))
- Crown.add_bough(surface,center,size,heading,species,tone,rng.state)
+ if register_detail:
+  Crown.add_bough(surface,center,size,heading,species,tone,rng.state)
  var first_tile := SPECIES.find(species)*CROWN_SPRAYS_PER_SPECIES
  var phase := rng.randf()*TAU
  var conifer := species in CONIFERS

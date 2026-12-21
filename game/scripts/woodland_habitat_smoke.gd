@@ -1143,16 +1143,19 @@ func _crown_lod(map: WoodlandWorld) -> void:
   if checked.has(instance.mesh):
    continue
   checked[instance.mesh] = true
-  species[source.get_meta(Trees.Crown.CROWN).boughs[0].species] = true
-  var blade_skin := instance.mesh.surface_get_material(1) as ShaderMaterial
+  var recipe: Variant = source.get_meta(Trees.Crown.CROWN)
+  if not recipe.boughs.is_empty():
+   species[recipe.boughs[0].species] = true
+  var foliage_surface := instance.mesh.get_surface_count()-1
+  var blade_skin := instance.mesh.surface_get_material(foliage_surface) as ShaderMaterial
   var card_skin := source.surface_get_material(1) as ShaderMaterial
-  var uv: PackedVector2Array = instance.mesh.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV2]
+  var uv: PackedVector2Array = instance.mesh.surface_get_arrays(foliage_surface)[Mesh.ARRAY_TEX_UV2]
   actual_blades = actual_blades and blade_skin.get_shader_parameter("close_crown")==true
   actual_blades = actual_blades and card_skin.get_shader_parameter("crown_card_fade")==Trees.Crown.FADE
   actual_blades = actual_blades and not uv.is_empty()
   for at in uv:
    actual_blades = actual_blades and at.y>=0.0
-  bounded = bounded and instance.mesh.surface_get_array_index_len(1)<270000
+  bounded = bounded and instance.mesh.surface_get_array_index_len(foliage_surface)<270000
  _check(forest.size()>900 and species.has_all(Trees.SPECIES) and per_tree,
   "Every instanced woodland crown uses camera-range foliage at its own tree placement")
  _check(actual_blades and bounded and checked.size()>=Trees.SPECIES.size(),
@@ -2362,7 +2365,31 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
   _check(habitats.region_at(stops[index])==bands[index],"The switchbacks reach "+String(bands[index]))
  var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
  var mountain := expansion.get_node("MixedForest/AdirondackRidgeForest")
- var stunted := mountain.get_node("WindStuntedFir") as MultiMeshInstance3D
+ var stunted := mountain.get_node("WindStuntedFir")
+ var scrub := 0
+ var heights: Array[float] = []
+ var leeward := true
+ for batch: MultiMeshInstance3D in stunted.get_children():
+  scrub += batch.multimesh.instance_count
+  var mesh := batch.multimesh.mesh
+  heights.append(mesh.get_aabb().end.y)
+  var crown: Variant = mesh.get_meta(Trees.Crown.CROWN,null)
+  if crown==null or crown.mesh==null:
+   leeward = false
+   continue
+  var surface: Array = crown.mesh.surface_get_arrays(0)
+  var needles: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+  var tags: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+  var sheltered := 0
+  var modeled := 0
+  for index in needles.size():
+   if tags[index].y>=0.0:
+    modeled += 1
+    sheltered += int(needles[index].x>.08)
+  var material := mesh.surface_get_material(1) as ShaderMaterial
+  leeward = leeward and modeled>2500 and sheltered>modeled*.87
+  leeward = leeward and material.get_shader_parameter("fade_close_atlas")
+  leeward = leeward and batch.get_child_count()==batch.multimesh.instance_count
  var ledge_firs := 0
  var all_stunted := true
  for plant: Dictionary in map.field_guide.fixed_by_species.get("Balsam fir",[]):
@@ -2371,9 +2398,11 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
   if habitats.region_at(ground)!=Landforms.RIDGE_LEDGE:
    continue
   ledge_firs += 1
-  all_stunted = all_stunted and ground.distance_to(Landforms.OVERLOOK)>6.0 and float(plant.height)<4.0
- _check(stunted!=null and ledge_firs>0 and ledge_firs==stunted.multimesh.instance_count and all_stunted,
-  "The overlook is open with low firs on surrounding ledge pockets")
+  all_stunted = all_stunted and ground.distance_to(Landforms.OVERLOOK)>6.0 and float(plant.height)<1.9
+ _check(ledge_firs>=6 and ledge_firs==scrub and all_stunted,
+  "The overlook remains open with low balsam fir rooted in surrounding ledge pockets")
+ _check(heights.size()==3 and heights[0]<heights[1] and heights[1]<heights[2] and leeward,
+  "Summit firs have distinct mat, crooked, and flag forms with modeled needles concentrated to leeward")
  var birds: Array[Node3D] = []
  var butterflies: Array[Node3D] = []
  var butterflies_by_band := {}

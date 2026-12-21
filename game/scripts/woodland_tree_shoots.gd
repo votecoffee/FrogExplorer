@@ -242,6 +242,34 @@ static func crown_twig(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, ti
  else:
   _broad_leaves(wood,leaves,root,elbow,tip,forward,across,tone,twig,species,rng,true)
 
+static func fir_spray(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, tip: Vector3,
+ tone: Color, rng: RandomNumberGenerator) -> void:
+ var forward := root.direction_to(tip)
+ var across := forward.cross(Vector3.UP if absf(forward.y)<.92 else Vector3.RIGHT).normalized()
+ var elbow := root.lerp(tip,.52)+Vector3.UP*.017
+ Forms.tube(wood,[root,elbow,tip],[.0031,.0019,.0007],Color("#766d54"),5,1.0,.034)
+ var count := clampi(roundi(root.distance_to(tip)/.00355),18,57)
+ var roll := rng.randf_range(-.23,.23)
+ leaves.set_uv(Vector2(1,0))
+ for index in count:
+  var t := lerpf(.06,.99,(index+.31)/count)
+  var joint := _shoot_position(root,elbow,tip,t)
+  var side := -1.0 if index%2==0 else 1.0
+  var raised := index%5 in [1,3]
+  var spread := across.rotated(forward,roll+(side*.69 if raised else -.10))*side
+  var aim := (spread+forward*(.34+.49*t)+Vector3.UP*rng.randf_range(-.16,.18)).normalized()
+  var width := aim.cross(Vector3.UP).normalized().rotated(aim,rng.randf_range(-.68,.68))
+  width *= rng.randf_range(.00108,.00149)
+  var lift := width.cross(aim).normalized()*.00057
+  var length := rng.randf_range(.018,.028)*(1.0-.19*smoothstep(.81,1.0,t))
+  var middle := joint+aim*length*.35
+  var heel := middle+lift
+  var end := joint+aim*length+lift*.54
+  var shade := tone.lightened(rng.randf_range(.03,.17))
+  Forms.leaf_triangle(leaves,joint,middle+width,middle-width,Vector2(.5,0),Vector2(1,.35),Vector2(0,.35),shade)
+  Forms.leaf_triangle(leaves,middle-width,heel,end,Vector2(0,.35),Vector2(.5,.35),Vector2(.5,1),shade)
+  Forms.leaf_triangle(leaves,heel,middle+width,end,Vector2(.5,.35),Vector2(1,.35),Vector2(.5,1),shade.lightened(.044))
+
 static func _crown_needles(leaves: SurfaceTool, root: Vector3, elbow: Vector3, tip: Vector3,
  forward: Vector3, across: Vector3, species: StringName, tone: Color, rng: RandomNumberGenerator) -> void:
  var pine := species==PINE

@@ -505,7 +505,16 @@
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Cool forests in northeastern North America, from moist lowlands to rocky Adirondack slopes. On Adirondack Ridge, firs are mixed with hardwoods below and become shorter near the exposed rock."
+          "text": "Cool forests in northeastern North America, from moist lowlands to rocky Adirondack slopes. Near treeline, wind and winter exposure stunt balsam fir into crooked, ground-hugging growth called krummholz. Where a stem rises above the surrounding mat, branches can persist mainly on its sheltered side, giving it a flag shape."
+        },
+        {
+          "type": "photo",
+          "detail": "growth habit",
+          "file": "balsam-fir-krummholz.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2016-09-04_13_14_01_Stunted_Balsam_Fir_along_the_Van_Hoevenberg_Trail,_about_7.2_miles_south_of_the_trailhead,_on_Mount_Marcy_in_Keene,_Essex_County,_New_York.jpg",
+          "text": "Stunted balsam fir along the Van Hoevenberg Trail on Mount Marcy. Low green growth hugs the slope, with weathered leaders and branches rising above it."
         },
         {
           "type": "text",
