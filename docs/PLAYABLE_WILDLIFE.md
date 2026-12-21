@@ -350,6 +350,10 @@ on the bank before the rear feet return to walking.
 
 On a trunk, the opossum opens its hind toes during each reach and closes
 them around the bark. Each new grip makes a short scratch where the paw lands.
+When it pauses to listen, one ear turns ahead of its head. The ears fold
+back during the warning hiss and rise as the opossum relaxes.
+[Virginia opossum warning display](https://www.chesapeakebay.net/discover/field-guide/entry/virginia-opossum).
+
 On land, **B / G** tips the opossum onto its side. The flank makes a single
 leaf-litter rustle on contact. The opossum holds still with its eyes open
 and its tongue drooping past the lower teeth. Move or press **B / G** again

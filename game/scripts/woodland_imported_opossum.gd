@@ -18,6 +18,7 @@ const TAIL := [Vector3(.007,.144,.191),Vector3(.002,.145,.216),Vector3(-.0027,.1
  Vector3(-.1567,.1003,.2729),Vector3(-.1585,.0997,.2469),Vector3(-.1567,.1009,.2210),
  Vector3(-.1507,.1027,.1958),Vector3(-.146,.104,.181)]
 const TAIL_START := 3
+const PINNA_ROOTS := [Vector3(-.055,.206,-.232),Vector3(.055,.205,-.233)]
 static var trailing_frames := _trailing_frames()
 
 static var mesh: ArrayMesh
@@ -110,6 +111,10 @@ static func build_if_available(animal: Node3D) -> Dictionary:
    legs.append(socket)
    paws.append(palm)
  var spine := _spine(body,skeleton)
+ var ears: Array[Node3D] = []
+ for index in PINNA_ROOTS.size():
+  var label := "LeftPinna" if index==0 else "RightPinna"
+  ears.append(_joint(head,skeleton,label,1,PINNA_ROOTS[index]-SKULL))
  skeleton.reset_bone_poses()
  var visual := MeshInstance3D.new()
  visual.name = "SkinnedOpossum"
@@ -121,7 +126,7 @@ static func build_if_available(animal: Node3D) -> Dictionary:
  visual.skeleton = visual.get_path_to(skeleton)
  pose_tail(tail_links,0.0)
  return {"node":animal,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_links":tail_links,
-  "legs":legs,"paws":paws,"spine":spine,"skeleton":skeleton,"mesh":visual,"step_distance":.046}
+  "legs":legs,"paws":paws,"ears":ears,"spine":spine,"skeleton":skeleton,"mesh":visual,"step_distance":.046}
 
 
 # Unwind the original mesh in both pitch and yaw. Each frame sends a
@@ -262,21 +267,26 @@ static func _build_mesh() -> ArrayMesh:
 static func _add_surface(result: ArrayMesh, arrays: Array, material: Material) -> void:
  var bones := PackedInt32Array()
  var weights := PackedFloat32Array()
+ var thorax := TAIL_START+TAIL.size()+12
  for vertex: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-  _assign(vertex+Vector3.UP*BODY_HEIGHT,bones,weights)
- _spine_weights(arrays[Mesh.ARRAY_VERTEX],bones,weights,TAIL_START+TAIL.size()+12)
+  _assign(vertex+Vector3.UP*BODY_HEIGHT,thorax+2,bones,weights)
+ _spine_weights(arrays[Mesh.ARRAY_VERTEX],bones,weights,thorax)
  arrays[Mesh.ARRAY_BONES] = bones
  arrays[Mesh.ARRAY_WEIGHTS] = weights
  result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
  result.surface_set_material(result.get_surface_count()-1,material)
 
 
-static func _assign(point: Vector3, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
+static func _assign(point: Vector3, first_ear: int, bones: PackedInt32Array, weights: PackedFloat32Array) -> void:
  var neck_height := maxf(smoothstep(.048,.109,point.y),smoothstep(.219,.253,-point.z))
  var head := smoothstep(.175,.258,-point.z)*neck_height
  if head>0.0:
-  bones.append_array([0,1,0,0])
-  weights.append_array([1.0-head,head,0.0,0.0])
+  # Follow the thin ear cup and fade to the skull at the rooted edge.
+  var pinna := smoothstep(.197,.237,point.y)*smoothstep(.036,.061,absf(point.x))
+  pinna *= smoothstep(.187,.217,-point.z)*(1.-smoothstep(.271,.292,-point.z))
+  var ear := first_ear+int(point.x>0.)
+  bones.append_array([0,1,ear,0])
+  weights.append_array([(1.-head)*(1.-pinna),head*(1.-pinna),pinna,0.])
   return
  if _is_tail_region(point):
   var nearest := INF

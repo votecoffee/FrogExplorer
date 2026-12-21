@@ -298,6 +298,7 @@ var lily_dip := 0.0
 var opossum_meal := Vector3.INF
 var opossum_chewing := false
 var opossum_roll := 0.0
+var opossum_ear_pose: Array[Vector3] = [Vector3.ZERO,Vector3.ZERO]
 var opossum_drop_anchors := PackedVector3Array()
 var opossum_drop_voice: AudioStreamPlayer3D
 var opossum_grip_voices: Array[AudioStreamPlayer3D] = []
@@ -519,6 +520,7 @@ func configure(index: int) -> void:
   ground_stride.fit(animal,feet,palms,id==&"PaintedTurtle")
   if id==&"Opossum":
    Land.ImportedOpossum.fit_spine(rig)
+   for ear: Node3D in rig.ears:_remember(ear)
    opossum_bedding = OpossumBedding.new(animal,rig)
    opossum_drop_voice = AudioStreamPlayer3D.new()
    opossum_drop_voice.name = "FlankContact"
@@ -719,6 +721,8 @@ func release_footholds() -> void:
   paddle_effort = 0.
   ground_mount.transform = Transform3D.IDENTITY
   rig.tongue.hide()
+  opossum_ear_pose.fill(Vector3.ZERO)
+  for ear: Node3D in rig.ears:ear.rotation = pivots[ear].rotation
  turtle_turn_cycle = 0.
  turtle_bask = 0.
  turtle_bask_age = 0.
@@ -1655,6 +1659,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  for section in rig.spine:section.rotation.x = 0.
  for link in rig.tail_links:link.rotation = Vector3.ZERO
  if not ground_stride.transfer.is_empty():
+  _pose_opossum_ears(delta,Vector2.ZERO,0.)
   animal.rotation = Vector3(0,PI,0)
   body.position = body_rest
   body.rotation = Vector3.ZERO
@@ -1673,6 +1678,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   _hook_opossum_tail(tail,Callable(),step,0.)
   return
  if opossum_roll>0:
+  _pose_opossum_ears(delta,Vector2.ZERO,0.)
   ground_stride.release()
   tail.rotation = Vector3.ZERO
   Land.pose_opossum_tail(rig,.12)
@@ -1696,6 +1702,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   # when backing down. Let the loaded hands hold their existing grip.
   var still := fposmod(quiet_time,4.2)
   var peek := smoothstep(.06,.43,still)*(1.-smoothstep(1.12,1.75,still))
+  _pose_opossum_ears(delta,Vector2(.69,.28)*peek,gape)
   var travel := ground_stride.bark_direction*ground_stride.bark_effort
   var back := maxf(0.,travel.z)
   var gaze := Vector3(.17*peek+.22*back,-.38*peek-.59*back-.43*travel.x,.11*back)
@@ -1740,6 +1747,11 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var pause := fposmod(quiet_time,9.7)
  var investigate := smoothstep(1.3,2.2,pause)*(1.0-smoothstep(3.6,4.3,pause))
  var listen := smoothstep(5.6,6.1,pause)*(1.0-smoothstep(7.5,8.5,pause))
+ # One pinna turns ahead of the glance. The far one follows as the
+ # head turns. A hiss takes priority over the listening pose.
+ var near_ear := smoothstep(5.24,5.64,pause)*(1.-smoothstep(7.25,8.20,pause))
+ var far_ear := smoothstep(5.68,6.22,pause)*(1.-smoothstep(7.47,8.48,pause))
+ _pose_opossum_ears(delta,Vector2(far_ear*.57,near_ear)*(1.-afloat),gape,.12*afloat)
  var scent := .036*sin(pause*18.0)*investigate
  body.position = body_rest+Vector3(0,(-.007+.004*absf(sway))*foot_effort-.019*feed-.012*investigate-.043*gather-.031*landing,0)
  body.position += Vector3(0,-.022,.012)*threat_brace
@@ -1808,6 +1820,16 @@ func _sound_opossum_paddle(advance: float, effort: float) -> void:
  opossum_paddle_voice.volume_db = lerpf(-33.,-24.,effort)
  opossum_paddle_voice.play()
 
+
+func _pose_opossum_ears(delta: float, listening: Vector2, threat: float, swimming := 0.) -> void:
+ for index in rig.ears.size():
+  var ear: Node3D = rig.ears[index]
+  var side := -1. if index==0 else 1.
+  var attend := listening[index]*(1.-threat)
+  var target := Vector3(.37*threat+.14*threat*float(index)-.15*attend+swimming,
+   -.29*attend+.13*side*threat,side*(.16*threat+.055*attend))
+  opossum_ear_pose[index] = opossum_ear_pose[index].move_toward(target,delta*6.2)
+  ear.basis = Basis.from_euler(pivots[ear].rotation)*Basis.from_euler(opossum_ear_pose[index])
 
 func _pose_opossum_sniff(body: Node3D, head: Node3D, floor_probe: Callable, prior: float) -> void:
  var elapsed := opossum_sniff_time

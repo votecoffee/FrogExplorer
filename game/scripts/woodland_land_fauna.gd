@@ -98,8 +98,9 @@ func opossum_model(index: int = 0) -> Dictionary:
  nose_skin.roughness = .48
  nose.material_override = nose_skin
  var vibrissae := Forms.start()
+ var ears: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
-  _opossum_ear(head,side)
+  ears.append(_opossum_ear(head,side))
   var eye := Vector3(side*.037,.025,-.077)
   var outward := Vector3(side*.73,.26,-.63).normalized()
   var rim := _piece(head,Color("#3e322f"),eye,Vector3(.025,.020,.011))
@@ -128,7 +129,7 @@ func opossum_model(index: int = 0) -> Dictionary:
  var tail_links := _opossum_tail(tail)
  var limbs := _opossum_feet(body,fur,underfur)
  return {"node":possum,"body":body,"head":head,"jaw":jaw,"tongue":tongue,"tail":tail,"tail_links":tail_links,
-  "legs":limbs.legs,"paws":limbs.paws,"coats":[torso,hairs]}
+  "legs":limbs.legs,"paws":limbs.paws,"ears":ears,"coats":[torso,hairs]}
 
 
 # Use the same contact and curl solver as the imported opossum. Stations
@@ -298,7 +299,7 @@ func _opossum_guard_hair(parent: Node3D, rows: Array[Vector4], fur: Color, under
  return hairs
 
 
-func _opossum_ear(head: Node3D, side: float) -> void:
+func _opossum_ear(head: Node3D, side: float) -> Node3D:
  var ear := _pivot(head,Vector3(side*.067,.073,-.003))
  ear.name = "LeftPinna" if side<0.0 else "RightPinna"
  ear.rotation = Vector3(.15,side*-.52,side*-.31)
@@ -335,6 +336,7 @@ func _opossum_ear(head: Node3D, side: float) -> void:
  cup.material_override = skin
  cup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  ear.add_child(cup)
+ return ear
 
 
 func _opossum_digits(palm: Node3D, side: float, hind: bool) -> void:

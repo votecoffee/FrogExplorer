@@ -805,6 +805,20 @@ func check_ground_stride(id: StringName) -> void:
  for tick in 155:
   avatar.animate(1.0/60,Vector3.ZERO,"LAND",false,"",0,Vector4.ZERO,Vector3.ZERO,floor_hit)
  check(avatar.idle_look.length()>.11,"%s looks around or samples a scent after stopping"%id)
+ if id==&"Opossum":
+  var ear_led := false
+  var looked := false
+  var quiet_pad: Vector3 = avatar.ground_stride.legs[0].palm.global_position
+  var drift := 0.
+  for tick in 413:
+   avatar.animate(1.0/60,Vector3.ZERO,"LAND",false,"",0.,Vector4.ZERO,Vector3.ZERO,floor_hit)
+   var near: Vector3 = avatar.opossum_ear_pose[1]
+   var far: Vector3 = avatar.opossum_ear_pose[0]
+   var yaw := absf(avatar.idle_look.y)
+   ear_led = ear_led or (near.y<-.17 and absf(far.y)<.05 and yaw<.045)
+   looked = looked or (yaw>.19 and near.y<-.19 and far.y<-.11)
+   drift = maxf(drift,quiet_pad.distance_to(avatar.ground_stride.legs[0].palm.global_position))
+  check(ear_led and looked and drift<.005,"One opossum ear turns before the glance while the paws stay planted")
  avatar.animate(.1,Vector3.FORWARD,"SWIM",false,"",0,Vector4.ZERO,Vector3(.3,1,0))
  check(stride.legs.all(func(leg):return not leg.contact.is_finite()),"%s releases all footholds on entering water"%id)
  var draft := float(avatar.swim_tuning.draft)
@@ -1839,12 +1853,13 @@ func check_opossum(pilot: FrogPilot) -> void:
  for paw: Node3D in possum.rig.paws:paws.append(paw.global_position)
  var display := func() -> bool:
   if jaw.rotation.x>-.48 or chest.position.y>standing-.014 or tongue.visible:return false
+  if minf(possum.opossum_ear_pose[0].x,possum.opossum_ear_pose[1].x)<.24:return false
   for i in paws.size():
    if paws[i].distance_to(possum.rig.paws[i].global_position)>.006:return false
   return true
- check(await observe_wildlife_call(pilot,display),"The opossum plants its paws, crouches and gapes through its hiss")
- check(absf(jaw.rotation.x)<.02 and absf(chest.position.y-standing)<.006,
-  "The opossum closes its jaw and releases the crouch after hissing")
+ check(await observe_wildlife_call(pilot,display),"The audible hiss moves the opossum's jaw and folds both ears back over planted paws")
+ check(absf(jaw.rotation.x)<.02 and absf(chest.position.y-standing)<.006 and possum.opossum_ear_pose[1].length()<.08,
+  "The opossum raises its ears and releases the crouch after hissing")
  await check_opossum_sniff(pilot,possum)
  var grounded_paw: Node3D = possum.ground_stride.legs[0].palm
  var first_support := grounded_paw.global_position
