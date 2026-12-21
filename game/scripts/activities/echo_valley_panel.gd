@@ -2592,6 +2592,7 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  var reading := not reading_task.is_empty()
  var reading_mode := mode if reading else ""
  var spelling_review := reading_mode == "longer_dictation"
+ var sentence: String = reading_task.sentence.replace("___", reading_task.word) if spelling_review else ""
  var return_title := str(TITLES.get(reading_mode, "Speaking practice"))
  _begin_screen("speech", "", not resume_speaking.is_valid(), review_part >= 0)
  speech_return = resume_speaking
@@ -2614,6 +2615,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
    cue = _decode_review_prompt(reading_task, review_part)
   _label(guide, cue, 17, MINT)
   _decode_groups(_row(guide), reading_task, false, review_part)
+  if spelling_review:
+   _label(guide, sentence, 18)
  else:
   selected = _arcade_pattern("speech") if index < 0 else index
   guide = _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
@@ -2637,6 +2640,11 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
   _set_speech_word(word, curriculum.speech_words(selected), 1)
  )
  next_word.visible = not reading
+ var hear_sentence: Button
+ if spelling_review:
+  hear_sentence = _button(body, "Hear sentence", _play.bind("", sentence))
+  hear_sentence.name = "SpeechSentenceReplay"
+  hear_sentence.size_flags_horizontal = SIZE_SHRINK_BEGIN
  body.add_child(HSeparator.new())
 
  var device_row := _row(body)
@@ -2738,6 +2746,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
    _reset_speech_listening(word.text)
   listening_pair_button.disabled = busy
   listen.disabled = busy
+  if hear_sentence != null:
+   hear_sentence.disabled = busy
   next_word.disabled = busy
   choose_level.disabled = busy
   input.disabled = busy

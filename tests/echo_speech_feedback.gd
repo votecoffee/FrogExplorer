@@ -400,20 +400,18 @@ func _check_pair_report(panel: ListeningPanel) -> void:
   "An interrupted comparison keeps the partial result without inventing a change")
 
 func _check_dictation_speech_return(panel: ListeningPanel) -> void:
- var covered := 0
+ var covered := {"Longer-word spelling":0, "Subject word families":0}
  panel.simulate_listening = true
  var original_mute := AudioServer.is_bus_mute(0)
  AudioServer.set_bus_mute(0, false)
  for topic: Dictionary in panel.curriculum.longer_spelling_topics():
-  if topic.unit != "Longer-word spelling":
-   continue
   panel._play_arcade("longer_dictation", topic.index, true)
   for turn in panel.round_questions.size():
    var task: Dictionary = panel.round_questions[turn]
    _check(not _has_button(panel, "Record this word") and not _has_label(panel, task.word),
     "Dictation covers the spelling and speech action until feedback")
-   var used_reveal := covered == 0
-   var answer: String = "absant" if used_reveal else task.word
+   var used_reveal: bool = covered[topic.unit] == 0
+   var answer: String = task.word.substr(0, task.word.length() - 1) if used_reveal else task.word
    panel.dictation_input.entry.text = answer
    panel._answer(answer)
    if used_reveal:
@@ -430,10 +428,14 @@ func _check_dictation_speech_return(panel: ListeningPanel) -> void:
     and panel._speech_phones() == task.phones and task.phones.size() >= 4
     and panel.back_button.text == "Word Dictation" and not panel.listening_pair_button.visible,
     "Spelling feedback opens the lab on the current word with its authored whole-word reference")
+   var sentence: String = task.sentence.replace("___", task.word)
    _press(panel, "Show spelling parts")
-   _check(_has_label(panel, task.syllables[0].word) and _has_label(panel, task.explain), "The lab shows written parts and the lesson explanation")
+   _check(_has_label(panel, task.syllables[0].word) and _has_label(panel, task.explain) and _has_label(panel, sentence),
+    "The lab shows written parts, the lesson explanation and the completed sentence")
+   _press(panel, "Hear sentence")
+   _check(panel.heard == sentence and panel.decode_compared == prior_compared, "The lab reads the completed original sentence without adding a Decode Trail comparison")
    _press(panel, "Hear example")
-   _check(panel.heard == task.word and panel.decode_compared == prior_compared, "Hearing this word does not add a Decode Trail comparison")
+   _check(panel.heard == task.word and panel.decode_compared == prior_compared, "The word can still be replayed in isolation")
    panel._analysis_finished({"heard":"n", "phones":["n"]})
    _check("whole word" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Word Dictation",
     "Dictation uses whole-word listening feedback and names the correct return activity")
@@ -449,8 +451,9 @@ func _check_dictation_speech_return(panel: ListeningPanel) -> void:
     "Returning preserves the revealed spelling, earlier response and progress without recording another exposure")
    if turn + 1 < panel.round_questions.size():
     _press(panel, "Continue")
-   covered += 1
- _check(covered == 20, "All twenty longer-word spelling turns offer post-answer speaking practice")
+   covered[topic.unit] += 1
+ _check(covered == {"Longer-word spelling":20, "Subject word families":12},
+  "All 32 longer-word and subject vocabulary turns offer post-answer speaking practice")
  var retry: Array[Dictionary] = [panel.round_questions.front()]
  panel._start_dictation_retry(retry)
  panel.dictation_input.entry.text = retry[0].word

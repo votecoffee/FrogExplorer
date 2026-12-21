@@ -28,7 +28,7 @@ Choose **Voice · Standard** at the top of the Echo Valley panel to switch to **
 
 ## Say the word after spelling it
 
-The five **Longer-word spelling** sets in Word Dictation offer **Record this word** after you solve the prompt or choose **Show spelling**. Hear the example, record yourself, and compare the whole word. Choose **Return to Word Dictation** to see the same spelling result and continue the round. The comparison is practice only. Its US English sound references were checked against the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
+The five **Longer-word spelling** sets and four **Subject word families** sets in Word Dictation offer **Record this word** after you solve the prompt or choose **Show spelling**. Hear the word on its own or choose **Hear sentence** to hear it in the original context. **Show spelling parts** adds the written parts, the lesson explanation and the completed sentence. Record yourself and compare the whole word, then choose **Return to Word Dictation** to continue from the same spelling result. The comparison is for practice. The US English references were checked against the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict) and entries such as [microfiber](https://dictionary.cambridge.org/us/dictionary/english/microfiber?topic=textiles-made-from-man-made-fibres).
 
 ## Optional model setup
 
