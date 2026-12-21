@@ -92,6 +92,7 @@ var listening_order: Array[String] = []
 var listening_target := ""
 var take_analysis_button: Button
 var analysis_engines: OptionButton
+var speech_backend := ""
 var analysis_summary: Label
 var analysis_target := ""
 var analysis_preview: Dictionary = {}
@@ -262,6 +263,7 @@ func close() -> void:
  _stop_paired_playback()
  microphone.clear()
  speech_report.clear()
+ speech_backend = ""
  audio_reference.stop_reference()
  entrance_station = ""
  at_entrance_home = false
@@ -425,11 +427,12 @@ func _begin_screen(next_mode: String, subtitle := "", station_home := false, kee
   from_arcade = false
  if mode not in Journal.STUDY_ACTIVITIES:
   from_study_focus = false
- _reset_analysis()
+ _reset_analysis(keep_speech_takes and microphone.recording != null)
  _stop_paired_playback()
  microphone.clear(keep_speech_takes)
  if not keep_speech_takes:
   speech_report.clear()
+  speech_backend = ""
  audio_reference.stop_reference()
  listen = null
  sound_boxes = null
@@ -2706,19 +2709,26 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  analysis_engines.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
  analysis_engines.size_flags_horizontal = SIZE_EXPAND_FILL
  var engines := pronunciation.engines()
+ if speech_backend not in engines:
+  pronunciation.cancel()
  for backend in engines:
   analysis_engines.add_item(Pronunciation.backend_label(backend))
   analysis_engines.set_item_metadata(analysis_engines.item_count - 1, backend)
  if not engines.is_empty():
-  var preferred := str(speech_report.get("backend", "")) if reading else ""
-  var engine_index := engines.find(preferred)
+  var engine_index := engines.find(speech_backend)
   if engine_index < 0:
    engine_index = maxi(0, engines.find("openpronounce"))
   analysis_engines.select(engine_index)
+  speech_backend = engines[engine_index]
  else:
+  speech_backend = ""
   analysis_engines.hide()
  analysis_engines.disabled = analysis_engines.item_count < 2
- analysis_engines.item_selected.connect(func(_index: int) -> void:
+ analysis_engines.item_selected.connect(func(engine_index: int) -> void:
+  var backend := str(analysis_engines.get_item_metadata(engine_index))
+  if speech_backend == backend:
+   return
+  speech_backend = backend
   pronunciation.cancel()
   _clear_analysis(word.text)
  )
@@ -3188,9 +3198,8 @@ func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
 func _remember_speech_report(cue: String) -> void:
  if microphone.recording == null or cue.is_empty():
   return
- var backend := str(analysis_engines.get_selected_metadata()) if analysis_engines.selected >= 0 else ""
  speech_report = {
-  "cue": cue, "summary": analysis_summary.text, "backend": backend,
+  "cue": cue, "summary": analysis_summary.text,
   "review_part": speech_review_part, "action": analysis_practice.text,
   "action_visible": analysis_practice.visible,
  }

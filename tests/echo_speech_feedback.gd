@@ -412,11 +412,12 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
    and panel.analysis_practice.visible, "Real paired worker results reach the plain-language review for the current word: " + panel.analysis_summary.text)
  _check_pair_report(panel)
  var lab_worker := int(panel.pronunciation.worker.get("pid", -1))
+ var idle_deadline := panel.pronunciation.expires
  panel._back()
  if lab_worker > 0:
-  await create_timer(0.15).timeout
-  _check(panel.pronunciation.worker.is_empty() and not OS.is_process_running(lab_worker),
-   "Returning to Decode Trail releases the idle worker while keeping both takes")
+  _check(panel.pronunciation.worker.get("pid", -1) == lab_worker and OS.is_process_running(lab_worker)
+   and panel.pronunciation.expires == idle_deadline and not panel.pronunciation.busy(),
+   "Returning to the same Decode Trail word keeps the idle worker and its original deadline")
  _check(panel.cursor == 0 and panel.revealed and panel.decode_compared == 1
   and panel.microphone.recording == latest and panel.microphone.previous_recording == first
   and panel.audio_reference.stream == null and _has_label(panel, "Practice “tab”, then say the whole word."),
@@ -428,10 +429,27 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
  _press(panel, "Review “let” in Decode Trail")
  _check(panel.cursor == 0 and _has_label(panel, "Practice “let”, then say the whole word.") and panel.decode_compared == 1,
   "The restored review action switches the highlighted part on the same turn")
+ if lab_worker > 0:
+  _press(panel, "Record another take")
+  var phases: Array[String] = []
+  var observe := func(phase: String, backend: String) -> void: phases.append(phase + ":" + backend)
+  panel.pronunciation.progress_changed.connect(observe)
+  _press(panel, "Analyze both takes")
+  await _wait_for_analysis(panel)
+  panel.pronunciation.progress_changed.disconnect(observe)
+  _check(panel.pronunciation.worker.get("pid", -1) == lab_worker
+   and phases == ["preparing:openpronounce", "decoding:openpronounce", "decoding:openpronounce"]
+   and "Latest take heard" in panel.analysis_summary.text,
+   "Reopening the same Decode Trail word reuses the worker instead of loading the model: " + str(phases))
+  panel._back()
  _press(panel, "Next word")
  _check(panel.cursor == 1 and panel.microphone.recording == null and panel.microphone.previous_recording == null
   and not panel.body.has_node("SpeechFeedbackRecap"),
   "Advancing releases both takes and their report before the new word")
+ if lab_worker > 0:
+  await create_timer(0.15).timeout
+  _check(panel.pronunciation.worker.is_empty() and not OS.is_process_running(lab_worker),
+   "Advancing from Decode Trail releases the worker")
  panel.simulate_listening = false
  AudioServer.set_bus_mute(0, original_mute)
 
@@ -492,9 +510,11 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  _press(panel, "Record another take")
  _check(panel.analysis_summary.text == summary and panel.analysis_practice.text == "Return to Decode Trail",
   "The accepted report returns without a rerun")
+ analyzer.thread = Thread.new()
+ analyzer.thread.start(func() -> void: pass)
  panel._back()
- _check(panel.microphone.recording == take and panel.body.has_node("SpeechFeedbackRecap"),
-  "Back from a reopened review keeps the earlier take and its report")
+ _check(not analyzer.busy() and panel.microphone.recording == take and panel.body.has_node("SpeechFeedbackRecap"),
+  "Returning to the word stops an active analysis and keeps the earlier take and report")
  panel.simulate_listening = true
  var original_mute := AudioServer.is_bus_mute(0)
  AudioServer.set_bus_mute(0, false)
@@ -647,6 +667,12 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
    panel.analysis_engines.item_selected.emit(option)
    user_backend = "compare"
    break
+ if not user_backend.is_empty():
+  panel._back()
+  _press(panel, "Record another take")
+  _check(panel.analysis_engines.get_selected_metadata() == user_backend and panel.speech_report.is_empty()
+   and panel.microphone.recording == first and not panel.pronunciation.busy(),
+   "The chosen recognizer survives a return to the same dictation word even without feedback")
  var heard := {"heard":"k æ t", "phones":["k", "æ", "t"]}
  panel._analysis_finished(heard)
  var first_summary := panel.analysis_summary.text
@@ -693,6 +719,8 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   panel.take_analysis_backend = "openpronounce"
   panel._analysis_finished({"takes":[heard, heard]})
  var paired_summary := panel.analysis_summary.text
+ var lab_worker := int(panel.pronunciation.worker.get("pid", -1))
+ var idle_deadline := panel.pronunciation.expires
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("Analysis timed out." in panel.analysis_summary.text and panel.analysis_summary.text.ends_with(paired_summary)
   and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation",
@@ -712,10 +740,18 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
  _check(panel.cursor == 0 and panel.feedback.text == result and panel.microphone.recording == latest
   and panel.microphone.previous_recording == first and panel.audio_reference.stream == null,
   "Back from the lab preserves both takes and the spelling result while stopping playback")
+ if lab_worker > 0:
+  _check(panel.pronunciation.worker.get("pid", -1) == lab_worker
+   and panel.pronunciation.expires == idle_deadline and not panel.pronunciation.busy(),
+   "The same Word Dictation result keeps the idle worker without extending its deadline")
 
  _press(panel, "Record another take")
  _check(panel.analysis_summary.text == paired_summary and panel.analysis_practice.visible,
   "Reopening after a failed retry restores both take results and the return action")
+ if lab_worker > 0:
+  _check(panel.pronunciation.worker.get("pid", -1) == lab_worker
+   and panel.analysis_engines.get_selected_metadata() == "openpronounce",
+   "Reopening the same dictation word keeps the selected recognizer and its worker")
  panel.microphone._begin(clip, true)
  panel._back()
  _check(panel.microphone.operation.is_empty() and panel.microphone.recording == latest
@@ -728,6 +764,10 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   and _has_button(panel, "Record this word") and panel.cursor == 0 and panel.feedback.text == result
   and not panel.body.has_node("SpeechFeedbackRecap"),
   "Clearing recordings also clears speech feedback and keeps the spelling result")
+ if lab_worker > 0:
+  await create_timer(0.15).timeout
+  _check(panel.pronunciation.worker.is_empty() and not OS.is_process_running(lab_worker),
+   "Clearing the dictation recordings releases the worker")
  _check(panel.correct == correct and panel.independent == independent and panel.journal.course.exposures == exposures,
   "Recording, replay and clearing do not change scores or exposures")
 
