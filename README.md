@@ -246,7 +246,7 @@ The picker shows each animal's actions. See the
 | --- | --- | --- | --- | --- |
 | Frogs and toads | Jump | Call | Catch a fly | Frog antics |
 | Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, lie down, and scratch |
-| Virginia opossum | Bound | Hiss | Sniff / eat berries | Cycle play dead and face grooming |
+| Virginia opossum | Bound | Hiss | Sniff / eat berries | Cycle play dead, face grooming, and gathering leaf bedding |
 | Painted turtle | Tuck on land / quick dive at the surface | Hiss and retract | Eat duckweed or pondweed | Stretch out and bask |
 | Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
 | Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
@@ -331,6 +331,9 @@ splashes in the shallows. At rest the opossum sniffs and pauses to listen.
 Press **A / V** to gape and hiss. Use **Y / F** to eat a nearby berry or sniff
 the ground for food. Move to end the search. Press **B / G** to play dead
 on land. It curls onto one side and slowly uncurls. Move to get up early.
+On the third **B / G** gesture, it gathers leaves and passes them under
+its body into a loop of its tail. Walk once the paws are back down, then
+press **B / G** to set the leaves down.
 The muskrat can also dive and surface with the right stick or **I / K**.
 Its hind feet alternate through each stroke while the forepaws tuck.
 Release movement to glide, or steer up a shallow bank to resume walking.

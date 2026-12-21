@@ -344,6 +344,12 @@ The next **B / G** gesture shifts the opossum onto its haunches to groom.
 It brings each front paw to its muzzle and wipes it across that cheek with a
 soft fur brush sound. Move or press **B / G** to set the paw down and resume
 walking. [Opossum grooming description](https://www.wildlifeservices.org/PDFS/TheOpossum.pdf#page=42).
+
+The third **B / G** gesture gathers dry leaves. The opossum lifts them with
+its mouth, passes them under its body with a forepaw and a hind paw, and winds
+its tail around them. Walk with the bundle or press **B / G** again to leave
+it on the ground. [Virginia opossum leaf-carrying observations](https://virginianaturalhistorysociety.com/wp-content/uploads/sites/28/2022/12/Ban_7_Pagels.pdf#page=1)
+and [trail-camera photo](https://northernwoodlands.org/this-week/november-week-two-2023).
 On dry ground, **B / G** settles the Midland painted turtle onto its lower
 shell with its hind legs stretched. It rests its neck between glances and
 basks until you move or press **B / G** again. The rear claws make a quiet

@@ -841,6 +841,10 @@ func request_action(action):
   if action_timer>0. or animal_avatar.animal.drink_blend>0.:
    action_timer=minf(action_timer,Wildlife.Retriever.DRINK_RECOVERY)
    return
+ if kind==&"Opossum" and action_name=="Wildlife_Bedding" and action_timer>0. and (
+  action in ["silly","jump","croak","catch_fly"]):
+  action_name="";action_timer=0.0
+  if action=="silly":return
  if kind==&"Opossum" and action_name=="Wildlife_Groom" and action in ["silly","jump"]:
   if action_timer>0. or animal_avatar.opossum_groom>0.:
    action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
@@ -1373,6 +1377,9 @@ func _physics_process(delta):
   action_timer = maxf(Wildlife.TURTLE_BASK_HOLD if holds_bask else 0.,action_timer-delta)
   if painted_turtle and action_name=="Wildlife_Play" and not holds_bask:
    action_timer = minf(action_timer,Wildlife.TURTLE_BASK_EXIT)
+  if opossum and action_name=="Wildlife_Bedding":
+   if mode=="LAND" and is_on_floor():action_timer = maxf(action_timer,Wildlife.OpossumBedding.CARRY_TIMER)
+   else:action_name="";action_timer=0.0
  _catch_update(delta)
  var m=controls.move;var aux=controls.auxiliary
  var remote=controls.velocity_active()
@@ -1393,7 +1400,9 @@ func _physics_process(delta):
    action_timer=minf(action_timer,Wildlife.OPOSSUM_SNIFF_EXIT)
   if action_name=="Wildlife_Groom" and wants_step:
    action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
-  if animal_avatar.opossum_roll>.01 or animal_avatar.opossum_groom>0.:
+  var gathering: bool = action_name=="Wildlife_Bedding" and action_timer>Wildlife.OpossumBedding.CARRY_TIMER
+  if gathering or animal_avatar.opossum_bedding.pack_weight>.03 or (
+   animal_avatar.opossum_roll>.01 or animal_avatar.opossum_groom>0.):
    m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if retriever and mode=="LAND":
   if action_name=="Wildlife_Down" and wants_step:

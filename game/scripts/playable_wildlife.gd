@@ -14,6 +14,7 @@ const PlayerModel = preload("res://scripts/playable_model.gd")
 const PlayerGrazer = preload("res://scripts/playable_grazer.gd")
 const PlayerRodent = preload("res://scripts/playable_rodent.gd")
 const GroundStride = preload("res://scripts/woodland_ground_stride.gd")
+const OpossumBedding := preload("res://scripts/woodland_opossum_bedding.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
@@ -98,7 +99,8 @@ const CONTROLS := {
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
   "feed":"Sniff / eat berries","feed_time":OPOSSUM_FEED_TIME,"call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
   "gestures":[["Wildlife_Play",OPOSSUM_FEINT_TIME,"Curl and play dead"],
-   ["Wildlife_Groom",OPOSSUM_GROOM_TIME,"Groom face"]],
+   ["Wildlife_Groom",OPOSSUM_GROOM_TIME,"Groom face"],
+   ["Wildlife_Bedding",OpossumBedding.DURATION,"Gather leaf bedding"]],
  },
  &"PaintedTurtle":{
   "x":"shell","swim":"dive","climb":false,"voice":"turtle-hiss",
@@ -296,6 +298,7 @@ var opossum_drop_voice: AudioStreamPlayer3D
 var opossum_grip_voices: Array[AudioStreamPlayer3D] = []
 var opossum_step_voices: Array[AudioStreamPlayer3D] = []
 var opossum_paddle_voice: AudioStreamPlayer3D
+var opossum_bedding: OpossumBedding
 var opossum_touchdowns := 0
 var opossum_recover := 0.0
 var opossum_groom := 0.0
@@ -511,6 +514,7 @@ func configure(index: int) -> void:
   ground_stride.fit(animal,feet,palms,id==&"PaintedTurtle")
   if id==&"Opossum":
    Land.ImportedOpossum.fit_spine(rig)
+   opossum_bedding = OpossumBedding.new(animal,rig)
    opossum_drop_voice = AudioStreamPlayer3D.new()
    opossum_drop_voice.name = "FlankContact"
    opossum_drop_voice.stream = OPOSSUM_FLANK_SOUND
@@ -693,6 +697,7 @@ func release_footholds() -> void:
  for voice in opossum_grip_voices:voice.stop()
  for voice in opossum_step_voices:voice.stop()
  if opossum_paddle_voice:opossum_paddle_voice.stop()
+ if opossum_bedding:opossum_bedding.reset()
  opossum_touchdowns = 0
  opossum_recover = 0.0
  opossum_groom = 0.
@@ -1556,6 +1561,9 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  var speed := Vector2(local.x,local.z).length()
  var climbing := mode=="CLIMB"
  var swimming := mode=="SWIM"
+ var dry := mode=="LAND" and not jumping and jump_sample<=0.
+ var bedding_probe := floor_probe if dry else Callable()
+ opossum_bedding.advance(delta,dry and action=="Wildlife_Bedding" and remaining>0.,remaining,bedding_probe)
  var pivot := turn*(1.0-smoothstep(.025,.16,speed)) if not climbing and not swimming else 0.0
  var effort := maxf(smoothstep(.015,.69,speed),.58*absf(pivot))
  var berry := action=="Wildlife_Feed" and remaining>0. and opossum_meal.is_finite() and mode in ["LAND","WADE"]
@@ -1705,6 +1713,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  if vault<=0.0:
   if berry:_pose_opossum_berry(remaining,body,head,jaw)
   if opossum_sniff>0.:_pose_opossum_sniff(body,head,floor_probe,prior_sniff)
+  opossum_bedding.pose_head(_opossum_mouth())
   if is_finite(depth) and depth>-.008:
    # The bank can pitch the nose below the surface ahead of the body.
    # Lift at the neck first, then carry the chest if the depth demands it.
@@ -1728,6 +1737,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
   if mode in ["LAND","WADE"]:opossum_touchdowns = contacts
   if swimming and opossum_front_float>.66:_sound_opossum_paddle(swim_advance,stroke.y)
   if opossum_groom>0.:_pose_opossum_groom(body,head,jaw,prior_groom)
+  opossum_bedding.pose_bundle(_opossum_mouth(),ground_stride,bedding_probe)
   return
  ground_stride.release()
  for index in feet.size():

@@ -1717,6 +1717,7 @@ func check_opossum(pilot: FrogPilot) -> void:
  key(KEY_W,false)
  check(absf(possum.animal.rotation.z)<.1,"Movement brings the opossum back onto its feet")
  await check_opossum_groom(pilot,possum)
+ await check_opossum_bedding(pilot,possum)
  pilot.reset_position()
  await wait(.20)
  var interrupted_drop := CallPlayback.new(possum.opossum_drop_voice)
@@ -2020,6 +2021,87 @@ func check_opossum_groom(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
  check(possum.opossum_groom<=.001 and pilot.position.distance_to(origin)<.006 and
   possum.ground_stride.legs.all(func(leg):return leg.stance),
   "The opossum settles back onto all four paws after grooming")
+
+
+func check_opossum_bedding(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
+ pilot.reset_position()
+ await wait(.26)
+ var nest := possum.opossum_bedding
+ var bundle := nest.bundle
+ var voice := CallPlayback.new(nest.voice)
+ var origin := pilot.position
+ var lifted := false
+ var used_forepaw := false
+ var used_hindpaw := false
+ var settled_paws := false
+ var fore: Node3D = possum.ground_stride.legs[0].palm
+ var hind: Node3D = possum.ground_stride.legs[1].palm
+ key(KEY_G);key(KEY_G,false)
+ for tick in 117:
+  await physics_frame
+  if not bundle.visible:continue
+  var age: float = nest.age
+  if age>.42 and age<.57:
+   lifted = lifted or bundle.global_position.distance_to(possum.opossum_mouth_position())<.043
+  if age>.72 and age<.93:
+   used_forepaw = used_forepaw or (not possum.ground_stride.legs[0].stance and (
+    bundle.global_position.distance_to(fore.global_position)<.055))
+  if age>1.05 and age<1.25:
+   used_hindpaw = used_hindpaw or (not possum.ground_stride.legs[1].stance and (
+    bundle.global_position.distance_to(hind.global_position)<.052))
+  if age>=1.62:settled_paws = possum.ground_stride.legs.all(func(leg):return leg.stance)
+ check(lifted and used_forepaw and used_hindpaw and voice.played(),
+  "The opossum lifts audible leaf bedding and passes it from its mouth to its front and hind paws")
+ var tail: Node3D = possum.rig.tail
+ var tip: Node3D = possum.rig.tail_links.back()
+ var anchor: Node3D = possum.rig.tail_links[floori(possum.rig.tail_links.size()*.56)]
+ check(settled_paws and pilot.position.distance_to(origin)<.007 and (
+  possum.animal.to_local(tip.global_position).z<possum.animal.to_local(anchor.global_position).z-.014) and (
+  bundle.global_position.distance_to(nest.carry_point())<.019) and is_equal_approx(pilot.action_timer,nest.CARRY_TIMER),
+  "The tail loops around the bundle while the paws return to the ground")
+ var worst_grip := 0.
+ var started := bundle.global_position
+ for tick in 60:
+  pilot.controls.remote_velocity=Vector4(0.,.31,0.,0.)
+  pilot.controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+  await physics_frame
+  worst_grip = maxf(worst_grip,bundle.global_position.distance_to(nest.carry_point()))
+ pilot.controls.neutralize()
+ await wait(.27)
+ check(pilot.mode=="LAND" and pilot.position.distance_to(origin)>.19 and bundle.global_position.distance_to(started)>.17
+  and bundle.visible and nest.tail_weight>.99 and worst_grip<.026,
+  "The opossum walks with its bundle held tightly in the tail (%.3f m largest offset)"%worst_grip)
+ var released := CallPlayback.new(nest.voice)
+ var before := bundle.global_position
+ key(KEY_G);key(KEY_G,false)
+ await wait(.36)
+ var ground := bundle.global_position
+ var hit: Dictionary = pilot.woodland.ground_hit(ground+Vector3.UP*.15,ground.y-.20,1,[pilot.get_rid()])
+ var still := true
+ for tick in 21:
+  pilot.controls.remote_velocity=Vector4(0.,.28,0.,0.)
+  pilot.controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+  await physics_frame
+  still = still and bundle.global_position.distance_to(ground)<.002
+ pilot.controls.neutralize()
+ check(not nest.active and nest.tail_weight<=.01 and bundle.visible and still and not hit.is_empty()
+  and ground.y-hit.position.y<.045 and before.y>=ground.y and released.played(),
+  "Releasing the bundle unwraps the tail and leaves the leaves on the ground with a rustle")
+ pilot.reset_position()
+ check(not bundle.visible and not nest.active,"Recovery clears the cosmetic bedding bundle")
+ await wait(.22)
+ var next_gesture := possum.gesture_index
+ possum.gesture_index = 2
+ key(KEY_G);key(KEY_G,false)
+ await wait(.20)
+ var ground_start := bundle.global_position
+ key(KEY_G);key(KEY_G,false)
+ await wait(.32)
+ check(pilot.action_timer<=0. and nest.tail_weight<=.001 and not nest.voice.playing
+  and bundle.global_position.distance_to(ground_start)<.009,
+  "Cancelling before pickup leaves the leaves on the ground without a pickup rustle")
+ possum.gesture_index = next_gesture
+ pilot.reset_position()
 
 
 func check_opossum_scull(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
