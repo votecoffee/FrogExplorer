@@ -700,6 +700,7 @@ func check_rodent_forager(avatar: Wildlife, name: String) -> void:
   var data := gait.visual.mesh.surface_get_arrays(0)
   expect(gait.sit>.96 and data[Mesh.ARRAY_CUSTOM0].size()==data[Mesh.ARRAY_VERTEX].size()*3,
    name+" rises into its original lookout pose")
+  check_groundhog_lookout(avatar)
  else:
   var raised := float(gait.quills.material_override.get_shader_parameter(&"raised"))
   expect(raised>.96 and gait.quills.multimesh.instance_count>70 and tail_swing>.09,
@@ -708,6 +709,34 @@ func check_rodent_forager(avatar: Wildlife, name: String) -> void:
   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
  expect(gait.sit<.12 and gait.quill_power<.12 and absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,
   name+" relaxes its display and paddles without dry contacts")
+
+
+func check_groundhog_lookout(avatar: Wildlife) -> void:
+ var gait := avatar.imported.forager
+ var driver := gait.lookout
+ var duration := Wildlife.Catalog.Models.ForagerMotion.GroundhogLookout.TIME
+ var contacts := {}
+ var left := false
+ var right := false
+ var landing := false
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ for tick in 138:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",maxf(0.,duration-.016*tick))
+  left = left or gait.sit>.92 and driver.scan.x<-.34 and driver.nose_at().x>.085
+  right = right or gait.sit>.92 and driver.scan.x>.34 and driver.nose_at().x<-.085
+  landing = landing or driver.forelegs.y-driver.forelegs.x>.14
+  if driver.contact>=0 and driver.voice.playing:
+   contacts[driver.contact] = driver.voice.position
+ expect(left and right and landing and gait.sit<.01 and driver.scan.length()<.02,
+  "the groundhog scans both sides while upright, then lowers its forepaws in order")
+ expect(contacts.size()==4 and contacts[0].x>.08 and contacts[1].x<-.08 and
+  contacts[2].x<0. and contacts[3].x>0. and absf(contacts[2].y-gait.floor_y)<.001,
+  "the groundhog sounds two sniffs at its turning muzzle and two forepaw contacts on the ground")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-.63)
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Display",duration-.65)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-1.16)
+ expect(driver.age<0. and driver.contact<0 and not driver.voice.playing,
+  "movement interrupts the groundhog lookout without replaying the second sniff")
 
 
 func check_cervid_pose(avatar: Wildlife, name: String) -> void:

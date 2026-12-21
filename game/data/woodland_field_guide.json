@@ -8929,6 +8929,16 @@
         },
         {
           "type": "text",
+          "title": "Lookout",
+          "text": "Groundhogs can pause while feeding and stand on their hind feet to check for predators. Stop on land and use Lookout to see the groundhog lift its forepaws, sniff and scan from side to side."
+        },
+        {
+          "type": "link",
+          "title": "University of Maryland Extension · Woodchuck behavior",
+          "url": "https://www.extension.umd.edu/resource/woodland-wildlife-spotlight-woodchuck"
+        },
+        {
+          "type": "text",
           "title": "Calls",
           "text": "A groundhog may rise toward a lookout posture and give a sharp whistle before it runs for cover."
         },

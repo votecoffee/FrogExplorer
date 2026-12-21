@@ -753,7 +753,11 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    warning.x = signal_power
   var distance := pace*span*1.75*delta if climbing else speed*delta
   var gesture := 0. if forager.raccoon and climbing else display
-  forager.sample(delta,distance,planted or climbing,feed,gesture,warning,paddle,Vector2(jump,float(jumping)))
+  var lookout_age := -1.
+  if forager.lookout:
+   var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.14
+   lookout_age = forager.lookout.player_age(action=="Wildlife_Display" and left>0.,ready,left)
+  forager.sample(delta,distance,planted or climbing,feed,gesture,warning,paddle,Vector2(jump,float(jumping)),lookout_age)
   bounce = 0.
   pitch *= float(swimming)
   yaw = 0.

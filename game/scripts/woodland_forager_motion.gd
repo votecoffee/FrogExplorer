@@ -4,6 +4,7 @@ const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
 const Quills := preload("res://scripts/woodland_porcupine_quills.gd")
 const RaccoonProbe := preload("res://scripts/woodland_raccoon_probe.gd")
+const GroundhogLookout := preload("res://scripts/woodland_groundhog_lookout.gd")
 const GROUNDHOG := 1
 const PORCUPINE := 2
 const BEAR := "black-bear"
@@ -76,6 +77,7 @@ var sit := 0.
 var quill_power := 0.
 var quills: MultiMeshInstance3D
 var raccoon: RaccoonProbe
+var lookout: GroundhogLookout
 var chew_sound: AudioStreamPlayer3D
 var chewing := false
 
@@ -118,6 +120,10 @@ func bind(model: MeshInstance3D, source: String) -> void:
  voice.max_distance = 5.5
  voice.unit_size = .64
  visual.add_child(voice)
+ if rodent==GROUNDHOG:
+  lookout = GroundhogLookout.new()
+  var fore: Vector4 = fit.fore
+  lookout.bind(model,Vector3(fore.x,floor_y,fore.y),leaf_step)
  if source==RaccoonProbe.SOURCE:
   raccoon = RaccoonProbe.new()
   raccoon.bind(visual,fit.fore,floor_y,voice)
@@ -125,7 +131,7 @@ func bind(model: MeshInstance3D, source: String) -> void:
 
 
 func sample(delta: float, distance: float, planted: bool, feeding: float, gesture: float,
-  alert := Vector2.ZERO, swim := Vector2(0.,-1.), leap := Vector2.ZERO) -> void:
+  alert := Vector2.ZERO, swim := Vector2(0.,-1.), leap := Vector2.ZERO, lookout_age := -1.) -> void:
  clock += delta
  var skunk: bool = fit.skunk
  var speed := distance/(maxf(delta,.001)*mesh_scale)
@@ -146,7 +152,8 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
  if raccoon:raccoon.sample(delta,gesture*stationary)
  elif not skunk and rodent==0 and not bear:raised_paw = gesture*stationary
  if rodent==GROUNDHOG:
-  sit = move_toward(sit,maxf(gesture,alert.x*.92)*stationary,delta*(5.9 if stationary>.7 else 10.))
+  lookout.sample(delta,lookout_age if stationary>.88 and swim.y<0. and alert.x<.05 else -1.)
+  sit = move_toward(sit,maxf(lookout.height,alert.x*.92)*stationary,delta*(5.9 if stationary>.7 else 10.))
  if rodent==PORCUPINE:
   quill_power = move_toward(quill_power,maxf(alert.x,gesture),delta*6.7)
  forage = move_toward(forage,feeding*stationary,delta*7.)
@@ -212,6 +219,8 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
  if rodent==GROUNDHOG:
   head = Vector2(.46*forage-.12*warning,.055*sway+.085*sin(clock*7.3)*forage)
   coat.set_shader_parameter(&"groundhog_sit",sit)
+  coat.set_shader_parameter(&"groundhog_watch",lookout.scan)
+  coat.set_shader_parameter(&"groundhog_paw_sit",lookout.forelegs if lookout.age>=0. else Vector2(sit,sit))
  if rodent==PORCUPINE:
   chest += Vector2(.025,.048)*absf(sway)
   head = Vector2(.41*forage+.095*quill_power,.059*sway)

@@ -564,6 +564,26 @@ func _check_red_squirrel(npc: Node3D) -> void:
   "the squirrel raises its cone again after the observer leaves")
 
 
+func _check_groundhog_lookout(npc: Node3D) -> void:
+ npc.rest = 3.8
+ npc.forage_until = npc.seconds+3.8
+ npc.groundhog_next_lookout = npc.seconds+.32
+ var driver: RefCounted = npc.forager.lookout
+ var origin: Vector3 = npc.body.position
+ var sniffed := false
+ var upright := false
+ for tick in 48:
+  _advance(npc,1)
+  sniffed = sniffed or (driver.contact==0 and driver.voice.playing)
+  upright = upright or (npc.activity==&"watching" and npc.forager.sit>.94 and driver.scan.x<-.31)
+ _check(sniffed and upright and npc.body.position.is_equal_approx(origin) and not npc.forager.chewing,
+  "a feeding groundhog stops in place to stand, scan, and sniff")
+ _near(npc)
+ _advance(npc,3)
+ _check(driver.age<0. and driver.contact<0 and not driver.voice.playing and npc.mammal_voice.playing,
+  "a startled groundhog breaks off its quiet lookout and gives its warning whistle")
+
+
 func _check_otter(npc: Node3D) -> void:
  npc.seconds = 0.0
  npc.rest = 20.0
@@ -775,6 +795,7 @@ func _run() -> void:
   if source in ["raccoon","striped-skunk"]:_check_forager_pause(stage,source)
   if source=="raccoon":_check_raccoon_shallows(stage)
   if source in ["groundhog","north-american-porcupine"]:_check_cropping(stage,source)
+  if source=="groundhog":_check_groundhog_lookout(_create(stage,source))
   if source=="field-mouse":
    var threshold_mouse := _create(stage,source)
    _advance(threshold_mouse,1)

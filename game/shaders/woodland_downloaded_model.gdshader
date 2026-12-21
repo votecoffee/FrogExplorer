@@ -237,6 +237,8 @@ uniform vec2 forager_head;
 uniform vec2 forager_tail_pose;
 uniform int rodent_form;
 uniform float groundhog_sit;
+uniform vec2 groundhog_watch;
+uniform vec2 groundhog_paw_sit;
 uniform vec3 forager_mouth;
 uniform float forager_chew;
 uniform vec4 woodpecker_neck;
@@ -1281,12 +1283,23 @@ void vertex() {
    vec3 upright = CUSTOM0.xyz;
    vec3 up_normal = CUSTOM1.xyz;
    float watch = smoothstep(0.23,0.61,upright.y);
-   float flick = -0.18*call_lift*watch;
+   float flick = (groundhog_watch.y-0.18*call_lift)*watch;
+   float scan = groundhog_watch.x*watch;
    vec2 snout = vec2(0.59,-0.039);
    upright.yz = rotated(upright.yz-snout,flick)+snout;
    up_normal.yz = rotated(up_normal.yz,flick);
-   VERTEX = mix(VERTEX,upright,groundhog_sit);
-   NORMAL = normalize(mix(NORMAL,up_normal,groundhog_sit));
+   upright.xz = rotated(upright.xz-vec2(0.0,snout.y),scan)+vec2(0.0,snout.y);
+   up_normal.xz = rotated(up_normal.xz,scan);
+   float paw_mask = smoothstep(0.197,0.254,abs(CUSTOM0.x))*smoothstep(-0.045,0.010,CUSTOM0.z)*
+    (1.0-smoothstep(0.167,0.317,CUSTOM0.y))*smoothstep(-0.20,-0.06,CUSTOM0.y);
+   float paw_sit = mix(groundhog_paw_sit.x,groundhog_paw_sit.y,step(0.0,CUSTOM0.x));
+   // Blend each original wrist as its paw comes down onto the walking sole.
+   vec2 wrist = vec2(0.111,-0.038);
+   upright.yz = rotated(upright.yz-wrist,-0.37*paw_mask*paw_sit)+wrist;
+   up_normal.yz = rotated(up_normal.yz,-0.37*paw_mask*paw_sit);
+   float upright_mix = mix(groundhog_sit,paw_sit,paw_mask);
+   VERTEX = mix(VERTEX,upright,upright_mix);
+   NORMAL = normalize(mix(NORMAL,up_normal,upright_mix));
    TANGENT = normalize(TANGENT-NORMAL*dot(TANGENT,NORMAL));
    BINORMAL = normalize(cross(NORMAL,TANGENT));
   }

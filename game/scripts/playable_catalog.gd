@@ -25,7 +25,7 @@ const LAND := {
  "red-squirrel":[1.62,"Trill","Turn spruce cone","Flick tail"],
  "fox-squirrel":[1.54,"Chatter","Gnaw acorn","Check behind"],
  "field-mouse":[1.35,"Squeak","Nibble seeds","Stand alert"],
- "groundhog":[1.02,"Whistle","Crop grass","Sniff the wind"],
+ "groundhog":[1.02,"Whistle","Crop grass","Lookout"],
  "north-american-beaver":[.92,"Gnaw","Strip bark","Slap tail"],
  "north-american-porcupine":[.72,"Chatter teeth","Browse","Raise quills"],
  "pine-marten":[1.69,"Chatter","Sniff","Arch back"],
@@ -151,6 +151,7 @@ static func entries() -> Array:
    if id==Models.CanidGait.FoxPounce.SOURCE:controls.primary = "Pounce / Jump"
    if id==Models.ForagerMotion.RaccoonProbe.SOURCE:
     controls.gestures[0][1] = Models.ForagerMotion.RaccoonProbe.SEARCH_TIME
+   if id=="groundhog":controls.gestures[0][1] = Models.ForagerMotion.GroundhogLookout.TIME
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
    if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
    if id==CraneMotion.SOURCE:controls.gestures[0][1] = CraneMotion.BOW_TIME

@@ -65,6 +65,7 @@ var crane: CraneMotion
 var owl: OwlMotion
 var crane_meal := -1.
 var crane_next_bow := 19.
+var groundhog_next_lookout := 10.
 var forage_until := 0.
 var raptor_pose := false
 var falcon: FalconPerch
@@ -883,7 +884,11 @@ func _pose(delta: float) -> void:
       warning.x = 1.-smoothstep(.59,1.04,body.global_position.distance_to(observer_position))
      elif forager.bear:
       warning = Vector2(.64*float(reaction_time>0.0),float(coat.get_shader_parameter(&"call_lift")))
-     forager.sample(delta,travel_step,supported,0. if forager.raccoon else forage,forage if forager.raccoon else 0.,warning)
+     var lookout_age := _groundhog_lookout_age(delta,can_feed) if forager.lookout else -1.
+     if lookout_age>=0.:forage = 0.
+     forager.sample(delta,travel_step,supported,0. if forager.raccoon else forage,forage if forager.raccoon else 0.,
+      warning,Vector2(0.,-1.),Vector2.ZERO,lookout_age)
+     if forager.lookout and forager.lookout.age>=0.:activity = &"watching"
      if forager.raccoon:forager.raccoon.contacts(delta,water_at)
      if forager.bear:mammal_voice.global_position = visual.to_global(forager.bear_muzzle())
      forager.footfall()
@@ -1070,6 +1075,20 @@ func _pose_canid_pounce(delta: float, phase: float) -> void:
   coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
+
+
+func _groundhog_lookout_age(delta: float, calm: bool) -> float:
+ if not calm or not supported or not body.is_visible_in_tree():
+  return -1.
+ var duration := Models.ForagerMotion.GroundhogLookout.TIME
+ if forager.lookout.age>=0.:
+  var age := forager.lookout.age+delta
+  return age if age<duration else -1.
+ var forage_left := forage_until-seconds
+ if seconds>=groundhog_next_lookout and rest>duration and forage_left>duration:
+  groundhog_next_lookout = seconds+random.randf_range(12.,21.)
+  return 0.
+ return -1.
 
 
 func _crane_bow_age(delta: float) -> float:

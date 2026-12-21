@@ -69,8 +69,10 @@ toward a disturbance before giving its warning.
 See [Indiana DNR on raccoon forepaw use](https://www.in.gov/dnr/fish-and-wildlife/wildlife-resources/animals/raccoon/)
 and [Washington Fish and Wildlife on skunk warnings](https://wdfw.wa.gov/species-habitats/living/species-facts/skunks).
 
-The groundhog walks on all four fitted feet and rises into its original
-upright lookout pose on **B / G**. Use **Y / F** to see it crop grass or the
+The groundhog walks on all four fitted feet. Stop on land and press
+**B / G** to see it rise onto its hind feet, sniff to either side, and
+set its forepaws back down one at a time. Residents also pause during
+feeding to scan their surroundings. Use **Y / F** to see it crop grass or the
 porcupine browse. The porcupine's quills lie along its coat at ease and rise
 during its warning display. Both models have positional footfalls and
 feeding sounds. See [Pennsylvania Game Commission on woodchucks](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/woodchuck)
