@@ -414,6 +414,7 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
  _press(panel, "Hear both takes")
  _check(panel.audio_reference.stream == first and panel.queued_reference == latest,
   "Paired playback uses the two actual takes in order")
+ _check_latest_take_feedback(panel, first, latest)
  if "--with-models" in OS.get_cmdline_user_args():
   _check(panel.take_analysis_button.visible and not panel.take_analysis_button.disabled,
    "The existing analysis action accepts both retained recordings")
@@ -477,6 +478,7 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  await _record_fixture(panel, clip)
  var take: AudioStreamWAV = panel.microphone.recording
  _check_alternate_recognizer_prompt(panel, earlier, take)
+ panel._clear_analysis(panel.analysis_target)
  var compare_index := -1
  for index_option in panel.analysis_engines.item_count:
   if panel.analysis_engines.get_item_metadata(index_option) == "compare":
@@ -603,6 +605,37 @@ func _check_alternate_recognizer_prompt(panel: ListeningPanel, earlier: AudioStr
  _check(not panel.retry_openpronounce.visible, "Compare both does not offer to run the compact recognizer again")
  panel.speech_backend = backend
  panel.openpronounce_index = open_index
+
+func _check_latest_take_feedback(panel: ListeningPanel, first: AudioStreamWAV, latest: AudioStreamWAV) -> void:
+ var clear := {"heard":"t æ b l ə d", "phones":["t", "æ", "b", "l", "ə", "d"]}
+ var unclear := {"heard":"t æ b l ə ?", "phones":["t", "æ", "b", "l", "ə", "?"]}
+ panel.take_analysis_backend = "openpronounce"
+ panel._analysis_finished({"takes":[clear, unclear]})
+ _check("could not compare" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
+  and panel.speech_report.is_empty() and not panel.analysis_practice.visible,
+  "Only an earlier usable take gives no practice cue for the latest recording")
+
+ panel.take_analysis_backend = "openpronounce"
+ panel._analysis_finished({"takes":[unclear, clear]})
+ var summary := panel.analysis_summary.text
+ _check(summary.begins_with("The model could not compare the two takes.")
+  and "Use the latest take for this practice." in summary and "whole word" in summary
+  and "? marks an unclear sound" in summary and panel.speech_review_part == -1
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Decode Trail",
+  "A clear latest take alone opens whole-word practice without making a comparison or suggesting a syllable")
+ var worker_run := panel.pronunciation.run_number
+ _press(panel, "Return to Decode Trail")
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(panel.mode == "syllables" and panel.cursor == 0 and panel.decode_compared == 1
+  and recap != null and "latest take" in recap.text
+  and _has_label(panel, "Practice “tab”, then say the whole word.")
+  and panel.microphone.previous_recording == first and panel.microphone.recording == latest,
+  "Latest-only feedback follows both recordings back to the same Decode Trail word and keeps its existing review")
+ _press(panel, "Record another take")
+ _check(panel.analysis_summary.text == summary and panel.analysis_practice.text == "Return to Decode Trail"
+  and panel.pronunciation.run_number == worker_run and panel.hear_both_takes.visible,
+  "Reopening shows the usable latest-take report without running the analyzer again")
+ panel._clear_analysis(panel.analysis_target)
 
 func _check_pair_report(panel: ListeningPanel) -> void:
  var example := {"heard":"t æ b l ə t", "phones":["t", "æ", "b", "l", "ə", "t"]}
@@ -780,6 +813,17 @@ func _check_dictation_retakes(panel: ListeningPanel) -> void:
   and not panel.hear_both_takes.disabled, "A retake made after returning to spelling enables paired playback")
  _press(panel, "Hear both takes")
  _check(panel.audio_reference.stream == first and panel.queued_reference == latest, "Word Dictation plays both takes in order")
+ panel.take_analysis_backend = "openpronounce"
+ panel._analysis_finished({"takes":[{"error":"No speech sounds detected."}, heard]})
+ _check(panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Word Dictation",
+  "A clear latest take brings a whole-word cue to the original spelling result")
+ _press(panel, "Return to Word Dictation")
+ recap = panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(panel.cursor == 0 and panel.feedback.text == result and recap != null
+  and "latest take" in recap.text and panel.microphone.recording == latest,
+  "Latest-only feedback preserves the spelling response and returns the latest recording")
+ _press(panel, "Record another take")
+ panel._clear_analysis(panel.analysis_target)
  if "--with-models" in OS.get_cmdline_user_args():
   for option in panel.analysis_engines.item_count:
    if panel.analysis_engines.get_item_metadata(option) == "openpronounce":
