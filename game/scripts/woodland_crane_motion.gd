@@ -2,6 +2,8 @@ extends RefCounted
 ## Contact, leg and neck landmarks on the original Sandhill crane. +Z is forward.
 const SOURCE := "sandhill-crane"
 const FEED_TIME := 1.36
+const BOW_TIME := 1.72
+const WING_RUSTLES := [.603,1.239]
 const HIP := Vector2(-.140,-.057)
 const HOCK := Vector2(-.414,-.081)
 const ANKLE := Vector2(-.861,-.051)
@@ -17,11 +19,13 @@ const Gait := preload("res://scripts/woodland_canid_gait.gd")
 const Audio := preload("res://scripts/playable_grazer.gd")
 const WATER_STEP := preload("res://assets/audio/pond_plip.tres")
 static var leaf: AudioStreamWAV
+static var feather_rustle: AudioStreamWAV
 
 var visual: MeshInstance3D
 var coat: ShaderMaterial
 var step_voice: AudioStreamPlayer3D
 var probe_voice: AudioStreamPlayer3D
+var wing_voice: AudioStreamPlayer3D
 var size: float
 var clock := 0.
 var cycle := 0.
@@ -36,6 +40,11 @@ var probe_tap := false
 var previous_meal := -1.
 var legs := [Vector4.ZERO,Vector4.ZERO]
 var toes := Vector2.ZERO
+var bow_age := -1.
+var bow_pose := Vector4.ZERO
+var wing_contact := -1
+var bow_requested := false
+var bow_armed := false
 
 
 func bind(model: MeshInstance3D) -> void:
@@ -57,10 +66,23 @@ func bind(model: MeshInstance3D) -> void:
  probe_voice.pitch_scale = 1.28
  probe_voice.volume_db = -34.
  visual.add_child(probe_voice)
- sample(0.,0.,false,-1.,0.,0.)
+ if feather_rustle==null:feather_rustle = _feather_rustle()
+ wing_voice = AudioStreamPlayer3D.new()
+ wing_voice.name = "CraneWingRustle"
+ wing_voice.stream = feather_rustle
+ wing_voice.unit_size = .48
+ wing_voice.max_distance = 5.4
+ visual.add_child(wing_voice)
+ sample(0.,0.,false,-1.,-1.,0.)
 
 
-func sample(delta: float, distance: float, flight: bool, meal: float, display: float,
+func player_bow(requested: bool, planted: bool, left: float) -> float:
+ bow_armed = requested and planted and (bow_armed or not bow_requested)
+ bow_requested = requested
+ return BOW_TIME-left if bow_armed else -1.
+
+
+func sample(delta: float, distance: float, flight: bool, meal: float, display_age: float,
   cue: float, depth := 0., wary := 0.) -> void:
  clock += delta
  var speed := distance/(size*maxf(.001,delta))
@@ -75,18 +97,20 @@ func sample(delta: float, distance: float, flight: bool, meal: float, display: f
  var feeding := meal>=0. and meal<1.19
  var reach := maxf(_reach(meal,REACHES[0]),_reach(meal,REACHES[1])) if feeding else 0.
  var station := gripping*(1.-airborne)
+ _sample_bow(delta,display_age if station>.80 and not flight else -1.)
  var probe := reach*station*(1.-.64*cue)
  # The bill stops at the water surface on the way down through the shallows.
  probe *= 1.-minf(.27,.624*depth/size)
- var bow := display*station*.55
+ var bow := .90*bow_pose.x*(1.-minf(.17,.55*depth/size))
  var dip := maxf(probe,bow)
  hip_shift = -.266*dip+.020*cos(2.*TAU*cycle)*effort-.020*airborne
  spine = Vector4(.70*dip+.125*airborne,1.40*dip+.76*airborne,.61*dip+.30*airborne,hip_shift)
- head = Vector4(-1.27*dip-1.29*airborne-.25*cue+.032*sin(clock*2.2)*(1.-dip),
+ head = Vector4(-1.27*dip-1.29*airborne-.25*cue+.032*sin(clock*2.2)*(1.-dip)+.27*bow_pose.y,
   (.245*wary+.086*sin(clock*2.31)*(1.-dip))*(1.-airborne), .45*cue+.05*probe,
   .038*cos(TAU*cycle)*effort*(1.-dip))
  coat.set_shader_parameter(&"crane_spine",spine)
  coat.set_shader_parameter(&"crane_head",head)
+ coat.set_shader_parameter(&"crane_display_wings",Vector2(bow_pose.z,bow_pose.w))
  plant = -1
  for side in 2:
   var offset := float(side)*.50
@@ -122,6 +146,59 @@ func sample(delta: float, distance: float, flight: bool, meal: float, display: f
   probe_voice.position = mouth
   probe_voice.play()
  previous_meal = meal
+
+
+func _sample_bow(delta: float, age: float) -> void:
+ wing_contact = -1
+ if age<0. or age>=BOW_TIME:
+  if bow_age>=0. and bow_age<BOW_TIME-.13:wing_voice.stop()
+  bow_age = -1.
+  bow_pose = bow_pose.lerp(Vector4.ZERO,minf(1.,delta*15.))
+  if bow_pose.length_squared()<.00001:bow_pose = Vector4.ZERO
+  return
+ var bow := _pulse(age,.82,.405,.485)
+ var pump := _pulse(age,.19,.14,.16)-.47*_pulse(age,1.365,.19,.24)
+ var left := _pulse(age,.81,.39,.58)
+ var right := _pulse(age,.866,.41,.55)
+ bow_pose = Vector4(bow,pump,left,right)
+ var prior := maxf(0.,bow_age)
+ bow_age = age
+ for index in WING_RUSTLES.size():
+  var onset: float = WING_RUSTLES[index]
+  if prior<onset and age>=onset and age-onset<.11:
+   wing_contact = index
+   if visual.is_visible_in_tree():
+    wing_voice.position = SHOULDER+Vector3(-.24 if index==0 else .22,-.14,-.23)
+    wing_voice.pitch_scale = 1.06 if index==0 else .84
+    wing_voice.volume_db = -30. if index==0 else -35.
+    wing_voice.play()
+
+
+static func _pulse(age: float, peak: float, rise: float, fall: float) -> float:
+ return smoothstep(peak-rise,peak,age)*(1.-smoothstep(peak+.04,peak+fall,age))
+
+
+static func _feather_rustle() -> AudioStreamWAV:
+ const RATE := 24000
+ const DURATION := .205
+ var n := roundi(RATE*DURATION)
+ var data := PackedByteArray()
+ data.resize(n*2)
+ var noise := RandomNumberGenerator.new()
+ noise.seed = 7216
+ var air := 0.
+ var soft := 0.
+ for i in n:
+  var t := float(i)/RATE
+  air = lerpf(air,noise.randf_range(-1.,1.),.32)
+  soft = lerpf(soft,air,.092)
+  var brush := _pulse(t,.051,.051,.105)+.52*_pulse(t,.105,.039,.100)
+  data.encode_s16(2*i,roundi(brush*(air-.75*soft)*12700.))
+ var clip := AudioStreamWAV.new()
+ clip.format = AudioStreamWAV.FORMAT_16_BITS
+ clip.mix_rate = RATE
+ clip.data = data
+ return clip
 
 
 func toe_point(side: int) -> Vector3:

@@ -33,6 +33,7 @@ uniform vec3 owl_left;
 uniform vec3 owl_right;
 uniform float owl_tufts;
 uniform bool crane_fit;
+uniform vec2 crane_display_wings;
 uniform vec4 crane_spine;
 uniform vec4 crane_head;
 uniform vec4 crane_leg_l;
@@ -1712,6 +1713,19 @@ void vertex() {
   float throat_mask = smoothstep(0.218,0.529,original.y)*smoothstep(0.075,0.251,original.z);
   float mandible = smoothstep(0.388,0.576,original.z)*(1.0-smoothstep(0.761,0.801,original.y));
   float gape_pitch = mandible*crane_head.z;
+  // Unfold the outer feather tract of the source wing from its shoulder.
+  float wing_side = side*2.0-1.0;
+  float wing_mask = smoothstep(0.117,0.247,abs(original.x))*
+   smoothstep(-0.188,-0.004,original.y)*(1.0-smoothstep(0.236,0.409,original.y))*
+   smoothstep(-0.875,-0.571,original.z)*(1.0-smoothstep(-0.045,0.224,original.z));
+  float fan = mix(crane_display_wings.x,crane_display_wings.y,side)*wing_mask;
+  float fan_yaw = wing_side*fan*1.08;
+  vec2 wing_root = vec2(wing_side*0.139,-0.037);
+  VERTEX.xz = rotated(VERTEX.xz-wing_root,fan_yaw)+wing_root;
+  VERTEX.y += 0.315*fan;
+  NORMAL.xz = rotated(NORMAL.xz,fan_yaw);
+  TANGENT.xz = rotated(TANGENT.xz,fan_yaw);
+  BINORMAL.xz = rotated(BINORMAL.xz,fan_yaw);
   VERTEX.yz = rotated(VERTEX.yz-vec2(0.778,0.396),gape_pitch)+vec2(0.778,0.396);
   VERTEX.yz = rotated(VERTEX.yz-cranium,crane_head.x*skull_mask)+cranium;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,cranium.y),crane_head.y*skull_mask)+vec2(0.0,cranium.y);

@@ -10000,6 +10000,16 @@
         },
         {
           "type": "text",
+          "title": "Dancing",
+          "text": "In a dance display, cranes pump their heads, bow with wings spread and can leap into the air. While standing still, try Wing bow to see the grounded part of the display."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab · Sandhill crane displays",
+          "url": "https://www.allaboutbirds.org/guide/Sandhill_Crane/id"
+        },
+        {
+          "type": "text",
           "title": "Calls",
           "text": "A ringing, rattling trumpet can carry far. Pairs may call together."
         },

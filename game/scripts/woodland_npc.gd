@@ -64,6 +64,7 @@ var beaver: BeaverMotion
 var crane: CraneMotion
 var owl: OwlMotion
 var crane_meal := -1.
+var crane_next_bow := 19.
 var forage_until := 0.
 var raptor_pose := false
 var falcon: FalconPerch
@@ -428,7 +429,7 @@ func _advance_bird_voice(delta: float) -> void:
  var cruising := activity in [&"flying",&"gliding"]
  var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
  var submerged := is_instance_valid(waterfowl) and waterfowl.submerged
- var feeding_now := quail_dust_age>=0. or (is_instance_valid(waterfowl) and waterfowl.active()) or (
+ var feeding_now := quail_dust_age>=0. or (crane!=null and crane.bow_age>=0.) or (is_instance_valid(waterfowl) and waterfowl.active()) or (
   falcon!=null and falcon.resident_feeding(seconds) and reaction_time<=0.)
  bird_call_lift = bird_voice.advance(delta,reaction_time>0.0 and not submerged,
   audible and not submerged and not feeding_now,activity==&"resting")
@@ -970,9 +971,11 @@ func _pose(delta: float) -> void:
    var position := body.global_position
    var level := float(water_at.call(position.x,position.z)) if water_at.is_valid() else -INF
    var depth := maxf(0.,level-position.y)
-   var feeding := activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not bird_voice.playing
+   var bow_age := _crane_bow_age(delta)
+   var feeding := bow_age<0. and activity==&"resting" and reaction_time<=0.0 and seconds<forage_until and not bird_voice.playing
    crane_meal = fposmod(maxf(0.,crane_meal)+delta,1.63) if feeding else -1.
-   crane.sample(delta,travel_step,false,crane_meal,0.,bird_call_lift,depth,alert_turn)
+   crane.sample(delta,travel_step,false,crane_meal,bow_age,bird_call_lift,depth,alert_turn)
+   if crane.bow_age>=0.:activity = &"bowing"
    bird_voice.global_position = visual.to_global(crane.mouth)
   Models.NIBBLE:
    feeding_focus = move_toward(feeding_focus,0.0 if activity==&"alert" else 1.0,delta*3.5)
@@ -1067,6 +1070,19 @@ func _pose_canid_pounce(delta: float, phase: float) -> void:
   coat.set_shader_parameter(&"coyote_pose",Vector4(coyote_trot,tuck,.17*listen+.37*sniff,pitch))
  if airborne:
   coat.set_shader_parameter(&"motion_weight",0.0)
+
+
+func _crane_bow_age(delta: float) -> float:
+ if not supported or not body.is_visible_in_tree() or activity!=&"resting" or reaction_time>0. or bird_voice.playing:
+  return -1.
+ var duration := CraneMotion.BOW_TIME
+ if crane.bow_age>=0.:
+  var age := crane.bow_age+delta
+  return age if age<duration else -1.
+ if seconds>=crane_next_bow and rest>duration:
+  crane_next_bow = seconds+random.randf_range(20.,34.)
+  return 0.
+ return -1.
 
 
 func _quail_dust_bath(delta: float) -> void:

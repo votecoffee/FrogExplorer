@@ -146,6 +146,11 @@ A resident crane also probes during stops between wading steps.
 See [U.S. Fish and Wildlife Service on crane probing](https://www.fws.gov/species/sandhill-crane-grus-canadensis)
 and [Smithsonian's National Zoo on crane flight](https://nationalzoo.si.edu/animals/sandhill-crane).
 
+Stand still and press **B / G** for the crane’s wing bow. It pumps its
+head, dips its bill and fans its wings with a soft feather rustle. The
+resident can bow during a quiet pause between steps.
+[Cornell Lab on Sandhill crane displays](https://www.allaboutbirds.org/guide/Sandhill_Crane/id)
+
 The American barn owl and Eastern screech owl use the faces, bills,
 talons and tails of their original models. **B / G** makes each owl
 turn its head while its feet stay planted. The barn owl tilts its head

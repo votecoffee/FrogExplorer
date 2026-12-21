@@ -590,7 +590,9 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     cue = Catalog.Songs.note_accent(notes,sound_duration-left)
    var meal := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
    var depth := clampf(water_depth,0.,.26) if is_finite(water_depth) else (.10 if mode=="WADE" else 0.)
-   crane.sample(delta,speed*delta,flying,meal,display,cue,depth)
+   var planted := not jumping and mode in ["LAND","WADE"] and speed<crane.size*.13
+   var bow_age := crane.player_bow(action=="Wildlife_Display" and left>0.,planted,left)
+   crane.sample(delta,speed*delta,flying,meal,bow_age,cue,depth)
    pitch = 0.
    yaw = 0.
   Models.NIBBLE:

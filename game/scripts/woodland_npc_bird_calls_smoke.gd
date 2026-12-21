@@ -119,6 +119,30 @@ func _test_crane_probe(npc: Node3D) -> void:
  _check(npc.crane_meal<0. and not crane.probe_tap,"the crane ends its probe on an approach")
 
 
+func _test_crane_bow(npc: Node3D) -> void:
+ var crane: RefCounted = npc.crane
+ npc.rest = 3.
+ npc.forage_until = npc.seconds+3.
+ npc.crane_next_bow = npc.seconds
+ npc.bird_voice.next_call = 18.
+ _advance(npc,1)
+ var at: Vector3 = npc.body.position
+ var stayed := true
+ var flutter := false
+ var heard := false
+ while crane.bow_age>=0. and crane.bow_age<.92:
+  _advance(npc,1)
+  stayed = stayed and at.is_equal_approx(npc.body.position)
+  flutter = flutter or crane.bow_pose.z>.85 and crane.bow_pose.w>.85
+  heard = heard or crane.wing_voice.playing
+ _check(npc.activity==&"bowing" and stayed and flutter and heard and not crane.probe_tap,
+  "the resident crane bows and fans its wings in a quiet wading pause")
+ _near(npc)
+ _advance(npc,5)
+ _check(crane.bow_age<0. and not crane.wing_voice.playing and npc.activity!=&"bowing",
+  "the crane stops its bow and feather rustle when approached")
+
+
 func _test_swan(npc: Node3D) -> void:
  npc.bird_voice.next_call = 0.0
  npc.bird_voice.cooldown = 0.0
@@ -177,6 +201,7 @@ func _run() -> void:
    "sandhill-crane":
     _test_crane(npc)
     _test_crane_probe(_create(stage,source))
+    _test_crane_bow(_create(stage,source))
    _:
     _test_owl(npc)
  _check(signatures.size()==MODELS.size(),"the four new birds have distinct waveforms")

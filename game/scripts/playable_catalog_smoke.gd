@@ -103,7 +103,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([owl.head,owl.torso,owl.talons.duplicate(),owl.tufts])
  if avatar.imported and avatar.imported.crane:
   var crane := avatar.imported.crane
-  result.append_array([crane.spine,crane.head,crane.legs.duplicate(),crane.toes])
+  result.append_array([crane.spine,crane.head,crane.legs.duplicate(),crane.toes,crane.bow_pose])
  if avatar.imported and avatar.imported.beaver:
   var beaver := avatar.imported.beaver
   result.append_array([beaver.body,beaver.tail,beaver.branch.transform,beaver.branch.visible])
@@ -547,6 +547,27 @@ func check_crane_pose(avatar: Wildlife) -> void:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",duration-age)
   accents.append(crane.head.z)
  expect(accents[0]>.37 and accents[1]<.05 and accents[2]>.37,"crane opens its lower bill in time with the rattles")
+ var bow_time := Wildlife.Catalog.CraneMotion.BOW_TIME
+ var contacts_before := 0
+ var rustles := {}
+ var fanned := false
+ var bowed := false
+ for tick in 145:
+  var left := maxf(0.,bow_time-.016*tick)
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",left)
+  if absf(crane.toe_point(0).y-stance)<.025 and absf(crane.toe_point(1).y-stance)<.025:
+   contacts_before += 1
+  if crane.wing_contact>=0 and crane.wing_voice.playing:rustles[crane.wing_contact] = crane.wing_voice.position
+  fanned = fanned or (crane.bow_pose.z>.88 and crane.bow_pose.w>.88)
+  bowed = bowed or (crane.bow_pose.x>.93 and crane.mouth.y<stance+.26)
+ expect(contacts_before==145 and fanned and bowed and crane.bow_pose.is_zero_approx(),
+  "the crane bows and fans its original wings over planted toes, then stands upright")
+ expect(rustles.size()==2 and rustles[0].x<0. and rustles[1].x>0.,
+  "the crane sounds the opening and folding wings at the shoulder")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",bow_time-.63)
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Display",bow_time-.67)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",bow_time-.82)
+ expect(crane.bow_age<0. and not crane.wing_voice.playing,"the crane cancels its bow as soon as the player walks")
  for tick in 36:
   avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.14,-.04,.72,0.))
  expect(crane.airborne>.99 and crane.toe_point(0).z<-.60 and crane.mouth.z>.60
