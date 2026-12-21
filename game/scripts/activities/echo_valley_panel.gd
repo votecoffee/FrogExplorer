@@ -74,6 +74,7 @@ var paired_next_caption := ""
 var queued_reference: Variant = null
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
+var use_openpronounce: Button
 var record_and_analyze: Button
 var analysis_practice: Button
 var analyze_after_capture := false
@@ -2728,6 +2729,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  take_analysis_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
  analysis_summary = _label(body, "", 17, MINT)
  analysis_summary.name = "PronunciationResult"
+ use_openpronounce = _button(body, "Use OpenPronounce result", _use_openpronounce_result)
+ use_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
  hear_both_takes = _button(body, "Hear both takes", _toggle_paired_playback.bind(true))
  hear_both_takes.size_flags_horizontal = SIZE_SHRINK_BEGIN
  hear_both_takes.hide()
@@ -3009,6 +3012,7 @@ func _update_analysis_controls() -> void:
  record_and_analyze.visible = configured
  record_and_analyze.text = "Stop and analyze" if auto_recording else "Record and analyze"
  record_and_analyze.disabled = analyzing or (capturing and not auto_recording)
+ use_openpronounce.visible = _can_use_openpronounce()
  take_analysis_button.visible = microphone.previous_recording != null and configured
  if not take_analysis_button.visible:
   return
@@ -3071,6 +3075,28 @@ func _analyze() -> void:
  else:
   _analysis_finished({"error":"Could not start the local analyzer."})
 
+func _can_use_openpronounce() -> bool:
+ return (pronunciation.busy() and microphone.recording != null and microphone.operation.is_empty()
+  and take_analysis_backend.is_empty() and analysis_preview.get("backend", "") == "openpronounce"
+  and Pronunciation.has_usable_result(analysis_preview))
+
+func _use_openpronounce_result() -> void:
+ if not _can_use_openpronounce():
+  return
+ var estimate := analysis_preview
+ var had_focus := use_openpronounce.has_focus()
+ pronunciation.cancel()
+ analysis_preview = {}
+ _update_analysis_controls()
+ var cue := _analysis_feedback([estimate], false)
+ var lines := PackedStringArray([_expected_sounds(), _comparison_line(estimate), "Using OpenPronounce for this take."])
+ if not cue.is_empty():
+  lines.append(cue)
+ _show_analysis(lines)
+ _remember_speech_report(cue)
+ if had_focus:
+  (analysis_practice if analysis_practice.visible else analysis_button).grab_focus()
+
 func _analysis_progress(phase: String, backend: String) -> void:
  if mode != "speech" or not visible:
   return
@@ -3096,7 +3122,8 @@ func _analysis_partial(result: Dictionary) -> void:
  if mode == "speech" and visible:
   if take_analysis_backend.is_empty():
    analysis_preview = result
-   analysis_summary.text = "%s\n%s\nWaiting for Pasketti Phonetic…" % [_expected_sounds(), _comparison_line(result)]
+   _update_analysis_controls()
+   _show_analysis(PackedStringArray([_expected_sounds(), _comparison_line(result), "Waiting for Pasketti Phonetic…"]))
   else:
    earlier_take_result = _heard_line("Earlier take heard", result)
    _show_take_analysis("Listening to the latest take…")
@@ -3221,7 +3248,12 @@ func _show_analysis(lines: PackedStringArray) -> void:
 func _scroll_to_analysis() -> void:
  if mode == "speech" and visible and is_instance_valid(analysis_summary) and analysis_summary.is_inside_tree():
   var scroll := body.get_parent() as ScrollContainer
-  scroll.ensure_control_visible(analysis_practice if analysis_practice.visible else analysis_summary)
+  var target: Control = analysis_summary
+  if analysis_practice.visible:
+   target = analysis_practice
+  elif use_openpronounce.visible:
+   target = use_openpronounce
+  scroll.ensure_control_visible(target)
 
 func _comparison_line(result: Dictionary) -> String:
  var label := Pronunciation.backend_label(str(result.get("backend", "")))

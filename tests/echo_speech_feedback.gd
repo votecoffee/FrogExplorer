@@ -107,7 +107,7 @@ func _run() -> void:
  _check_listening_pair(panel)
  _check_decode_recording(panel)
  await _check_decode_retakes(panel)
- await _check_decode_whole_word_review(panel)
+ await _check_early_openpronounce_review(panel)
  _check_dictation_speech_return(panel)
  await _check_dictation_retakes(panel)
  await _check_capture_quality(panel)
@@ -435,7 +435,7 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
  panel.simulate_listening = false
  AudioServer.set_bus_mute(0, original_mute)
 
-func _check_decode_whole_word_review(panel: ListeningPanel) -> void:
+func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  var index := panel.Journal.lesson_index(panel.curriculum.syllable_sets, "decode-two-closed-parts")
  panel._play_arcade("syllables", index, true)
  var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
@@ -443,17 +443,55 @@ func _check_decode_whole_word_review(panel: ListeningPanel) -> void:
   return
  _press(panel, "Record this word")
  await _record_fixture(panel, clip)
+ var earlier: AudioStreamWAV = panel.microphone.recording
+ await _record_fixture(panel, clip)
  var take: AudioStreamWAV = panel.microphone.recording
- panel._analysis_finished({"heard":"k æ t", "phones":["k", "æ", "t"]})
+ var compare_index := -1
+ for index_option in panel.analysis_engines.item_count:
+  if panel.analysis_engines.get_item_metadata(index_option) == "compare":
+   compare_index = index_option
+   break
+ if compare_index < 0:
+  compare_index = panel.analysis_engines.item_count
+  panel.analysis_engines.add_item("Compare both")
+  panel.analysis_engines.set_item_metadata(compare_index, "compare")
+ panel.analysis_engines.select(compare_index)
+
+ # Feed the panel the same messages the local comparison worker sends.
+ var analyzer := panel.pronunciation
+ analyzer.thread = Thread.new()
+ analyzer.thread.start(func() -> void: pass)
+ _check(not panel.use_openpronounce.visible, "The early-result action waits for a clear estimate")
+ panel._analysis_partial({"backend":"openpronounce", "heard":"d æ b l ? t", "phones":["d","æ","b","l","?","t"]})
+ _check(not panel.use_openpronounce.visible, "An unclear OpenPronounce estimate cannot be accepted early")
+ var first := {"backend":"openpronounce", "heard":"d æ b l ə t", "phones":["d","æ","b","l","ə","t"]}
+ panel._analysis_partial(first)
+ panel._analysis_progress("loading", "pasketti")
+ _check(panel.use_openpronounce.is_visible_in_tree() and "Loading Pasketti Phonetic" in panel.analysis_summary.text
+  and not panel.analysis_practice.visible, "A usable estimate can be accepted while the second model loads")
+ panel.use_openpronounce.grab_focus()
+ var had_focus := panel.use_openpronounce.has_focus()
+ _press(panel, "Use OpenPronounce result")
  var summary := panel.analysis_summary.text
+ _check(not analyzer.busy() and not panel.use_openpronounce.visible and panel.analysis_preview.is_empty()
+  and panel.analysis_engines.get_selected_metadata() == "compare",
+  "Accepting the early estimate stops analysis and preserves the Compare both selection")
+ _check("Using OpenPronounce for this take." in summary and "whole word" in summary
+  and panel.analysis_practice.text == "Return to Decode Trail" and panel.speech_review_part == -1
+  and (not had_focus or panel.analysis_practice.has_focus()),
+  "An accepted early result offers whole-word review and moves focus to the return action")
+ _check(panel.microphone.recording == take and panel.microphone.previous_recording == earlier
+  and not panel.hear_both_takes.disabled, "Both recordings can still be played after accepting the early result")
+ analyzer._publish_final(analyzer.run_number, {"heard":"k æ t", "phones":["k","æ","t"]}, true)
+ _check(panel.analysis_summary.text == summary, "A late worker reply cannot replace the accepted report")
  _press(panel, "Return to Decode Trail")
  var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
  _check(take != null and panel.microphone.recording == take and recap != null and "whole word" in recap.text
   and not _has_label(panel, "Practice “tab”, then say the whole word.") and panel.decode_compared == 0,
-  "Whole-word feedback carries the take without adding a syllable highlight")
+  "Accepted OpenPronounce feedback reaches the same word without adding a syllable highlight")
  _press(panel, "Record another take")
  _check(panel.analysis_summary.text == summary and panel.analysis_practice.text == "Return to Decode Trail",
-  "Whole-word analysis also returns without a rerun")
+  "The accepted report returns without a rerun")
  panel._back()
  _check(panel.microphone.recording == take and panel.body.has_node("SpeechFeedbackRecap"),
   "Back from a reopened review keeps the earlier take and its report")
@@ -995,6 +1033,26 @@ func _check_models(panel: Control) -> void:
   _check(not panel.pronunciation.busy() and panel.pronunciation.worker.is_empty()
    and not OS.is_process_running(comparison_worker) and panel.microphone.previous_recording == recording,
    "Cancelling a warm request releases the process and retains the recordings")
+
+ var clear_clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("train"))
+ _check(clear_clip != null, "A clear fixture is available for the early-result flow")
+ if clear_clip == null:
+  return
+ var previous: AudioStreamWAV = panel.microphone.recording
+ await _record_fixture(panel, clear_clip)
+ _press(panel, "Analyze")
+ while panel.pronunciation.busy() and not panel.use_openpronounce.visible:
+  await process_frame
+ _check(panel.use_openpronounce.visible,
+  "An actual worker offers the usable compact result before Pasketti finishes: " + panel.analysis_summary.text)
+ if panel.use_openpronounce.visible:
+  var process := int(panel.pronunciation.worker.get("pid", -1))
+  _press(panel, "Use OpenPronounce result")
+  await create_timer(0.15).timeout
+  _check(not panel.pronunciation.busy() and not OS.is_process_running(process)
+   and panel.microphone.previous_recording == previous and panel.analysis_practice.visible
+   and "Using OpenPronounce for this take." in panel.analysis_summary.text,
+   "Accepting a real early result stops the other model and keeps the take available for practice")
 
 func _wait_for_analysis(panel: Control, cancel_on_preview := false) -> void:
  while panel.pronunciation.busy():
