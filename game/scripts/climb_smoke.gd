@@ -1149,6 +1149,48 @@ func check_branch_perch():
  controls.neutralize()
  tree=original
 
+func check_tree_frog_perch_grip():
+ if "--starter-models" in OS.get_cmdline_user_args():return
+ var perch=game.woodland.get_node("ClimbableTree_01/WestBankBranch") as MeshInstance3D
+ var world=game.woodland as WoodlandWorld
+ var branch:StaticBody3D=world.trees[1].perch.collider
+ var center=perch.global_position+Vector3.RIGHT*.35
+ var hit=world.ground_hit(center+Vector3.UP*.70,center.y-.40,1,[pilot.get_rid()])
+ if hit.is_empty() or hit.collider!=branch:
+  check(false,"The branch grip checks have a walkable perch")
+  return
+ camera.view_mode=0
+ for species in [3,4]:
+  pilot.select_species(species)
+  var name:String=FrogPilot.SPECIES[species].name
+  hold(Vector2.ZERO)
+  pilot.arrive_at_default_size(hit.position+Vector3.UP*.055)
+  pilot.heading=-PI*.5
+  await step(42)
+  var rig=pilot.skeleton
+  var plant=pilot.foot_plant
+  var placed:Dictionary
+  var measure=func():
+   for limb in plant.limbs:
+    if not limb.planted or limb.branch!=branch or limb.weight<.8:continue
+    var pad=rig.global_transform*rig.get_bone_global_pose(limb.bark_tip)
+    var normal=(pad.basis*limb.bark_pad_up).normalized()
+    if pad.origin.distance_to(limb.anchor)<.025 and normal.dot(limb.branch_normal)>.87:
+     placed[limb.bark_tip]=true
+  rig.skeleton_updated.connect(measure)
+  await step(3)
+  check(on_perch(perch) and plant.limbs.all(func(limb):return limb.planted and limb.branch==branch)
+   and placed.size()>=3,name+" settles its pads around the branch crown")
+  placed.clear()
+  hold(Vector2.LEFT*.55)
+  await step(100)
+  rig.skeleton_updated.disconnect(measure)
+  check(on_perch(perch) and pilot.current_clip=="Slow_Walk" and placed.size()==4,
+   name+" rotates and plants all four pads in turn while walking on a branch")
+  pilot.request_action("jump")
+  check(plant.limbs.all(func(limb):return limb.branch==null),name+" releases its branch contacts on takeoff")
+ controls.neutralize()
+
 func check_tongue_anchors():
  controls.neutralize()
  pilot.reset_position()
@@ -1395,6 +1437,7 @@ func run():
  await check_leaning_tree()
  await check_tree_transfers()
  await check_branch_perch()
+ await check_tree_frog_perch_grip()
  await check_fly_flight()
  await check_obstructed_catches()
  await check_tongue_anchors()

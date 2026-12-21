@@ -460,6 +460,10 @@ func _play(clip,rate=1.0):
 func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  var movement=Vector3(displacement.x,0,displacement.z)
  var speed=movement.length()/delta
+ var branch:StaticBody3D
+ if foot_plant and foot_plant.bark_root>=0 and mode=="LAND":
+  var branch_tree=_grounded_perch_tree()
+  if branch_tree>=0:branch=woodland.trees[branch_tree].perch.collider
  if speed<=.025*metrics.factor:
   var yaw_speed=absf(yaw_delta)/delta
   if yaw_speed>MIN_TURN_SPEED:
@@ -469,7 +473,7 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
     var duration=player.get_animation(clip).length
     _play(clip,minf(yaw_speed*duration/TURN_CYCLE_ANGLE,MAX_TURN_RATE))
     return
-  if foot_plant:foot_plant.sample_standing(self,woodland,metrics.factor,delta)
+  if foot_plant:foot_plant.sample_standing(self,woodland,metrics.factor,delta,true,branch)
   _play("Living_Idle")
   return
  var rate=minf(speed/(walk_reference_speed*metrics.factor),walk_max_rate)
@@ -478,7 +482,7 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
  _play("Slow_Walk",rate)
  if foot_plant and player.current_animation=="Slow_Walk":
   var footfalls=foot_plant.sample_ground(self,woodland,
-   player.current_animation_position/player.current_animation_length,metrics.factor,delta,mode=="WADE")
+   player.current_animation_position/player.current_animation_length,metrics.factor,delta,mode=="WADE",branch)
   if not footfalls.is_empty() and woodland.wading_footfalls(footfalls,metrics.factor):
    wade_step+=1
    wade_footfalls=footfalls

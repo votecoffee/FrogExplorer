@@ -64,6 +64,8 @@ class Limb:
  var settle_from=Vector3.ZERO
  var bark_home=Vector2.ZERO
  var bark_step=0
+ var branch:StaticBody3D
+ var branch_normal=Vector3.UP
  var bark_tip=-1
  var bark_pad_up=Vector3.UP
  var wrist_axis=Vector3.ZERO
@@ -80,6 +82,8 @@ var stride_playing=false
 var standing=false
 var stand_progress=0.0
 var stand_origin=Vector3.ZERO
+var stand_branch:StaticBody3D
+var reseat_branch=false
 var stand_contact_size=1.0
 var cycle_distance=0.0
 var max_cycles_per_second=0.0
@@ -218,12 +222,15 @@ func capture_standing_pose(rig:Skeleton3D,frame:Node3D,size:float):
 func clear(fade_stride:bool=false):
  stride_playing=false
  standing=false
+ stand_branch=null
+ reseat_branch=false
  bark_tree={}
  bark_blend=0.0
  if not fade_stride:stride_blend=0.0
  for limb in limbs:
   limb.planted=false
   limb.was_swinging=false
+  limb.branch=null
   limb.weight=0.0
   limb.swing_fold=0.0
 
@@ -249,7 +256,7 @@ func _stride_target(limb:Limb,step:float)->Vector3:
  return target
 
 func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:float,delta:float,
- report_footfalls:=false)->PackedVector3Array:
+ report_footfalls:=false,branch:StaticBody3D=null)->PackedVector3Array:
  if standing:clear(true)
  var footfalls=PackedVector3Array()
  var resized=not is_equal_approx(body_scale,size)
@@ -262,40 +269,86 @@ func sample_ground(pilot:CharacterBody3D,world:WoodlandWorld,phase:float,size:fl
   if stride_playing:limb.stride_target=_stride_target(limb,step)
   if step<stance_start:
    limb.planted=false
+   limb.branch=null
    limb.was_swinging=true
    limb.weight=0.0
    continue
-  if resized or not limb.planted:
-   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  if resized or not limb.planted or limb.branch!=branch:
+   var pad=limb.bark_tip if branch else limb.tip
+   var tip=rig.to_global(rig.get_bone_global_pose(pad).origin)
    if stride_playing:tip=stride_frame.to_global(limb.stride_target*size)
    # The resized pose can keep its previous anchor while it is still in reach.
-   if not limb.planted or tip.distance_to(limb.anchor)>MAX_CORRECTION_M*size:
-    limb.planted=false
+   if not limb.planted or limb.branch!=branch or tip.distance_to(limb.anchor)>MAX_CORRECTION_M*size:
     limb.weight=0.0
-    var floor_hit=_find_floor(pilot,world,tip)
-    if floor_hit.is_empty():continue
+    var floor_hit=_find_floor(pilot,world,limb,tip,branch)
     var clearance=limb.home.y if stride_playing else TIP_CLEARANCE_M
-    limb.anchor=floor_hit.position+Vector3.UP*clearance*size
-    limb.planted=true
+    _set_floor_contact(limb,floor_hit,clearance,branch)
+    if not limb.planted:continue
     if report_footfalls and limb.was_swinging:footfalls.append(floor_hit.position)
     limb.was_swinging=false
   var envelope=smoothstep(stance_start,stance_start+.07,step)*(1.0-smoothstep(.93,1.0,step))
   limb.weight=move_toward(limb.weight,envelope,delta*24.0)
  return footfalls
 
-func _find_floor(pilot:CharacterBody3D,world:WoodlandWorld,tip:Vector3)->Dictionary:
+func _find_floor(pilot:CharacterBody3D,world:WoodlandWorld,limb:Limb,tip:Vector3,branch:StaticBody3D)->Dictionary:
+ if branch:return _find_branch_surface(pilot,world,limb,tip,branch)
  var hit=world.ground_hit(tip+Vector3.UP*.065*body_scale,tip.y-.085*body_scale,
   pilot.collision_mask,[pilot.get_rid()])
- return hit if not hit.is_empty() and hit.normal.dot(Vector3.UP)>=.65 else {}
+ return hit if not hit.is_empty() and hit.normal.y>=.65 else {}
 
-func sample_standing(pilot:CharacterBody3D,world:WoodlandWorld,size:float,delta:float,use_collision:bool=true):
+func _find_branch_surface(pilot:CharacterBody3D,world:WoodlandWorld,limb:Limb,tip:Vector3,branch:StaticBody3D)->Dictionary:
+ # Keep the front-to-back step when it offers a reachable patch of bark.
+ var rig=get_skeleton()
+ var upper=rig.to_global(rig.get_bone_global_pose(limb.upper).origin)
+ var joint=rig.to_global(rig.get_bone_global_pose(limb.joint).origin)
+ var wrist=rig.to_global(rig.get_bone_global_pose(limb.end).origin)
+ var pad=rig.to_global(rig.get_bone_global_pose(limb.bark_tip).origin)
+ var reach_center=upper+pad-wrist
+ var span=_limb_reach_limits(upper.distance_to(joint),joint.distance_to(wrist))
+ var branch_axis=branch.global_basis.y
+ var across=Vector3(branch_axis.z,0.0,-branch_axis.x).normalized()
+ var along=Vector3(-across.z,0.0,across.x)
+ var lateral=across*(tip-branch.global_position).dot(across)
+ var shorter=(reach_center-tip).project(along).limit_length(.09*body_scale)
+ var top=pilot.global_position.y+.18*body_scale
+ var bottom=pilot.global_position.y-.19*body_scale
+ var closest:Dictionary
+ var best_error=INF
+ for shift:Vector3 in [Vector3.ZERO,shorter,-shorter]:
+  for inset:float in [0.0,.26,.51,.75]:
+   var probe=tip+shift-lateral*inset
+   probe.y=top
+   var hit=world.ground_hit(probe,bottom,pilot.collision_mask,[pilot.get_rid()])
+   if hit.is_empty() or hit.collider!=branch or hit.normal.y<.65:continue
+   var candidate:Vector3=hit.position+hit.normal*float(bark_profile.clearance)*body_scale
+   var reach=reach_center.distance_to(candidate)
+   var error=absf(reach-clampf(reach,span.x,span.y))
+   if error<.002*body_scale:return hit
+   if error<best_error:
+    best_error=error
+    closest=hit
+ return closest
+
+func _set_floor_contact(limb:Limb,hit:Dictionary,clearance:float,branch:StaticBody3D):
+ limb.planted=not hit.is_empty()
+ limb.branch=branch if limb.planted else null
+ if not limb.planted:return
+ limb.branch_normal=hit.normal if branch else Vector3.UP
+ var spacing:float=bark_profile.clearance if branch else clearance
+ limb.anchor=hit.position+limb.branch_normal*spacing*body_scale
+
+func sample_standing(pilot:CharacterBody3D,world:WoodlandWorld,size:float,delta:float,use_collision:bool=true,
+ branch:StaticBody3D=null):
  if not stride_frame:return
  body_scale=size
- if not standing or stand_origin.distance_to(pilot.global_position)>.025*size:
-  _settle_feet(pilot,world,use_collision)
- elif stand_progress>=1.0 and not is_equal_approx(stand_contact_size,size):
+ if not standing or stand_branch!=branch or stand_origin.distance_to(pilot.global_position)>.025*size:
+  # A transfer can pick its first footholds while the pose still faces the trunk.
+  reseat_branch=branch!=null
+  _settle_feet(pilot,world,use_collision,branch)
+ elif stand_progress>=1.0 and (reseat_branch or not is_equal_approx(stand_contact_size,size)):
+  reseat_branch=false
   stand_contact_size=size
-  if limbs.any(_standing_contact_needs_reseat):_settle_feet(pilot,world,use_collision,true)
+  if limbs.any(_standing_contact_needs_reseat):_settle_feet(pilot,world,use_collision,branch,true)
  stand_progress=minf(1.0,stand_progress+delta/STANDING_SETTLE_TIME)
 
 func _standing_contact_needs_reseat(limb:Limb)->bool:
@@ -308,17 +361,19 @@ func _standing_contact_needs_reseat(limb:Limb)->bool:
  var upper=rig.get_bone_global_pose(limb.upper).origin
  var joint=rig.get_bone_global_pose(limb.joint).origin
  var end=rig.get_bone_global_pose(limb.end).origin
- var tip=rig.get_bone_global_pose(limb.tip).origin
+ var pad=limb.bark_tip if limb.branch else limb.tip
+ var tip=rig.get_bone_global_pose(pad).origin
  var limits=_limb_reach_limits(upper.distance_to(joint),joint.distance_to(end))
  # The pad sits beyond the wrist or ankle, where the two-bone solve ends.
  var reach=upper.distance_to(rig.to_local(limb.anchor)-(tip-end))
  return reach<limits.x or reach>limits.y
 
-func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,reseat:=false):
+func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,branch:StaticBody3D,reseat:=false):
  var rig=get_skeleton()
  for limb in limbs:
   var neutral=stride_frame.to_global(limb.home*body_scale)
-  var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+  var pad=limb.bark_tip if branch else limb.tip
+  var tip=rig.to_global(rig.get_bone_global_pose(pad).origin)
   var was_walking=stride_playing or (not standing and limb.planted)
   var lift=limb.swing_clearance*limb.swing_fold*rig.global_basis.y
   if stride_playing:tip=tip.lerp(_walk_target(limb)+lift,stride_blend)
@@ -329,7 +384,7 @@ func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,r
   limb.settle_from=tip
   if reseat and not _standing_contact_needs_reseat(limb):continue
   # Keep an existing reachable contact when the frog stops between steps.
-  if was_walking and limb.planted and limb.anchor.distance_to(neutral)<.10*body_scale:
+  if was_walking and limb.planted and limb.branch==branch and limb.anchor.distance_to(neutral)<.10*body_scale:
    limb.weight=1.0
    continue
   var target=neutral
@@ -337,14 +392,14 @@ func _settle_feet(pilot:CharacterBody3D,world:WoodlandWorld,use_collision:bool,r
    var planar=Vector3(tip.x-neutral.x,0.0,tip.z-neutral.z)
    target+=planar.limit_length(.08*body_scale)
   if use_collision:
-   var hit=_find_floor(pilot,world,target)
-   limb.planted=not hit.is_empty()
-   if limb.planted:limb.anchor=hit.position+Vector3.UP*limb.home.y*body_scale
+   _set_floor_contact(limb,_find_floor(pilot,world,limb,target,branch),limb.home.y,branch)
   else:
    limb.planted=true
+   limb.branch=null
    limb.anchor=target
   limb.weight=1.0 if limb.planted else 0.0
  stand_origin=pilot.global_position
+ stand_branch=branch
  stand_contact_size=body_scale
  stand_progress=0.0
  standing=true
@@ -355,7 +410,8 @@ func _standing_target(limb:Limb)->Vector3:
 
 func _walk_target(limb:Limb)->Vector3:
  var target=stride_frame.to_global(limb.stride_target*body_scale)
- return target.lerp(limb.anchor,_anchor_weight(limb,target)) if limb.planted else target
+ if not limb.planted:return target
+ return target.lerp(limb.anchor,limb.weight if limb.branch else _anchor_weight(limb,target))
 
 func sample_remote_stride(phase:float,size:float):
  if standing:clear(true)
@@ -439,10 +495,10 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
     var settled=smoothstep(0.0,.18,progress)*(1.0-smoothstep(.78,1.0,progress))
     var align=Quaternion(authored,normal_in_rig)
     var turn=Quaternion.IDENTITY.slerp(align,settled*minf(1.0,turn_limit/error))
-    pad_turn=_limit_bark_pad_turn(rig,limb,target_in_rig,pad.origin,pad_turn,turn)
+    pad_turn=_limit_pad_turn(rig,limb,target_in_rig,pad.origin,pad_turn,turn)
   _place_limb(rig,limb,target_in_rig,bark_blend,pad_turn,limb.bark_tip)
 
-func _limit_bark_pad_turn(rig:Skeleton3D,limb:Limb,target:Vector3,pad:Vector3,base:Quaternion,turn:Quaternion)->Quaternion:
+func _limit_pad_turn(rig:Skeleton3D,limb:Limb,target:Vector3,pad:Vector3,base:Quaternion,turn:Quaternion)->Quaternion:
  var upper=rig.get_bone_global_pose(limb.upper).origin
  var joint=rig.get_bone_global_pose(limb.joint).origin
  var end=rig.get_bone_global_pose(limb.end).origin
@@ -475,14 +531,33 @@ func _process_modification_with_delta(delta:float):
   for limb in limbs:
    if standing and not limb.planted:continue
    var target=_standing_target(limb) if standing else _walk_target(limb)
-   _place_walking_limb(rig,limb,rig.to_local(target),stride_blend)
+   if limb.planted and limb.branch:
+    var pressure=limb.weight
+    if standing:pressure=smoothstep(0.0,1.0,stand_progress) if reseat_branch else 1.0
+    _place_branch_limb(rig,limb,rig.to_local(target),stride_blend,pressure)
+   else:_place_walking_limb(rig,limb,rig.to_local(target),stride_blend)
   return
  for limb in limbs:
   if limb.planted and limb.weight>0.0:
-   var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
-   _place_limb(rig,limb,rig.to_local(limb.anchor),_anchor_weight(limb,tip))
+   var target=rig.to_local(limb.anchor)
+   if limb.branch:_place_branch_limb(rig,limb,target,limb.weight,limb.weight)
+   else:
+    var tip=rig.to_global(rig.get_bone_global_pose(limb.tip).origin)
+    _place_limb(rig,limb,target,_anchor_weight(limb,tip))
   elif limb.swing_fold>0.0:
    _place_walking_limb(rig,limb,rig.get_bone_global_pose(limb.tip).origin,1.0)
+
+func _place_branch_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pressure:float):
+ var pad=rig.get_bone_global_pose(limb.bark_tip)
+ var normal=(rig.global_basis.inverse()*limb.branch_normal).normalized()
+ var authored=(pad.basis*limb.bark_pad_up).normalized()
+ var angle=authored.angle_to(normal)
+ var turn=Quaternion.IDENTITY
+ if angle>.0001:
+  var maximum=deg_to_rad(bark_profile.pad_turn_degrees)
+  turn=Quaternion.IDENTITY.slerp(Quaternion(authored,normal),pressure*minf(1.0,maximum/angle))
+ turn=_limit_pad_turn(rig,limb,target,pad.origin,Quaternion.IDENTITY,turn)
+ _place_limb(rig,limb,target,weight,turn,limb.bark_tip)
 
 func _place_walking_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float):
  var turn=Quaternion.IDENTITY
@@ -534,7 +609,7 @@ func _place_limb(rig:Skeleton3D,limb:Limb,target:Vector3,weight:float,pad_turn:=
  joint.basis=Basis(Quaternion(second.normalized(),new_second.normalized()))*joint.basis
  joint.origin=upper.origin+new_first
  end.origin=joint.origin+new_second
- # Ground contacts keep the authored wrist and ankle orientation.
+ # Apply the requested pad turn after solving the wrist or ankle position.
  end.basis=Basis(pad_rotation)*end.basis
  var old_joint=rig.get_bone_pose_rotation(limb.joint) if limb.joint_skin>=0 else Quaternion.IDENTITY
  var old_end=rig.get_bone_pose_rotation(limb.end) if limb.end_skin>=0 else Quaternion.IDENTITY
