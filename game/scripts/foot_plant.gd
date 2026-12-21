@@ -19,7 +19,7 @@ const BARK_PROFILES = {
   "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
-  "clearance":.016,"cycle_m":.46,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
+  "clearance":.016,"cycle_m":.46,"wide_cycle_m":.33,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
   "digit_bend_degrees":Vector2(-24.0,32.0),"trunk_digit_bend_degrees":Vector2(-22.0,28.0)},
 }
 const TOAD_STRIDE = {
@@ -233,8 +233,10 @@ func _bind_outer_hind_toe(rig:Skeleton3D,limb:Limb,digit:GripDigit,side:String):
  digit.base_joint=base
  limb.outer_hind_toe=digit
 
-func climb_cycle_distance(fallback:float)->float:
- return bark_profile.get("cycle_m",fallback)
+func climb_cycle_distance(fallback:float,normalized_radius:float=0.0)->float:
+ var distance:float=bark_profile.get("cycle_m",fallback)
+ var wide_distance:float=bark_profile.get("wide_cycle_m",distance)
+ return lerpf(distance,wide_distance,smoothstep(.60,1.0,normalized_radius))
 
 func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
  lift:float=0.0,offset:float=0.0,drop:float=0.0)->Limb:

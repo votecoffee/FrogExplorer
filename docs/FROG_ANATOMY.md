@@ -223,6 +223,8 @@ along the trunk, leaving some elbow bend when a hand takes weight.
 When a sideways step brings an arm close to full extension, the hand can
 turn along the bark around the planted pad, bringing the wrist closer to
 the shoulder as the fingers keep their grip.
+On broad trunks such as the Great Oak, the red-eyed tree frog shortens its
+climbing steps as the trunk radius grows relative to its body size.
 During stance, both tree frogs turn their pad faces toward the bark within
 the reach of the wrist or ankle. Their outer fingers and toes also flex or
 extend toward the trunk's tapered faces while the center pads carry the
@@ -233,7 +235,8 @@ at its base. Ankle reach limits the roll in both directions, and the foot
 eases into and out of contact. Local and LAN poses use the same trunk grip.
 
 [High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3) ·
-[Red-eyed tree frog gripping a branch, HHMI Beautiful Biology](https://www.hhmi.org/beautifulbiology/media-detail/seeing-red)
+[Red-eyed tree frog gripping a branch, HHMI Beautiful Biology](https://www.hhmi.org/beautifulbiology/media-detail/seeing-red) ·
+[Effects of branch diameter and incline on arboreal frog locomotion](https://pubmed.ncbi.nlm.nih.gov/24006344/)
 
 ## Tree frog body profiles and resting crouches
 

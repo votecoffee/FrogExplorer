@@ -545,7 +545,13 @@ func _sample_climb(phase:float,grip:float=1.0):
   foot_plant.sample_bark(woodland.trees[tree_index],global_position,phase,metrics.factor,_climb_cycle_distance(),grip)
 
 func _climb_cycle_distance()->float:
- return foot_plant.climb_cycle_distance(CLIMB_CYCLE_DISTANCE) if foot_plant else CLIMB_CYCLE_DISTANCE
+ if not foot_plant:return CLIMB_CYCLE_DISTANCE
+ var normalized_radius=0.0
+ if woodland and tree_index>=0 and tree_index<woodland.trees.size():
+  var tree:Dictionary=woodland.trees[tree_index]
+  var height=WoodlandWorld.trunk_local_point(tree,global_position).y
+  normalized_radius=WoodlandWorld.trunk_radius_at(tree,height)/metrics.factor
+ return foot_plant.climb_cycle_distance(CLIMB_CYCLE_DISTANCE,normalized_radius)
 
 func _sample_loop(clip:String,phase:float):
  _play(clip,0.0)

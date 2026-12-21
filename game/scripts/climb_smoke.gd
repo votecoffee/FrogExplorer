@@ -540,6 +540,24 @@ func check_bark_contact():
   "A jump off the trunk releases the bark contacts immediately")
  pilot._apply_size(1.0)
 
+func prepare_red_bark_contact(tree_index:int,height:float):
+ pilot.select_species(4)
+ pilot.reset_position()
+ pilot._apply_size(1.25)
+ pilot.mode="CLIMB"
+ pilot.tree_index=tree_index
+ pilot.climb_pose_time=FrogPilot.CLIMB_POSE_TIME
+ pilot.climb_angle=PI-.055
+ pilot.position=pilot._trunk_position(tree,pilot.climb_angle,height,pilot.metrics.factor)
+ pilot._sample_climb(0.0)
+ hold(Vector2.ZERO)
+ await step(10)
+
+func end_red_bark_contact():
+ pilot._leave_tree()
+ pilot._apply_size(1.0)
+ pilot.reset_position()
+
 func check_wide_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return
  var saved_tree=tree
@@ -560,25 +578,29 @@ func check_wide_bark_contact():
  tree={"center":base,"basis":basis,"radius":cylinder.bottom_radius,"height":cylinder.height-.45,
   "bark_height":cylinder.height,"canopy":[],"collider":bark}
  world.trees.append(tree)
- pilot.select_species(4)
- pilot.reset_position()
- pilot._apply_size(1.25)
- pilot.mode="CLIMB"
- pilot.tree_index=world.trees.size()-1
- pilot.climb_pose_time=FrogPilot.CLIMB_POSE_TIME
- pilot.climb_angle=PI-.055
- pilot.position=pilot._trunk_position(tree,pilot.climb_angle,1.4,pilot.metrics.factor)
- pilot._sample_climb(0.0)
- hold(Vector2.ZERO)
- await step(10)
+ await prepare_red_bark_contact(world.trees.size()-1,1.4)
  await check_bark_traverse("a rightward traverse on a broad leaning trunk",Vector2.ZERO,1.0,1.4,.001)
  await check_bark_traverse("a leftward traverse on a broad leaning trunk",Vector2.ZERO,-1.0,1.4,.001)
- pilot._leave_tree()
- pilot._apply_size(1.0)
- pilot.reset_position()
+ end_red_bark_contact()
  world.trees.pop_back()
  world.remove_child(bark)
  bark.queue_free()
+ tree=saved_tree
+
+func check_great_oak_bark_contact():
+ if "--starter-models" in OS.get_cmdline_user_args():return
+ var world:WoodlandWorld=game.woodland
+ var oak=world.get_node_or_null("GreatOak") as Node3D
+ var index=world.trees.find_custom(func(candidate):return oak and candidate.center.is_equal_approx(oak.global_position))
+ check(index>=0,"The Great Oak registers a climbable trunk")
+ if index<0:return
+ var saved_tree=tree
+ tree=world.trees[index]
+ await prepare_red_bark_contact(index,1.4)
+ check(is_equal_approx(pilot._climb_cycle_distance(),.33),"The red-eyed tree frog shortens its step on the Great Oak")
+ await check_bark_traverse("a rightward traverse on the Great Oak",Vector2.ZERO,1.0,1.4,.006)
+ await check_bark_traverse("a leftward traverse on the Great Oak",Vector2.ZERO,-1.0,1.4,.006)
+ end_red_bark_contact()
  tree=saved_tree
 
 func check_white_bark_contact():
@@ -1557,6 +1579,7 @@ func run():
  await check_cadence()
  await check_bark_contact()
  await check_wide_bark_contact()
+ await check_great_oak_bark_contact()
  await check_white_bark_contact()
  await check_climb_pose_transition()
  await check_base_pose_transition()
