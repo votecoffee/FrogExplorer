@@ -40,12 +40,16 @@ const OPOSSUM_CALL_DURATION := .45
 const OPOSSUM_BARK_STEP := preload("res://assets/audio/opossum_bark_step.tres")
 const OPOSSUM_FLANK_SOUND := preload("res://assets/audio/opossum_flank.tres")
 const OPOSSUM_GROOM_SOUND := preload("res://assets/audio/opossum_groom.tres")
+const OPOSSUM_SNIFF_SOUND := preload("res://assets/audio/opossum_sniff.tres")
 const OPOSSUM_FEINT_TIME := 4.1
 const OPOSSUM_FEINT_EXIT := .44
 const OPOSSUM_FLANK_CONTACT := .78
 const OPOSSUM_GROOM_TIME := 3.16
 const OPOSSUM_GROOM_EXIT := .31
 const OPOSSUM_FEED_TIME := .90
+const OPOSSUM_SNIFF_TIME := 1.37
+const OPOSSUM_SNIFF_EXIT := .20
+const OPOSSUM_SNIFF_BEATS := [.38,.81]
 const OPOSSUM_BERRY := Vector3(0,.012,0)
 const TURTLE_FEED_TIME := .62
 const TURTLE_BASK_TIME := 4.8
@@ -84,7 +88,7 @@ const CONTROLS := {
  },
  &"Opossum":{
   "x":"bound","swim":"surface","climb":true,"voice":"opossum_hiss.tres",
-  "feed":"Find berries","feed_time":OPOSSUM_FEED_TIME,"call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
+  "feed":"Sniff / eat berries","feed_time":OPOSSUM_FEED_TIME,"call":"Hiss","call_time":OPOSSUM_CALL_DURATION,
   "gestures":[["Wildlife_Play",OPOSSUM_FEINT_TIME,"Curl and play dead"],
    ["Wildlife_Groom",OPOSSUM_GROOM_TIME,"Groom face"]],
  },
@@ -261,6 +265,9 @@ var opossum_recover := 0.0
 var opossum_groom := 0.0
 var opossum_groom_time := 0.0
 var opossum_groom_voice: AudioStreamPlayer3D
+var opossum_sniff := 0.0
+var opossum_sniff_time := 0.0
+var opossum_sniff_voice: AudioStreamPlayer3D
 var opossum_front_float := 0.0
 var opossum_rear_float := 0.0
 var opossum_stroke := 0.0
@@ -468,6 +475,14 @@ func configure(index: int) -> void:
    opossum_groom_voice.max_distance = 3.5
    opossum_groom_voice.unit_size = .70
    animal.add_child(opossum_groom_voice)
+   opossum_sniff_voice = AudioStreamPlayer3D.new()
+   opossum_sniff_voice.name = "GroundSniff"
+   opossum_sniff_voice.stream = OPOSSUM_SNIFF_SOUND
+   opossum_sniff_voice.top_level = true
+   opossum_sniff_voice.volume_db = -12.
+   opossum_sniff_voice.max_distance = 3.5
+   opossum_sniff_voice.unit_size = .70
+   animal.add_child(opossum_sniff_voice)
    for palm: Node3D in palms:
     var grip_voice := AudioStreamPlayer3D.new()
     grip_voice.name = "BarkGrip"
@@ -605,6 +620,9 @@ func release_footholds() -> void:
  opossum_groom = 0.
  opossum_groom_time = 0.
  if opossum_groom_voice:opossum_groom_voice.stop()
+ opossum_sniff = 0.
+ opossum_sniff_time = 0.
+ if opossum_sniff_voice:opossum_sniff_voice.stop()
  opossum_front_float = 0.0
  opossum_rear_float = 0.0
  opossum_stroke = 0.0
@@ -1389,6 +1407,13 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  if opossum_groom<=0. or mode!="LAND" or jumping:
   opossum_groom = 0.
   opossum_groom_time = 0.
+ var sniffing := action=="Wildlife_Sniff" and remaining>OPOSSUM_SNIFF_EXIT and mode=="LAND" and not jumping and jump_sample<=0.
+ var prior_sniff := opossum_sniff_time
+ opossum_sniff = move_toward(opossum_sniff,float(sniffing),delta*(3.9 if sniffing else 5.6))
+ if sniffing:opossum_sniff_time += delta
+ if opossum_sniff==0. or mode!="LAND" or jumping:
+  opossum_sniff = 0.
+  opossum_sniff_time = 0.
  animal.position.x = 0.0
  animal.position.z = 0.0
  head.position = pivots[head].position
@@ -1486,7 +1511,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  head.rotation = Vector3(lerpf(-.095+.052*sway*foot_effort-.30*feed+.14*gape+.29*shallow,.235+.031*nod,afloat),
   .058*sway*foot_effort+.12*feed*sin(remaining*18.0),0.)
  var look := Vector3(-.24*investigate+scent+.21*listen,.22*sin(4.1*pause)*investigate-.31*listen,.055*listen)
- idle_look = idle_look.move_toward(look*(1.-gape),delta*2.8)
+ idle_look = idle_look.move_toward(look*(1.-maxf(gape,opossum_sniff)),delta*2.8)
  head.rotation += idle_look
  jaw.rotation.x = -(.64*gape+.22*feed*pow(maxf(0.0,sin(remaining*29.0)),2.0))
  tail.rotation = Vector3(-.09*afloat,.11*sway*foot_effort-.13*turn,0.)
@@ -1494,6 +1519,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  Land.pose_opossum_tail(rig,.12+.22*tail_sway*foot_effort+.14*turn)
  if vault<=0.0:
   if berry:_pose_opossum_berry(remaining,body,head,jaw)
+  if opossum_sniff>0.:_pose_opossum_sniff(body,head,floor_probe,prior_sniff)
   if is_finite(depth) and depth>-.008:
    # The bank can pitch the nose below the surface ahead of the body.
    # Lift at the neck first, then carry the chest if the depth demands it.
@@ -1529,6 +1555,34 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
    .024*tuck-.033*reach_on_descent if fore else -.032*tuck+.017*reach_on_descent)
   socket.rotation = Vector3((.31*tuck-.38*reach_on_descent) if fore else (-.29*tuck+.18*reach_on_descent),0,0)
   Land.pose_opossum_paw(paw,fore,.48*tuck+.78*reach_on_descent,maxf(.4*tuck,.4*reach_on_descent))
+
+func _pose_opossum_sniff(body: Node3D, head: Node3D, floor_probe: Callable, prior: float) -> void:
+ var elapsed := opossum_sniff_time
+ var weight := smoothstep(0.,1.,opossum_sniff)
+ # Lower the shoulders into the forefeet while the hindquarters stay high.
+ body.position += Vector3(0,-.021,-.008)*weight
+ body.rotation.x -= .10*weight
+ rig.spine[0].rotation.x -= .08*weight
+ rig.spine[1].rotation.x += .095*weight
+ var sweep := sin((elapsed-.57)*TAU*.85)
+ head.rotation.y += .28*sweep*weight
+ head.rotation.x -= .33*weight
+ var nose := _opossum_mouth()+Vector3(0,.021,-.004)
+ var tip := head.to_global(nose)
+ if floor_probe.is_valid():
+  var size := head.global_basis.y.length()
+  var hit: Dictionary = floor_probe.call(tip,size)
+  if not hit.is_empty():
+   var gap: float = hit.position.y+.027*size-tip.y
+   # Aim the snout just above the leaves, including on sloped ground.
+   head.rotation.x += clampf(atan2(gap,.135*size),-.26,.63)*weight
+ for beat_time: float in OPOSSUM_SNIFF_BEATS:
+  var age := elapsed-beat_time
+  head.rotation.x -= .036*smoothstep(-.04,.024,age)*(1.-smoothstep(.065,.13,age))*weight
+  if weight>.80 and prior<beat_time and elapsed>=beat_time:
+   opossum_sniff_voice.global_position = head.to_global(nose)
+   opossum_sniff_voice.pitch_scale = 1.06 if beat_time==OPOSSUM_SNIFF_BEATS[0] else .95
+   opossum_sniff_voice.play()
 
 func _pose_opossum_groom(body: Node3D, head: Node3D, jaw: Node3D, prior: float) -> void:
  var right := opossum_groom_time>=1.42

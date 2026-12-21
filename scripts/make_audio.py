@@ -237,6 +237,23 @@ def save_opossum_groom():
     write_native_stream("opossum_groom.tres", pcm16(duration, sample))
 
 
+def save_opossum_sniff():
+    """Synthesize a short breath pulled through the nose."""
+    noise = random.Random(467)
+    fast = slow = 0.0
+    duration = .12
+
+    def sample(t):
+        nonlocal fast, slow
+        white = noise.uniform(-1., 1.)
+        fast += .27 * (white - fast)
+        slow += .043 * (white - slow)
+        breath = min(1., t / .019) * max(0., 1. - t / duration) ** 2
+        return (fast - slow) * (.78 + .17 * math.sin(math.tau * 33. * t)) * breath
+
+    write_native_stream("opossum_sniff.tres", pcm16(duration, sample))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -249,6 +266,7 @@ def main():
     mode.add_argument("--opossum-bark-step", action="store_true", help="Generate only the opossum's bark contact sound.")
     mode.add_argument("--opossum-flank", action="store_true", help="Generate only the opossum's landing rustle.")
     mode.add_argument("--opossum-groom", action="store_true", help="Generate only the opossum's grooming brush.")
+    mode.add_argument("--opossum-sniff", action="store_true", help="Generate only the opossum's ground sniff.")
     parser.add_argument("--ffmpeg", default="ffmpeg", help="FFmpeg executable for pond recording conversion.")
     args = parser.parse_args()
     if args.retriever_bark:
@@ -272,6 +290,9 @@ def main():
     if args.opossum_groom:
         save_opossum_groom()
         return
+    if args.opossum_sniff:
+        save_opossum_sniff()
+        return
     if args.pond_recordings:
         pond_recordings(args.pond_recordings, args.ffmpeg)
         return
@@ -285,6 +306,7 @@ def main():
         save_opossum_bark_step()
         save_opossum_flank()
         save_opossum_groom()
+        save_opossum_sniff()
     save_splash("pond_plip.tres", 0.19, 704, 0.43, 0.025, [
         (0.002, 610, 0.014, 0.36),
         (0.033, 915, 0.013, 0.12),

@@ -307,6 +307,9 @@ Run `python scripts/make_audio.py --opossum-flank` to rebuild the synthesized gr
 The grooming posture draws on the [USFWS photograph](https://www.fws.gov/media/virginia-opossum)
 and the [grooming description in The Opossum](https://www.wildlifeservices.org/PDFS/TheOpossum.pdf#page=42).
 Run `python scripts/make_audio.py --opossum-groom` to rebuild the synthesized fur brush.
+The ground-sniff pose uses a [Maryland Biodiversity Project photograph](https://www.marylandbiodiversity.com/species/760)
+and [foraging observations from the Smithsonian](https://nationalzoo.si.edu/animals/news/new-zoo-basil-virginia-opossum).
+Run `python scripts/make_audio.py --opossum-sniff` to rebuild the synthesized breaths.
 The surface paddle follows [Virginia opossum swimming kinematics](https://academic.oup.com/jmammal/article-abstract/74/2/275/1038958).
 The defensive gape draws on [Tree and J. Hensdill's photograph](https://commons.wikimedia.org/wiki/File:Baby_opossum.jpg)
 and the [Pennsylvania Game Commission's description of the crouched display](https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/opossum).

@@ -1512,10 +1512,7 @@ func check_opossum(pilot: FrogPilot) -> void:
  check(await observe_wildlife_call(pilot,display),"The opossum plants its paws, crouches and gapes through its hiss")
  check(absf(jaw.rotation.x)<.02 and absf(chest.position.y-standing)<.006,
   "The opossum closes its jaw and releases the crouch after hissing")
- key(KEY_F);key(KEY_F,false)
- await wait(.19)
- check(possum.rig.head.rotation.x<-.24,"The opossum lowers its muzzle to forage")
- await wait(.32)
+ await check_opossum_sniff(pilot,possum)
  var grounded_paw: Node3D = possum.ground_stride.legs[0].palm
  var first_support := grounded_paw.global_position
  var drop := CallPlayback.new(possum.opossum_drop_voice)
@@ -1770,6 +1767,60 @@ func check_opossum(pilot: FrogPilot) -> void:
  await check_opossum_shore(pilot,possum)
  pilot.reset_position()
 
+
+func check_opossum_sniff(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
+ var head: Node3D = possum.rig.head
+ var jaw: Node3D = possum.rig.jaw
+ var muzzle := possum._opossum_mouth()+Vector3(0,.021,-.004)
+ var voice := possum.opossum_sniff_voice
+ var paws := PackedVector3Array()
+ for paw: Node3D in possum.rig.paws:paws.append(paw.global_position)
+ var feet_slip := 0.
+ var closest := INF
+ var left := INF
+ var right := -INF
+ var shut := true
+ var first := CallPlayback.new(voice)
+ var second: CallPlayback
+ var heard_first := false
+ key(KEY_F);key(KEY_F,false)
+ for tick in 86:
+  await physics_frame
+  var elapsed := possum.opossum_sniff_time
+  if elapsed>=.60 and second==null:
+   heard_first=first.played() and is_equal_approx(voice.pitch_scale,1.06)
+   second=CallPlayback.new(voice)
+  if possum.opossum_sniff<=.88:continue
+  var tip := head.to_global(muzzle)
+  var floor := pilot._animal_floor(tip,head.global_basis.y.length())
+  if not floor.is_empty():closest=minf(closest,tip.y-floor.position.y)
+  var side := possum.animal.to_local(tip).x
+  left=minf(left,side)
+  right=maxf(right,side)
+  shut=shut and absf(jaw.rotation.x)<.015 and pilot.food_index<0
+  for i in paws.size():
+   feet_slip=maxf(feet_slip,paws[i].distance_to(possum.rig.paws[i].global_position))
+ check(closest>.004 and closest<.056 and right-left>.048 and shut,
+  "F without berries sweeps a closed muzzle above the forest floor (%.3f m clearance, %.3f m sweep)"%[closest,right-left])
+ check(feet_slip<.012 and possum.opossum_sniff<=.001,
+  "The opossum plants all four feet and raises its head after sniffing (%.3f m drift)"%feet_slip)
+ var breath := voice.stream as AudioStreamWAV
+ var encoded := breath.data
+ var peak := 0
+ for i in range(0,encoded.size(),2):peak=maxi(peak,absi(encoded.decode_s16(i)))
+ check(heard_first and second!=null and second.played() and is_equal_approx(voice.pitch_scale,.95) and peak>300,
+  "The opossum starts two distinct breaths with nonzero audio during the sniff")
+ var early := CallPlayback.new(voice)
+ var origin := pilot.position
+ key(KEY_F);key(KEY_F,false)
+ await wait(.17)
+ key(KEY_W)
+ await wait(.24)
+ key(KEY_W,false)
+ check(pilot.position.distance_to(origin)>.018 and possum.opossum_sniff<=.001 and not early.played(),
+  "Moving cuts short the sniff before the first breath and resumes the ground stride")
+ pilot.reset_position()
+ await wait(.22)
 
 func check_opossum_groom(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
  pilot.reset_position()

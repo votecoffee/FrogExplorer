@@ -845,7 +845,10 @@ func request_action(action):
    elif animal_avatar.profile.id==&"Opossum":
     animal_avatar.opossum_meal = Vector3.INF
     animal_avatar.opossum_chewing = false
-    if food_index<0:action_timer=.45
+    if food_index<0:
+     action_timer=.45
+     if mode=="LAND" and is_on_floor():
+      action_name="Wildlife_Sniff";action_timer=Wildlife.OPOSSUM_SNIFF_TIME
    if animal_avatar.animal is Wildlife.Retriever:
     animal_avatar.animal.biscuit_target = Vector3.INF
     animal_avatar.animal.biscuit_taken = false
@@ -1306,6 +1309,8 @@ func _physics_process(delta):
   action_name="";action_timer=0.0
  # Let the weight return to the feet before accepting a step from a curl.
  if opossum:
+  if action_name=="Wildlife_Sniff" and wants_step:
+   action_timer=minf(action_timer,Wildlife.OPOSSUM_SNIFF_EXIT)
   if action_name=="Wildlife_Groom" and wants_step:
    action_timer=minf(action_timer,Wildlife.OPOSSUM_GROOM_EXIT)
   if animal_avatar.opossum_roll>.01 or animal_avatar.opossum_groom>0.:
