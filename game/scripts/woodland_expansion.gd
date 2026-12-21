@@ -89,6 +89,7 @@ var surface_water_at: Callable
 var pond_shoreline_at: Callable
 var ridge_spruce_perches: Array[Transform3D] = []
 var ridge_scree: Array[Transform3D] = []
+var cove_rock_footprints: Array[Rect2] = []
 var lily_landing_center := Vector2.INF
 var field_guide: FieldGuide
 var fungi: WoodlandFungi
@@ -897,7 +898,9 @@ func _cove_stones(group: Node3D) -> void:
   var size := samples.randf_range(.055,.37)
   var yaw := samples.randf_range(0.0,TAU)
   var turn := support.basis*Basis(Vector3.UP,yaw)
-  cobbles.append(Transform3D(turn.scaled_local(Vector3(size*1.48,size*.66,size)),support.origin))
+  var pose := Transform3D(turn.scaled_local(Vector3(size*1.48,size*.66,size)),support.origin)
+  cobbles.append(pose)
+  _record_cove_rock(pose*mesh.get_aabb())
  _batch(group,&"MountainCoveCobble",mesh,cobbles)
  for point: Vector2 in [Vector2(59.3,144.42),Vector2(60.2,153.48),Vector2(62.17,153.24)]:
   var slab := MeshInstance3D.new()
@@ -905,8 +908,14 @@ func _cove_stones(group: Node3D) -> void:
   slab.mesh = Stone.rock_mesh(0,point.x*.41,3,Vector3(.69,.42,.56))
   slab.material_override = skin
   slab.transform = terrain_pose(point).rotated_local(Vector3.UP,point.y)
+  _record_cove_rock(slab.transform*slab.get_aabb())
   group.add_child(slab)
   slab.create_trimesh_collision()
+
+func _record_cove_rock(bounds: AABB) -> void:
+ var base := Vector2(bounds.position.x,bounds.position.z)
+ var span := Vector2(bounds.size.x,bounds.size.z)
+ cove_rock_footprints.append(Rect2(base,span).grow(.035))
 
 func _regional_plants() -> void:
  var group := Node3D.new()

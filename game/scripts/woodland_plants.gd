@@ -49,6 +49,8 @@ const SCOURING_RUSH := &"ScouringRush"
 const WATER_WILLOW := &"AmericanWaterWillow"
 const LITTLE_BLUESTEM := &"LittleBluestem"
 const BOTTLEBRUSH_GRASS := &"BottlebrushGrass"
+const PIPEWORT := &"NorthernPipewort"
+const PIPEWORT_SCAPE_HEIGHT := .35
 const COMMON_MILKWEED := &"CommonMilkweed"
 const BUTTERFLY_WEED := &"ButterflyWeed"
 const VIRGINIA_MOUNTAIN_MINT := &"VirginiaMountainMint"
@@ -72,7 +74,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
-const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY,BUR_REED]
+const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY,BUR_REED,PIPEWORT]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
@@ -404,7 +406,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -566,6 +568,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   WATER_WILLOW: leaf_perches = _water_willow(surface,rng,variant)
   LITTLE_BLUESTEM: _little_bluestem(surface,rng,variant)
   BOTTLEBRUSH_GRASS: _bottlebrush_grass(surface,rng,variant)
+  PIPEWORT: _northern_pipewort(surface,rng,variant)
   COMMON_MILKWEED: nectar = _common_milkweed(surface,rng,variant)
   BUTTERFLY_WEED: nectar = _butterfly_weed(surface,rng,variant)
   VIRGINIA_MOUNTAIN_MINT: nectar = _virginia_mountain_mint(surface,rng,variant)
@@ -4485,6 +4488,42 @@ static func _bulrush_achene(surface: SurfaceTool, base: Vector3, axis: Vector3, 
    var at := shoulder.lerp(end,.23+.31*tooth)
    Forms.triangle(surface,at,at+ray*.00013-axis*.00015,at-axis*.00013,Color("#9a7f60"))
  surface.set_uv2(Vector2(-1,-1))
+
+static func _northern_pipewort(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var olive := Color("#657344").lerp(Color("#79834c"),stage*.28)
+ for leaf in rng.randi_range(9,15):
+  var heading := _radial(phase+leaf*2.399963)
+  var length := rng.randf_range(.044,.112)
+  var lift := rng.randf_range(.023,.058)
+  var root := heading*rng.randf_range(.001,.006)
+  var path := PackedVector3Array()
+  for sample in 7:
+   var t := sample/6.0
+   path.append(root+heading*length*pow(t,1.20)+Vector3.UP*lift*sin(PI*t*.59))
+  _ribbon(surface,path,rng.randf_range(.0011,.0021),heading.cross(Vector3.UP),
+   olive.lightened(rng.randf_range(-.12,.12)),false,false)
+ for scape in 1+int(stage==1)+int(stage==2):
+  var direction := _radial(phase+scape*2.399963)
+  var base := direction*(.003+.006*scape)
+  var lean := rng.randf_range(.009,.024)
+  var height := PIPEWORT_SCAPE_HEIGHT*(1.0-.035*scape)
+  var tip := base+Vector3.UP*height+direction*lean
+  Forms.tube(surface,[base,base.lerp(tip,.45)-direction*.004,tip],
+   [.00110,.00094,.00069],olive.lightened(.06),7)
+  var old := stage==2 and scape==0
+  var bract := Color("#635e53") if old else Color("#55584d")
+  var radius := rng.randf_range(.0027,.0036)
+  Forms.cluster(surface,tip,Vector3(radius,radius*.61,radius),phase,bract,8,4)
+  var pale := Color("#af9b7b") if old else Color("#e7e6d5")
+  var cap := tip+Vector3.UP*radius*.31
+  Forms.cluster(surface,cap,Vector3(radius*.90,radius*.37,radius*.90),phase,pale.darkened(.10),8,4)
+  for floret in 13:
+   var rise := .12+.85*float(floret)/12.0
+   var radial := _radial(phase+floret*2.399963)
+   var crown := tip+Vector3.UP*(radius*.66*rise)+radial*radius*sqrt(1.0-rise*rise)
+   var tuft := Vector3(.00045,.00052,.00045)*(1.16-.28*rise)
+   Forms.cluster(surface,crown,tuft,phase,pale.lightened(rng.randf_range(-.22,.028)),5,3)
 
 static func _water_plantain(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  Forms.plant_roots(surface,Vector3.DOWN*.008,.029,.14,6,361+stage,Color("#5e573a"))

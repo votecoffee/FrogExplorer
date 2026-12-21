@@ -4201,6 +4201,57 @@
         }
       ]
     },
+    "Northern pipewort": {
+      "scientific_name": "Eriocaulon aquaticum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "northern-pipewort-shallows.jpg",
+          "text": "A colony with white flower heads above the surface and rosettes of thin leaves below.",
+          "credit": "Jomegat",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Eriocaulon_aquaticum_6884.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "northern-pipewort-flower.jpg",
+          "text": "Each white button is a cluster of tiny flowers. The ridges on the unbranched stalk give the plant another name, seven-angled pipewort.",
+          "credit": "Jomegat",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Eriocaulon_aquaticum_6843.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "northern-pipewort-rosettes.jpg",
+          "text": "This 1918 New York State Museum plate shows the tapered leaves crowded around the base of each plant.",
+          "credit": "Wild Flowers of New York, Homer D. House. Photographers Walter B. Starr and Harold H. Snyder",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Eriocaulon_aquaticum_WFNY-006A.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native emergent plant of quiet, shallow water and wet sand or mud. It grows along the shore of Heart Lake in the Adirondacks. In Woodland, look for white buttons just above the gravel shelf on either side of the Shallow Cove entry."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Narrow leaves taper to a point and form a low rosette. Each leafless, ridged stalk bears one round head. Fine white hairs give the tiny flowers a cottony appearance. As the heads age, small capsules develop with reddish-brown seeds."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Wildflowers · Northern pipewort at Heart Lake",
+          "url": "https://wildadirondacks.org/adirondack-wildflowers-northern-pipewort-eriocaulon-aquaticum.html"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Seven-angled pipewort",
+          "url": "https://gobotany.nativeplanttrust.org/species/eriocaulon/aquaticum/"
+        }
+      ]
+    },
     "Northern water-plantain": {
       "scientific_name": "Alisma triviale",
       "content": [

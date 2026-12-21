@@ -2124,6 +2124,7 @@ func _mountain_cove(map: WoodlandWorld) -> void:
    rooted = rooted and is_equal_approx(pose.origin.y,Landforms.MOUNTAIN_LAKE_LEVEL)
    rooted = rooted and absf(root.y-floor.origin.y)<.002
  _check(spatterdock>=12 and rooted,"The cove spatterdock reaches from the sediment to the mountain lake surface")
+ _cove_pipewort(map,shore)
  var entry := Vector3(wading.x,water,wading.y)
  map._pond_ripple_step(entry-Vector3.UP*.012,entry+Vector3.UP*.08,1.0,false,0.0,1.6,water)
  map.update_pond_ripples([],0.0)
@@ -2136,6 +2137,35 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  map._update_pond_spray(2.0)
  _check(map.pond_droplets.is_empty(),"Cove droplets disappear when they return to the mountain lake surface")
  map.pond_ripples.pop_back()
+
+func _cove_pipewort(map: WoodlandWorld, landing: Vector2) -> void:
+ var habitats := map.wildlife_habitats
+ var rocks := map.habitat_population.cove_rock_footprints
+ var sides := Vector2i.ZERO
+ var correct_depth := true
+ var field_subject := false
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.PIPEWORT:
+   continue
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var floor: Transform3D = habitats.terrain_at.call(point)
+   var water: float = habitats.water_at.call(point)
+   var head := pose*(Vector3.UP*Plants.PIPEWORT_SCAPE_HEIGHT)
+   var leaf := pose*(Vector3.UP*.058)
+   correct_depth = correct_depth and bed.region==Landforms.RIDGE_LAKE and is_finite(water)
+   correct_depth = correct_depth and not rocks.any(func(rock: Rect2) -> bool: return rock.has_point(point))
+   correct_depth = correct_depth and absf(floor.origin.y-pose.origin.y)<.014 and leaf.y<water-.045
+   correct_depth = correct_depth and head.y>water+.055 and head.y<water+.125
+   if point.y<landing.y-1.25:
+    sides.x += 1
+   elif point.y>landing.y+1.25:
+    sides.y += 1
+   else:
+    correct_depth = false
+   field_subject = field_subject or "Northern pipewort" in map.field_guide.nearby(head,map.global_position,.02)
+ _check(correct_depth and sides.x>=22 and sides.y>=22 and field_subject,
+  "Northern pipewort roots on both sides of the wading route clear of stones, with submerged leaves and identifiable heads above water")
 
 func _mountain_meadow(map: WoodlandWorld) -> void:
  var habitats := map.wildlife_habitats

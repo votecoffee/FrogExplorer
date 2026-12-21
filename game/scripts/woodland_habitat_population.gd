@@ -16,6 +16,7 @@ enum Medium { DRY, BANK, WATER }
 
 var habitats: Habitats
 var trail_distance: Callable
+var cove_rock_footprints: Array[Rect2] = []
 var plant_beds: Array[Dictionary] = []
 var animal_sites := {}
 var optional_actors := {}
@@ -157,6 +158,10 @@ func _habitat_extensions(layout: Dictionary) -> void:
   [Landforms.OAK_OPENING,Plants.BOTTLEBRUSH_GRASS,Vector2(-66.2,84.05),Vector2(2.85,2.2),Medium.DRY,Vector2(.82,5.0),44],
   [Landforms.OAK_OPENING,Plants.BOTTLEBRUSH_GRASS,Vector2(-70.75,85.2),Vector2(2.27,1.8),Medium.DRY,Vector2(.68,4.6),31],
   [Landforms.OAK_OPENING,Plants.BLUEBERRY,Vector2(-68.4,85.75),Vector2(3.7,2.25),Medium.DRY,Vector2(.78,4.1),20],
+  [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(59.16,145.65),Vector2(.74,.61),Medium.WATER,Vector2(.105,.39),23],
+  [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(60.84,147.18),Vector2(.38,.52),Medium.WATER,Vector2(.105,.32),17],
+  [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(60.12,152.01),Vector2(.61,.55),Medium.WATER,Vector2(.105,.36),22],
+  [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(60.88,155.50),Vector2(.47,.85),Medium.WATER,Vector2(.105,.43),24],
  ]
  for plot in plots:
   _plant_plot(plot,layout)
@@ -211,6 +216,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
     or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79
     or Trails.connector_distance(point)<.68):
    continue
+  if species==Plants.PIPEWORT and cove_rock_footprints.any(func(rock: Rect2) -> bool: return rock.has_point(point)):
+   continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
   var planting_origin := support.origin
@@ -229,6 +236,12 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    var depth := planting_origin.y-support.origin.y
    var shape := Vector3(size,depth/Plants.SPATTERDOCK_STEM_DEPTH,size)
    pose = Transform3D(Basis(Vector3.UP,yaw).scaled_local(shape),planting_origin)
+  elif species==Plants.PIPEWORT:
+   # Rosettes stay rooted in the shelf. Longer stalks reach the air in deeper water.
+   var depth: float = habitats.water_at.call(point)-support.origin.y
+   var stalk := (depth+.094*size+embed)/Plants.PIPEWORT_SCAPE_HEIGHT
+   var shape := Vector3(size,stalk,size)
+   pose = Transform3D(Basis(Vector3.UP,yaw).scaled_local(shape),planting_origin-Vector3.UP*embed)
   pose.origin.x = point.x
   pose.origin.z = point.y
   if species in Plants.SUBMERGED_HEIGHTS:

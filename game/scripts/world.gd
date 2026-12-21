@@ -371,6 +371,7 @@ func _expand_woodland(expansion: WoodlandExpansion, clearing_material: Material)
  habitat_population.name = "HabitatWildlife"
  habitat_population.habitats = wildlife_habitats
  habitat_population.trail_distance = WoodlandExpansion.trail_distance
+ habitat_population.cove_rock_footprints = expansion.cove_rock_footprints
  add_child(habitat_population)
  var habitat_flowers := expansion.add_habitat_plant_beds(habitat_population.populate(
   _pond_shoreline,WoodlandExpansion.shoreline_at,WoodlandExpansion.LAKE_CENTER,expansion.ridge_litter_sites))
