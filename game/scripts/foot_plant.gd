@@ -8,6 +8,7 @@ const LIMB_REACH_MARGIN = .00005
 const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_SWING_LIFT = .030
+const BARK_WIDE_RADII = Vector2(.60,1.0)
 const BARK_HIND_TURN_SPEED = deg_to_rad(1950.0)
 const BARK_HIND_REVERSE_TURN_SPEED = deg_to_rad(4200.0)
 const BARK_PROFILES = {
@@ -20,6 +21,7 @@ const BARK_PROFILES = {
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"wide_cycle_m":.33,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
+  "fore_facet_weight":.60,
   "digit_bend_degrees":Vector2(-24.0,32.0),"trunk_digit_bend_degrees":Vector2(-22.0,28.0)},
 }
 const TOAD_STRIDE = {
@@ -62,6 +64,16 @@ class GripSurface:
 
  func gap(point:Vector3)->float:
   return facet_gap(point,height,sector,face_radii)
+
+ func contact_normal(point:Vector3,edge_width:float)->Vector3:
+  var angle=atan2(point.x,point.z)
+  var fraction=fposmod(angle/sector,1.0)
+  var face=angle+(.5-fraction)*sector
+  var edge_angle=atan2(edge_width,Vector2(point.x,point.z).length())
+  # Blend through a corner over the width of the contact.
+  var near_edge=1.0-smoothstep(0.0,edge_angle,minf(fraction,1.0-fraction)*sector)
+  var bearing=lerpf(face,angle,near_edge)
+  return Vector3(sin(bearing),(face_radii.x-face_radii.y)/height,cos(bearing)).normalized()
 
  static func facet_gap(point:Vector3,length:float,facet_radians:float,radii:Vector2)->float:
   var fraction=point.y/length
@@ -236,7 +248,7 @@ func _bind_outer_hind_toe(rig:Skeleton3D,limb:Limb,digit:GripDigit,side:String):
 func climb_cycle_distance(fallback:float,normalized_radius:float=0.0)->float:
  var distance:float=bark_profile.get("cycle_m",fallback)
  var wide_distance:float=bark_profile.get("wide_cycle_m",distance)
- return lerpf(distance,wide_distance,smoothstep(.60,1.0,normalized_radius))
+ return lerpf(distance,wide_distance,smoothstep(BARK_WIDE_RADII.x,BARK_WIDE_RADII.y,normalized_radius))
 
 func _bind_limb(rig:Skeleton3D,names:Array[String],side:String,phase:float,
  lift:float=0.0,offset:float=0.0,drop:float=0.0)->Limb:
@@ -560,6 +572,7 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    hind_turn_speed=BARK_HIND_REVERSE_TURN_SPEED
  var toe_base_limit=deg_to_rad(toe_base_degrees)
  var hind_roll_limit=deg_to_rad(hind_roll_degrees)
+ var fore_facet_weight:float=bark_profile.get("fore_facet_weight",0.0)
  for limb in limbs:
   var phase=bark_phase+limb.phase_offset
   var step=fposmod(phase,1.0)
@@ -583,15 +596,21 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
    target=target.lerp(limb.anchor,hold)
   else:limb.planted=false
   # Follow the curvature with the whole foot, then settle the pad face at contact.
+  var settled=smoothstep(0.0,.18,progress)*(1.0-smoothstep(.78,1.0,progress)) if in_stance else 0.0
   var local=WoodlandWorld.trunk_local_point(bark_tree,target)
-  var normal:Vector3=bark_tree.basis*Vector3(local.x,0.0,local.z)
+  var local_normal=Vector3(local.x,0.0,local.z)
+  if limb.bark_reach_turn>0.0 and fore_facet_weight>0.0 and settled>0.0:
+   var normalized_radius=WoodlandWorld.trunk_radius_at(bark_tree,local.y)/body_scale
+   var broad=smoothstep(BARK_WIDE_RADII.x,BARK_WIDE_RADII.y,normalized_radius)
+   if broad>0.0:
+    var face=digit_surface.contact_normal(local,.018*body_scale)
+    local_normal=local_normal.normalized().slerp(face,settled*broad*fore_facet_weight)
+  var normal:Vector3=bark_tree.basis*local_normal
   var normal_in_rig=(to_rig*normal).normalized()
   var pad_turn=Quaternion((to_rig*radial).normalized(),normal_in_rig)
   var target_in_rig=rig.to_local(target)
-  var settled=0.0
   var rolls_hind_foot=limb.outer_hind_toe!=null and hind_roll_limit>0.0 and not digit_limits.is_zero_approx()
   if in_stance:
-   settled=smoothstep(0.0,.18,progress)*(1.0-smoothstep(.78,1.0,progress))
    var pad=rig.get_bone_global_pose(limb.bark_tip)
    var authored=pad_turn*(pad.basis*limb.bark_pad_up).normalized()
    var error=authored.angle_to(normal_in_rig)

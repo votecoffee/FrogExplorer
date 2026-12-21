@@ -225,6 +225,8 @@ turn along the bark around the planted pad, bringing the wrist closer to
 the shoulder as the fingers keep their grip.
 On broad trunks such as the Great Oak, the red-eyed tree frog shortens its
 climbing steps as the trunk radius grows relative to its body size.
+Its planted hands also turn toward the local face of the bark, with a
+gradual change in pad orientation near the join between faces.
 During stance, both tree frogs turn their pad faces toward the bark within
 the reach of the wrist or ankle. Their outer fingers and toes also flex or
 extend toward the trunk's tapered faces while the center pads carry the

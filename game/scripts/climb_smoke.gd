@@ -540,10 +540,10 @@ func check_bark_contact():
   "A jump off the trunk releases the bark contacts immediately")
  pilot._apply_size(1.0)
 
-func prepare_red_bark_contact(tree_index:int,height:float):
+func prepare_red_bark_contact(tree_index:int,height:float,size:float=1.25):
  pilot.select_species(4)
  pilot.reset_position()
- pilot._apply_size(1.25)
+ pilot._apply_size(size)
  pilot.mode="CLIMB"
  pilot.tree_index=tree_index
  pilot.climb_pose_time=FrogPilot.CLIMB_POSE_TIME
@@ -600,6 +600,9 @@ func check_great_oak_bark_contact():
  check(is_equal_approx(pilot._climb_cycle_distance(),.33),"The red-eyed tree frog shortens its step on the Great Oak")
  await check_bark_traverse("a rightward traverse on the Great Oak",Vector2.ZERO,1.0,1.4,.006)
  await check_bark_traverse("a leftward traverse on the Great Oak",Vector2.ZERO,-1.0,1.4,.006)
+ await prepare_red_bark_contact(index,1.4,.66)
+ await check_bark_traverse("a small-frog rightward traverse on the Great Oak",Vector2.ZERO,1.0,1.4,.001)
+ await check_bark_traverse("a small-frog leftward traverse on the Great Oak",Vector2.ZERO,-1.0,1.4,.001)
  end_red_bark_contact()
  tree=saved_tree
 
