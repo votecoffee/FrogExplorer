@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 81 types.
+## Run after importing the local model pack. --require-models asserts all 82 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -104,6 +104,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.ground_bird:
   var bird := avatar.imported.ground_bird
   result.append_array([bird.head,bird.left,bird.right,bird.crest,bird.gape])
+ if avatar.profile.id==Wildlife.Lake.CRAYFISH_ID:
+  var crayfish := avatar.rig
+  result.append_array([crayfish.legs[0].rotation,crayfish.claws[0].rotation,crayfish.feelers[0].rotation,crayfish.fan.rotation])
  if avatar.animal is Wildlife.Pillbug:
   var bug: Wildlife.Pillbug = avatar.animal
   result.append_array([bug.hips[0].rotation,bug.palps[0].rotation,bug.antennae[0].rotation,bug.curl])
@@ -148,6 +151,10 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var rig := a.rodent.rig
   var coat := rig.skeleton.get_node("Coat") as MeshInstance3D
   expect(coat.skin!=null and rig.skeleton.get_bone_count()==11 and rig.chip==(entry.id==&"Chipmunk"),name+" fitted GLB")
+ elif a.profile.id==Wildlife.Lake.CRAYFISH_ID:
+  expect(a.rig.legs.size()==8 and a.rig.jaws.size()==2 and a.rig.feelers.size()==2
+   and a.rig.abdomen.size()==6 and a.rig.lobes.size()==5,name+" mounts the resident crayfish rig")
+  expect(pilot.woodland.field_guide.has_subject(name),name+" field guide subject")
  elif a.animal is Wildlife.Pillbug:
   var bug: Wildlife.Pillbug = a.animal
   expect(bug.plates.size()==9 and bug.hips.size()==14 and bug.knees.size()==14,name+" mounts nine plated regions and fourteen legs")
@@ -211,7 +218,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   for tick in 18:
    a.animate(.016,Vector3.ZERO,"CLIMB",false,"",0.,Vector4.ZERO,Vector3.ZERO,Callable(),0.,tick*.04)
   expect((a.rodent.effort if a.rodent else a.imported.drive)>.35,name+" trunk stroke")
- if a.controls.swim!="none":
+ if a.controls.swim not in ["none","bottom"]:
   for tick in 22:
    a.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(tick*.036,.95,.5))
   expect(a.paddle_effort>.4 and a.paddle_tips().size()==2 and a.camera_eye().is_finite(),name+" swim")
@@ -304,7 +311,13 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
    if a.imported and a.imported.arthropod and a.imported.arthropod.spring!=Vector3.ZERO:check_insect_jump(a)
    if a.imported and a.imported.feline:check_feline_jump(a,name)
    if a.imported and a.imported.cervid:check_cervid_jump(a,name)
-  "burst":expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
+  "burst":
+   if entry.id==Wildlife.Lake.CRAYFISH_ID:
+    a.animate(.016,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer*.5)
+    expect(pilot.action_name=="Wildlife_Brace" and a.rig.claws[0].rotation.x>.50
+     and is_zero_approx(a.rig.fan.rotation.x),name+" raises pincers on shore")
+   else:
+    expect(pilot.action_name=="Wildlife_Burst" and pilot.velocity.length()>1.,name+" burst")
   "brace":
    expect(pilot.action_name=="Wildlife_Brace",name+" brace")
    if a.animal is Wildlife.Pillbug:
@@ -1437,6 +1450,46 @@ func key(code: Key, down := true) -> void:
  event.pressed = down
  Input.parse_input_event(event)
 
+func exercise_crayfish(pilot: FrogPilot) -> void:
+ var lake := Wildlife.Lake
+ var rig := pilot.animal_avatar.rig
+ var world := pilot.woodland
+ var start: Vector3 = world.lake_wildlife.to_global(Vector3(-17.9,0.,7.7))
+ start.y = world.ground_height(start.x,start.z)+.017
+ pilot.reset_position(start)
+ await create_timer(.24).timeout
+ var stride := float(rig.stride)
+ start = pilot.position
+ key(KEY_W)
+ await create_timer(.40).timeout
+ key(KEY_W,false)
+ expect(pilot.mode=="SWIM" and pilot.is_on_floor() and pilot.position.distance_to(start)>.12
+  and absf(float(rig.stride)-stride)>.20 and pilot.swim_wake_feet().is_empty(),
+  "Crayfish walks on the lakebed without surface paddles")
+ await create_timer(.24).timeout
+ start = pilot.position
+ var backward: Vector3 = -pilot.forward()
+ key(KEY_SPACE)
+ key(KEY_SPACE,false)
+ var peak := 0.
+ var curl := 0.
+ var tuck := 0.
+ var played := false
+ for frame in 72:
+  await physics_frame
+  peak = maxf(peak,pilot.position.y-world.ground_height(pilot.position.x,pilot.position.z))
+  curl = maxf(curl,rig.abdomen.back().rotation.x)
+  tuck = maxf(tuck,absf(rig.legs[0].rotation.z))
+  played = played or rig.rush.playing
+ var stream := rig.rush.stream as AudioStreamWAV
+ expect((pilot.position-start).dot(backward)>.49 and peak>.075 and curl>.40 and tuck>.28,
+  "Crayfish curls the tail, tucks its legs, and travels backward above the bed")
+ expect(played and rig.rush.source==lake.CRAYFISH_RUSH and stream.data.count(0)<stream.data.size()
+  and rig.rush.volume_db>-40.,"Crayfish tail stroke plays audible water contact")
+ expect(pilot.mode=="SWIM" and pilot.is_on_floor() and is_zero_approx(rig.fan.rotation.x),
+  "Crayfish settles back on the bed and opens the tail fan")
+ pilot.reset_position()
+
 func exercise_rodent(pilot: FrogPilot) -> void:
  var name := pilot.character_name()
  var avatar := pilot.animal_avatar
@@ -1527,7 +1580,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID,Wildlife.Jewelwing.ID,Wildlife.Pillbug.ID] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID,Wildlife.Jewelwing.ID,Wildlife.Pillbug.ID,Wildlife.Lake.CRAYFISH_ID] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1541,12 +1594,13 @@ func run() -> void:
   if pilot.animal_avatar.rodent:await exercise_rodent(pilot)
   pilot.animal_avatar.gesture_index=0
   exercise(pilot,entry)
+  if entry.id==Wildlife.Lake.CRAYFISH_ID:await exercise_crayfish(pilot)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==81),"complete roster")
+ expect(checked>=6 and (not all_models or checked==82),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

@@ -23,6 +23,8 @@ const PROFILES := {
  "atlas-moth":{"volume":-38.0,"reach":1.55,"unit_size":.27,"event":&"wing","duration":.077},
  "luna-moth":{"volume":-35.0,"reach":1.65,"unit_size":.32,"event":&"wing","duration":.072},
  "wolf-spider":{"volume":-41.0,"reach":.95,"unit_size":.21,"interval":Vector2(8.0,15.0),"duration":.68,"scrape":SPIDER_SCRAPE},
+ "crayfish-claws":{"volume":-30.0,"reach":2.4,"unit_size":.31,"duration":.32},
+ "crayfish-tail-stroke":{"volume":-33.0,"reach":3.1,"unit_size":.46,"duration":.27},
  "pill-bug-litter":{"volume":-43.0,"reach":1.0,"unit_size":.18,"event":&"step","duration":.091,"contact":Vector3(.22,390.,104.)},
  "water-strider-contact":{"volume":-45.0,"reach":1.35,"unit_size":.18,"event":&"step","duration":.086,"contact":Vector3(.31,720,139)},
  "garden-orb-weaver-spider":{"volume":-43.0,"reach":.78,"unit_size":.18,"event":&"web","duration":.29,"interval":Vector2(.55,.55)},
@@ -164,6 +166,17 @@ static func _synthesize(source: String) -> AudioStreamWAV:
    amplitude = (tone.x*sin(phase)+tone.y*sin(2.0*phase)+tone.z*sin(3.0*phase))*(.82+.18*cos(TAU*3.0*time))
   else:
    match source:
+    "crayfish-claws":
+     for onset: float in [.055,.188]:
+      var age := time-onset
+      if age>=0. and age<.062:
+       var contact_envelope := smoothstep(0.,.0018,age)*exp(-age*77.)*(1.-smoothstep(.045,.062,age))
+       amplitude += contact_envelope*(.22*sin(TAU*545.*age)+.19*sin(TAU*1211.*age)+.20*random.randf_range(-1.,1.))
+    "crayfish-tail-stroke":
+     var grain := random.randf_range(-1.,1.)
+     air = lerpf(air,grain,.042)
+     var envelope := smoothstep(0.,.027,time)*(1.-smoothstep(.045,.26,time))
+     amplitude = envelope*(.83*air+.15*sin(TAU*(95.*time-171.*time*time)))
     "atlas-moth":
      var grain := random.randf_range(-1.0,1.0)
      air = lerpf(air,grain,.12)

@@ -1,6 +1,7 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
+const InsectSounds = preload("res://scripts/woodland_insect_sounds.gd")
 const WaterfowlFeeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
@@ -15,6 +16,13 @@ const WEED_PATROL := Vector2(1.54,.98)
 const FORAGE_BOUT := 4.8
 const WATERFOWL_NOTICE := 2.85
 const ALARM_THRESHOLD := .23
+const CRAYFISH_ID := &"Crawdad"
+const CRAYFISH_CLAWS := "crayfish-claws"
+const CRAYFISH_RUSH := "crayfish-tail-stroke"
+const CRAYFISH_GUARD_TIME := .73
+const CRAYFISH_FEED_TIME := .88
+const CRAYFISH_SCAN_TIME := 1.08
+const CRAYFISH_STROKE_AT := .14
 const CRAYFISH_FLIP_RADIUS := .54
 const CRAYFISH_FLIP_RANGE := 1.51
 const CRAYFISH_FLIP_TIME := .96
@@ -458,14 +466,14 @@ func _blade(parent: Node3D, normal: Vector3, root: Vector3, rays: PackedVector3A
  return membrane
 
 
-func _crawdad(index: int) -> void:
- var crawdad := _new_animal("Crawdad",index)
+func crayfish_model(index: int = 0) -> Dictionary:
+ var crawdad := _new_animal(CRAYFISH_ID,index)
  var olive := Color("#70644a")
  var clay := Color("#8c6244")
  var underside := Color("#94816a")
  var hinge := Color("#393d32")
- var teal := Color("#46645b")
- var orange := Color("#ae7048")
+ var teal := Color("#486e64")
+ var orange := Color("#bc8153")
  var shell := Meshes.material(Meshes.SHELL)
  Meshes.loft(crawdad,[
   Vector4(-.170,.122,.004,.004),Vector4(-.150,.116,.022,.016),
@@ -473,6 +481,11 @@ func _crawdad(index: int) -> void:
   Vector4(-.020,.103,.077,.052),Vector4(.048,.099,.075,.044),
   Vector4(.080,.086,.059,.035)
  ],olive,underside,shell,24)
+ Meshes.loft(crawdad,[
+  Vector4(-.212,.119,.0015,.0017),Vector4(-.197,.121,.006,.005),
+  Vector4(-.180,.123,.014,.009),Vector4(-.157,.130,.018,.013),
+  Vector4(-.130,.134,.021,.015)
+ ],olive.darkened(.13),olive,shell,12)
  var abdomen: Array[Node3D] = []
  var tail_base := crawdad
  for segment in 6:
@@ -503,11 +516,15 @@ func _crawdad(index: int) -> void:
  var legs: Array[Node3D] = []
  var claws: Array[Node3D] = []
  var jaws: Array[Node3D] = []
+ var feelers: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   _link(crawdad,hinge,Vector3(side*.024,.130,-.131),Vector3(side*.038,.142,-.148),.010)
   _piece(crawdad,INK,Vector3(side*.039,.143,-.151),Vector3.ONE*.017)
-  _taper(crawdad,[Vector3(side*.018,.108,-.143),Vector3(side*.067,.122,-.191),Vector3(side*.112,.148,-.249),
-   Vector3(side*.168,.150,-.311),Vector3(side*.184,.155,-.362)],[.006,.004,.003,.002,.0006],hinge,6)
+  var antenna := _pivot(crawdad,Vector3(side*.018,.108,-.143))
+  antenna.name = "AntennaLeft" if side<0. else "AntennaRight"
+  _taper(antenna,[Vector3.ZERO,Vector3(side*.049,.014,-.048),Vector3(side*.094,.040,-.106),
+   Vector3(side*.150,.042,-.168),Vector3(side*.166,.047,-.219)],[.006,.004,.003,.002,.0006],hinge,6)
+  feelers.append(antenna)
   _taper(crawdad,[Vector3(side*.013,.102,-.149),Vector3(side*.035,.113,-.180),Vector3(side*.046,.118,-.206)],
    [.004,.002,.0006],clay,5)
   var arm := _pivot(crawdad,Vector3(side*.052,.085,-.085))
@@ -542,10 +559,20 @@ func _crawdad(index: int) -> void:
    _link(hip,hinge,knee,heel,.016)
    _link(hip,olive,heel,heel+Vector3(side*.014,-.018,-.013),.008)
    legs.append(hip)
+ var rush := InsectSounds.new()
+ rush.name = "TailStroke"
+ rush.configure(CRAYFISH_RUSH,hash(crawdad.name))
+ rush.volume_db = rush.full_volume
+ fan.add_child(rush)
+ return {"node":crawdad,"legs":legs,"claws":claws,"jaws":jaws,"feelers":feelers,
+  "abdomen":abdomen,"fan":fan,"lobes":lobes,"rush":rush,"stride":0.0}
+
+func _crawdad(index: int) -> void:
+ var crayfish := crayfish_model(index)
  var homes := [Vector2(-19,7),Vector2(-14,12.9),Vector2(-22,-2.0),Vector2(7,18),Vector2(19,9)]
- animals.append({"node":crawdad,"center":homes[index],"radii":Vector2(1.3,1.1),
-  "rate":.18,"phase":index*1.74,"legs":legs,"claws":claws,"jaws":jaws,"kind":"crawdad",
-  "abdomen":abdomen,"fan":fan,"lobes":lobes,"guard":0.0,"flip":{},"next_flip":0.0})
+ crayfish.merge({"center":homes[index],"radii":Vector2(1.3,1.1),"rate":.18,"phase":index*1.74,
+  "kind":"crawdad","guard":0.0,"flip":{},"next_flip":0.0})
+ animals.append(crayfish)
 
 
 func _wake_ribbons() -> ArrayMesh:
@@ -972,14 +999,19 @@ func _step_crayfish(animal: Dictionary, node: Node3D, home: Vector2, heading: Ve
   if movement.length_squared()>.000001:
    heading = movement
  var yaw := _yaw(heading)
+ var travel := point.distance_to(Vector2(node.position.x,node.position.z)) if delta>0. else 0.
  node.position = Vector3(point.x,_bed(point)+.015,point.y)
  node.rotation = Vector3(0,lerp_angle(node.rotation.y,yaw,1.0-exp(-delta*8.2)) if delta>0.0 else yaw,0)
- animal.extra_beat += delta*float(animal.guard)*.92
- _pose_crayfish(animal,float(animal.guard),0.0,0.0)
+ animal.stride = fposmod(float(animal.stride)+travel*38.,TAU)
+ var effort := smoothstep(.012,.20,travel/maxf(delta,.001))
+ pose_crayfish(animal,elapsed+float(animal.phase),effort,float(animal.guard),0.,0.)
 
 func _swim_crayfish_backward(animal: Dictionary, node: Node3D, home: Vector2) -> void:
  var flip: Dictionary = animal.flip
  var age: float = elapsed-flip.at
+ if not flip.get("sounded",false) and age>=CRAYFISH_STROKE_AT:
+  flip.sounded = true
+  animal.rush.play()
  var power := smoothstep(.12,.43,age)
  var glide := smoothstep(.31,CRAYFISH_FLIP_TIME,age)
  var point: Vector2 = flip.from+flip.path*(.78*power+.22*glide)
@@ -988,19 +1020,23 @@ func _swim_crayfish_backward(animal: Dictionary, node: Node3D, home: Vector2) ->
  var y := lerpf(flip.start_y,flip.end_y,power*.72+glide*.28)+.26*rise
  y = clampf(y,ground,-.19)
  var yaw := lerp_angle(flip.initial_yaw,flip.backward_yaw,smoothstep(.0,.21,age))
- var curl := smoothstep(.105,.248,age)*(1.0-smoothstep(.30,.55,age))
+ var pose := crayfish_escape_pose(age)
  var brace := 1.0-smoothstep(.07,.25,age)
- var feet_up := smoothstep(.085,.22,age)*(1.0-smoothstep(.63,.95,age))
- var belly_pitch := .32*curl-.13*smoothstep(.42,.63,age)*(1.0-smoothstep(.68,.93,age))
  node.position = Vector3(point.x,y,point.y)
- node.rotation = Vector3(belly_pitch,yaw,0.0)
+ node.rotation = Vector3(pose.z,yaw,0.0)
  animal.offset = point-home
- _pose_crayfish(animal,maxf(float(animal.guard)*.57,brace),curl,feet_up)
+ pose_crayfish(animal,elapsed+float(animal.phase),0.,maxf(float(animal.guard)*.57,brace),pose.x,pose.y)
  if age>=CRAYFISH_FLIP_TIME:
   animal.flip = {}
 
-func _pose_crayfish(animal: Dictionary, guard: float, curl: float, feet_up: float) -> void:
- var beat: float = elapsed+animal.phase*3.3+animal.extra_beat
+# Curl amount, leg tuck, and body pitch through the tail stroke and subsequent glide.
+static func crayfish_escape_pose(age: float) -> Vector3:
+ var curl := smoothstep(.105,.248,age)*(1.-smoothstep(.30,.55,age))
+ var tuck := smoothstep(.085,.22,age)*(1.-smoothstep(.63,.95,age))
+ var pitch := .32*curl-.13*smoothstep(.42,.63,age)*(1.-smoothstep(.68,.93,age))
+ return Vector3(curl,tuck,pitch)
+
+static func pose_crayfish(animal: Dictionary, beat: float, walk: float, guard: float, curl: float, feet_up: float) -> void:
  for index: int in range(animal.abdomen.size()):
   var joint: Node3D = animal.abdomen[index]
   joint.rotation.x = (.013*sin(beat*4.8-index*.56))*(1.0-feet_up)+lerpf(.40,.48,index/5.0)*curl
@@ -1008,15 +1044,20 @@ func _pose_crayfish(animal: Dictionary, guard: float, curl: float, feet_up: floa
  for index: int in range(animal.lobes.size()):
   animal.lobes[index].rotation.y = (index-2)*(.18-.081*curl)
  for index: int in range(animal.legs.size()):
-  var stride := beat*8.4+(index+int(index>=4))*PI
+  # Alternating groups stagger the recovery of neighboring legs along the bed.
+  var stride := float(animal.stride)+(index+int(index>=4))*PI+float(index%4)*.24
   var side := -1.0 if index<4 else 1.0
-  animal.legs[index].rotation.y = .24*sin(stride)*(1.0-feet_up)-side*.37*feet_up
-  animal.legs[index].rotation.z = side*(.17*maxf(0.0,cos(stride))*(1.0-feet_up)+.33*feet_up)
+  animal.legs[index].rotation.y = .24*sin(stride)*walk-side*.37*feet_up
+  animal.legs[index].rotation.z = side*(.17*maxf(0.0,cos(stride))*walk+.33*feet_up)
  for side in 2:
   var outward := 1.0 if side==0 else -1.0
   animal.claws[side].rotation.x = .66*guard*(1.0-feet_up)-.21*feet_up
   animal.claws[side].rotation.y = .14*sin(beat*2.7+side*1.6)*(1.0-feet_up)+outward*(.34*guard-.18*feet_up)
-  animal.jaws[side].rotation.y = outward*(.04+.23*smoothstep(-.3,.8,sin(beat*1.7+side))+.24*guard)*(1.0-.83*feet_up)
+  # The movable fingers open outward from their inner hinge, then close toward the fixed tips.
+  var pinch := .02+.09*smoothstep(-.3,.8,sin(beat*1.7+side))-.27*guard
+  animal.jaws[side].rotation.y = outward*lerpf(pinch,.29,feet_up)
+  animal.feelers[side].rotation.y = (.19*sin(beat*3.3+side*1.8)+outward*.15*guard)*(1.-feet_up)-outward*.26*feet_up
+  animal.feelers[side].rotation.x = (.08*cos(beat*2.5+side*1.1)+.18*guard)*(1.-feet_up)-.14*feet_up
 
 
 func _process(delta: float) -> void:

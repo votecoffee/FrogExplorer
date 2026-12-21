@@ -355,7 +355,7 @@ func _process(delta: float) -> void:
  if is_instance_valid(animal_avatar) and not paused:
   var airborne := not is_on_floor()
   if is_physics_processing() and (animal_avatar.animal is Wildlife.Retriever or animal_avatar.grazer
-   or animal_avatar.profile.id in [&"Opossum",&"PaintedTurtle"] or
+   or animal_avatar.profile.id in [&"Opossum",&"PaintedTurtle",Wildlife.Lake.CRAYFISH_ID] or
    (animal_avatar.ground_stride and mode in ["LAND","WADE","CLIMB"])):return
   if not is_physics_processing() and animal_avatar.ground_mount:
    airborne=replica_wildlife_jump.y>.5
@@ -569,6 +569,7 @@ func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,del
   _sample_swim(swim_phase)
 
 func swim_wake_feet()->PackedVector3Array:
+ if animal_avatar and animal_avatar.profile.id==Wildlife.Lake.CRAYFISH_ID:return PackedVector3Array()
  if animal_avatar and not animal_avatar.swim_tuning.is_empty():
   return animal_avatar.paddle_tips()
  var points=PackedVector3Array()
@@ -691,6 +692,12 @@ func _grounded_perch_tree()->int:
 func _request_jump():
  if animal_avatar and animal_avatar.controls.get("x") in ["burst","brace"] and mode!="CLIMB":
   if action_timer>0. and action_name.begins_with("Wildlife_"):return
+  if animal_avatar.profile.id==Wildlife.Lake.CRAYFISH_ID:
+   if mode=="SWIM" and woodland and woodland.water_depth_at(global_position)>=-Wildlife.Lake.CRAYFISH_FLIP_BED*metrics.factor:
+    action_name="Wildlife_Burst";action_timer=Wildlife.Lake.CRAYFISH_FLIP_TIME
+   else:
+    action_name="Wildlife_Brace";action_timer=Wildlife.Lake.CRAYFISH_GUARD_TIME
+   return
   if animal_avatar.controls.x=="burst":
    action_name="Wildlife_Burst";action_timer=.52
    if animal_avatar.animal is Wildlife.Strider:action_timer=Wildlife.Strider.BURST_TIME
@@ -1432,6 +1439,9 @@ func _physics_process(delta):
   frame_forward=forward();frame_right=frame_forward.cross(Vector3.UP)
   direction=frame_forward*(-m.y)
  var aquatic: Dictionary = animal_avatar.swim_tuning if animal_avatar and mode=="SWIM" else {}
+ var crayfish: bool = animal_avatar and animal_avatar.profile.id==Wildlife.Lake.CRAYFISH_ID
+ var tail_flip: bool = crayfish and mode=="SWIM" and action_name=="Wildlife_Burst" and action_timer>0.
+ var tail_age: float = Wildlife.Lake.CRAYFISH_FLIP_TIME-action_timer if tail_flip else 0.
  var waterfowl := aquatic.has("tip")
  var swim_input: float = controls.remote_velocity.z if remote else -aux.y*SWIM_VERTICAL_SPEED*size
  var dabble := clampf(-swim_input/(SWIM_VERTICAL_SPEED*size),0.0,1.0) if waterfowl else 0.0
@@ -1457,6 +1467,11 @@ func _physics_process(delta):
   heading+=controls.remote_velocity.w*delta
   desired=forward()*controls.remote_velocity.x+forward().cross(Vector3.UP)*controls.remote_velocity.y
   climb_intent=desired
+ if tail_flip:
+  # The abdomen throws the shell backward along its facing at launch.
+  heading=heading_before
+  var thrust := smoothstep(.11,.29,tail_age)*(1.-smoothstep(.31,.76,tail_age))
+  desired=-forward()*2.46*size*thrust
  var dive_drive := 0.0
  if painted_turtle and mode=="SWIM" and action_name=="Wildlife_Dive" and action_timer>0.:
   var elapsed: float = Wildlife.TURTLE_DIVE_TIME-action_timer
@@ -1507,11 +1522,17 @@ func _physics_process(delta):
  var swim_jump_rise_attempt=false
  var dive_speed=SWIM_VERTICAL_SPEED*size
  if mode=="SWIM":
-  var up=0.0 if waterfowl or aquatic.get("surface_only",false) else swim_input
+  var up=0.0 if crayfish or waterfowl or aquatic.get("surface_only",false) else swim_input
   if swim_jump_pending:up=dive_speed
   elif absf(up)<.02*size and dive_drive>0.:up=-.78*dive_drive*size
   swim_depth_input=swim_jump_pending or absf(up)>=(.02 if remote else .02*size)
-  velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,float(aquatic.get("draft",SWIM_FLOAT_DEPTH)))
+  if crayfish:
+   # Walking uses the solid lakebed. Only the tail kick supplies upward thrust.
+   var rise := smoothstep(.11,.22,tail_age)*(1.-smoothstep(.24,.47,tail_age))
+   rise*=smoothstep(.105,.22,water_depth/size)
+   velocity.y=move_toward(velocity.y,(-.68+2.04*rise)*size,delta*9.1*size)
+  else:
+   velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,float(aquatic.get("draft",SWIM_FLOAT_DEPTH)))
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0
   dive_speed=maxf(dive_speed,-up)
  elif mode!="FLY":
@@ -1525,7 +1546,7 @@ func _physics_process(delta):
  if not woodland.allow_motion(self,metrics.radius(),delta):
   if foot_plant:foot_plant.clear()
   velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO
-  if ground_rig:_animate_avatar(delta,Vector3.ZERO,not is_on_floor())
+  if ground_rig or crayfish:_animate_avatar(delta,Vector3.ZERO,not is_on_floor())
   return
  var was_grounded=is_on_floor()
  var movement_origin=position
@@ -1546,7 +1567,7 @@ func _physics_process(delta):
  if _update_swim_jump(swim_jump_rise_attempt,displacement.y,delta):return
  if _try_jump_grab(climb_intent,m,size):return
  _update_jump_pose(delta)
- if ground_rig and mode in ["LAND","WADE"]:
+ if crayfish or (ground_rig and mode in ["LAND","WADE"]):
   _animate_avatar(delta,displacement/delta,not is_on_floor(),_animal_floor if is_on_floor() else Callable())
  if jump_phase!=JumpPhase.NONE:return
  if mode=="LAND" and grab_cooldown<=0 and action_timer<=0 and (remote or direction.length()>CLIMB_ENTRY_MIN):
@@ -1555,9 +1576,9 @@ func _physics_process(delta):
   animal_avatar.imported or grazer or animal_avatar.rodent or animal_avatar.animal is Wildlife.Strider
   or animal_avatar.profile.id in [&"PaintedTurtle",&"Opossum",&"GoldenRetriever"])
  var first_stroke: bool = action_name=="Water_Entry" and (retriever or opossum or aquatic.has("entry_depth"))
- if mode=="SWIM" and (action_timer<=0 or wildlife_stroke or first_stroke):
+ if mode=="SWIM" and not crayfish and (action_timer<=0 or wildlife_stroke or first_stroke):
   _swim_animation(displacement,not desired.is_zero_approx(),swim_depth_input,delta,aquatic)
- elif action_timer<=0:
+ elif action_timer<=0 and not crayfish:
   if mode=="FLY":_play("Living_Idle")
   elif not is_on_floor():_play("Hop")
   else:

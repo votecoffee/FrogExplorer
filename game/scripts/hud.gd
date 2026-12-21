@@ -418,13 +418,16 @@ func update(delta,pilot,camera,controls,link):
  if pilot.mode=="SWIM":mode="Swimming · %.2f m deep"%maxf(0,pilot.woodland.water_depth_at(pilot.global_position))
  if pilot.mode=="SWIM" and pilot.animal_avatar and pilot.animal_avatar.surface_swimmer():
   mode="Dabbling" if pilot.swim_dabble>.15 else ("Paddling · K to dabble" if controls.device<0 else "Paddling · Right stick down to dabble")
+ var bed_walk: bool = pilot.mode=="SWIM" and pilot.animal_avatar and pilot.animal_avatar.controls.get("swim")=="bottom"
+ if bed_walk:
+  mode="Tail flip" if pilot.action_name=="Wildlife_Burst" and pilot.action_timer>0. else "Walking on the lakebed"
  if pilot.swim_jump_pending:mode="Rising to jump"
  state_label.text=mode+"\n"+ExplorerCamera.NAMES[camera.view_mode]
  var walk_speed: float=pilot.metrics.walk_speed()*(pilot.animal_avatar.resting_speed() if pilot.animal_avatar else 1.0)
  size_label.text="Size %.2fx  |  Walk %.2f m/s"%[pilot.metrics.factor,walk_speed]
  if pilot.mode in ["FLY","SWIM"]:
   var speed: float = pilot.velocity.length() if pilot.mode=="SWIM" else Vector2(pilot.velocity.x,pilot.velocity.z).length()
-  var motion := "Flight" if pilot.mode=="FLY" else "Swim"
+  var motion := "Flight" if pilot.mode=="FLY" else ("Lakebed" if bed_walk else "Swim")
   size_label.text="Size %.2fx  |  %s %.2f m/s"%[pilot.metrics.factor,motion,speed]
  if pilot.resize_blocked:size_label.text+="  (blocked)"
  var rides=pilot.rides

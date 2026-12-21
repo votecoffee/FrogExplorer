@@ -6271,7 +6271,17 @@
         {
           "type": "text",
           "title": "Identification",
-          "text": "Adults often have olive-brown bodies and blue-green claws. Like other crayfish, it can escape backward with a rapid flick of its muscular tail."
+          "text": "Look for an olive-brown body, paired dark marks on the abdomen, and blue-green pincers with pale bumps and orange tips."
+        },
+        {
+          "type": "text",
+          "title": "Behavior",
+          "text": "Watch its antennae sweep ahead while it walks along the bottom. It can raise its claws when disturbed or escape backward by snapping its abdomen and tail fan underneath its body."
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation field guide",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/virile-crayfish-northern-crayfish"
         },
         {
           "type": "link",

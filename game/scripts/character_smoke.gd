@@ -50,7 +50,7 @@ func run() -> void:
  await wait(.08)
  check(not picker.visible and pilot.character_index()==choice,"Esc closes the picker with the current character selected")
  var seen := {}
- var qualified := [&"WhiteTailedDeer",&"EasternCottontail",&"BankSquirrel",&"Chipmunk",&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"BeltedKingfisher",&"GoldenRetriever",&"Dragonfly",FrogPilot.Wildlife.Bumblebee.EASTERN,FrogPilot.Wildlife.Bumblebee.TRICOLORED,FrogPilot.Wildlife.Strider.ID,FrogPilot.Wildlife.Jewelwing.ID,FrogPilot.Wildlife.Pillbug.ID]
+ var qualified := [&"WhiteTailedDeer",&"EasternCottontail",&"BankSquirrel",&"Chipmunk",&"Opossum",&"PaintedTurtle",&"Chickadee",&"Duck",&"Goose",&"BeltedKingfisher",&"GoldenRetriever",&"Dragonfly",FrogPilot.Wildlife.Bumblebee.EASTERN,FrogPilot.Wildlife.Bumblebee.TRICOLORED,FrogPilot.Wildlife.Strider.ID,FrogPilot.Wildlife.Jewelwing.ID,FrogPilot.Wildlife.Pillbug.ID,FrogPilot.Wildlife.Lake.CRAYFISH_ID]
  for entry: Dictionary in FrogPilot.Wildlife.ROSTER:
   if entry.has("source") and FrogPilot.Wildlife.Catalog.available(entry.source):
    qualified.append(entry.id)

@@ -124,6 +124,12 @@ const CONTROLS := {
   "call":"Flutter","call_time":Checkerspot.FLICK_TIME,"feed":"Sip nectar","feed_time":Checkerspot.FEED_TIME,
   "gestures":[["Wildlife_Bask",Checkerspot.BASK_TIME,"Bask with spread wings"]],"diet":&"Nectar","reach":.068,
  },
+ Lake.CRAYFISH_ID:{
+  "x":"burst","primary":"Tail flip / raise claws in the shallows","swim":"bottom","climb":false,
+  "voice":Lake.CRAYFISH_CLAWS,"call":"Click pincers","call_time":.42,
+  "feed":"Pick at larvae","feed_time":Lake.CRAYFISH_FEED_TIME,"diet":&"Aquatic","reach":.23,
+  "gestures":[["Wildlife_Probe",Lake.CRAYFISH_SCAN_TIME,"Sweep antennae"]],
+ },
  Pillbug.ID:{
   "x":"brace","primary":"Curl up","swim":"none","climb":false,"voice":Pillbug.SOURCE,
   "call":"Rustle litter","call_time":Pillbug.CALL_TIME,"feed":"Chew soft leaves","feed_time":Pillbug.FEED_TIME,
@@ -177,6 +183,7 @@ const LOCAL_VOICES := {
 static var voices: Dictionary[String,AudioStream] = {}
 
 const SWIM_TUNING := {
+ Lake.CRAYFISH_ID:{"speed":.55,"accel":7.0,"drag":7.4,"bed_walk":true,"entry_depth":.087,"exit_depth":.056},
  Strider.ID:{"speed":1.05,"accel":5.4,"drag":2.05,"draft":.022,"waterline":-Strider.SURFACE_HEIGHT,
   "cycle":.31,"surface_only":true,"entry_depth":.014,"exit_depth":.007},
  &"WhiteTailedDeer":{"speed":.94,"accel":2.2,"drag":2.4,"draft":.11,"waterline":.94,"cycle":.53,"surface_only":true,
@@ -225,6 +232,7 @@ static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
  {"id":Pillbug.ID,"group":"Invertebrate","scale":2.3,"speed":.43},
  {"id":Checkerspot.ID,"group":"Invertebrate","source":Checkerspot.DONOR,"scale":1.48,"speed":.47,
   "flight":{"cruise":1.45,"accel":4.8,"climb":1.18,"sink":.12,"launch":.22,"beat":Checkerspot.CADENCE}},
+ {"id":Lake.CRAYFISH_ID,"group":"Invertebrate","scale":.91,"speed":.86},
 ]
 var imported: PlayerModel
 var profile: Dictionary
@@ -318,7 +326,9 @@ static func is_playable(index: int) -> bool:
  var swim: Dictionary = species.get("aquatic",SWIM_TUNING.get(species.id,{}))
  var swim_mode := "none"
  if not swim.is_empty():
-  swim_mode = "dabble" if swim.has("tip") else ("surface" if swim.get("surface_only",false) else "dive")
+  if swim.get("bed_walk",false):swim_mode = "bottom"
+  elif swim.has("tip"):swim_mode = "dabble"
+  else:swim_mode = "surface" if swim.get("surface_only",false) else "dive"
  if spec.get("swim")!=swim_mode or spec.get("climb")!=species.get("climbs",false):return false
  var flier := species.has("flight") or BirdFlight.TUNING.has(species.id)
  if spec.get("x") not in ["flight","bound","shell","burst","brace"] or (spec.x=="flight")!=flier:return false
@@ -335,7 +345,7 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
- if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE,Pillbug.SOURCE,Checkerspot.SOURCE]:
+ if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE,Pillbug.SOURCE,Checkerspot.SOURCE,Lake.CRAYFISH_CLAWS]:
   voices[source] = Catalog.voice(source)
   return voices[source]
  if source==KingfisherMotion.SOURCE:
@@ -385,6 +395,9 @@ func configure(index: int) -> void:
    var wing := Checkerspot.new()
    wing.mount(root,hash(id))
    rig = {"node":root,"checkerspot":wing}
+  Lake.CRAYFISH_ID:
+   builder = Lake.new()
+   rig = builder.crayfish_model()
   Pillbug.ID:
    var isopod := Pillbug.new()
    isopod.build()
@@ -448,7 +461,7 @@ func configure(index: int) -> void:
   builder.free()
  if id in [&"WhiteTailedDeer",&"EasternCottontail"]:
   grazer = PlayerGrazer.new(rig)
- if imported or grazer or rodent or id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum"]:
+ if imported or grazer or rodent or id in [&"GoldenRetriever",&"PaintedTurtle",&"Opossum",Lake.CRAYFISH_ID]:
   ground_mount = Node3D.new()
   ground_mount.name = "GroundSupport"
   add_child(ground_mount)
@@ -478,7 +491,7 @@ func configure(index: int) -> void:
  animal.position.y = resting_y
  # The authored NPCs face local -Z, while the pilot faces local +Z.
  animal.rotation.y = PI
- eye = Vector3(0,lerpf(bounds.position.y,bounds.end.y,.74),bounds.position.z-.007)
+ eye = Vector3(0,.145,-.154) if id==Lake.CRAYFISH_ID else Vector3(0,lerpf(bounds.position.y,bounds.end.y,.74),bounds.position.z-.007)
  _prepare_legs()
  if id in [&"Opossum",&"PaintedTurtle"]:
   ground_stride = GroundStride.new()
@@ -803,7 +816,8 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    elif retriever:rear_float = retriever.hind_float
    elif opossum:rear_float = opossum_rear_float
    buoyancy = maxf(buoyancy,smoothstep(0.,1.,rear_float))
-   _follow_ground(delta,mode in ["LAND","WADE"] and not airborne and not crossing,floor_probe,buoyancy,
+   var near_bed: bool = mode in ["LAND","WADE"] or (swimming and profile.id==Lake.CRAYFISH_ID)
+   _follow_ground(delta,near_bed and not airborne and not crossing,floor_probe,buoyancy,
     rear_float>0. or not turtle_bank_pose.is_empty())
  if imported:
   imported.animate(delta,movement,mode,jumping,jump_sample,climb_cycle,swim_pose,flight_pose,action,remaining,
@@ -812,6 +826,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   return
  if rig.has("checkerspot"):
   _pose_checkerspot_player(delta,moving,flying,action,remaining,flight_pose)
+  return
+ if profile.id==Lake.CRAYFISH_ID:
+  _pose_playable_crayfish(delta,Vector2(movement.x,movement.z).length(),airborne,action,remaining)
   return
  if animal is Pillbug:
   var bug: Pillbug = animal
@@ -1004,6 +1021,38 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
+
+func _pose_playable_crayfish(delta: float, speed: float, airborne: bool, action: String, remaining: float) -> void:
+ var flipping := action=="Wildlife_Burst" and remaining>0.
+ var age := Lake.CRAYFISH_FLIP_TIME-remaining if flipping else 0.
+ var pose := Lake.crayfish_escape_pose(age)
+ if flipping:
+  if age>=Lake.CRAYFISH_STROKE_AT and not rig.get("tail_sounded",false):
+   rig.tail_sounded = true
+   rig.rush.play()
+ else:
+  rig.tail_sounded = false
+ var brace := _wildlife_action(remaining,Lake.CRAYFISH_GUARD_TIME) if action=="Wildlife_Brace" else 0.
+ var click := _wildlife_action(remaining,float(controls.call_time),.055) if action=="Wildlife_Call" else 0.
+ var feed := _wildlife_action(remaining,Lake.CRAYFISH_FEED_TIME) if action=="Wildlife_Feed" else 0.
+ var scan := _wildlife_action(remaining,Lake.CRAYFISH_SCAN_TIME,.22) if action=="Wildlife_Probe" else 0.
+ var effort := smoothstep(.018,.52,speed) if not airborne and not flipping else 0.
+ quiet_time += delta
+ rig.stride = fposmod(float(rig.stride)+speed*delta*38.,TAU) if effort>0. else rig.stride
+ Lake.pose_crayfish(rig,quiet_time,effort,maxf(brace,.46*click),pose.x,pose.y)
+ animal.rotation.x = pose.z-.10*feed
+ for side in 2:
+  var inward := -1. if side==0 else 1.
+  var lift := feed*(.65+.35*cos((Lake.CRAYFISH_FEED_TIME-remaining)*12.+side*PI))
+  rig.claws[side].rotation.x += .39*lift
+  rig.claws[side].rotation.y += inward*.40*lift
+  rig.jaws[side].rotation.y -= inward*.29*lift
+  if click>0.:
+   # Close the movable fingers on the sound's two contact transients.
+   var click_age := float(controls.call_time)-remaining
+   var pulse := maxf(exp(-absf(click_age-.055)*81.),exp(-absf(click_age-.188)*81.))
+   rig.jaws[side].rotation.y = -inward*lerpf(-.17,.42,pulse)*click
+  rig.feelers[side].rotation.y += inward*.49*scan*sin(quiet_time*8.+side*.6)
 
 func _pose_checkerspot_player(delta: float, speed: float, flying: bool, action: String,
  remaining: float, flight: Vector4) -> void:
