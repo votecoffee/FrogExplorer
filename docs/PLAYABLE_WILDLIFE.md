@@ -327,8 +327,11 @@ See [a retriever leaving a pond](https://www.publicdomainpictures.net/en/view-im
 and [measured swimming strokes in Golden and Labrador retrievers](https://doi.org/10.1371/journal.pone.0133936).
 
 The Virginia opossum starts paddling as the water reaches its chest. All four
-feet paddle, with a shorter backward push and a longer recovery. The front
-paws take hold on the bank before the rear feet return to walking.
+feet paddle, with a shorter backward push and a longer recovery. The tail
+sweeps from side to side under the surface, with the tip following the base.
+Alternating forepaw pushes make quiet water sounds. The front paws take hold
+on the bank before the rear feet return to walking.
+[Opossum tail movement during swimming](https://www.uaex.uada.edu/environment-nature/wildlife/docs/The_Opossum_Its_Amazing_Story.pdf#page=43),
 [Virginia opossum swim measurements](https://doi.org/10.2307/1382382) and
 [a wading opossum photographed by Andy Reago and Chrissy McClarren](https://blogs.loc.gov/folklife/2019/08/awesome-possum/).
 

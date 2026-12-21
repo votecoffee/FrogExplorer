@@ -137,11 +137,19 @@ static func _trailing_frames() -> Array[Basis]:
   frames.append(Basis.looking_at(direction,Vector3.UP)*Basis.looking_at(axis.normalized(),Vector3.UP).inverse())
  return frames
 
-static func pose_tail(links: Array, bend: float) -> void:
+static func sculling_yaw(along: float, angle: float) -> float:
+ # The pelvis leads the sweep. The narrower tip follows through the water.
+ return (.14+.60*along)*sin(angle-.48-1.66*along)
+
+
+static func pose_tail(links: Array, bend: float, swim_weight := 0., swim_angle := 0.) -> void:
  var parent := Basis.IDENTITY
  for index in trailing_frames.size():
   var along := float(index+1)/trailing_frames.size()
-  var frame := Basis(Vector3.UP,bend*along*(.34+.68*along))*trailing_frames[index]
+  var yaw := bend*along*(.34+.68*along)
+  if swim_weight>0.:
+   yaw = lerpf(yaw,sculling_yaw(along,swim_angle)-.22*along,swim_weight)
+  var frame := Basis(Vector3.UP,yaw)*trailing_frames[index]
   var link: Node3D = links[index]
   link.basis = parent.transposed()*frame
   parent = frame

@@ -317,6 +317,7 @@ Press **Y / F** to snap at floating duckweed while swimming or wading.
 Dive to the tops of the rooted pondweed shoots and face a leaf. Press
 **Y / F** to hold depth briefly, clip the leaf, and swallow.
 The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
+The tail sweeps beneath the surface as the front paws make soft water sounds.
 On a trunk it alternates its grips and curls its tail around the side.
 When you stop, it braces all four paws against the bark. Tap down for a short
 backward step. Hold down and it turns to descend headfirst if there is room.

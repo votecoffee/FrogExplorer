@@ -1908,6 +1908,7 @@ func check_opossum(pilot: FrogPilot) -> void:
  key(KEY_W,false);key(KEY_K,false)
  check(pilot.mode=="SWIM" and pilot.position.y>surface-.17 and possum.paddle_effort>.25
   and possum.paddle_tips().size()==2,"The opossum paddles at the surface with its nose raised")
+ await check_opossum_scull(pilot,possum)
  await check_opossum_shore(pilot,possum)
  pilot.reset_position()
 
@@ -1999,6 +2000,58 @@ func check_opossum_groom(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
  check(possum.opossum_groom<=.001 and pilot.position.distance_to(origin)<.006 and
   possum.ground_stride.legs.all(func(leg):return leg.stance),
   "The opossum settles back onto all four paws after grooming")
+
+
+func check_opossum_scull(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:
+ var surface := pilot.woodland.water_level_at(0.,0.)
+ pilot.reset_position(Vector3(0.,surface-.12,0.))
+ pilot.heading = 0.
+ pilot.visual_root.basis = Basis.IDENTITY
+ await wait(.45)
+ var links: Array = possum.rig.tail_links
+ var tip: Node3D = links.back()
+ var inner: Node3D = links[floori(links.size()*.25)]
+ var voice := possum.opossum_paddle_voice
+ var playback := CallPlayback.new(voice)
+ var prior_sound := voice.global_position
+ var left := false
+ var right := false
+ var root_range := Vector2(INF,-INF)
+ var tip_range := Vector2(INF,-INF)
+ var shallowest_tip := -INF
+ var phase_lag := false
+ var initial_tip: float = possum.rig.tail.to_local(tip.global_position).x
+ for tick in 135:
+  pilot.controls.remote_velocity=Vector4(.55,0.,0.,0.)
+  pilot.controls.velocity_until=Time.get_ticks_msec()/1000.+2.
+  await physics_frame
+  if tick<26:continue
+  var root: Node3D = possum.rig.tail
+  var inner_x: float = root.to_local(inner.global_position).x
+  var tip_x: float = root.to_local(tip.global_position).x
+  root_range = Vector2(minf(root_range.x,inner_x),maxf(root_range.y,inner_x))
+  tip_range = Vector2(minf(tip_range.x,tip_x),maxf(tip_range.y,tip_x))
+  phase_lag = phase_lag or (inner_x>.005 and tip_x<-.022) or (inner_x<-.005 and tip_x>.022)
+  shallowest_tip = maxf(shallowest_tip,tip.global_position.y)
+  if voice.global_position.distance_squared_to(prior_sound)>.000001:
+   var offset := possum.animal.to_local(voice.global_position)
+   left = left or offset.x<-.017
+   right = right or offset.x>.017
+   prior_sound = voice.global_position
+ var sweep := tip_range.y-tip_range.x
+ var inner_sweep := root_range.y-root_range.x
+ check(pilot.mode=="SWIM" and sweep>.125 and sweep>3.*inner_sweep and phase_lag and shallowest_tip<surface-.017,
+  "The opossum sweeps its submerged tail, with the tip following the root (%.3f m tip, %.3f m near the base)"%[sweep,inner_sweep])
+ var stream := voice.stream as AudioStreamWAV
+ check(left and right and playback.played() and stream.data.count(0)<stream.data.size(),
+  "Alternating forepaw pushes produce audible water contacts")
+ pilot.controls.neutralize()
+ await wait(.82)
+ var still := voice.global_position
+ for tick in 37:await physics_frame
+ var stopped_tip: float = possum.rig.tail.to_local(tip.global_position).x
+ check(still.distance_to(voice.global_position)<.0001 and not voice.playing and absf(stopped_tip-initial_tip)<.03,
+  "Releasing swim input settles the tail and ends the stroke sounds")
 
 
 func check_opossum_shore(pilot: FrogPilot, possum: FrogPilot.Wildlife) -> void:

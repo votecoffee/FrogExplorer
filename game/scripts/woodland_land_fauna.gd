@@ -613,13 +613,19 @@ func _walk_opossums(delta: float) -> void:
    foot.rotation.x = -.16*sin(PI*lift)*pace
    pose_opossum_paw(actor.paws[index],fore,lift,pace)
 
-static func pose_opossum_tail(actor: Dictionary, bend: float) -> void:
+static func pose_opossum_tail(actor: Dictionary, bend: float, swim_weight := 0., swim_angle := 0.) -> void:
  if actor.has("skeleton"):
-  ImportedOpossum.pose_tail(actor.tail_links,bend)
+  ImportedOpossum.pose_tail(actor.tail_links,bend,swim_weight,swim_angle)
   return
- for index in actor.tail_links.size():
-  var link: Node3D = actor.tail_links[index]
-  link.rotation.y = .24*smoothstep(3.,6.,index)+bend*(.066+.012*index)
+ var preceding_yaw := 0.
+ var links: Array = actor.tail_links
+ for index in links.size():
+  var link: Node3D = links[index]
+  var ground_yaw := .24*smoothstep(3.,6.,index)+bend*(.066+.012*index)
+  var along := float(index+1)/links.size()
+  var yaw := ImportedOpossum.sculling_yaw(along,swim_angle)
+  link.rotation.y = lerpf(ground_yaw,yaw-preceding_yaw,swim_weight)
+  preceding_yaw = yaw
 
 static func pose_opossum_paw(paw: Node3D, fore: bool, recovery: float, effort: float) -> void:
  var swing := sin(PI*recovery)*effort
