@@ -233,8 +233,10 @@ extend toward the trunk's tapered faces while the center pads carry the
 footholds. During a forward stroke, White’s hind foot rolls around the
 center pad to turn the sole toward the bark. During descent, the foot rolls
 around the same contact to lift its outer edge, and the fifth toe lifts
-at its base. Ankle reach limits the roll in both directions, and the foot
-eases into and out of contact. Local and LAN poses use the same trunk grip.
+at its base. On narrower trunks, a second roll around the ankle-to-pad line
+lifts the fifth toe’s base while keeping the ankle and pad in place. Ankle
+reach limits the rolls, and the foot eases into and out of contact. Local
+and LAN poses use the same trunk grip.
 
 [High-speed images of White’s tree frog climbing on cylinders, figure 1](https://eprints.gla.ac.uk/156685/7/156685.pdf#page=3) ·
 [Red-eyed tree frog gripping a branch, HHMI Beautiful Biology](https://www.hhmi.org/beautifulbiology/media-detail/seeing-red) ·

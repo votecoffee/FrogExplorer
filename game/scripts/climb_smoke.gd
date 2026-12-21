@@ -449,6 +449,7 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
  var baseline:Dictionary
  var distal_only:Dictionary
  var unrolled:Dictionary
+ var without_ankle_roll:Dictionary
  if label=="ascent":
   plant.bark_profile=profile.duplicate()
   plant.bark_profile.trunk_digit_bend_degrees=Vector2.ZERO
@@ -464,6 +465,10 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
   plant.bark_profile=profile.duplicate()
   plant.bark_profile[roll_key]=0.0
   unrolled=await measure_bark_traverse(move,strafe,height)
+ if reverse and profile.has("trunk_reverse_ankle_roll_degrees"):
+  plant.bark_profile=profile.duplicate()
+  plant.bark_profile.trunk_reverse_ankle_roll_degrees=0.0
+  without_ankle_roll=await measure_bark_traverse(move,strafe,height)
  plant.bark_profile=profile
  var result=await measure_bark_traverse(move,strafe,height)
  bark_measurements[species.file+" / "+label]=result
@@ -494,6 +499,17 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
    result.unrolled_outer_hind_toe_base_clearance_m=base_before
    check(base_before!=null and base_after!=null and base_after>=minf(0.0,.86*base_before)-.0001,
     species.name+" lifts the outer hind toe bases away from the bark during "+label)
+ if not without_ankle_roll.is_empty():
+  var base_before=without_ankle_roll.minimum_outer_hind_toe_base_clearance_m
+  var base_after=result.minimum_outer_hind_toe_base_clearance_m
+  var tip_before=without_ankle_roll.minimum_outer_hind_toe_clearance_m
+  var tip_after=result.minimum_outer_hind_toe_clearance_m
+  result.unpivoted_outer_hind_toe_base_clearance_m=base_before
+  result.unpivoted_outer_hind_toe_clearance_m=tip_before
+  check(base_before!=null and base_after!=null and base_after>=minf(0.0,base_before+.003)
+   and tip_before!=null and tip_after!=null and tip_after>=minf(0.0,tip_before)-.0001
+   and result.max_normalized_anchor_error_m<=without_ankle_roll.max_normalized_anchor_error_m+.002,
+   species.name+" rolls the outside of the foot away from the bark around its planted pad during "+label)
 
 func check_bark_contact():
  if "--starter-models" in OS.get_cmdline_user_args():return

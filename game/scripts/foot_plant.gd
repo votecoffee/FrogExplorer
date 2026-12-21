@@ -9,6 +9,7 @@ const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_SWING_LIFT = .030
 const BARK_WIDE_RADII = Vector2(.60,1.0)
+const BARK_ANKLE_ROLL_RADII = Vector2(.26,.34)
 const BARK_HIND_TURN_SPEED = deg_to_rad(1950.0)
 const BARK_HIND_REVERSE_TURN_SPEED = deg_to_rad(4200.0)
 const BARK_PROFILES = {
@@ -17,7 +18,7 @@ const BARK_PROFILES = {
   "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0,
   "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0),
   "trunk_outer_toe_base_degrees":28.0,"trunk_hind_roll_degrees":96.0,
-  "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0},
+  "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0,"trunk_reverse_ankle_roll_degrees":36.0},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
   "clearance":.016,"cycle_m":.46,"wide_cycle_m":.33,"pad_turn_degrees":28.0,"fore_reach_turn_degrees":24.0,
@@ -565,11 +566,16 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
  var toe_base_degrees:float=bark_profile.get("trunk_outer_toe_base_degrees",0.0)
  var hind_roll_degrees:float=bark_profile.get("trunk_hind_roll_degrees",0.0)
  var hind_turn_speed=BARK_HIND_TURN_SPEED
+ var ankle_roll_limit=0.0
  if bark_reversing:
   hind_roll_degrees=bark_profile.get("trunk_reverse_hind_roll_degrees",0.0)
   if hind_roll_degrees>0.0:
    toe_base_degrees=bark_profile.get("trunk_reverse_toe_base_degrees",toe_base_degrees)
    hind_turn_speed=BARK_HIND_REVERSE_TURN_SPEED
+   var height=WoodlandWorld.trunk_local_point(bark_tree,bark_origin).y
+   var normalized_radius=WoodlandWorld.trunk_radius_at(bark_tree,height)/body_scale
+   var narrow=1.0-smoothstep(BARK_ANKLE_ROLL_RADII.x,BARK_ANKLE_ROLL_RADII.y,normalized_radius)
+   ankle_roll_limit=deg_to_rad(bark_profile.get("trunk_reverse_ankle_roll_degrees",0.0))*narrow
  var toe_base_limit=deg_to_rad(toe_base_degrees)
  var hind_roll_limit=deg_to_rad(hind_roll_degrees)
  var fore_facet_weight:float=bark_profile.get("fore_facet_weight",0.0)
@@ -624,6 +630,8 @@ func _place_on_bark(rig:Skeleton3D,delta:float):
     pad_turn=_roll_hind_foot_on_bark(rig,limb,target_in_rig,pad_turn,to_bark,settled*hind_roll_limit)
   if rolls_hind_foot and bark_blend>=.9999:
    pad_turn=_smooth_bark_hind_turn(rig,limb,target_in_rig,pad_turn,delta,hind_turn_speed)
+   if ankle_roll_limit>0.0 and settled>.001:
+    pad_turn=_roll_hind_edge_about_ankle(rig,limb,target_in_rig,pad_turn,to_bark,settled*ankle_roll_limit)
   else:limb.has_bark_foot_rotation=false
   _place_limb(rig,limb,target_in_rig,bark_blend,pad_turn,limb.bark_tip)
   if settled>0.0:
@@ -692,6 +700,28 @@ func _roll_hind_foot_on_bark(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Qu
    var face_after=(to_bark.basis*(rolled*pad_face)).normalized().dot(outward)
    if digit_surface.gap(center+raised)<=root_gap+.001*body_scale or face_after<minf(.82,face_before):continue
   if _pad_turn_keeps_contact(rig,limb,center,pad.origin,to_bark.basis,original,rolled):return candidate
+ return pad_turn
+
+func _roll_hind_edge_about_ankle(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Quaternion,
+ to_bark:Transform3D,limit:float)->Quaternion:
+ var pad=rig.get_bone_global_pose(limb.bark_tip).origin
+ var ankle=rig.get_bone_global_pose(limb.end).origin
+ var outer_root=rig.get_bone_global_pose(limb.outer_hind_toe.base_joint).origin
+ var center=to_bark*target
+ var root_ray=to_bark.basis*(pad_turn*(outer_root-pad))
+ var root_gap=digit_surface.gap(center+root_ray)
+ var clearance=-.005*body_scale
+ if limit<=.0001 or not is_finite(root_gap) or root_gap>=clearance:return pad_turn
+ # Turning about the ankle-to-pad line leaves both the ankle and the foothold fixed.
+ var rig_axis=(pad_turn*(ankle-pad)).normalized()
+ var axis=(to_bark.basis*rig_axis).normalized()
+ var outward=digit_surface.contact_normal(center,.018*body_scale)
+ var direction=1.0 if axis.cross(root_ray).dot(outward)>=0.0 else -1.0
+ var roll=direction*_surface_digit_bend(center,root_ray,axis*direction,root_gap,clearance,Vector2(0.0,limit))
+ if absf(roll)<=.0001:return pad_turn
+ for fraction:float in [1.0,.5,.25]:
+  var candidate=Quaternion(rig_axis,roll*fraction)*pad_turn
+  if _pad_turn_keeps_contact(rig,limb,center,pad,to_bark.basis,pad_turn,candidate):return candidate
  return pad_turn
 
 func _smooth_bark_hind_turn(rig:Skeleton3D,limb:Limb,target:Vector3,turn:Quaternion,delta:float,speed:float)->Quaternion:
