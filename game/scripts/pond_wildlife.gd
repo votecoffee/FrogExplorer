@@ -785,8 +785,12 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
   legs[index].rotation = Vector3((.10*recovery-.11*thrust)*power*(1.-brake),side*yaw,side*roll)
   hinge.rotation = Vector3(0,side*bend,side*.15*recovery*power*(1.-brake))
   paddle.rotation = Vector3(-catch,0,side*roll*.48)
+  var web_angle := lerpf((.36*thrust-.22*recovery)*power,-.10,coast)
+  web_angle = lerpf(web_angle,.24,brake)
   if backstroke.y>0.:
-   _pose_turtle_backstroke(legs[index],hinge,paddle,hind,side,backstroke,turn)
+   var reverse_web := _pose_turtle_backstroke(legs[index],hinge,paddle,hind,side,backstroke,turn)
+   web_angle = lerpf(web_angle,reverse_web,backstroke.y)
+  if hind:ImportedTurtle.pose_hind_web(paddle,web_angle)
  var neck: Node3D = turtle.get_meta("head")
  var skull: Node3D = turtle.get_meta("skull")
  var tail: Node3D = turtle.get_meta("tail")
@@ -804,7 +808,7 @@ static func pose_turtle_strokes(turtle: Node3D, cadence: float, effort: float, d
 # the outside forefoot pulls aft with the inside hindfoot's forward sweep.
 # The outside hindfoot then pulls aft to finish the turn (Rivera et al. 2006).
 static func _pose_turtle_backstroke(socket: Node3D, hinge: Node3D, palm: Node3D, hind: bool, side: float,
-                                   backstroke: Vector2, turn: float) -> void:
+                                   backstroke: Vector2, turn: float) -> float:
  var phase := fposmod(backstroke.x,1.)
  var turning := smoothstep(.38,.74,backstroke.x)*smoothstep(.14,.60,absf(turn))
  # The outside of a backward arc is on the side the head is turning toward.
@@ -827,6 +831,7 @@ static func _pose_turtle_backstroke(socket: Node3D, hinge: Node3D, palm: Node3D,
  socket.rotation = socket.rotation.lerp(Vector3(.04+.09*fold-.10*web,side*yaw,-side*.15*web),weight)
  hinge.rotation = hinge.rotation.lerp(Vector3(0,side*bend,side*.10*fold),weight)
  palm.rotation = palm.rotation.lerp(Vector3(-catch,0,-side*.12*web),weight)
+ return .34*web-.18*fold
 
 # Bring the wrist back toward the midline, keeping the elbow out in the
 # gap between the carapace and plastron. Work in shell space so rotating
@@ -862,6 +867,7 @@ static func pose_turtle_land(turtle: Node3D, cycle: float, effort: float, direct
   var hinge := foot.get_parent() as Node3D
   var socket: Node3D = legs[index]
   var rest: Vector3 = socket.get_meta("rest_position")
+  if hind:ImportedTurtle.pose_hind_web(foot,0.)
   if hind and bask>0.0:
    # Shift the weight onto the shell, then extend one leg ahead of the other.
    var reach := smoothstep(.16 if side<0. else .46,.82 if side<0. else 1.,bask)

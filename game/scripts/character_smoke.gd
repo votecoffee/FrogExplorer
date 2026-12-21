@@ -933,6 +933,34 @@ func check_turtle_turns(avatar: FrogPilot.Wildlife) -> void:
  var limbs: Array = turtle.get_meta("legs")
  check(avatar.paddle_effort<.01 and neck.rotation.x<rest-.045 and limbs[1].rotation.y>.47 and limbs[3].rotation.y<-.47,
   "The turtle levels its head underwater and trails both hind feet during a glide")
+ check_turtle_webbing(avatar)
+
+func turtle_web_opening(palm: Node3D) -> float:
+ var toes: Array = palm.get_meta("web_joints",[])
+ if toes.size()!=2:return 0.
+ return .5*signf(palm.position.x)*(toes[1].rotation.y-toes[0].rotation.y)
+
+func check_turtle_webbing(avatar: FrogPilot.Wildlife) -> void:
+ var paddles: Array = avatar.animal.get_meta("paddles")
+ var low := Vector2(INF,INF)
+ var high := Vector2(-INF,-INF)
+ var alternating := false
+ avatar.release_footholds()
+ avatar.rotation.y = 0.
+ for tick in 94:
+  var swim := Vector3(float(tick)/46.,.98,0.)
+  avatar.animate(1./60,avatar.basis.z*.51,"SWIM",false,"",0.,Vector4.ZERO,swim,Callable(),0.,0.,.23)
+  if tick<25:continue
+  var opening := Vector2(turtle_web_opening(paddles[1]),turtle_web_opening(paddles[3]))
+  low = low.min(opening)
+  high = high.max(opening)
+  alternating = alternating or (opening.x>.20 and opening.y<-.12)
+ check(high.x>.30 and high.y>.30 and low.x<-.17 and low.y<-.17 and alternating,
+  "The hind toes spread on the push and fold on the return, alternating between feet")
+ for tick in 23:
+  avatar.animate(1./60,Vector3.ZERO,"LAND",false,"",0.)
+ check(absf(turtle_web_opening(paddles[1]))<.001 and absf(turtle_web_opening(paddles[3]))<.001,
+  "Both hind webs relax into their standing pose after the bank transition")
 
 func check_hillside(id: StringName) -> void:
  var avatar := FrogPilot.Wildlife.new()
@@ -1549,7 +1577,8 @@ func check_turtle_quick_dive(pilot: FrogPilot) -> void:
   deepest=minf(pilot.position.y,deepest)
   lowest_nose=minf(lowest_nose,skull.to_global(FrogPilot.Wildlife.TURTLE_NOSTRILS).y)
   pitched=pitched or turtle.animal.rotation.x<-.24
-  opened_webs=opened_webs or (paddles[1].rotation.x<-.65 and paddles[3].rotation.x<-.65)
+  opened_webs=opened_webs or (paddles[1].rotation.x<-.65 and paddles[3].rotation.x<-.65
+   and turtle_web_opening(paddles[1])>.22 and turtle_web_opening(paddles[3])>.22)
   if turtle.turtle_dive_touch.is_finite():
    splash_count+=1
    var center := water.to_local(turtle.turtle_dive_touch)

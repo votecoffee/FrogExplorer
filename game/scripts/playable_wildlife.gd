@@ -583,6 +583,7 @@ func configure(index: int) -> void:
    for leg in ground_stride.legs:
     var joints := turtle_hind_joints if leg.hind else turtle_fore_joints
     joints.append_array([leg.socket,leg.hinge,leg.palm])
+    joints.append_array(leg.palm.get_meta("web_joints",[]))
     var step := AudioStreamPlayer3D.new()
     step.name = "TurtleFootfall"
     step.top_level = true
@@ -1422,6 +1423,7 @@ func _pose_turtle_quick_dive(elapsed: float) -> void:
   socket.rotation = socket.rotation.lerp(Vector3(-.08,side*yaw,-side*.13*web),blend)
   hinge.rotation = hinge.rotation.lerp(Vector3(0,side*bend,0),blend)
   paddle.rotation = paddle.rotation.lerp(Vector3(-.10-(.92 if hind else .15)*web,0,0),blend)
+  if hind:Pond.ImportedTurtle.pose_hind_web(paddle,.34*web-.11*(1.-web),blend)
 
 func _pose_turtle_surface(delta: float, depth: float, vertical_speed: float, occupied: bool,
                           plunging: bool) -> void:
@@ -1544,7 +1546,7 @@ func _turtle_shallows(delta: float, speed: float, turn: float, depth: float, buo
   var leg := ground_stride.legs[index]
   var amount := hind if leg.hind else fore
   if amount>.75:turtle_touchdowns &= ~(1<<index)
-  for node: Node3D in [leg.socket,leg.hinge,leg.palm]:
+  for node: Node3D in [leg.socket,leg.hinge,leg.palm]+leg.palm.get_meta("web_joints",[]):
    nodes.append(node)
    weights.append(amount)
   if amount>.86:leg.contact=Vector3.INF

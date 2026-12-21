@@ -398,6 +398,11 @@ draws its head in. Move, ascend, or press **B / G** again to return to
 swimming. Wild painted turtles often rest on the bed overnight.
 [Adirondack painted turtle observations](https://wildadirondacks.org/adirondack-reptiles-painted-turtle-chrysemys-picta.html#Behavior).
 
+The hind toes spread into a broad web during a swimming push and draw
+together as each foot comes forward. They also open during the paired
+push into a quick dive and relax again as the feet find the ground.
+[Painted turtle swimming study](https://pubmed.ncbi.nlm.nih.gov/21389201/).
+
 When the Midland painted turtle comes up from a dive, it extends its neck to
 lift its nostrils through the surface. A small ripple and water sound mark
 that contact before the turtle settles into its regular float.

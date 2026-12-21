@@ -385,7 +385,8 @@ The bundled `painted_turtle.glb` adapts Mint's
 [painted turtle](https://mint.gg/free-3d-models/painted-turtle)
 ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).
 FrogExplorer aligns the shell and neck, adjusts the markings and rigs the
-head, jaw, tail and all four legs.
+head, jaw, tail and all four legs, including the hind toes. The timing of
+the hind-foot push follows [Rivera and colleagues' painted turtle swimming trials](https://pubmed.ncbi.nlm.nih.gov/21389201/).
 The other starting pond wildlife took its markings and proportions from the
 [Cornell Lab's black-capped chickadee guide](https://www.allaboutbirds.org/guide/black-capped_chickadee),
 the [National Park Service's common green darner profile](https://www.nps.gov/articles/000/common-green-darner.htm),

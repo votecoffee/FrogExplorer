@@ -11,9 +11,12 @@ const FIRST_LIMB := 4
 const JAW := FIRST_LIMB+4*LIMB_SIZE
 const NAPE := JAW+1
 const THROAT := JAW+2
+const FIRST_HIND_WEB := THROAT+1
 # Shoulder/hip, elbow/knee and wrist/ankle in the normalized mesh.
 const FRONT := [Vector3(.074,.035,-.107),Vector3(.111,.023,-.124),Vector3(.124,.008,-.163)]
 const HIND := [Vector3(.073,.030,.100),Vector3(.108,.021,.107),Vector3(.115,.012,.132)]
+const HIND_WEB_AT := Vector3(.116,.009,.129)
+const HIND_WEB_AXIS := Vector2(-.65,.76)
 
 static var skin_mesh: ArrayMesh
 
@@ -46,6 +49,17 @@ static func build_if_available(turtle: Node3D) -> bool:
  var jaw := _joint(head,rig,"Mandible",2,Vector3(0,.066,-.191)-HEAD_AT)
  turtle.set_meta("nape",_joint(turtle,rig,"Nape",0,Vector3.ZERO))
  turtle.set_meta("throat",_joint(neck,rig,"Throat",1,Vector3.ZERO))
+ for index in [1,3]:
+  var left: bool = index==1
+  var palm := paddles[index]
+  var prefix := "Left" if left else "Right"
+  var ankle: int = FIRST_LIMB+index*LIMB_SIZE+2
+  var root: Vector3 = (HIND_WEB_AT-HIND[2])*Vector3(-1. if left else 1.,1.,1.)
+  var toes: Array[Node3D] = [
+   _joint(palm,rig,prefix+"InnerToes",ankle,root),
+   _joint(palm,rig,prefix+"OuterToes",ankle,root),
+  ]
+  palm.set_meta("web_joints",toes)
  rig.reset_bone_poses()
  var visual := MeshInstance3D.new()
  visual.name = "SkinnedPaintedTurtle"
@@ -82,6 +96,13 @@ static func fold_neck(turtle: Node3D, amount: float) -> void:
  var throat: Node3D = turtle.get_meta("throat")
  nape.position = Vector3(0,-.026,.005)*amount
  throat.position = Vector3.UP*.019*amount
+
+static func pose_hind_web(palm: Node3D, angle: float, weight := 1.) -> void:
+ var toes: Array = palm.get_meta("web_joints",[])
+ var mirror := signf(palm.position.x)
+ for index in toes.size():
+  var toe: Node3D = toes[index]
+  toe.rotation.y = lerpf(toe.rotation.y,mirror*float(2*index-1)*angle,weight)
 
 static func _skin_model() -> ArrayMesh:
  if not ResourceLoader.exists(MODEL_PATH,"PackedScene"):
@@ -182,5 +203,17 @@ static func _assign_vertex(point: Vector3, bones: PackedInt32Array, weights: Pac
  var next := station-joint
  var index := (2 if point.x>0.0 else 0)+(1 if rear else 0)
  var bone := FIRST_LIMB+index*LIMB_SIZE+joint
- bones.append_array([0,bone,bone+1,0])
- weights.append_array([1.0-limb,limb*(1.0-next),limb*next,0.0])
+ var tip := 0.
+ var toe := 0
+ var distal := limb*next
+ if rear and joint==1:
+  # The toes point inwards and back from the ankle. Keep the middle of the
+  # web on the palm and let each edge follow the toes on that side.
+  var offset := Vector2(x-HIND_WEB_AT.x,point.z-HIND_WEB_AT.z)
+  var along := offset.dot(HIND_WEB_AXIS)
+  var across := offset.dot(Vector2(HIND_WEB_AXIS.y,-HIND_WEB_AXIS.x))
+  tip = distal*smoothstep(.002,.016,along)*smoothstep(.001,.008,absf(across))*(
+   smoothstep(.081,.094,x)*smoothstep(.120,.130,point.z)*(1.-smoothstep(.017,.025,point.y)))
+  toe = FIRST_HIND_WEB+(2 if point.x>0.0 else 0)+(1 if across>0. else 0)
+ bones.append_array([0,bone,bone+1,toe])
+ weights.append_array([1.0-limb,limb-distal,distal-tip,tip])
