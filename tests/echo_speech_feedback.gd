@@ -676,7 +676,37 @@ func _check_capture_quality(panel: ListeningPanel) -> void:
  _check("Input clipped" in status.text and panel.microphone.recording == good and panel.analysis_summary.text == summary,
   "Check mic reports clipping without recording over the previous take")
 
- await _record_fixture(panel, _capture_fixture(1050, 0.35))
+ for offset_only: bool in [true, false]:
+  var noise := _input_noise_fixture(offset_only)
+  panel.analyze_after_capture = true
+  panel.microphone._begin(noise, true)
+  await create_timer(noise.get_length() + 0.18).timeout
+  panel.microphone._finish()
+  _check(panel.microphone.recording == good and panel.microphone.previous_recording == earlier
+    and panel.analysis_summary.text == summary and panel.pronunciation.run_number == worker_run,
+    "DC offset and scattered clicks cannot replace either playable take or start the model")
+  var brief := "Only a brief sound" in status.text
+  var no_signal := "No clear input" in status.text
+  _check((brief or (offset_only and no_signal)) and "last take is still available" in status.text,
+    "An unusable signal gives a recording prompt and confirms the last take is available")
+
+ var offset_wave := _input_noise_fixture(true)
+ var offset_levels := CoursePanel.Microphone._measure_recording(offset_wave.data, false, offset_wave.mix_rate)
+ _check(offset_levels.activity == CoursePanel.Microphone.TakeSignal.NONE, "A constant PCM offset counts as silence")
+
+ var quiet_clip := _capture_fixture(1050, 0.35)
+ var mono := quiet_clip.data
+ var stereo := PackedByteArray()
+ stereo.resize(mono.size() * 2)
+ for offset in range(0, mono.size(), 2):
+  var sample := mono.decode_s16(offset)
+  stereo.encode_s16(offset * 2, sample)
+  stereo.encode_s16(offset * 2 + 2, -sample)
+ var stereo_levels := CoursePanel.Microphone._measure_recording(stereo, true, quiet_clip.mix_rate)
+ _check(stereo_levels.activity == CoursePanel.Microphone.TakeSignal.SUSTAINED,
+  "Opposite-phase stereo takes are checked without canceling the channels")
+
+ await _record_fixture(panel, quiet_clip)
  var quiet: AudioStreamWAV = panel.microphone.recording
  _check(quiet != null and quiet != good and panel.microphone.previous_recording == good and "Recording is quiet" in status.text,
   "A quiet usable recording is kept with a level cue")
@@ -703,6 +733,19 @@ func _capture_fixture(amplitude: int, duration: float, delay := 0.0) -> AudioStr
  var clip := AudioStreamWAV.new()
  clip.format = AudioStreamWAV.FORMAT_16_BITS
  clip.mix_rate = RATE
+ clip.data = pcm
+ return clip
+
+func _input_noise_fixture(offset_only: bool) -> AudioStreamWAV:
+ var clip := _capture_fixture(0, 0.75)
+ var pcm := clip.data
+ if offset_only:
+  for byte_index in range(0, pcm.size(), 2):
+   pcm.encode_s16(byte_index, 2400)
+ else:
+  for start in [1600, 3040, 4480, 5920, 7360, 8800]:
+   for frame in range(start, start + 80):
+    pcm.encode_s16(frame * 2, roundi(6000 * sin(TAU * 1200.0 * frame / clip.mix_rate)))
  clip.data = pcm
  return clip
 

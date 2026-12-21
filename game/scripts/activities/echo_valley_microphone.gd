@@ -13,9 +13,16 @@ const SIGNAL_LEVEL := 0.008
 const CLIP_LEVEL := 0.995
 const CLIP_SECONDS := 0.003
 const PCM_SCALE := 32768.0
+const SIGNAL_WINDOW_SECONDS := 0.01
+const RMS_SIGNAL_FLOOR := 0.0025
+const RELATIVE_SIGNAL_FLOOR := 0.055
+const ACTIVE_WINDOWS_REQUIRED := 3
+const SIGNAL_WINDOW_SPAN := 5
 const CHECK_SECONDS := 5.0
 const METER_FLOOR_DB := -60.0
 const QUIET_DB := -27.0
+
+enum TakeSignal { NONE, BRIEF, SUSTAINED }
 
 var report: Callable
 var preferred_device := DEFAULT_DEVICE
@@ -156,32 +163,86 @@ func _finish_recording(take: AudioStreamWAV) -> void:
  if take.format != AudioStreamWAV.FORMAT_16_BITS or pcm.size() % stride != 0:
   _reject_take("Recording audio is incomplete. Try another take.")
   return
- var peak := 0.0
- var voiced_frames := 0
- var saturated_frames := 0
- for offset in range(0, pcm.size(), stride):
-  var magnitude := absi(pcm.decode_s16(offset))
-  if stereo:
-   magnitude = maxi(magnitude, absi(pcm.decode_s16(offset + 2)))
-  var level := magnitude / PCM_SCALE
-  peak = maxf(peak, level)
-  if level > SIGNAL_LEVEL:
-   voiced_frames += 1
-  if level >= CLIP_LEVEL:
-   saturated_frames += 1
- var peak_db := _db(peak)
+ var levels := _measure_recording(pcm, stereo, take.mix_rate)
+ var peak_db := _db(levels.peak)
  level_changed.emit(peak_db)
- if saturated_frames >= ceili(take.mix_rate * CLIP_SECONDS):
+ if levels.clipped:
   _reject_take("Recording clipped. Move back from the microphone or lower its input gain.")
   return
- if voiced_frames < ceili(take.mix_rate * MIN_SIGNAL_SECONDS):
+ if levels.activity == TakeSignal.NONE:
   _reject_take("No clear input. Check the selected microphone, its mute switch, and system access.")
+  return
+ if levels.activity == TakeSignal.BRIEF:
+  _reject_take("Only a brief sound was detected. Try recording the whole word.")
   return
  previous_recording = recording
  recording = take
  _report("Recording is quiet. Listen back or move closer and try again." if peak_db < QUIET_DB
   else "Recording ready. Listen back and compare with the example.")
  take_finished.emit(true)
+
+static func _measure_recording(pcm: PackedByteArray, stereo: bool, rate: int) -> Dictionary:
+ var stride := 4 if stereo else 2
+ var window_frames := maxi(1, roundi(rate * SIGNAL_WINDOW_SECONDS))
+ var window_bytes := window_frames * stride
+ var clip_sample := ceili(CLIP_LEVEL * PCM_SCALE)
+ var peak := 0
+ var saturated_frames := 0
+ var left_energy := PackedFloat32Array()
+ var right_energy := PackedFloat32Array()
+ for start in range(0, pcm.size(), window_bytes):
+  var end := mini(start + window_bytes, pcm.size())
+  var left_sum := 0
+  var left_squares := 0
+  var right_sum := 0
+  var right_squares := 0
+  for offset in range(start, end, stride):
+   var left := pcm.decode_s16(offset)
+   var magnitude := absi(left)
+   left_sum += left
+   left_squares += left * left
+   if stereo:
+    var right := pcm.decode_s16(offset + 2)
+    right_sum += right
+    right_squares += right * right
+    magnitude = maxi(magnitude, absi(right))
+   peak = maxi(peak, magnitude)
+   if magnitude >= clip_sample:
+    saturated_frames += 1
+  if end - start == window_bytes:
+   left_energy.append(_window_rms(left_sum, left_squares, window_frames))
+   if stereo:
+    right_energy.append(_window_rms(right_sum, right_squares, window_frames))
+ return {
+  "peak": peak / PCM_SCALE,
+  "clipped": saturated_frames >= ceili(rate * CLIP_SECONDS),
+  "activity": maxi(_window_signal(left_energy), _window_signal(right_energy)),
+ }
+
+static func _window_rms(sum: int, squares: int, frames: int) -> float:
+ # A constant input offset should register as silence.
+ var mean := float(sum) / frames
+ return sqrt(maxf(0.0, float(squares) / frames - mean * mean)) / PCM_SCALE
+
+static func _window_signal(energy: PackedFloat32Array) -> TakeSignal:
+ if energy.is_empty():
+  return TakeSignal.NONE
+ var ranked := energy.duplicate()
+ ranked.sort()
+ if ranked[-1] < RMS_SIGNAL_FLOOR:
+  return TakeSignal.NONE
+ # Share the recognizer's window cadence and signal floors. Check each channel independently.
+ var reference := ranked[ranked.size() - mini(3, ranked.size())]
+ var floor := maxf(RMS_SIGNAL_FLOOR, reference * RELATIVE_SIGNAL_FLOOR)
+ var active := 0
+ for index in energy.size():
+  if energy[index] >= floor:
+   active += 1
+  if index >= SIGNAL_WINDOW_SPAN and energy[index - SIGNAL_WINDOW_SPAN] >= floor:
+   active -= 1
+  if active >= ACTIVE_WINDOWS_REQUIRED:
+   return TakeSignal.SUSTAINED
+ return TakeSignal.BRIEF
 
 func _reject_take(message: String) -> void:
  var retained := " Your last take is still available." if recording != null else ""
