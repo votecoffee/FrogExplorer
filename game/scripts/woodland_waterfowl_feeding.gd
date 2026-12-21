@@ -2,6 +2,7 @@ extends Node3D
 
 const WaterRing := preload("res://scripts/woodland_surface_ring.gd")
 const Stroke := preload("res://scripts/woodland_waterfowl_stride.gd")
+const MallardPreening := preload("res://scripts/woodland_mallard_preening.gd")
 const PLIP := preload("res://assets/audio/pond_plip.tres")
 
 # The bill and both blend ranges are in the unscaled source mesh coordinate system.
@@ -35,6 +36,7 @@ var neutral: Transform3D
 var ripple: WaterRing
 var voice: AudioStreamPlayer3D
 var stroke: Stroke
+var preening: MallardPreening
 var paddle_ring: WaterRing
 var paddle_voice: AudioStreamPlayer3D
 var next_bout := 0.0
@@ -55,6 +57,9 @@ func configure(source: String, seed_value: int, model: MeshInstance3D) -> void:
  stroke.bind(model,source)
  rng.seed = seed_value
  next_bout = rng.randf_range(profile.interval.x*.68,profile.interval.y)
+ if source==MallardPreening.SOURCE:
+  preening = MallardPreening.new()
+  preening.bind(model,null,3.5+float(posmod(seed_value,307))*.011)
 
 
 func _ready() -> void:
@@ -90,6 +95,9 @@ func _ready() -> void:
 
 
 func advance(delta: float, wet: bool, disturbed: bool, vocal: bool, reachable: bool) -> void:
+ if preening:
+  preening.advance_idle(delta,wet and not disturbed and not vocal and not active() and drive<.015,
+   next_bout>MallardPreening.DURATION+.32 and depth>.06)
  if not wet:
   age = INF
   drive = 0.0
@@ -118,11 +126,16 @@ func advance(delta: float, wet: bool, disturbed: bool, vocal: bool, reachable: b
 
 
 func pace() -> float:
+ if grooming():return 1.0-.94*preening.weight
  return lerpf(1.0,.12,drive)
 
 
 func active() -> bool:
  return is_finite(age)
+
+
+func grooming() -> bool:
+ return preening!=null and is_finite(preening.idle_age)
 
 
 func full_reach_bill() -> Vector3:
@@ -166,6 +179,8 @@ func pose(delta: float, wet: bool, water_at: Callable, effort: float, startled: 
   submerged = false
   last_gap = INF
  ripple.advance(delta,wet)
+ if preening:
+  preening.sample(delta,preening.idle_age if wet else INF)
 
 
 static func configure_mesh(model: MeshInstance3D, fit: Dictionary) -> void:

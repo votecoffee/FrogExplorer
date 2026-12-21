@@ -2,6 +2,7 @@ extends SceneTree
 
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Feeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
+const Lake := preload("res://scripts/lake_wildlife.gd")
 const STEP := 1.0/60.0
 const SURFACE := .82
 var checks := 0
@@ -146,6 +147,66 @@ func _paddling(bird: Node3D) -> void:
   label+" rests its feet and the last paddle wake fades")
 
 
+func _preening(bird: Node3D) -> void:
+ var feeding: Feeding = bird.waterfowl
+ var preening := feeding.preening
+ feeding.next_bout = 10.0
+ _advance(bird,4)
+ preening.idle_left = 0.
+ _advance(bird,1)
+ _check(feeding.grooming() and bird.activity==&"preening","a calm mallard pauses to preen")
+ var contact_count := 0
+ var positioned := true
+ var quiet := true
+ var side := preening.side
+ for tick in 91:
+  var previous := preening.idle_age
+  _advance(bird,1)
+  quiet = quiet and not feeding.ripple.visible and not feeding.active() and not feeding.submerged
+  for contact: float in Feeding.MallardPreening.CONTACTS:
+   if preening.idle_age>=contact and previous<contact:
+    contact_count += 1
+    var bill := preening.bill_position()
+    var local: Vector3 = bird.visual.to_local(bill)
+    positioned = (positioned and preening.voice.playing and preening.voice.global_position.distance_to(bill)<.002
+     and local.x*side>.265 and local.y>.08 and local.y<.165 and local.z<.29)
+ _check(contact_count==2 and positioned and quiet,"the mallard brushes its shoulder twice with sound at the bill above water")
+ var stream := preening.voice.stream as AudioStreamWAV
+ _check(stream.data.count(0)<stream.data.size() and not stream.stereo,"the positional feather cue contains a mono brush signal")
+ bird.notice(bird.body.global_position+Vector3(.12,0.,.02))
+ _advance(bird,1)
+ _check(not feeding.grooming() and is_zero_approx(preening.weight) and not preening.voice.playing
+  and bird.activity!=&"preening","a disturbance interrupts the preen before escape")
+ bird.reaction_time = 0.
+ bird.bird_voice.stop()
+ preening.idle_left = 0.
+ feeding.next_bout = .25
+ _advance(bird,2)
+ _check(not feeding.grooming(),"an imminent feeding bout takes precedence over preening")
+
+
+func _lake_fallback(stage: Node3D) -> void:
+ var lake := Lake.new()
+ var actor := lake.bird_model(false,2)
+ lake.remove_child(actor.node)
+ stage.add_child(actor.node)
+ actor.wake = Node3D.new()
+ actor.node.add_child(actor.wake)
+ actor.merge({"goose":false,"feed_target":0.,"feeding":0.,"foraging":{},"watch":0.,"wake_factor":1.,"next_feed":12.})
+ Lake._bind_mallard_preening(actor,0.)
+ var preening: Feeding.MallardPreening = actor.preening
+ var contact := false
+ for tick in 73:
+  lake._pose_waterfowl(actor,actor.node,0.,tick*STEP,0.,STEP,.24)
+  contact = contact or preening.voice.playing
+ var head := actor.head as Node3D
+ _check(absf(head.rotation.y)>.60 and absf(head.rotation.y)<2.1 and contact,
+  "the lake's fallback mallard turns its articulated head and brushes with sound")
+ lake._pose_waterfowl(actor,actor.node,0.,1.3,.65,STEP,.92)
+ _check(head.rotation.is_zero_approx() and not preening.voice.playing,"the fallback head resets when the lake mallard is alerted")
+ lake.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -154,6 +215,7 @@ func _run() -> void:
  var required := "--require-models" in OS.get_cmdline_user_args()
  var stage := Node3D.new()
  root.add_child(stage)
+ _lake_fallback(stage)
  for source: String in Feeding.PROFILES:
   var bird := _create(stage,source,.92)
   if not is_instance_valid(bird.visual):
@@ -161,6 +223,8 @@ func _run() -> void:
    continue
   _forage(bird)
   _paddling(_create(stage,source,.92))
+  if source==Feeding.MallardPreening.SOURCE:
+   _preening(_create(stage,source,.92,true))
   if source=="white-swan":
    _swan_bill_landmark(bird)
   var shallow := _create(stage,source,.197,true)

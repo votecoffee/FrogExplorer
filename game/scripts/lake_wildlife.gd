@@ -3,6 +3,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const InsectSounds = preload("res://scripts/woodland_insect_sounds.gd")
 const WaterfowlFeeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
+const MallardPreening := preload("res://scripts/woodland_mallard_preening.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -70,6 +71,8 @@ func _ready() -> void:
   var duck := _bird(false,index)
   if use_woodland_waterfowl_models and index%3!=2:
    _mount_woodland_waterfowl(duck,false)
+  if use_woodland_waterfowl_models:
+   _bind_mallard_preening(duck,3.4+float(index)*2.1)
  for index in 3:
   var goose := _bird(true,index)
   if use_woodland_waterfowl_models:
@@ -123,6 +126,12 @@ func _mount_woodland_waterfowl(actor: Dictionary, goose: bool) -> void:
  actor.stroke = stroke
 
 
+static func _bind_mallard_preening(actor: Dictionary, first_pause := INF) -> void:
+ var preening := MallardPreening.new()
+ preening.bind(actor.get("model"),actor.neck.get_node("Head/BillTip"),first_pause)
+ actor.preening = preening
+
+
 func _bay_waterfowl() -> void:
  var origin := Vector2(position.x,position.z)
  var bay := Landforms.BAY_CENTER-origin
@@ -131,6 +140,8 @@ func _bay_waterfowl() -> void:
   bird.merge({"center":bay+Vector2(-9,3.5),"radii":Vector2(7.5,5.0),
    "rate":.075,"phase":1.10-index*.22,"next_feed":5.8+index*3.6,
    "feed_index":index,"feeding_site":bay_feeding_sites[index]-origin},true)
+  if use_woodland_waterfowl_models:
+   _bind_mallard_preening(bird,4.9+float(index)*2.6)
  _add_loon()
 
 
@@ -718,6 +729,12 @@ func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, al
   var forward := -node.global_basis.z
   stroke.sample(delta,stroke.surface_phase,effort,0.,true,0.,feed,atan2(forward.x,forward.z))
   WaterfowlFeeding.apply_reach(animal.model,animal.feed_fit,feed)
+ var preening: MallardPreening = animal.get("preening")
+ if preening and delta>0.:
+  var calm := alert<.08 and watch<.18 and feed<.015 and plan.is_empty()
+  preening.advance_idle(delta,calm,speed<.85 and animal.next_feed-elapsed>MallardPreening.DURATION)
+  animal.head.rotation = Vector3.ZERO
+  preening.sample(delta,preening.idle_age,animal.neck,animal.head)
 
 func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
  var ring: MeshInstance3D = animal.ring

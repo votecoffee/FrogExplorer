@@ -431,7 +431,8 @@ func _advance_bird_voice(delta: float) -> void:
  var cruising := activity in [&"flying",&"gliding"]
  var audible := body.is_visible_in_tree() and (supported or cruising or behavior==Behavior.PERCH)
  var submerged := is_instance_valid(waterfowl) and waterfowl.submerged
- var feeding_now := quail_dust_age>=0. or (crane!=null and crane.bow_age>=0.) or (is_instance_valid(waterfowl) and waterfowl.active()) or (
+ var feeding_now := quail_dust_age>=0. or (crane!=null and crane.bow_age>=0.) or (
+  is_instance_valid(waterfowl) and (waterfowl.active() or waterfowl.grooming())) or (
   falcon!=null and falcon.resident_feeding(seconds) and reaction_time<=0.)
  bird_call_lift = bird_voice.advance(delta,reaction_time>0.0 and not submerged,
   audible and not submerged and not feeding_now,activity==&"resting")
@@ -960,6 +961,8 @@ func _pose(delta: float) -> void:
     waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at,effort,reaction_time>0.0)
     if waterfowl.active():
      activity = waterfowl.profile.activity
+    elif waterfowl.grooming():
+     activity = &"preening"
   Models.OTTER:
    if mustelid:
     var forward := -body.global_basis.z

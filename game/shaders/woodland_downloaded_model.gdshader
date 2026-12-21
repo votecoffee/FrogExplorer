@@ -17,6 +17,8 @@ uniform vec4 web_foot_far;
 uniform float web_shine;
 uniform bool web_dark;
 varying float web_texture;
+uniform vec3 mallard_preen;
+uniform vec3 mallard_preen_shift;
 uniform float forage_bend;
 uniform vec2 forage_joint;
 uniform vec4 forage_mask;
@@ -800,6 +802,7 @@ void vertex() {
  } else if (motion == 4) {
   // The head follows the feeding motion, with the blend ending at the chest.
   float neck = smoothstep(0.06, 0.51, VERTEX.y) * smoothstep(-0.22, 0.24, VERTEX.z);
+  neck *= 1.0-mallard_preen.z;
   float nod = amount * neck;
   vec2 neck_root = vec2(0.10, 0.34);
   VERTEX.yz = rotated(VERTEX.yz - neck_root, nod) + neck_root;
@@ -818,6 +821,22 @@ void vertex() {
    NORMAL.yz = rotated(NORMAL.yz, reach);
    TANGENT.yz = rotated(TANGENT.yz, reach);
    BINORMAL.yz = rotated(BINORMAL.yz, reach);
+  }
+  if (mallard_preen.z > 0.0) {
+   // Preserve the whole skull and bill while the twist blends down the neck.
+   float bend = smoothstep(0.196, 0.428, source_position.y) *
+    smoothstep(0.050, 0.225, source_position.z);
+   vec3 hinge = vec3(0.0, 0.570, 0.460);
+   vec3 head = VERTEX-hinge;
+   head.yz = rotated(head.yz,mallard_preen.x);
+   head.xz = rotated(head.xz,mallard_preen.y);
+   VERTEX = mix(VERTEX,head+hinge+mallard_preen_shift,bend);
+   NORMAL.yz = rotated(NORMAL.yz,mallard_preen.x*bend);
+   NORMAL.xz = rotated(NORMAL.xz,mallard_preen.y*bend);
+   TANGENT.yz = rotated(TANGENT.yz,mallard_preen.x*bend);
+   TANGENT.xz = rotated(TANGENT.xz,mallard_preen.y*bend);
+   BINORMAL.yz = rotated(BINORMAL.yz,mallard_preen.x*bend);
+   BINORMAL.xz = rotated(BINORMAL.xz,mallard_preen.y*bend);
   }
   if (webbed_feet) {
    float side = sign(source_position.x);

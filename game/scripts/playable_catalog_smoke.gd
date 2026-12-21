@@ -973,6 +973,17 @@ func check_waterfowl_stroke(avatar: Wildlife, name: String) -> void:
   var second := driver.feet[1].y+driver.bank_extension
   lifted = lifted or (driver.floating<.01 and minf(first,second)<.001 and maxf(first,second)>.024)
  expect(lifted and driver.floating<.01,name+" blends back to alternating plants on land")
+ if avatar.rig.has("preening"):
+  var preening: Wildlife.MallardPreening = avatar.rig.preening
+  var spec := Wildlife.MallardPreening
+  var played := false
+  for frame in 40:
+   avatar.animate(.016,Vector3.ZERO,"SWIM",false,spec.ACTION,spec.DURATION-(frame+1)*.016)
+   played = played or preening.voice.playing
+  expect(preening.weight>.98 and played and preening.voice.stream.get_length()>.08 and
+   preening.voice.global_position.distance_to(preening.bill_position())<.015,name+" preens with quiet bill contact while afloat")
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,spec.ACTION,1.,Vector4.ZERO,Vector3(.2,.4,.6))
+  expect(is_zero_approx(preening.weight) and not preening.voice.playing,name+" stops preening to upend")
 
 
 func check_arthropod_pose(avatar: Wildlife) -> void:

@@ -18,6 +18,7 @@ const OpossumBedding := preload("res://scripts/woodland_opossum_bedding.gd")
 const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
+const MallardPreening := Lake.MallardPreening
 const DarnerMotion = Pond.DarnerMotion
 const Jewelwings := preload("res://scripts/woodland_ebony_jewelwings.gd")
 const Jewelwing = Jewelwings.Motion
@@ -119,7 +120,8 @@ const CONTROLS := {
  &"Duck":{
   "x":"flight","swim":"dabble","climb":false,"voice":"mallard-duck",
   "feed":"Nibble pondweed","call":"Quack",
-  "gestures":[["Wildlife_FeatherShake",.95,"Shake out feathers"]],
+  "gestures":[[MallardPreening.ACTION,MallardPreening.DURATION,"Preen shoulder feathers"],
+   ["Wildlife_FeatherShake",.95,"Shake out feathers"]],
  },
  &"Goose":{
   "x":"flight","swim":"dabble","climb":false,"voice":"canada-goose",
@@ -444,6 +446,8 @@ func configure(index: int) -> void:
    # Only spread the flight feathers when the folded model needs them.
    rig.original_bounds = _mesh_bounds(rig.node,Transform3D.IDENTITY)
    builder._mount_woodland_waterfowl(rig,id==&"Goose")
+   if id==&"Duck":
+    Lake._bind_mallard_preening(rig)
   &"Opossum", &"BlackRatSnake", &"Woodpecker":
    builder = Land.new()
    match id:
@@ -1080,6 +1084,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
     swim_pose.z if mode=="SWIM" else 0.,atan2(forward.x,forward.z))
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
+  if rig.has("preening"):
+   var preening: MallardPreening = rig.preening
+   var calm := not flying and not jumping and moving<.66 and (mode!="SWIM" or swim_pose.z<.045)
+   var age := MallardPreening.DURATION-remaining if calm and action==MallardPreening.ACTION and remaining>0. else INF
+   preening.sample(delta,age,rig.neck,rig.head)
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
 
 func _pose_playable_crayfish(delta: float, speed: float, airborne: bool, action: String, remaining: float) -> void:
