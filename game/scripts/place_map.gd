@@ -5,6 +5,7 @@ const Wetlands = WoodlandWorld.WoodlandWetlands
 const Expansion = WoodlandWorld.WoodlandExpansion
 const Trails = Expansion.Trails
 const HabitatOverlay = preload("res://scripts/woodland_map_overlay.gd")
+const HabitatDetails = preload("res://scripts/place_map_habitat_details.gd")
 const MAP_KEY := KEY_U
 const CAPTURE_SIZE := 704
 const LOAD_TIMEOUT := 60000
@@ -13,6 +14,7 @@ const WOODLAND_LANDMARKS := {
  Expansion.OAK_POINT+Vector2(2.6,0):"Great Oak",
  Expansion.Gorge.FALLS_OVERLOOK:"Gorge Falls",
 }
+const LANDMARK_PROFILES := {"Great Oak":&"great_oak","Gorge Falls":&"gorge_falls"}
 const WETLAND_STOPS := [
  {"id":&"woodland_marsh", "landing":Wetlands.MARSH, "look":Wetlands.CHANNEL},
  {"id":HabitatOverlay.REED_BED, "landing":Wetlands.REED_LOOKOUT, "look":Wetlands.REED_BED},
@@ -43,6 +45,9 @@ var aim_label: Label
 var jump_button: Button
 var legend_panel: PanelContainer
 var legend: ItemList
+var details: HabitatDetails
+var inspected: Variant
+var wide_details := false
 var map_routes: Array = []
 var habitat_overlay: HabitatOverlay
 var wetland_index := -1
@@ -97,6 +102,9 @@ func _build_popup() -> void:
  large_map.gui_input.connect(_map_gui)
  body.add_child(large_map)
  _build_legend(body)
+ details = HabitatDetails.new()
+ details.back_requested.connect(_inspect.bind(null))
+ body.add_child(details)
  var landing := HBoxContainer.new()
  landing.add_theme_constant_override("separation", 10)
  layout.add_child(landing)
@@ -147,7 +155,6 @@ func _build_legend(body: HBoxContainer) -> void:
 
 func _populate_legend() -> void:
  legend.clear()
- legend_panel.visible = habitat_overlay != null
  if habitat_overlay == null:
   return
  for id: StringName in habitat_overlay.habitat_ids:
@@ -223,18 +230,33 @@ func _style(color: Color, large: bool) -> StyleBoxFlat:
  return style
 
 func _resize_popup() -> void:
- var frame := get_viewport().get_visible_rect().size
+ _layout_popup(get_viewport().get_visible_rect().size)
+
+func _layout_popup(frame: Vector2) -> void:
  var height := minf(690, frame.y - 36)
  var aspect := 1.0
  if is_instance_valid(world):
   aspect = world.travel_bounds.size.x / world.travel_bounds.size.y
- var key_width := clampf(frame.x*.37, 150.0, LEGEND_WIDTH) if legend_panel.visible else 0.0
+ var woodland := habitat_overlay != null
+ wide_details = woodland and frame.x>=1100.0
+ var key_width := clampf(frame.x*.37,150.0,LEGEND_WIDTH) if woodland else 0.0
+ var info_width := 282.0 if wide_details else key_width
  legend_panel.custom_minimum_size.x = key_width
- var width := minf(frame.x - 36, clampf((height - 114) * aspect + 48, 480, 920) + key_width)
+ details.custom_minimum_size.x = info_width
+ _sync_side_panels()
+ # At compact sizes the profile and key share a column of the same width.
+ var side_width := key_width + info_width + 12.0 if wide_details else key_width
+ var width := minf(frame.x - 36, clampf((height - 114) * aspect + 48, 480, 920) + side_width)
  panel.offset_left = -width * .5
  panel.offset_right = width * .5
  panel.offset_top = -height * .5
  panel.offset_bottom = height * .5
+
+func _sync_side_panels() -> void:
+ var woodland := habitat_overlay != null
+ legend_panel.visible = woodland and (wide_details or inspected==null)
+ details.visible = woodland and (wide_details or inspected!=null)
+ details.back_button.visible = details.visible and not wide_details
 
 func _build_capture() -> void:
  # A single still is shared by the HUD and the popup. It does not render during play.
@@ -261,6 +283,8 @@ func _select_world() -> void:
  habitat_overlay = HabitatOverlay.new(world.wildlife_habitats, world.travel_bounds) if woodland else null
  large_map.set_landmarks(WOODLAND_LANDMARKS if woodland else {})
  _populate_legend()
+ _inspect(null)
+ _resize_popup()
  map_routes = Trails.routes() if habitat_overlay != null else []
  large_map.set_trails(map_routes)
  for entry in minimaps:
@@ -362,6 +386,7 @@ func close() -> void:
  jump_token += 1
  pending = false
  hide()
+ _inspect(null)
  if is_instance_valid(owner_slot):
   owner_slot.pilot.paused = was_paused
   owner_slot.controls.neutralize()
@@ -385,7 +410,7 @@ func _refresh_title() -> void:
  var name := str(game.travel.place(game.travel.current_id).name)
  title.text = name + (" · Drawing habitat boundaries…" if habitat_overlay != null and habitat_overlay.texture == null else "")
 
-func _aim(next: Vector2, stop := -1, landmark := "", selected := true) -> void:
+func _aim(next: Vector2, stop := -1, landmark := "", selected := true, inspect := false) -> void:
  wetland_index = stop
  target_selected = selected
  var interior := world.travel_bounds.grow(-.001)
@@ -403,8 +428,10 @@ func _aim(next: Vector2, stop := -1, landmark := "", selected := true) -> void:
    if description.is_empty():
     description = HabitatOverlay.title_for(id)
    var key: Variant = next if next in WOODLAND_LANDMARKS else id
+   if inspect or wide_details or inspected!=null:
+    _inspect(key)
    for item in legend.item_count:
-    if legend.get_item_metadata(item)==key:
+    if is_same(legend.get_item_metadata(item),key):
      legend.select(item)
      break
   aim_label.text = "%s · %d m away" % [
@@ -413,7 +440,20 @@ func _aim(next: Vector2, stop := -1, landmark := "", selected := true) -> void:
  if instructions.text.is_empty():
   instructions.text = "Click the map or use arrows / D-pad. Enter / A confirms the jump."
   if habitat_overlay != null:
-   instructions.text = "Click the map or legend. Arrows / D-pad aim, Enter / A jumps. Tab / LB / RB cycles wetlands."
+   instructions.text = "Select a habitat in the legend. Arrows / D-pad aim. Enter / A jumps. Tab / LB / RB cycles wetlands."
+
+func _inspect(key: Variant) -> void:
+ if is_same(key,inspected):
+  return
+ inspected = key
+ if key is Vector2:
+  var heading: String = WOODLAND_LANDMARKS[key]
+  details.set_profile(LANDMARK_PROFILES[heading],heading,View.PIN_COLOR)
+ elif key is StringName:
+  details.set_profile(key,HabitatOverlay.title_for(key),HabitatOverlay.color_for(key))
+ else:
+  details.set_profile(&"","Habitat details",Color("#f0d698"))
+ _sync_side_panels()
 
 func _confirm_jump() -> void:
  if target_selected:
@@ -426,22 +466,25 @@ func _cycle_wetlands(direction: int) -> void:
  if wetland_index < 0:
   index = 0 if direction > 0 else WETLAND_STOPS.size() - 1
  index = posmod(index, WETLAND_STOPS.size())
- _aim(WETLAND_STOPS[index].landing, index)
+ _aim(WETLAND_STOPS[index].landing,index,"",true,true)
 
 func _legend_clicked(item: int, _position: Vector2, mouse_button: int) -> void:
  if pending or habitat_overlay == null or mouse_button!=MOUSE_BUTTON_LEFT:
   return
  var key: Variant = legend.get_item_metadata(item)
  if key is Vector2:
-  _aim(key, -1, WOODLAND_LANDMARKS[key])
+  _aim(key,-1,WOODLAND_LANDMARKS[key],true,true)
  elif key is StringName:
   for index in WETLAND_STOPS.size():
    if WETLAND_STOPS[index].id==key:
-    _aim(WETLAND_STOPS[index].landing, index)
+    _aim(WETLAND_STOPS[index].landing,index,"",true,true)
     return
   var destination: Variant = habitat_overlay.anchors.find_key(key)
   if destination is Vector2:
-   _aim(destination)
+   _aim(destination,-1,"",true,true)
+  else:
+   _aim(_actor_point(owner_slot),-1,"",false)
+   _inspect(key)
 
 func _move_target(direction: Vector2) -> void:
  if pending:

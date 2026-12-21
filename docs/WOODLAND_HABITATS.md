@@ -31,7 +31,8 @@ for their boundaries. The rest of the map uses the hardwood forest assignment.
 The first waypost is on the south bank of Vernal Pond. Follow the worn tread
 and the wooden arrows at each fork. The arrows point along the marked route.
 Press **U** to see habitat colors and signed trails on the overhead map.
-The side legend matches the habitat colors and lets you select a landing.
+The side legend matches the habitat colors. Select an entry to preview a
+landing and see the habitat's features, real-world reference and encounters.
 
 | Route | Follow the signs |
 | --- | --- |

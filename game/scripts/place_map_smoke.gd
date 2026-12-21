@@ -122,7 +122,8 @@ func _check_habitat_map() -> void:
   else:
    matching_swatches = false
  var expected_names: Array = map.habitat_overlay.habitat_ids.map(func(id: StringName) -> String: return map.HabitatOverlay.title_for(id))
- var controls: Array[Node] = map.panel.find_children("*","Button",true,false)
+ var controls: Array = map.panel.find_children("*","Button",true,false).filter(
+  func(button: Button) -> bool: return button.is_visible_in_tree())
  _check(labels.has_all(expected_names) and matching_swatches and all_inside and palette.size()==expected_names.size()
   and not map.legend_panel.get_global_rect().intersects(view.get_global_rect()) and controls.size()==2,
   "All %d areas have matching legend swatches off the map and no wetland shortcut buttons" % expected_names.size())
@@ -138,16 +139,44 @@ func _check_habitat_map() -> void:
  _check(labels.has("Signed trail") and view.trails == map.Trails.routes() and mini.trails == view.trails
   and view.trails.size() == 20,
   "The marked trail layer includes all 20 routes on the overhead map and thumbnail")
- map.panel.offset_left = -274
- map.panel.offset_right = 274
- map.panel.offset_top = -181
- map.panel.offset_bottom = 181
+ var profiles: Dictionary = map.HabitatDetails.PROFILES.data
+ var complete := true
+ for id: StringName in map.habitat_overlay.habitat_ids:
+  var profile: Dictionary = profiles.get(String(id),{})
+  complete = complete and not str(profile.get("description","")).is_empty() and not str(profile.get("reference","")).is_empty()
+ _check(complete,"Every habitat on the map has a description and regional reference")
+ var start := _at(game)
+ await _click_legend("Marl Fen")
+ _check(map.details.habitat_name.text=="Marl Fen"
+  and "Bergen Swamp" in map.details.section_labels.reference.text
+  and "turtlehead" in map.details.section_labels.plants.text
+  and "Baltimore checkerspot" in map.details.section_labels.insects.text
+  and not map.details.section_labels.animals.get_parent().visible
+  and not map.details.get_global_rect().intersects(view.get_global_rect())
+  and not map.details.get_global_rect().intersects(map.legend_panel.get_global_rect())
+  and map.target_selected and start.distance_to(_at(game))<.05,
+  "Selecting Marl Fen opens its profile beside the map and previews the landing without moving the frog")
+ await _click_legend("Gorge Falls")
+ var falls := WoodlandWorld.WoodlandExpansion.Gorge.FALLS_OVERLOOK
+ _check(map.details.habitat_name.text=="Gorge Falls" and "Taughannock" in map.details.section_labels.reference.text
+  and map.target.distance_to(falls)<.02,"The landmark entry describes Gorge Falls and aims at its rim overlook")
+ map._inspect(null)
+ map._layout_popup(Vector2(640,420))
  await process_frame
  await process_frame
  var scrollbar: VScrollBar = map.legend.get_v_scroll_bar()
  _check(_legend_names(map.legend)==labels and scrollbar.max_value>scrollbar.page
   and not map.legend_panel.get_global_rect().intersects(view.get_global_rect()),
   "The compact popup scrolls the full legend alongside the unobstructed map")
+ var compact_map: Rect2 = view.map_rect()
+ await _click_legend("Woodland Marsh")
+ _check(map.details.is_visible_in_tree() and not map.legend_panel.visible and map.details.back_button.is_visible_in_tree()
+  and map.details.habitat_name.text=="Woodland Marsh"
+  and "Red-winged blackbirds" in map.details.section_labels.animals.text
+  and view.map_rect().is_equal_approx(compact_map),"On a compact map, the habitat profile shares the legend column")
+ await _click(map.details.back_button,map.details.back_button.size*.5)
+ _check(map.legend_panel.is_visible_in_tree() and not map.details.visible and map.target.distance_to(Wetlands.MARSH)<.02,
+  "Back to legend restores the list and preserves the selected landing")
  map._resize_popup()
  await process_frame
  var marsh: Vector2 = Wetlands.MARSH
@@ -321,7 +350,7 @@ func _run() -> void:
 
  if await _visit("echo_valley"):
   await _key(KEY_U)
-  _check(map.large_map.landmarks.is_empty() and not map.legend_panel.visible and map.legend.item_count==0
+  _check(map.large_map.landmarks.is_empty() and not map.legend_panel.visible and not map.details.visible and map.legend.item_count==0
    and map.large_map.habitat_layer == null and map.large_map.trails.is_empty(),
    "Woodland legend, habitats and trails are cleared on other destinations")
   var cup := Vector2(Lookout.CUP_POSITION.x, Lookout.CUP_POSITION.z)

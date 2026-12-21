@@ -179,8 +179,10 @@ minimap. On LAN, the host can jump on the map.
 
 In Woodland Pond, the overhead map shows color-coded habitats and pale gold
 lines for signed trails. Select a habitat or landmark in the side legend to
-preview its landing. **Tab** or the controller bumpers cycle the three wetland
-stops. The lower-right minimap previews the same landscape and marks your position.
+preview its landing and read about its landscape, regional reference and wildlife.
+On smaller windows, **Back to legend** returns to the habitat list. **Tab** or
+the controller bumpers cycle the three wetland stops. The lower-right minimap
+previews the same landscape and marks your position.
 
 Press **O**, or choose **Start → Field Guide** on the controller. Switch
 between **Nearby**, **All species**, and **With notes** with **Tab / LB**. Use **Left / Right**

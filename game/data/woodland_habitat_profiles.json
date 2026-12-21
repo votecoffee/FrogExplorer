@@ -1,0 +1,171 @@
+{
+  "hardwood_forest": {
+    "description": "Sugar maples, beeches and hemlocks shade a floor of leaf litter, roots and fallen wood. Sunny gaps break up the canopy.",
+    "reference": "Western New York’s northern hardwood and hemlock forests.",
+    "plants": "Sugar maple, American beech, eastern hemlock, Christmas fern and wild ginger.",
+    "animals": "Eastern chipmunks and downy woodpeckers.",
+    "tip": "Watch the bases of downed logs for chipmunks, and listen for tapping higher in the trees."
+  },
+  "pond_marsh": {
+    "description": "This sheltered woodland pool has tea-colored water, a leaf-lined bottom and shallow shelves where amphibians breed.",
+    "reference": "Fish-free woodland pools of western New York.",
+    "plants": "Pickerelweed, northern blue flag, broadleaf cattail and tussock sedge.",
+    "animals": "Calling wood frogs and clusters of wood frog eggs.",
+    "insects": "Common green darner dragonflies.",
+    "tip": "Start on the south bank. Look for jelly-like egg masses in the southeast shallows."
+  },
+  "pond_meadow": {
+    "description": "A sunny grass-and-wildflower opening borders the pond. Dry rises grade into a damp swale, giving different plants room to grow.",
+    "reference": "Western New York’s sunny old fields and wet-meadow edges.",
+    "plants": "Little bluestem, common milkweed, butterfly weed, New England aster, Virginia mountain mint and white turtlehead.",
+    "insects": "Monarch butterflies, field crickets and common eastern bumble bees.",
+    "tip": "Watch the flower heads in the sun and check the damp swale for white turtlehead."
+  },
+  "woodland_creek": {
+    "description": "A small spring feeds cobble riffles, gravel bars and quieter pools on the way to Woodland Lake.",
+    "reference": "Rocky headwater streams of the Genesee basin and western Finger Lakes.",
+    "plants": "American water-willow, scouring rush, sensitive fern and red-osier dogwood.",
+    "insects": "Ebony jewelwing damselflies and water striders.",
+    "tip": "Look for jewelwings returning to water-willow leaves and striders on the quiet side of a riffle."
+  },
+  "woodland_marsh": {
+    "description": "Shallow open water alternates with emergent plants, muddy banks and a dense patch of tall stems. Sun reaches most of the basin.",
+    "reference": "Freshwater emergent marshes like those at Iroquois National Wildlife Refuge.",
+    "plants": "Broadleaf cattail, softstem bulrush, marsh marigold, black chokeberry and northern blue flag.",
+    "animals": "Red-winged blackbirds at the reed bed.",
+    "tip": "From the dry overlook, look for a singing male on a tall cattail."
+  },
+  "dense_reed_bed": {
+    "description": "A tightly packed stand of stems grows at the edge of Woodland Marsh. Thin lanes of water run between clumps.",
+    "reference": "Cattail and bulrush margins of western New York freshwater marshes.",
+    "plants": "Broadleaf cattail and softstem bulrush.",
+    "animals": "Red-winged blackbirds perch over the water. The male uses taller stems, and the female stays lower.",
+    "tip": "The legend aims at the dry overlook facing the reeds."
+  },
+  "maple_swamp": {
+    "description": "Flooded hollows run between raised root mounds, willows and fallen logs. Shade and standing water distinguish this wooded wetland from the open marsh.",
+    "reference": "Western New York’s wooded wetlands, with the Oak Orchard floodplain as a regional reference.",
+    "plants": "Red maple, black willow, sensitive fern, skunk cabbage, jewelweed and Allegheny vine.",
+    "insects": "Water striders in the shallow western backwater.",
+    "tip": "Check fallen limbs for climbing Allegheny vine, then look for movement on the still backwater."
+  },
+  "sphagnum_bog": {
+    "description": "Acidic, nutrient-poor peat collects around a shallow pool. Sphagnum forms raised hummocks where small carnivorous plants grow.",
+    "reference": "Moss Lake Preserve in Allegany County and Houghton Preserve in Erie County.",
+    "plants": "Purple pitcher plant, round-leaved sundew, small cranberry and leatherleaf.",
+    "animals": "A four-toed salamander tending eggs beneath a moss overhang.",
+    "insects": "Water striders in gaps in the mat.",
+    "tip": "Look down among the moss. The sundew rosettes sit much lower than the taller pitcher plants."
+  },
+  "marl_fen": {
+    "description": "Mineral-rich seep water runs across pale marl and sedges. Small raised hummocks support plants that favor calcium-rich ground.",
+    "reference": "Bergen Swamp’s marl fens. Chautauqua County’s Floating Fen Preserve is a separate regional peat-mat example.",
+    "plants": "Crawe’s sedge, Kalm’s lobelia, white turtlehead and small white lady’s slipper.",
+    "insects": "Baltimore checkerspot butterflies and caterpillars.",
+    "tip": "Look for caterpillars on white turtlehead and an adult around the mint on the sunny edge."
+  },
+  "northern_white_cedar_swamp": {
+    "description": "Cedar roots spread across raised mounds between shallow shaded pools. This wooded part of the seep sits beside the open Marl Fen.",
+    "reference": "Northern white cedar swamps in the Bergen Swamp wetland complex.",
+    "plants": "Northern white cedar and sensitive fern.",
+    "animals": "A northern waterthrush foraging along muddy pool margins.",
+    "tip": "Check the edge of a pool and the fallen cedar used as a singing perch."
+  },
+  "genesee_gorge": {
+    "description": "The river drops through layered rock into a plunge pool. Below the falls, boulder wakes and gravel bars break up the rapids.",
+    "reference": "Letchworth’s Genesee River gorge and the sandstone-capped drop at Taughannock Falls.",
+    "plants": "American sycamore, black willow, American water-willow, scouring rush and cardinal flower.",
+    "animals": "A belted kingfisher hunting from a low branch.",
+    "insects": "Water striders in quieter water alongside the current.",
+    "tip": "Follow the west rim for the higher falls view, or watch for the kingfisher over a calmer run."
+  },
+  "woodland_lakeshore": {
+    "description": "Woodland Creek and the gorge feed a larger inland lake. Sheltered coves carry floating leaves, while submerged beds give way to open water.",
+    "reference": "Small inland lakes and protected coves of the western Finger Lakes.",
+    "plants": "Fragrant water lilies, spatterdock, giant bur-reed and wild celery.",
+    "animals": "Green frogs, yellow perch and belted kingfishers.",
+    "insects": "Water striders and common green darner dragonflies.",
+    "tip": "Check the shallow shore for green frog egg masses. Look below the surface for perch and ribbon-like wild celery."
+  },
+  "adirondack_ridge": {
+    "description": "Lower switchbacks climb through a mix of hardwoods and conifers. Shaded pockets hold ferns and sedges, while canopy gaps let butterflies pass.",
+    "reference": "Lower and middle elevations of the Adirondacks.",
+    "plants": "Birch, American beech, sugar maple, eastern hemlock, bunchberry and Christmas fern.",
+    "animals": "Eastern chipmunks near ground cover.",
+    "insects": "Canadian tiger swallowtails in open gaps.",
+    "tip": "Look for fiddleheads and taller fertile fern fronds below the switchbacks."
+  },
+  "adirondack_spruce_fir": {
+    "description": "Red spruce and balsam fir take over higher up the ridge. Beneath the conifers, low berries and bunchberry occupy cooler openings.",
+    "reference": "Upper-elevation spruce–fir forests of the Adirondacks.",
+    "plants": "Red spruce, balsam fir, bunchberry, lowbush blueberry and bog bilberry.",
+    "animals": "Boreal chickadees on spruce branches.",
+    "insects": "Tricolored bumble bees and Canadian tiger swallowtails.",
+    "tip": "Watch the bilberry flowers for bees. In the upper branches, fir cones stand upright while spruce cones hang."
+  },
+  "adirondack_ledge": {
+    "description": "Exposed rock and wind leave plants concentrated in narrow soil pockets. Fir stays low in sheltered cracks near the overlook.",
+    "reference": "Exposed Adirondack summit ledges and open rock.",
+    "plants": "Wind-stunted balsam fir, mountain sandwort, three-toothed cinquefoil and bog bilberry.",
+    "insects": "Tricolored bumble bees around the bilberry.",
+    "tip": "Scan the sheltered strips between rock slabs for low mats and cushion plants."
+  },
+  "ontario_quiet_shore": {
+    "description": "An open strip of sand and pebbles sits at the west end of Barrier Beach. Sparse vegetation leaves room for shorebirds to feed near the swash.",
+    "reference": "Open southern Lake Ontario barrier shorelines.",
+    "plants": "American beachgrass on the dune edge behind the open sand.",
+    "animals": "A piping plover makes short feeding runs and sometimes circles offshore.",
+    "tip": "Watch from the signed dune edge and scan the open sand at the waterline."
+  },
+  "ontario_dune_woodland": {
+    "description": "Cottonwoods sit behind the outer sand ridge. Short saplings grade into a taller sheltered grove farther inland.",
+    "reference": "Wooded dunes along Lake Ontario’s barrier coast.",
+    "plants": "Eastern cottonwood, including low saplings near the sand.",
+    "insects": "Luna moths in the sheltered grove and ants under litter.",
+    "tip": "Look for pale cottonwood trunks just beyond the exposed beach."
+  },
+  "ontario_barrier_beach": {
+    "description": "A low ridge of sand and cobbles separates the open lake from sheltered backshore water. Beachgrass grows above the wave-washed strip.",
+    "reference": "Crescent Beach, the barrier between Sodus Bay and Lake Ontario.",
+    "plants": "American beachgrass above the swash.",
+    "animals": "Ring-billed gulls walking and feeding on the sand.",
+    "insects": "Hairy-necked tiger beetles on open sand.",
+    "tip": "Look just above the wet strip for the beetle’s quick runs and sudden stops."
+  },
+  "ontario_backshore_meadow": {
+    "description": "A grassy opening behind the beach rises above the bay. Dry grass and milkweed sit beside damper sedge pockets.",
+    "reference": "The grassland and wetland mosaic at Braddock Bay.",
+    "plants": "Little bluestem, common milkweed, New England aster and tussock sedge.",
+    "animals": "A northern harrier hunting low and eastern cottontails on dry ground.",
+    "insects": "Monarch butterflies and field crickets.",
+    "tip": "Watch for the harrier passing just above the grass tops."
+  },
+  "ontario_barrier_bay": {
+    "description": "A narrow inlet links this sheltered basin to Lake Ontario. Emergent plants occupy the margins and underwater beds leave room for schools of fish.",
+    "reference": "Sodus Bay, a protected Lake Ontario embayment behind a barrier beach.",
+    "plants": "Giant bur-reed, tussock sedge, common waterweed, wild celery and coontail.",
+    "animals": "Mallards on shallow shelves, muskrats along the margin and yellow perch in deeper water.",
+    "insects": "Water striders on sheltered water.",
+    "tip": "Look below the surface beyond the bur-reed for the perch school."
+  },
+  "lake_ontario_shore": {
+    "description": "Long fetch brings waves to the exposed coast. Rocks offer resting places, and birds feed on both sides of the boundary between shallows and offshore water.",
+    "reference": "The southern Lake Ontario shore and its exposed nearshore waters.",
+    "plants": "American beachgrass on the upper sand at Barrier Beach.",
+    "animals": "Common loons, double-crested cormorants, common terns and ring-billed gulls.",
+    "tip": "Look for cormorants drying their wings on rocks and terns diving on the lake side of the barrier."
+  },
+  "great_oak": {
+    "description": "The broad white oak above the lake approach has climbable limbs and a perch. Small branches carry lobed leaves and attached acorns.",
+    "reference": "Mature white oaks of western New York’s hardwood woods.",
+    "plants": "White oak.",
+    "tip": "Climb to the perch and look for acorns beside the landing branch."
+  },
+  "gorge_falls": {
+    "description": "Water spills over a resistant sandstone lip into a deep pool within an amphitheater of rock. Mist hangs over the base and rapids begin downstream.",
+    "reference": "Taughannock Falls for the main drop, with the surrounding gorge drawing on Letchworth.",
+    "plants": "Hemlock, sugar maple and sycamore along the larger gorge corridor.",
+    "animals": "A belted kingfisher along the river downstream.",
+    "tip": "The signed rim landing looks across the drop and the plunge pool."
+  }
+}
