@@ -2405,6 +2405,30 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
    if animal.position.distance_to(starts[animal])>.21:
     moved[animal] = true
  _check(above_ground and moved.size()==4,"The ridge fliers move above ground within their elevation bands")
+ _ridge_polypody(map,expansion)
+
+func _ridge_polypody(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var boulders := expansion.get_node(^"RidgeAndShoreStones/PolypodyBoulders")
+ var ferns: Array = map.field_guide.fixed_by_species.get("Rock polypody",[])
+ var colonies := {}
+ var fits := true
+ for plant: Dictionary in ferns:
+  var root: Vector3 = plant.base
+  var point := Vector2(root.x,root.z)
+  var at := expansion.to_global(root)
+  var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*.08,at-Vector3.UP*.09,1)
+  var hit := expansion.get_world_3d().direct_space_state.intersect_ray(ray)
+  var stone: Node = null if hit.is_empty() else hit.collider.get_parent()
+  var band: StringName = map.wildlife_habitats.region_at(point)
+  if stone and stone.get_parent()==boulders:
+   colonies[stone.name] = int(colonies.get(stone.name,0))+1
+  fits = fits and stone!=null and stone.get_parent()==boulders and absf(at.y-hit.position.y)<.012
+  fits = fits and band in [Landforms.RIDGE_MIXED,Landforms.RIDGE_CONIFERS]
+  fits = fits and Landforms.trail_cover(point)<.04 and Trails.cover(point)<.04
+  fits = fits and root.y-expansion.terrain_pose(point).origin.y>.060
+ _check(fits and ferns.size()>=35 and colonies.size()==3 and colonies.values().min()>=8
+  and map.field_guide.has_subject("Rock polypody"),
+  "Rock polypody colonizes three solid boulder surfaces off the switchbacks and has a Field Guide entry")
 
 func _summit_plants(map: WoodlandWorld) -> void:
  var expansion := map.get_node("WoodlandExpansion") as WoodlandWorld.WoodlandExpansion

@@ -28,6 +28,7 @@ const PLANT_NAMES := {
  &"BottlebrushGrass":"Bottlebrush grass",
  &"WildStrawberry":"Wild strawberry", &"Partridgeberry":"Partridgeberry", &"NorthernSpicebush":"Northern spicebush",
  &"MountainWoodsorrel":"Mountain woodsorrel",
+ &"RockPolypody":"Rock polypody",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock", &"NorthernPipewort":"Northern pipewort",
  &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",

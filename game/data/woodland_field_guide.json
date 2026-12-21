@@ -3871,6 +3871,57 @@
         }
       ]
     },
+    "Rock polypody": {
+      "scientific_name": "Polypodium virginianum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "rock-polypody-habit.jpg",
+          "text": "Fern fronds hang over the edge of a moss-covered boulder at Thunder Rocks in Allegany State Park.",
+          "credit": "Maria Aleshina (Spika)",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Polypodium_virginianum_(fern).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "rock-polypody-fronds.jpg",
+          "text": "The blades have deep cuts between rounded lobes and taper to narrow tips. These fronds fill a shaded rock crevice in the Shawangunks.",
+          "credit": "David Eickhoff",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Polypodium_virginianum_(5382723883).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "sori",
+          "file": "rock-polypody-sori.jpg",
+          "text": "Round orange-brown sori form two rows on either side of each fertile lobe's midvein. Each dot contains clusters of spore cases.",
+          "credit": "Samuel Thomas",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Polypodium_sori.JPG"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native fern of mossy boulders, shaded ledges and rock crevices. Its creeping rhizomes spread through shallow soil and moss, forming colonies. In Woodland, look on granite boulders beside the Adirondack switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Small, evergreen fronds feel leathery. The blade is cut almost to the central stalk into smooth-edged lobes. Look underneath a fertile frond for round sori."
+        },
+        {
+          "type": "link",
+          "title": "Lady Bird Johnson Wildflower Center · Rock polypody",
+          "url": "https://www.wildflower.org/plants/result.php?id_plant=povi7"
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Common polypody",
+          "url": "https://flnps.org/buttermilk/4_ferns/polypodium_virginianum/polypodium_virginianum.htm"
+        }
+      ]
+    },
     "Mountain woodsorrel": {
       "scientific_name": "Oxalis montana",
       "content": [

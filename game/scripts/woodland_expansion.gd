@@ -944,6 +944,7 @@ func _regional_rock_fields() -> void:
  slab.surface_set_material(0,Stone.material(0,.19))
  _batch(group,&"RidgeGranite",slab,ridge_scree)
  _summit_pockets(group,slab.get_aabb())
+ _polypody_boulders(group)
  _cove_stones(group)
  var beach: Array[Transform3D] = []
  for cluster in 22:
@@ -976,6 +977,70 @@ func _regional_rock_fields() -> void:
  gravel_material.set_shader_parameter("base_tone",Color("#756b5e"))
  beach_gravel.surface_set_material(0,gravel_material)
  _batch(group,&"QuietShorePebbles",beach_gravel,pebbles)
+
+func _polypody_boulders(group: Node3D) -> void:
+ var boulders := Node3D.new()
+ boulders.name = "PolypodyBoulders"
+ group.add_child(boulders)
+ var pockets := [
+  [Vector2(122.24,121.11),Vector3(.70,.40,.55),1.44],
+  [Vector2(112.21,101.01),Vector3(1.04,.57,.71),-.36],
+  [Vector2(99.32,98.98),Vector3(.83,.46,.63),.66],
+ ]
+ var patches: Array[Transform3D] = []
+ var random := RandomNumberGenerator.new()
+ random.seed = 619435
+ var foliage := Plants.material()
+ foliage.set_shader_parameter("wind_strength",.033)
+ for index in pockets.size():
+  var site: Array = pockets[index]
+  var bed := terrain_pose(site[0])
+  var size: Vector3 = site[1]
+  var rock := MeshInstance3D.new()
+  rock.name = "FernBoulder%d"%index
+  rock.mesh = Stone.rock_mesh(0,12.1+index*7.2,3,size)
+  rock.material_override = Stone.material(0,.86,to_global(bed.origin).y,global_position.y)
+  rock.transform = bed.rotated_local(Vector3.UP,float(site[2]))
+  rock.position -= bed.basis.y*size.y*.12
+  boulders.add_child(rock)
+  rock.create_trimesh_collision()
+  var faces := PackedVector3Array()
+  for corner in rock.mesh.get_faces():
+   faces.append(rock.transform*corner)
+  var first := patches.size()
+  for candidate in 80:
+   var offset := Vector2.from_angle(2.399963*candidate+index)
+   offset *= Vector2(size.x*.89,size.z*.88)*sqrt((candidate+.34)/80.0)
+   var sample := rock.transform*Vector3(offset.x,0,offset.y)
+   var point := Vector2(sample.x,sample.z)
+   if Landforms.trail_cover(point)>=.04 or Trails.cover(point)>=.04:
+    continue
+   var support := _polypody_rock_contact(faces,sample+Vector3.UP*2.0)
+   if support.origin.y<terrain_pose(point).origin.y+.067 or support.basis.y.y<.61:
+    continue
+   if patches.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(support.origin)<.129*.129):
+    continue
+   patches.append(Plants.planting_pose(support,random.randf_range(0.0,TAU),random.randf_range(.78,1.14),.003))
+   if patches.size()-first==20:
+    break
+ for batch in Plants.planting_batches(Plants.ROCK_POLYPODY,patches,foliage):
+  _batch(boulders,batch.label,batch.mesh,batch.poses,Plants.ROCK_POLYPODY)
+
+static func _polypody_rock_contact(faces: PackedVector3Array, above: Vector3) -> Transform3D:
+ var top := Vector3(above.x,-INF,above.z)
+ var normal := Vector3.UP
+ for index in range(0,faces.size(),3):
+  var a := faces[index]
+  var b := faces[index+1]
+  var c := faces[index+2]
+  var slope := (c-a).cross(b-a).normalized()
+  if slope.y<.36:
+   continue
+  var hit: Variant = Geometry3D.ray_intersects_triangle(above,Vector3.DOWN,a,b,c)
+  if hit!=null and hit.y>top.y:
+   top = hit
+   normal = slope
+ return Transform3D(Basis(Quaternion(Vector3.UP,normal)),top)
 
 func _cove_stones(group: Node3D) -> void:
  var cove := Landforms.MOUNTAIN_COVE_LANDING

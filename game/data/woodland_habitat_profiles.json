@@ -90,15 +90,15 @@
   "adirondack_ridge": {
     "description": "Lower switchbacks climb through a mix of hardwoods and conifers. Shaded pockets hold ferns and sedges, while canopy gaps let butterflies pass.",
     "reference": "Lower and middle elevations of the Adirondacks.",
-    "plants": "Birch, American beech, sugar maple, eastern hemlock, bunchberry and Christmas fern.",
+    "plants": "Birch, American beech, sugar maple, eastern hemlock, bunchberry and Christmas fern. Rock polypody caps mossy boulders beside the switchbacks.",
     "animals": "Eastern chipmunks near ground cover.",
     "insects": "Canadian tiger swallowtails in open gaps.",
-    "tip": "Look for fiddleheads and taller fertile fern fronds below the switchbacks."
+    "tip": "Look for Christmas fern fiddleheads on the forest floor and smaller rock polypody fronds overhanging the boulders."
   },
   "adirondack_spruce_fir": {
     "description": "Red spruce and balsam fir take over higher up the ridge. Beneath the conifers, low berries and bunchberry occupy cooler openings.",
     "reference": "Upper-elevation spruce–fir forests of the Adirondacks.",
-    "plants": "Red spruce, balsam fir, bunchberry, lowbush blueberry and bog bilberry.",
+    "plants": "Red spruce, balsam fir, bunchberry, lowbush blueberry and bog bilberry. Rock polypody grows on a shaded boulder near the lower edge of the spruce–fir forest.",
     "animals": "Boreal chickadees on spruce branches.",
     "insects": "Tricolored bumble bees and Canadian tiger swallowtails.",
     "tip": "Watch the bilberry flowers for bees. In the upper branches, fir cones stand upright while spruce cones hang."

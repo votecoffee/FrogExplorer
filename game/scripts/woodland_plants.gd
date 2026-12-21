@@ -51,6 +51,7 @@ const WATER_WILLOW := &"AmericanWaterWillow"
 const LITTLE_BLUESTEM := &"LittleBluestem"
 const BOTTLEBRUSH_GRASS := &"BottlebrushGrass"
 const WOODSORREL := &"MountainWoodsorrel"
+const ROCK_POLYPODY := &"RockPolypody"
 const PIPEWORT := &"NorthernPipewort"
 const PIPEWORT_SCAPE_HEIGHT := .35
 const COMMON_MILKWEED := &"CommonMilkweed"
@@ -80,7 +81,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -409,7 +410,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -583,6 +584,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   WHITE_TURTLEHEAD: host_leaf = _white_turtlehead(surface,rng,variant)
   BUNCHBERRY: _bunchberry(surface,rng,variant)
   WOODSORREL: _mountain_woodsorrel(surface,rng,variant)
+  ROCK_POLYPODY: _rock_polypody(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
@@ -788,6 +790,86 @@ static func _fern_fiddlehead(surface: SurfaceTool, rng: RandomNumberGenerator, r
    _fern_scale(surface,base,direction,out,length,tone)
  if sensitive:
   surface.set_uv2(Vector2(-1,-1))
+
+static func _rock_polypody(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var count := 4+variant%2
+ for frond in count:
+  var yaw := phase+TAU*frond/count+rng.randf_range(-.26,.26)
+  var direction := Vector3(cos(yaw),0,sin(yaw))
+  var side := direction.cross(Vector3.UP)
+  var base := direction*rng.randf_range(.008,.033)
+  var reach := rng.randf_range(.135,.265)
+  var lift := rng.randf_range(.060,.123)
+  var end_height := rng.randf_range(.016,.092)
+  var rachis := func(t: float) -> Vector3:
+   return base+direction*reach*t+Vector3.UP*(lift*sin(PI*t*.86)+end_height*t)
+  var axis := PackedVector3Array()
+  var radii := PackedFloat32Array()
+  for index in 12:
+   var t := index/11.0
+   axis.append(rachis.call(t))
+   radii.append(lerpf(.00125,.00036,t))
+  Forms.tube(surface,axis,radii,Color("#728552"),5,.96,.03)
+  var green := Color("#3d653a").lerp(Color("#668846"),rng.randf_range(.12,.77))
+  var pairs := rng.randi_range(10,13)
+  # A narrow green strip joins the lobes along the blade and tapers to the tip.
+  var margin := PackedVector3Array()
+  for row in 22:
+   var t := lerpf(.275,1.0,row/21.0)
+   var center: Vector3 = rachis.call(t)
+   var width := reach*.022*lerpf(.20,1.0,smoothstep(.26,.38,t))*(1.0-.95*smoothstep(.71,1.0,t))
+   margin.append_array([center-side*width,center+side*width])
+  for row in range(0,margin.size()-2,2):
+   Forms.triangle(surface,margin[row],margin[row+1],margin[row+2],green)
+   Forms.triangle(surface,margin[row+1],margin[row+3],margin[row+2],green)
+  for pair in pairs:
+   for hand: float in [-1.0,1.0]:
+    var t := lerpf(.285,.977,(pair+.18+.13*hand)/pairs)
+    var joint: Vector3 = rachis.call(t)
+    var tangent := joint.direction_to(rachis.call(t+.025))
+    var spread := (side*hand+tangent*(.28+.34*t)-Vector3.UP*(.10+.24*t)).normalized()
+    var length := reach*.228*lerpf(.79,1.0,smoothstep(.30,.51,t))
+    length *= 1.0-.84*smoothstep(.55,1.0,t)
+    var half_width := reach*.031*(1.0-.67*smoothstep(.67,1.0,t))
+    _polypody_lobe(surface,joint,spread,tangent,Vector2(length,half_width),
+     green.lightened(rng.randf_range(-.055,.075)),frond==variant and pair>0 and pair<pairs-1)
+  var tip := axis[-2].direction_to(axis[-1])
+  _polypody_lobe(surface,axis[-1]-tip*.017,tip,side,Vector2(.021,.0037),green,false)
+
+static func _polypody_lobe(surface: SurfaceTool, root: Vector3, lengthwise: Vector3,
+ tangent: Vector3, size: Vector2, color: Color, fertile: bool) -> void:
+ var across := (tangent-lengthwise*tangent.dot(lengthwise)).normalized()
+ var up := across.cross(lengthwise).normalized()
+ if up.y<0.0:
+  up = -up
+ # The lobes share the blade along the rachis. The outside tips are rounded.
+ var outline := [Vector2(-.035,-.93),Vector2(.25,-1.0),Vector2(.70,-.78),Vector2(.94,-.46),
+  Vector2(1.0,-.08),Vector2(.97,.35),Vector2(.76,.72),Vector2(.34,.96),Vector2(-.065,1.02)]
+ var center := root+lengthwise*size.x*.43+up*.00088
+ for index in outline.size():
+  var a: Vector2 = outline[index]*size
+  var b: Vector2 = outline[(index+1)%outline.size()]*size
+  var first := root+lengthwise*a.x+across*a.y
+  var next := root+lengthwise*b.x+across*b.y
+  if (first-center).cross(next-center).dot(up)>0.0:
+   Forms.triangle(surface,center,next,first,color)
+  else:
+   Forms.triangle(surface,center,first,next,color)
+ if not fertile:
+  return
+ # Round sori sit in two rows on the lower face, either side of the lobe midvein.
+ for slot in 4:
+  var t := .25+slot*.15
+  var radius := minf(.00165,size.y*.28)*(1.0-.07*slot)
+  for hand: float in [-1.0,1.0]:
+   var base := root+lengthwise*size.x*t+across*size.y*.45*hand-up*.00031
+   var peak := base-up*radius*.42
+   for edge in 7:
+    var a := Vector2.from_angle(edge*TAU/7.0)*radius
+    var b := Vector2.from_angle((edge+1)*TAU/7.0)*radius
+    Forms.triangle(surface,peak,base+lengthwise*a.x+across*a.y,
+     base+lengthwise*b.x+across*b.y,Color("#ad6c38").darkened(float(edge%3)*.065))
 
 static func _mountain_woodsorrel(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
