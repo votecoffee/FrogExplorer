@@ -3230,4 +3230,5 @@ func _heard_line(label: String, result: Dictionary) -> String:
  var heard := str(result.get("heard", "")).strip_edges()
  if heard.is_empty():
   return "%s  ·  No speech sounds detected." % label.trim_suffix(" heard")
- return "%s  /%s/  ·  %.1f s" % [label, heard, float(result.get("seconds", 0))]
+ var uncertainty := "  ·  ? marks an unclear sound" if "?" in heard else ""
+ return "%s  /%s/  ·  %.1f s%s" % [label, heard, float(result.get("seconds", 0)), uncertainty]

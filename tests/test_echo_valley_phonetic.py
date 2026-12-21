@@ -20,7 +20,29 @@ class PhoneTokensTests(unittest.TestCase):
     def test_ctc_repeats_blank_and_affricates(self):
         tokens = ["<blank>", "k", "æ", "t", "|", "ʧ", "<unk>"]
         ids = [1, 1, 0, 1, 2, 2, 0, 3, 4, 5, 6, 5]
-        self.assertEqual(speech.ctc_phones(ids, tokens.__getitem__), ["k", "k", "æ", "t", "tʃ", "tʃ"])
+        self.assertEqual(speech.ctc_phones(ids, tokens.__getitem__), ["k", "k", "æ", "t", "tʃ", "?", "tʃ"])
+
+    def test_model_unknown_tokens_and_missing_ids_remain_visible(self):
+        tokens = {0: "<pad>", 1: "k", 2: "??", 3: "<unk>", 4: "t"}
+        self.assertEqual(speech.ctc_phones([1, 2, 2, 0, 3, 0, 9, 4], tokens.get), ["k", "?", "?", "?", "t"])
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "optional local speech dependency")
+    def test_close_calls_are_retained_and_one_clear_frame_saves_a_ctc_run(self):
+        import numpy as np
+
+        tokens = ["<blank>", "k", "æ", "t"]
+        logits = np.array([
+            [4.0, 1.0, 0.0, 0.0],
+            [0.0, 2.2, 2.0, 0.0],
+            [0.0, 2.8, 2.1, 0.0],
+            [0.0, 1.0, 1.2, 0.0],
+            [0.0, 1.4, 1.4, 2.0],
+            [0.0, 1.5, 2.1, 2.1],
+            [0.0, 1.0, 1.2, 0.0],
+        ])
+        heard, phones = speech.decode_phone_logits(logits, tokens.__getitem__)
+        self.assertEqual(phones, ["k", "?", "t", "?"])
+        self.assertEqual(heard, "k ? t ?")
 
 
 class WorkerProgressTests(unittest.TestCase):

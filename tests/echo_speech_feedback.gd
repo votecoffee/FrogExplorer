@@ -269,6 +269,14 @@ func _check_decode_recording(panel: ListeningPanel) -> void:
  panel._analysis_finished({"error":"Analysis timed out."})
  _check("whole word" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Decode Trail",
   "An incomplete comparison keeps the general cue without a targeted review")
+ var tentative := {"heard":"d æ b l ? t", "phones":["d", "æ", "b", "l", "?", "t"], "backend":"pasketti"}
+ panel._analysis_finished({"results":[partial, tentative]})
+ _check("? marks an unclear sound" in panel.analysis_summary.text and "d æ b l ? t" in panel.analysis_summary.text
+  and "whole word" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Decode Trail",
+  "An uncertain model shows what it heard without turning another model's clear result into a syllable cue")
+ panel._analysis_finished(tentative)
+ _check("? marks an unclear sound" in panel.analysis_summary.text and "Play your take" in panel.analysis_summary.text
+  and not panel.analysis_practice.visible, "An uncertain single result explains the marker and offers playback without targeted feedback")
  panel._analysis_finished(beginning)
  panel._analysis_finished({"results":[beginning, ending]})
  _check("different sounds" in panel.analysis_summary.text and panel.analysis_practice.text == "Return to Decode Trail",
@@ -333,7 +341,7 @@ func _check_consonant_gaps(syllables: Array) -> void:
   [{"phones":["b", "æ", "t", "ʃ", "ə", "t"]}]) == -1, "Equivalent affricate tokenization does not imply an extra consonant")
 
 func _check_decode_retakes(panel: ListeningPanel) -> void:
- var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
+ var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("train"))
  _check(clip != null, "A local WAV is available to exercise the recorder without a live microphone")
  if clip == null:
   return
@@ -479,6 +487,12 @@ func _check_pair_report(panel: ListeningPanel) -> void:
  var completed_report := panel.speech_report.duplicate()
 
  panel.take_analysis_backend = "openpronounce"
+ panel._analysis_finished({"takes":[{"heard":"t æ b l ə ?", "phones":["t", "æ", "b", "l", "ə", "?"]}, example]})
+ _check(panel.analysis_summary.text.begins_with("The model could not compare the two takes.")
+  and "? marks an unclear sound" in panel.analysis_summary.text and panel.speech_report == completed_report,
+  "An unclear earlier take blocks an improvement claim and preserves completed feedback")
+
+ panel.take_analysis_backend = "openpronounce"
  panel._analysis_finished({"takes":[example, {"error":"No speech sounds detected."}]})
  _check(panel.analysis_summary.text.begins_with("The model could not compare the two takes.")
   and "No speech sounds detected." in panel.analysis_summary.text
@@ -566,7 +580,7 @@ func _check_dictation_speech_return(panel: ListeningPanel) -> void:
  AudioServer.set_bus_mute(0, original_mute)
 
 func _check_dictation_retakes(panel: ListeningPanel) -> void:
- var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("cat"))
+ var clip: AudioStreamWAV = load(CoursePanel.Curriculum.audio_path("train"))
  _check(clip != null, "A local WAV is available to simulate a spelling retake")
  if clip == null:
   return
@@ -872,10 +886,12 @@ func _check_models(panel: Control) -> void:
  panel.pronunciation.progress_changed.disconnect(observe)
  _check(phases == ["preparing:openpronounce", "loading:openpronounce", "decoding:openpronounce"],
   "A real worker reports preparation, model loading, and decoding in order: " + str(phases))
- _check("Model heard" in panel.analysis_summary.text and panel.analysis_practice.visible,
-  "Real worker output reaches the game and opens guided practice: " + panel.analysis_summary.text)
- var recording: AudioStreamWAV = panel.microphone.recording
  var report: String = panel.analysis_summary.text
+ var report_action: bool = panel.analysis_practice.visible
+ var unclear := "? marks an unclear sound" in report
+ _check("Model heard" in report and report_action != unclear,
+  "Real worker output reaches the lab and only offers practice for an identifiable result: " + report)
+ var recording: AudioStreamWAV = panel.microphone.recording
  var latest_run: int = panel.pronunciation.run_number
  var silence := AudioStreamWAV.new()
  silence.format = AudioStreamWAV.FORMAT_16_BITS
@@ -888,15 +904,20 @@ func _check_models(panel: Control) -> void:
  await create_timer(0.36).timeout
  _press(panel, "Stop and analyze")
  _check(panel.microphone.recording == recording and panel.pronunciation.run_number == latest_run
-  and panel.analysis_summary.text == report and panel.analysis_practice.visible,
+  and panel.analysis_summary.text == report and panel.analysis_practice.visible == report_action,
   "A silent retake preserves the successful take and its feedback")
  panel.analysis_engines.select(2)
+ panel.analysis_engines.item_selected.emit(2)
  _press(panel, "Analyze")
  var wait_for_pasketti := "--require-pasketti" in OS.get_cmdline_user_args()
  await _wait_for_analysis(panel, not wait_for_pasketti)
- _check("OpenPronounce heard" in panel.analysis_summary.text and panel.analysis_practice.visible
+ var has_clear_estimate := false
+ for line in panel.analysis_summary.text.split("\n"):
+  if line.begins_with("OpenPronounce heard") or line.begins_with("Pasketti Phonetic heard"):
+   has_clear_estimate = has_clear_estimate or "? marks an unclear sound" not in line
+ _check("OpenPronounce heard" in panel.analysis_summary.text and panel.analysis_practice.visible == has_clear_estimate
   and not panel.pronunciation.busy(),
-  "The first real result still offers practice after comparison completes or is canceled: " + panel.analysis_summary.text)
+  "A real comparison shows the first result and only suggests practice with a clear estimate: " + panel.analysis_summary.text)
  if wait_for_pasketti:
   _check("Pasketti Phonetic heard" in panel.analysis_summary.text,
    "Both real recognizers returned results: " + panel.analysis_summary.text)

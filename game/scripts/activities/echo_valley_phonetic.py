@@ -25,7 +25,10 @@ EDGE_PADDING_WINDOWS = 18
 OPENPRONOUNCE_WEIGHTS = "onnx/model_int8.onnx"
 # Hugging Face's CTC vocabulary uses ligatures and plain g for these sounds.
 IPA = str.maketrans({"ʧ": "tʃ", "ʤ": "dʒ", "g": "ɡ"})
-CTC_MARKERS = {"", "<blank>", "<pad>", "<s>", "</s>", "<unk>", "|"}
+CTC_MARKERS = {"", "<blank>", "<pad>", "<s>", "</s>", "|"}
+UNCLEAR_PHONE = "?"
+# A close runner-up signals ambiguity in the model output, separate from pronunciation.
+MIN_PHONE_LOGIT_MARGIN = math.log(1.5)
 
 
 class RecordingError(Exception):
@@ -111,13 +114,33 @@ def load_pasketti(model_dir):
     return partial(decode_pasketti, processor, model)
 
 
-def ctc_phones(indices, token_for):
+def ctc_phones(indices, token_for, margins=None):
     phones = []
-    for index, _ in groupby(indices):
-        token = token_for(int(index)).strip()
-        if token not in CTC_MARKERS:
-            phones.append(unicodedata.normalize("NFC", token.translate(IPA)))
+    for index, run in groupby(enumerate(indices), key=lambda frame: frame[1]):
+        token = token_for(int(index))
+        token = token.strip() if token is not None else UNCLEAR_PHONE
+        if token in CTC_MARKERS:
+            continue
+        if token == "<unk>" or UNCLEAR_PHONE in token:
+            phones.append(UNCLEAR_PHONE)
+            continue
+        # CTC can peak on one frame. Treat the run as unclear only if no frame
+        # strongly favors its winner, so ordinary lead-in and tail frames do not mask it.
+        if margins is not None and all(margins[frame] < MIN_PHONE_LOGIT_MARGIN for frame, _ in run):
+            phones.append(UNCLEAR_PHONE)
+            continue
+        phones.append(unicodedata.normalize("NFC", token.translate(IPA)))
     return phones
+
+
+def decode_phone_logits(logits, token_for):
+    import numpy as np
+
+    ids = logits.argmax(axis=-1)
+    best = np.take_along_axis(logits, ids[:, None], axis=-1)[:, 0]
+    second = np.partition(logits, -2, axis=-1)[:, -2]
+    phones = ctc_phones(ids, token_for, best - second)
+    return " ".join(phones), phones
 
 
 def decode_pasketti(processor, model, audio):
@@ -125,11 +148,8 @@ def decode_pasketti(processor, model, audio):
 
     inputs = processor(audio, sampling_rate=MODEL_RATE, return_tensors="pt")
     with torch.inference_mode():
-        predicted = model(**inputs).logits.argmax(dim=-1)
-    predicted = predicted.cpu()
-    heard = processor.batch_decode(predicted, skip_special_tokens=True)[0]
-    phones = ctc_phones(predicted[0].tolist(), processor.tokenizer.convert_ids_to_tokens)
-    return heard, phones
+        logits = model(**inputs).logits[0].cpu().numpy()
+    return decode_phone_logits(logits, processor.tokenizer.convert_ids_to_tokens)
 
 
 def load_openpronounce(model_dir):
@@ -154,9 +174,7 @@ def decode_openpronounce(session, tokens, audio):
     # The published graph takes a normalized 16 kHz waveform and emits CTC phone logits.
     waveform = ((audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)).astype(np.float32)
     logits, = session.run(["logits"], {"input_values": waveform[None, :]})
-    # Collapse repeats before removing CTC blanks so a repeated phone can be heard twice.
-    phones = ctc_phones(logits[0].argmax(axis=-1), lambda index: tokens.get(index, ""))
-    return " ".join(phones), phones
+    return decode_phone_logits(logits[0], tokens.get)
 
 
 def recognizer(backend, model_dir, progress=None):
