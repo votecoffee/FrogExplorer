@@ -44,7 +44,7 @@ func opossum_model(index: int = 0) -> Dictionary:
  var possum := _new_animal("Opossum",index)
  var imported := ImportedOpossum.build_if_available(possum)
  if not imported.is_empty():
-  _opossum_features(imported.head,imported.jaw)
+  imported.tongue = _opossum_features(imported.head,imported.jaw)
   for i in imported.paws.size():
    _opossum_digits(imported.paws[i],-1. if i<2 else 1.,i%2==1)
   return imported
@@ -88,7 +88,7 @@ func opossum_model(index: int = 0) -> Dictionary:
   Vector4(.020,-.010,.048,.017),Vector4(.046,-.004,.032,.015)
  ],Color("#c2ae9d"),Color("#908276"),Meshes.material(Meshes.FUR,false,1.3),32,.83)
  var mouth := _pivot(jaw,Vector3(0,-.017,0))
- _opossum_mouth(mouth)
+ var tongue := _opossum_mouth(mouth)
  var face_detail := SphereMesh.new()
  face_detail.radial_segments = 24
  face_detail.rings = 12
@@ -127,7 +127,7 @@ func opossum_model(index: int = 0) -> Dictionary:
  tail.name = "TailBase"
  var tail_links := _opossum_tail(tail)
  var limbs := _opossum_feet(body,fur,underfur)
- return {"node":possum,"body":body,"head":head,"jaw":jaw,"tail":tail,"tail_links":tail_links,
+ return {"node":possum,"body":body,"head":head,"jaw":jaw,"tongue":tongue,"tail":tail,"tail_links":tail_links,
   "legs":limbs.legs,"paws":limbs.paws,"coats":[torso,hairs]}
 
 
@@ -170,7 +170,7 @@ func _opossum_tail(tail: Node3D) -> Array[Node3D]:
  shape.skin = bones.create_skin_from_rest_transforms()
  return links
 
-func _opossum_features(head: Node3D, jaw: Node3D) -> void:
+func _opossum_features(head: Node3D, jaw: Node3D) -> MeshInstance3D:
  # The supplied muzzle and chin form one continuous mesh. A separate chin
  # lets the animal expose a dark mouth and teeth without moving its nose.
  var chin := Meshes.loft(jaw,[
@@ -185,7 +185,7 @@ func _opossum_features(head: Node3D, jaw: Node3D) -> void:
  chin.material_override = chin_skin
  chin.scale.x = .68
  chin.scale.y = .82
- _opossum_mouth(jaw)
+ var tongue := _opossum_mouth(jaw)
  var whiskers := Forms.start()
  var sphere := SphereMesh.new()
  sphere.radial_segments = 22
@@ -208,8 +208,9 @@ func _opossum_features(head: Node3D, jaw: Node3D) -> void:
    Forms.tube(whiskers,[base,base.lerp(tip,.54)+Vector3.UP*.006,tip],
     [.00058,.00038,.00008],Color("#d4c8b5"),5)
  _colored_detail(head,whiskers,.70,true)
+ return tongue
 
-func _opossum_mouth(jaw: Node3D) -> void:
+func _opossum_mouth(jaw: Node3D) -> MeshInstance3D:
  var mouth := Forms.start()
  _piece(jaw,Color("#793f41"),Vector3(0,.001,-.060),Vector3(.036,.008,.092))
  for side: float in [-1.0,1.0]:
@@ -221,6 +222,17 @@ func _opossum_mouth(jaw: Node3D) -> void:
    Forms.tube(mouth,[base,base+Vector3.UP*(.012 if i==0 else .005)],
     [.0029,.00038],Color("#d6c7a8"),7)
  _colored_detail(jaw,mouth,.56)
+ var oral_tissue := StandardMaterial3D.new()
+ oral_tissue.vertex_color_use_as_albedo = true
+ oral_tissue.roughness = .52
+ var tongue := Meshes.loft(jaw,[
+  Vector4(-.042,-.006,.0008,.0007),Vector4(-.038,-.005,.006,.0017),
+  Vector4(-.030,-.002,.0085,.0025),Vector4(-.016,0,.010,.0036),
+  Vector4(0,.001,.010,.0038),Vector4(.013,0,.009,.0035)
+ ],Color("#ba797b"),Color("#85474f"),oral_tissue,18)
+ tongue.name = "Tongue"
+ tongue.hide()
+ return tongue
 
 func _opossum_guard_hair(parent: Node3D, rows: Array[Vector4], fur: Color, underfur: Color,
                         index: int, leg: bool = false) -> MeshInstance3D:

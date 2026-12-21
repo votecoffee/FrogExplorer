@@ -338,8 +338,10 @@ on the bank before the rear feet return to walking.
 On a trunk, the opossum opens its hind toes during each reach and closes
 them around the bark. Each new grip makes a short scratch where the paw lands.
 On land, **B / G** tips the opossum onto its side. The flank makes a single
-leaf-litter rustle on contact, and the opossum holds still with its jaw
-open. Move or press **B / G** again to brace a forepaw and rise.
+leaf-litter rustle on contact. The opossum holds still with its eyes open
+and its tongue drooping past the lower teeth. Move or press **B / G** again
+to draw the tongue back, brace a forepaw, and rise.
+[Virginia opossum playing dead, photographed by Tony Alter](https://commons.wikimedia.org/wiki/File:Opossum_playing_dead.jpg).
 The next **B / G** gesture shifts the opossum onto its haunches to groom.
 It brings each front paw to its muzzle and wipes it across that cheek with a
 soft fur brush sound. Move or press **B / G** to set the paw down and resume

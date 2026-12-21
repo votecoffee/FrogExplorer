@@ -1750,12 +1750,13 @@ func check_opossum(pilot: FrogPilot) -> void:
  await wait(.20)
  var possum := pilot.animal_avatar
  var jaw: Node3D = possum.rig.jaw
+ var tongue: MeshInstance3D = possum.rig.tongue
  var chest: Node3D = possum.rig.body
  var standing := chest.position.y
  var paws := PackedVector3Array()
  for paw: Node3D in possum.rig.paws:paws.append(paw.global_position)
  var display := func() -> bool:
-  if jaw.rotation.x>-.48 or chest.position.y>standing-.014:return false
+  if jaw.rotation.x>-.48 or chest.position.y>standing-.014 or tongue.visible:return false
   for i in paws.size():
    if paws[i].distance_to(possum.rig.paws[i].global_position)>.006:return false
   return true
@@ -1790,6 +1791,14 @@ func check_opossum(pilot: FrogPilot) -> void:
   and possum.rig.spine[0].rotation.x<-.35 and possum.rig.spine[1].rotation.x>.35,
   "Playing dead curls the spine, muzzle and four paws inward with a loose jaw")
  check(drop.played() and jaw.rotation.x<-.29,"The flank makes a leaf rustle as the opossum settles")
+ var tongue_tip := tongue.transform*Vector3(0,-.006,-.042)
+ var lowest_tongue := INF
+ var tongue_vertices: PackedVector3Array = tongue.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ for point in tongue_vertices:
+  var height := possum.ground_mount.to_local(tongue.to_global(point)).y/possum.animal.scale.y
+  lowest_tongue = minf(lowest_tongue,height)
+ check(tongue.visible and tongue_tip.z<-.126 and lowest_tongue>.002,
+  "The tongue extends past the lowered jaw and clears the ground (%.3f m)"%lowest_tongue)
  var cheek: Vector3 = possum.rig.head.global_position
  var resting := true
  for tick in 108:
@@ -1797,7 +1806,11 @@ func check_opossum(pilot: FrogPilot) -> void:
   resting = resting and possum.opossum_roll>=.99 and possum.rig.head.global_position.distance_to(cheek)<.003
  check(resting and not possum.opossum_drop_voice.playing,"The opossum lies still and quiet on its flank")
  key(KEY_W)
- await wait(.19)
+ var retracted_on_side := false
+ for tick in 12:
+  await physics_frame
+  retracted_on_side = retracted_on_side or (not tongue.visible and absf(possum.animal.rotation.z)>1.55)
+ check(retracted_on_side,"The opossum retracts its tongue before pushing up from its flank")
  check(possum.opossum_roll>0. and possum.opossum_roll<.9,"The opossum uncoils in stages when interrupted")
  await wait(.30)
  key(KEY_W,false)
@@ -1813,7 +1826,7 @@ func check_opossum(pilot: FrogPilot) -> void:
  key(KEY_G);key(KEY_G,false)
  await wait(.47)
  var premature_contact := interrupted_drop.played()
- check(began_tipping and possum.opossum_roll==0. and not premature_contact,
+ check(began_tipping and possum.opossum_roll==0. and not premature_contact and not tongue.visible,
   "Pressing G again reverses an unfinished drop without a contact sound")
  key(KEY_SPACE);key(KEY_SPACE,false)
  var fore: Node3D = possum.rig.legs[0]

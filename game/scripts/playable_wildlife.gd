@@ -713,6 +713,7 @@ func release_footholds() -> void:
  if profile.id==&"Opossum":
   paddle_effort = 0.
   ground_mount.transform = Transform3D.IDENTITY
+  rig.tongue.hide()
  turtle_turn_cycle = 0.
  turtle_bask = 0.
  turtle_bask_age = 0.
@@ -1589,6 +1590,7 @@ func _pose_opossum(delta: float, movement: Vector3, mode: String, jumping: bool,
  if opossum_roll==0.:
   opossum_recover = 0.
   opossum_drop_anchors.clear()
+  rig.tongue.hide()
  var washing := action=="Wildlife_Groom" and remaining>OPOSSUM_GROOM_EXIT and mode=="LAND" and (
   not jumping and jump_sample<=0. and speed<.065 and absf(turn)<.18 and opossum_roll<=0.)
  var prior_groom := opossum_groom_time
@@ -1982,14 +1984,26 @@ func _curl_opossum(amount: float) -> void:
  # lift the nose first, with the haunches still resting on the ground.
  var local_up := body.global_basis.orthonormalized().transposed()*support_up
  var turn := Vector3(-2.17,-.85,.85) if imported else Vector3(-2.085,-.22,.81)
- head.rotation = Vector3(-.095+.13*push,.12*push,0.)+turn*chin
+ var dip := smoothstep(.05,.24,amount)*(1.-smoothstep(.29,.53,amount))*(1.-opossum_recover)
+ head.rotation = Vector3(-.095+.13*push-.14*dip,.12*push,0.)+turn*chin
  if imported:
   # The long muzzle turns toward the feet as the weight comes onto the
   # cheek. Allow the neck to yield where the lower ear meets the bank.
   head.rotation.z -= .24*sin(PI*chin)
   var ear := head.transform*Vector3(-.077,.081,-.028)
   head.position += local_up*maxf(.005-support-ear.dot(local_up),0.)
- rig.jaw.rotation.x = -.43*smoothstep(.37+.23*opossum_recover,.86,amount)
+ # The jaw eases back after the fall. The tip droops toward the low cheek
+ # and retracts before the forepaw pushes the chest off the ground.
+ var jaw: Node3D = rig.jaw
+ var gape := smoothstep(.37+.23*opossum_recover,.80,amount)
+ jaw.rotation.x = -gape*(.53-.10*smoothstep(.80,1.,amount))
+ var extension := smoothstep(.66,.97,amount)*(1.-smoothstep(.03,.54,opossum_recover))
+ var tongue: MeshInstance3D = rig.tongue
+ var gravity := jaw.global_basis.orthonormalized().transposed()*Vector3.DOWN
+ var tongue_axis := Vector3.FORWARD+.38*extension*gravity.slide(Vector3.FORWARD)
+ tongue.basis = Basis.looking_at(tongue_axis.normalized(),Vector3.UP)
+ tongue.position = Vector3(0,.004,lerpf(-.063,-.099,extension))
+ tongue.visible = extension>.015
  for index in ground_stride.legs.size():
   var leg := ground_stride.legs[index]
   var fold := smoothstep(.0 if leg.side<0 else .16,.66,amount)
