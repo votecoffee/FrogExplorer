@@ -3154,18 +3154,25 @@ func _analysis_progress(phase: String, backend: String) -> void:
  if not take_analysis_backend.is_empty():
   _show_take_analysis(status)
  else:
-  var lines := PackedStringArray([_expected_sounds()])
-  if not analysis_preview.is_empty():
-   lines.append(_comparison_line(analysis_preview))
-  lines.append(status)
-  _show_analysis(lines)
+  _show_comparison_progress(status)
+
+func _show_comparison_progress(status: String) -> void:
+ var lines := PackedStringArray([_expected_sounds()])
+ if not analysis_preview.is_empty():
+  lines.append(_comparison_line(analysis_preview))
+ lines.append(status)
+ if _can_use_openpronounce():
+  var cue := _analysis_feedback([analysis_preview], false)
+  if not cue.is_empty():
+   lines.append(cue)
+ _show_analysis(lines)
 
 func _analysis_partial(result: Dictionary) -> void:
  if mode == "speech" and visible:
   if take_analysis_backend.is_empty():
    analysis_preview = result
    _update_analysis_controls()
-   _show_analysis(PackedStringArray([_expected_sounds(), _comparison_line(result), "Waiting for Pasketti Phonetic…"]))
+   _show_comparison_progress("Waiting for Pasketti Phonetic…")
   else:
    earlier_take_result = _heard_line("Earlier take heard", result)
    _show_take_analysis("Listening to the latest take…")
@@ -3280,6 +3287,8 @@ func _return_from_speech(review_part := -1, review_requested := false) -> void:
   speech_return.call()
 
 func _practice_speech_feedback() -> void:
+ if _can_use_openpronounce():
+  _use_openpronounce_result()
  if speech_return.is_valid():
   _return_from_speech(speech_review_part, true)
   return

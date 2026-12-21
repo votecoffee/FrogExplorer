@@ -494,12 +494,15 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  analyzer.thread.start(func() -> void: pass)
  _check(not panel.use_openpronounce.visible, "The early-result action waits for a clear estimate")
  panel._analysis_partial({"backend":"openpronounce", "heard":"d æ b l ? t", "phones":["d","æ","b","l","?","t"]})
- _check(not panel.use_openpronounce.visible, "An unclear OpenPronounce estimate cannot be accepted early")
+ _check(not panel.use_openpronounce.visible and not panel.analysis_practice.visible,
+  "An unclear OpenPronounce estimate does not unlock early practice")
  var first := {"backend":"openpronounce", "heard":"d æ b l ə t", "phones":["d","æ","b","l","ə","t"]}
  panel._analysis_partial(first)
  panel._analysis_progress("loading", "pasketti")
  _check(panel.use_openpronounce.is_visible_in_tree() and "Loading Pasketti Phonetic" in panel.analysis_summary.text
-  and not panel.analysis_practice.visible, "A usable estimate can be accepted while the second model loads")
+  and panel.analysis_practice.visible and panel.analysis_practice.text == "Return to Decode Trail"
+  and panel.speech_review_part == -1 and "whole word" in panel.analysis_summary.text,
+  "A usable estimate offers whole-word practice while the second model loads")
  panel.use_openpronounce.grab_focus()
  var had_focus := panel.use_openpronounce.has_focus()
  _press(panel, "Use OpenPronounce result")
@@ -523,6 +526,35 @@ func _check_early_openpronounce_review(panel: ListeningPanel) -> void:
  _press(panel, "Record another take")
  _check(panel.analysis_summary.text == summary and panel.analysis_practice.text == "Return to Decode Trail",
   "The accepted report returns without a rerun")
+
+ analyzer.thread = Thread.new()
+ analyzer.thread.start(func() -> void: pass)
+ panel._analysis_partial(first)
+ var second := first.duplicate()
+ second["backend"] = "pasketti"
+ analyzer._publish_final(analyzer.run_number, {"results":[first, second]}, true)
+ _check(not analyzer.busy() and not panel.use_openpronounce.visible
+  and panel.analysis_practice.text == "Review “tab” in Decode Trail" and panel.speech_review_part == 0,
+  "Waiting for agreement replaces the early whole-word action with the supported syllable review")
+
+ analyzer.thread = Thread.new()
+ analyzer.thread.start(func() -> void: pass)
+ var new_estimate := {"backend":"openpronounce", "heard":"t æ b l ə t", "phones":["t","æ","b","l","ə","t"]}
+ panel._analysis_partial(new_estimate)
+ panel._analysis_progress("decoding", "pasketti")
+ _check(panel.analysis_practice.visible and "Listening with Pasketti Phonetic" in panel.analysis_summary.text
+  and "heard the sounds in this example" in panel.analysis_summary.text,
+  "The early whole-word cue stays visible alongside the decoding status")
+ _press(panel, "Return to Decode Trail")
+ recap = panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(not analyzer.busy() and panel.mode == "syllables" and panel.cursor == 0 and not panel.revealed
+  and panel.decode_compared == 0 and recap != null and "heard the sounds in this example" in recap.text
+  and panel.microphone.recording == take and panel.microphone.previous_recording == earlier,
+  "One press accepts the latest early estimate and returns to the unchanged word with both takes")
+ _press(panel, "Record another take")
+ _check("Using OpenPronounce for this take." in panel.analysis_summary.text
+  and "heard the sounds in this example" in panel.analysis_summary.text,
+  "Direct return preserves the newly accepted report")
  analyzer.thread = Thread.new()
  analyzer.thread.start(func() -> void: pass)
  panel._back()
@@ -1122,8 +1154,8 @@ func _check_models(panel: Control) -> void:
  _press(panel, "Analyze")
  while panel.pronunciation.busy() and not panel.use_openpronounce.visible:
   await process_frame
- _check(panel.use_openpronounce.visible,
-  "An actual worker offers the usable compact result before Pasketti finishes: " + panel.analysis_summary.text)
+ _check(panel.use_openpronounce.visible and panel.analysis_practice.visible,
+  "An actual worker offers a usable compact result and practice before Pasketti finishes: " + panel.analysis_summary.text)
  if panel.use_openpronounce.visible:
   var process := int(panel.pronunciation.worker.get("pid", -1))
   _press(panel, "Use OpenPronounce result")
