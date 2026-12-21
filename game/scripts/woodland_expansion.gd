@@ -2331,6 +2331,10 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
  var lake_origin := to_global(Vector3(Landforms.MOUNTAIN_LAKE.x,0.0,Landforms.MOUNTAIN_LAKE.y))
  mountain_leaves.set_shader_parameter("water_wave_origin",Vector2(lake_origin.x,lake_origin.z))
  mountain_leaves.set_shader_parameter("water_wave_scale",Landforms.MOUNTAIN_LAKE_WAVE)
+ var watershield_leaves := mountain_leaves.duplicate() as ShaderMaterial
+ var lake_size := Wilds.LAKE_RECT.size
+ var cell := lake_size/Vector2(Wilds.LAKE_SUBDIVISIONS+Vector2i.ONE)
+ watershield_leaves.set_shader_parameter("water_wave_grid",Vector4(-lake_size.x*.5,-lake_size.y*.5,cell.x,cell.y))
  for region: StringName in layout:
   var group := Node3D.new()
   group.name = region
@@ -2342,8 +2346,11 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
     or (region in [&"woodland_lakeshore",Landforms.RIDGE_LAKE] and species==Plants.BUR_REED)
    var centers := PackedVector3Array()
    var material := forage_leaves if forage or host else leaves
-   if region==Landforms.RIDGE_LAKE and species==Plants.SPATTERDOCK:
-    material = mountain_leaves
+   if region==Landforms.RIDGE_LAKE:
+    if species==Plants.SPATTERDOCK:
+     material = mountain_leaves
+    elif species==Plants.WATERSHIELD:
+     material = watershield_leaves
    if species==Plants.CELERY:
     material = celery
    for batch in Plants.planting_batches(species,layout[region][species],material):

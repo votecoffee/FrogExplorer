@@ -6453,6 +6453,57 @@
         }
       ]
     },
+    "Watershield": {
+      "scientific_name": "Brasenia schreberi",
+      "content": [
+        {
+          "type": "photo",
+          "file": "watershield-colony.jpg",
+          "text": "A colony on quiet water. The reddish leaf stalks can be seen beneath the floating canopy.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Brasenia_schreberi_15-p.bot-brase.schre-018.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "watershield-leaves.jpg",
+          "text": "Oval leaves have smooth, unbroken margins. Veins spread from the point above the stalk attachment. Older leaves may turn yellow or reddish.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Brasenia_schreberi_15-p.bot-brase.schre-015.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "watershield-flower.jpg",
+          "text": "An enlarged view of the small flower, with long red anthers and pale petals curling away from the center.",
+          "credit": "Laura Costello",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Brasenia_schreberi_28983668.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Watershield roots in sediment in quiet lakes, ponds and slow streams. An aquatic plant survey recorded it in Lake Placid. In Woodland, look for patches of small pads farther out from the gravel shelf on both sides of Shallow Cove."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A long reddish stalk attaches near the center of the smooth oval leaf. The top is green and the underside is often purplish. A clear, slippery coating covers young stalks, buds and leaf undersides. Small reddish-purple flowers rise just above the surface. The leathery fruits develop underwater."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Watershield",
+          "url": "https://gobotany.nativeplanttrust.org/species/brasenia/schreberi/"
+        },
+        {
+          "type": "link",
+          "title": "Lake Placid aquatic plant survey",
+          "url": "https://lpsoa.org/wp-content/uploads/2022/07/Lake-Placid-Lake-Management-Plan.pdf#page=35"
+        }
+      ]
+    },
     "Water stargrass": {
       "scientific_name": "Heteranthera dubia",
       "content": [

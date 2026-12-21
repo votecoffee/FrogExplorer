@@ -5,6 +5,7 @@ const Trails = preload("res://scripts/woodland_trails.gd")
 const WATER = preload("res://shaders/water.gdshader")
 const LAKE_RECT := Rect2(Land.MOUNTAIN_LAKE-Vector2(32,25),Vector2(64,50))
 const DEPTH := 4.6
+const LAKE_SUBDIVISIONS := Vector2i(84,66)
 
 static func build(parent: Node3D, terrain: Callable) -> ShaderMaterial:
  var features := Node3D.new()
@@ -34,8 +35,8 @@ static func _lake(parent: Node3D, terrain: Callable) -> ShaderMaterial:
    depth.set_pixel(column,row,Color(sqrt(fraction),0,0))
  var plane := PlaneMesh.new()
  plane.size = LAKE_RECT.size
- plane.subdivide_width = 84
- plane.subdivide_depth = 66
+ plane.subdivide_width = LAKE_SUBDIVISIONS.x
+ plane.subdivide_depth = LAKE_SUBDIVISIONS.y
  var water := MeshInstance3D.new()
  water.name = "MountainLakeSurface"
  water.mesh = plane

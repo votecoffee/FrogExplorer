@@ -179,8 +179,9 @@ func _check_habitat_map() -> void:
  _check(map.details.habitat_name.text=="Adirondack Mountain Lake"
   and "common green darner" in map.details.section_labels.insects.text
   and "pipewort" in map.details.section_labels.plants.text
+  and "Watershield" in map.details.section_labels.plants.text
   and map.target.distance_to(Landforms.MOUNTAIN_COVE_LANDING)<.02 and not map.jump_button.disabled,
-  "The Mountain Lake profile describes its insects and pipewort and selects the dry cove approach")
+  "The Mountain Lake profile describes its insects and aquatic plants and selects the dry cove approach")
  await _click_legend("Adirondack Meadow")
  _check(map.details.habitat_name.text=="Adirondack Meadow"
   and "bumble bee" in map.details.section_labels.insects.text

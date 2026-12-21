@@ -37,6 +37,7 @@ uniform bool pickerelweed = false;
 uniform bool arrowhead_leaf = false;
 uniform bool cardinal_flower = false;
 uniform bool spatterdock_leaf = false;
+uniform bool watershield_leaf = false;
 uniform bool water_stargrass = false;
 uniform bool waterweed_leaf = false;
 uniform bool coontail_leaf = false;
@@ -110,13 +111,13 @@ void vertex() {
  }
  if (water_wave_scale > 0.0) {
   vec2 wave_point = world_point.xz + breeze.xz - water_wave_origin;
+  float wave = water_wave_grid.z > 0.0 ? water_mesh_wave(wave_point)
+   : woodland_water_wave(wave_point, water_wave_scale, TIME);
   if (free_floating) {
-   float wave = water_wave_grid.z > 0.0 ? water_mesh_wave(wave_point)
-    : woodland_water_wave(wave_point, water_wave_scale, TIME);
    breeze.y += water_surface_lift + wave;
   } else {
    float surface_motion = smoothstep(-0.45, 0.0, VERTEX.y);
-   breeze.y += surface_motion * woodland_water_wave(wave_point, water_wave_scale, TIME);
+   breeze.y += surface_motion * wave;
   }
  }
  foliage_point = world_point + breeze;
@@ -588,6 +589,22 @@ void fragment() {
   tone *= 0.90 + 0.16 * smoothstep(0.0, 0.94, UV2.y) + 0.11 * vein;
   leaf_detail = 0.75;
   transmission = 0.81;
+ } else if (watershield_leaf && UV2.y >= 0.0) {
+  vec2 blade = UV2 * 2.0 - 1.0;
+  float radial = length(blade);
+  float angle = atan(blade.y + 0.00001, blade.x + 0.00001);
+  float vein_field = angle * 1.91 + sin(angle * 2.0 + radial * 3.8) * radial * 0.12;
+  float gap = abs(fract(vein_field + 0.5) - 0.5);
+  float blur = fwidth(vein_field);
+  float vein = (1.0 - smoothstep(0.022, 0.065 + min(0.16, blur), gap))
+   * (1.0 - smoothstep(0.22, 0.58, blur)) * (1.0 - smoothstep(0.3, 0.96, radial));
+  float grain = sin(blade.x * 49.0 + blade.y * 66.0) * sin(blade.y * 52.0 - blade.x * 31.0);
+  float rim = smoothstep(0.87, 1.0, radial);
+  vec3 skin = FRONT_FACING ? tone : mix(tone, vec3(0.29, 0.12, 0.16), 0.81);
+  vec3 nerve = FRONT_FACING ? vec3(0.53, 0.62, 0.33) : vec3(0.53, 0.31, 0.32);
+  tone = mix(skin * (0.97 + 0.037 * grain - rim * 0.08), nerve, vein * 0.39);
+  leaf_detail = 0.91;
+  transmission = FRONT_FACING ? 0.28 : 0.41;
  } else if (spatterdock_leaf && UV2.y >= 0.0) {
   bool submerged = UV2.y >= 2.0;
   float t = UV2.y - (submerged ? 2.0 : 0.0);

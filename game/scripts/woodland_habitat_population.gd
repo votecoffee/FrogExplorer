@@ -162,6 +162,10 @@ func _habitat_extensions(layout: Dictionary) -> void:
   [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(60.84,147.18),Vector2(.38,.52),Medium.WATER,Vector2(.105,.32),17],
   [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(60.12,152.01),Vector2(.61,.55),Medium.WATER,Vector2(.105,.36),22],
   [Landforms.RIDGE_LAKE,Plants.PIPEWORT,Vector2(60.88,155.50),Vector2(.47,.85),Medium.WATER,Vector2(.105,.43),24],
+  [Landforms.RIDGE_LAKE,Plants.WATERSHIELD,Vector2(52.92,144.22),Vector2(1.33,.92),Medium.WATER,Vector2(.72,1.52),19],
+  [Landforms.RIDGE_LAKE,Plants.WATERSHIELD,Vector2(55.14,145.52),Vector2(.99,.83),Medium.WATER,Vector2(.72,1.52),15],
+  [Landforms.RIDGE_LAKE,Plants.WATERSHIELD,Vector2(58.62,156.49),Vector2(1.11,.97),Medium.WATER,Vector2(.72,1.52),18],
+  [Landforms.RIDGE_LAKE,Plants.WATERSHIELD,Vector2(57.72,159.48),Vector2(1.36,1.08),Medium.WATER,Vector2(.72,1.52),22],
  ]
  for plot in plots:
   _plant_plot(plot,layout)
@@ -206,8 +210,13 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
  var separation := .30 if species==Plants.DOGWOOD else .14
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
+ var floating_depth := 0.0
  if species==Plants.SPATTERDOCK:
   separation = .73
+  floating_depth = Plants.SPATTERDOCK_STEM_DEPTH
+ elif species==Plants.WATERSHIELD:
+  separation = .42
+  floating_depth = Plants.WATERSHIELD_STEM_DEPTH
  var azimuth := _rng.randf_range(0.0,TAU)
  for index in 116:
   var radial := Vector2.from_angle(azimuth+GOLDEN_ANGLE*index)*sqrt((float(index)+.2)/116.0)
@@ -221,7 +230,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
   var planting_origin := support.origin
-  if species in [Plants.CELERY,Plants.SPATTERDOCK]:
+  if species==Plants.CELERY or floating_depth>0.0:
    planting_origin.y = habitats.water_at.call(point)
   if planting.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(planting_origin)<separation*separation):
    continue
@@ -232,9 +241,9 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    embed = size*(.119+.024*sin(point.x*2.61+point.y*1.98))
   var pose := Plants.wild_celery_pose(support.origin,planting_origin.y,yaw,size) if species==Plants.CELERY \
    else Plants.planting_pose(support,yaw,size,embed)
-  if species==Plants.SPATTERDOCK:
+  if floating_depth>0.0:
    var depth := planting_origin.y-support.origin.y
-   var shape := Vector3(size,depth/Plants.SPATTERDOCK_STEM_DEPTH,size)
+   var shape := Vector3(size,depth/floating_depth,size)
    pose = Transform3D(Basis(Vector3.UP,yaw).scaled_local(shape),planting_origin)
   elif species==Plants.PIPEWORT:
    # Rosettes stay rooted in the shelf. Longer stalks reach the air in deeper water.

@@ -2125,6 +2125,7 @@ func _mountain_cove(map: WoodlandWorld) -> void:
    rooted = rooted and absf(root.y-floor.origin.y)<.002
  _check(spatterdock>=12 and rooted,"The cove spatterdock reaches from the sediment to the mountain lake surface")
  _cove_pipewort(map,shore)
+ _cove_watershield(map,shore)
  var entry := Vector3(wading.x,water,wading.y)
  map._pond_ripple_step(entry-Vector3.UP*.012,entry+Vector3.UP*.08,1.0,false,0.0,1.6,water)
  map.update_pond_ripples([],0.0)
@@ -2137,6 +2138,45 @@ func _mountain_cove(map: WoodlandWorld) -> void:
  map._update_pond_spray(2.0)
  _check(map.pond_droplets.is_empty(),"Cove droplets disappear when they return to the mountain lake surface")
  map.pond_ripples.pop_back()
+
+func _cove_watershield(map: WoodlandWorld, landing: Vector2) -> void:
+ var habitats := map.wildlife_habitats
+ var sides := Vector2i.ZERO
+ var fits := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.WATERSHIELD:
+   continue
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var contact: Transform3D = habitats.terrain_at.call(point)
+   var root := pose*(Vector3.DOWN*Plants.WATERSHIELD_STEM_DEPTH)
+   var depth := pose.origin.y-contact.origin.y
+   fits = fits and bed.region==Landforms.RIDGE_LAKE and habitats.region_at(point)==bed.region
+   fits = fits and absf(root.y-contact.origin.y)<.002 and absf(pose.origin.y-Landforms.MOUNTAIN_LAKE_LEVEL)<.002
+   fits = fits and depth>=.718 and depth<=1.522 and absf(point.y-landing.y)>2.2
+   sides.x += int(point.y<landing.y)
+   sides.y += int(point.y>landing.y)
+ _check(fits and sides.x>=18 and sides.y>=18 and map.field_guide.has_subject("Watershield"),
+  "Watershield roots on the beds beyond the gravel shelf and leaves an open swimming corridor")
+ var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds/adirondack_mountain_lake")
+ var shaped := true
+ for variant in 3:
+  var label := String(Plants.WATERSHIELD) if variant==0 else "%s_%d"%[Plants.WATERSHIELD,variant+1]
+  var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null:
+   shaped = false
+   continue
+  var mesh := batch.multimesh.mesh as ArrayMesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var grid: Vector4 = material.get_shader_parameter("water_wave_grid")
+  var arrays := mesh.surface_get_arrays(0)
+  var blades := 0
+  for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
+   blades += int(uv.is_equal_approx(Vector2(.5,.5)))
+  shaped = shaped and blades>=5 and mesh.get_aabb().end.y>(.040 if variant<2 else .01)
+  shaped = shaped and material.get_shader_parameter("watershield_leaf") and grid.z>0.0 and grid.w>0.0
+  shaped = shaped and is_equal_approx(material.get_shader_parameter("water_wave_scale"),Landforms.MOUNTAIN_LAKE_WAVE)
+ _check(shaped,"Each watershield form has centered floating pads that follow the mountain lake mesh")
 
 func _cove_pipewort(map: WoodlandWorld, landing: Vector2) -> void:
  var habitats := map.wildlife_habitats

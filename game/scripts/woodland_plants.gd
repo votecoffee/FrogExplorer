@@ -32,6 +32,7 @@ const STRAWBERRY := &"WildStrawberry"
 const PARTRIDGEBERRY := &"Partridgeberry"
 const PICKEREL := &"Pickerelweed"
 const SPATTERDOCK := &"Spatterdock"
+const WATERSHIELD := &"Watershield"
 const CELERY := &"WildCelery"
 const ARROWHEAD := &"BroadleafArrowhead"
 const DUCKWEED := &"CommonDuckweed"
@@ -74,7 +75,7 @@ const REGIONAL_AQUATIC_SPECIES := [BUR_REED,STARGRASS,PONDWEED,WATERWEED,COONTAI
 const EMERGENT_SPECIES := [BULRUSH,WATER_PLANTAIN]
 const BASE_AQUATIC_SPECIES := [PICKEREL,SPATTERDOCK,CELERY,ARROWHEAD,DUCKWEED]+REGIONAL_AQUATIC_SPECIES
 const AQUATIC_SPECIES := BASE_AQUATIC_SPECIES+EMERGENT_SPECIES+[WATER_MARIGOLD]
-const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY,BUR_REED,PIPEWORT]
+const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_MARIGOLD,PICKEREL,ARROWHEAD,STARGRASS,WATERWEED,COONTAIL,CELERY,BUR_REED,PIPEWORT,WATERSHIELD]
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
@@ -88,6 +89,7 @@ const UNDERSTORY_HABITAT := {
  SPICEBUSH:Vector3(1.15,.10,3.15)
 }
 const SPATTERDOCK_STEM_DEPTH := .92
+const WATERSHIELD_STEM_DEPTH := .90
 const STARGRASS_STEM_DEPTH := .72
 const PONDWEED_STEM_DEPTH := 1.04
 const WATER_MARIGOLD_STEM_DEPTH := .68
@@ -406,7 +408,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -414,7 +416,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,BUNCHBERRY,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
+   JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,WATERSHIELD,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -427,6 +429,10 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==ASTER:
    detailed.set_shader_parameter("new_england_aster",true)
    detailed.set_shader_parameter("leaf_gloss",.09)
+  elif species==WATERSHIELD:
+   detailed.set_shader_parameter("watershield_leaf",true)
+   detailed.set_shader_parameter("leaf_gloss",.66)
+   detailed.set_shader_parameter("wind_strength",.015)
   elif species==SPATTERDOCK:
    detailed.set_shader_parameter("spatterdock_leaf",true)
    detailed.set_shader_parameter("leaf_gloss",.69)
@@ -552,6 +558,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   STRAWBERRY: _strawberry(surface,rng,variant)
   PARTRIDGEBERRY: _partridgeberry(surface,rng,variant)
   SPATTERDOCK: _spatterdock(surface,rng,variant)
+  WATERSHIELD: _watershield(surface,rng,variant)
   CELERY: _wild_celery(surface,rng,variant)
   ARROWHEAD: _arrowhead(surface,rng,variant)
   DUCKWEED: _duckweed(surface,rng,variant)
@@ -3599,6 +3606,88 @@ static func _partridgeberry_fruit(surface: SurfaceTool, base: Vector3, heading: 
    var tip := scar+ray*radius*.036+Vector3.UP*radius*.035
    Forms.triangle(surface,foot-side,foot+side,tip,shade)
  surface.set_uv2(Vector2(-1,-1))
+
+static func _watershield(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var root := Vector3.DOWN*WATERSHIELD_STEM_DEPTH
+ var leader := _radial(phase)*.067+Vector3.DOWN*.31
+ var joint := root.lerp(leader,.48)+_radial(phase-1.0)*.029
+ var stem := Color("#784a43")
+ Forms.tube(surface,[root,joint,leader],[.0043,.0035,.0026],stem.darkened(.11),7)
+ for leaf in 5+stage:
+  var heading := _radial(phase+leaf*2.399963)
+  var hub := heading*rng.randf_range(.086,.219)+Vector3.UP*rng.randf_range(.009,.015)
+  var base := joint.lerp(leader,.13+.12*leaf)
+  var arc := base.lerp(hub,.46)+heading*.026+Vector3.DOWN*.026
+  Forms.tube(surface,[base,arc,hub-Vector3.UP*.003,hub],[.0028,.0022,.0014,.0013],stem,6)
+  var radius := rng.randf_range(.043,.066)
+  var pigment := Color("#466343").lerp(Color("#71834a"),rng.randf_range(.09,.65))
+  if leaf==0 and stage!=1:
+   pigment = Color("#796a46").lerp(Color("#856854"),stage*.32)
+  _watershield_blade(surface,hub,heading.rotated(Vector3.UP,rng.randf_range(-.77,.77)),radius,pigment,phase+leaf)
+
+ var heading := _radial(phase+.69)
+ var seat := heading*.081+Vector3.UP*(.051 if stage==0 else .069)
+ if stage==2:
+  seat.y = -.052
+ Forms.tube(surface,[leader,leader.lerp(seat,.56)+heading*.011,seat],[.0033,.0025,.0019],
+  stem.lightened(.05),7)
+ if stage==2:
+  for fruit in 8:
+   var radial := _radial(phase+fruit*2.399963)
+   var tip := seat+radial*(.003+(.0015 if fruit%2==0 else .0))+Vector3.UP*(.003+.0015*sin(fruit))
+   Forms.cluster(surface,tip,Vector3(.00165,.00365,.0018),phase+fruit,Color("#584044"),6,4)
+ else:
+  _watershield_flower(surface,seat,phase,stage==1)
+
+static func _watershield_blade(surface: SurfaceTool, hub: Vector3, lengthwise: Vector3,
+ radius: float, tone: Color, phase: float) -> void:
+ # An uninterrupted oval with the petiole at the center of the blade.
+ const SIDES := 24
+ var across := lengthwise.cross(Vector3.UP)
+ var inner := PackedVector3Array()
+ var rim := PackedVector3Array()
+ var uv_inner := PackedVector2Array()
+ var uv_rim := PackedVector2Array()
+ for edge in SIDES:
+  var angle := float(edge)*TAU/SIDES
+  var u := cos(angle)
+  var v := sin(angle)
+  var outline := Vector2(u,v)
+  var contour := 1.0+.026*sin(3.0*angle+phase)+.011*cos(7.0*angle+phase)
+  var tip := hub+radius*contour*(lengthwise*u+across*v*.59)
+  var lift := .0019+.0011*sin(3.0*angle+phase)+.0014*u*u
+  rim.append(tip+Vector3.UP*lift)
+  inner.append(hub.lerp(tip,.52)+Vector3.UP*(.0007+.36*lift))
+  uv_rim.append(Vector2(.5,.5)+outline*.5)
+  uv_inner.append(Vector2(.5,.5)+outline*.26)
+ for edge in SIDES:
+  var next := (edge+1)%SIDES
+  var shade := tone.lightened(.046*sin(edge*.66+phase))
+  Forms.leaf_triangle(surface,hub,inner[edge],inner[next],Vector2(.5,.5),uv_inner[edge],uv_inner[next],shade)
+  Forms.leaf_triangle(surface,inner[edge],rim[edge],rim[next],uv_inner[edge],uv_rim[edge],uv_rim[next],shade)
+  Forms.leaf_triangle(surface,inner[edge],rim[next],inner[next],uv_inner[edge],uv_rim[next],uv_inner[next],shade)
+
+static func _watershield_flower(surface: SurfaceTool, seat: Vector3, phase: float, pollen: bool) -> void:
+ var claret := Color("#893b44")
+ Forms.cluster(surface,seat,Vector3(.0042,.0023,.0042),phase,claret.darkened(.22),8,4)
+ for part in 6:
+  var heading := _radial(phase+part*PI/3.0)
+  var length := .0107 if part%2==0 else .0087
+  var dye := Color("#b58f87").lerp(Color("#8d6871"),float(part%2)*.42)
+  var arc := PackedVector3Array()
+  for sample in 7:
+   var t := sample/6.0
+   var curl := (.0037 if pollen else .0068)*sin(PI*t*.83)-.0048*pow(t,3.0)
+   arc.append(seat+heading*length*t+Vector3.UP*curl)
+  _ribbon(surface,arc,.0029,heading.cross(Vector3.UP),dye,false,false)
+ for filament in (24 if pollen else 10):
+  var radial := _radial(phase+filament*2.399963)
+  var base := seat+radial*(.0015+.0011*sin(filament))+Vector3.UP*.0015
+  var tip := base+radial*(.0047 if pollen else .0010)+Vector3.UP*(.0067 if pollen else .0079)
+  Forms.tube(surface,[base,tip],[.00029,.00020],claret if pollen else Color("#c1818b"),4)
+  if pollen:
+   Forms.cluster(surface,tip,Vector3(.00053,.00119,.00057),phase+filament,Color("#732936"),5,3)
 
 static func _spatterdock(surface: SurfaceTool, rng: RandomNumberGenerator, stage: int) -> void:
  var root := Vector3.DOWN*SPATTERDOCK_STEM_DEPTH
