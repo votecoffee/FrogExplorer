@@ -2717,7 +2717,10 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  else:
   analysis_engines.hide()
  analysis_engines.disabled = analysis_engines.item_count < 2
- analysis_engines.item_selected.connect(func(_index: int) -> void: _clear_analysis(word.text))
+ analysis_engines.item_selected.connect(func(_index: int) -> void:
+  pronunciation.cancel()
+  _clear_analysis(word.text)
+ )
  analysis_row.add_child(analysis_engines)
  analysis_button = _button(analysis_row, "Analyze", _analyze)
  record_and_analyze = _button(analysis_row, "Record and analyze", _toggle_microphone.bind(true, true))
@@ -2959,16 +2962,16 @@ func _speech_recording_finished(accepted: bool) -> void:
   if run_analysis:
    _analyze()
 
-func _reset_analysis() -> void:
+func _reset_analysis(keep_worker := false) -> void:
  speech_review_part = -1
  analyze_after_capture = false
- pronunciation.cancel()
+ pronunciation.cancel(keep_worker)
  analysis_preview = {}
  take_analysis_backend = ""
  earlier_take_result = ""
 
 func _clear_analysis(word: String, keep_speech_report := false) -> void:
- _reset_analysis()
+ _reset_analysis(true)
  if not keep_speech_report or microphone.recording == null:
   speech_report.clear()
  analysis_target = word

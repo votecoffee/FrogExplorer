@@ -91,6 +91,78 @@ class WorkerProgressTests(unittest.TestCase):
         self.assertEqual([set(message) for message in legacy], [{"partial"}, {"results"}])
 
 
+class WorkerSessionTests(unittest.TestCase):
+    @staticmethod
+    def _request(payload, latest=None):
+        request = {"recording": [16000, 1, len(payload)]}
+        if latest is not None:
+            request["latest"] = [16000, 1, len(latest)]
+        return json.dumps(request).encode("utf-8") + b"\n" + payload + (latest or b"")
+
+    def test_consecutive_single_and_paired_requests_reuse_the_decoder(self):
+        requests = self._request(b"t\n") + self._request(b"k\x00", b"p\r")
+        responses = io.StringIO()
+        decoded = []
+
+        def decoder(audio):
+            decoded.append(audio)
+            return "k æ t", ["k", "æ", "t"]
+
+        with (
+            patch("sys.argv", ["worker", "model", "--session", "--backend", "openpronounce", "--stream-progress"]),
+            patch("sys.stdin", io.TextIOWrapper(io.BytesIO(requests))),
+            patch.dict("os.environ", {}),
+            patch.object(Path, "is_file", return_value=True),
+            patch.object(speech, "prepare_audio", side_effect=lambda raw, _rate, _channels: raw),
+            patch.object(speech, "load_openpronounce", return_value=decoder) as loader,
+            redirect_stdout(responses),
+        ):
+            speech.main()
+        self.assertEqual(loader.call_count, 1)
+        self.assertEqual(decoded, [b"t\n", b"k\x00", b"p\r"])
+        rows = [json.loads(line) for line in responses.getvalue().splitlines()]
+        self.assertEqual([r["progress"]["phase"] for r in rows if "progress" in r],
+                         ["preparing", "loading", "decoding", "preparing", "decoding", "decoding"])
+        self.assertEqual([row["partial"] for row in rows if "partial" in row], rows[-1]["takes"][:1])
+
+    def test_a_wrong_length_closes_the_session_without_consuming_another_request(self):
+        stream = self._request(b"a") + self._request(b"ok")
+        responses = io.StringIO()
+        with (
+            patch("sys.stdin", io.TextIOWrapper(io.BytesIO(stream))),
+            patch.object(speech, "prepare_audio") as prepare,
+            redirect_stdout(responses),
+        ):
+            speech.run_session("pasketti", {}, None, False)
+        self.assertEqual(json.loads(responses.getvalue()),
+                         {"error": "Recording length is outside the supported range.", "restart": True})
+        prepare.assert_not_called()
+
+    def test_compare_reuses_both_decoders_and_streams_each_compact_result(self):
+        responses = io.StringIO()
+        stream = self._request(b"a\n") * 2
+
+        def decoder(_audio):
+            return "k æ t", ["k", "æ", "t"]
+
+        with (
+            patch("sys.argv", ["worker", "large", "--session", "--backend", "compare",
+                              "--second-model", "small", "--stream-partial", "--stream-progress"]),
+            patch("sys.stdin", io.TextIOWrapper(io.BytesIO(stream))),
+            patch.dict("os.environ", {}),
+            patch.object(Path, "is_file", return_value=True),
+            patch.object(speech, "prepare_audio", return_value="waveform"),
+            patch.object(speech, "load_openpronounce", return_value=decoder) as small,
+            patch.object(speech, "load_pasketti", return_value=decoder) as large,
+            redirect_stdout(responses),
+        ):
+            speech.main()
+        self.assertEqual((small.call_count, large.call_count), (1, 1))
+        rows = [json.loads(line) for line in responses.getvalue().splitlines()]
+        self.assertEqual([r["partial"]["backend"] for r in rows if "partial" in r], ["openpronounce", "openpronounce"])
+        self.assertEqual(len([row for row in rows if "results" in row]), 2)
+
+
 @unittest.skipUnless(
     importlib.util.find_spec("numpy") and importlib.util.find_spec("scipy"),
     "optional local speech dependencies",

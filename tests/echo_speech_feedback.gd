@@ -411,7 +411,12 @@ func _check_decode_retakes(panel: ListeningPanel) -> void:
    and "Earlier take heard" in panel.analysis_summary.text and "Latest take heard" in panel.analysis_summary.text
    and panel.analysis_practice.visible, "Real paired worker results reach the plain-language review for the current word: " + panel.analysis_summary.text)
  _check_pair_report(panel)
+ var lab_worker := int(panel.pronunciation.worker.get("pid", -1))
  panel._back()
+ if lab_worker > 0:
+  await create_timer(0.15).timeout
+  _check(panel.pronunciation.worker.is_empty() and not OS.is_process_running(lab_worker),
+   "Returning to Decode Trail releases the idle worker while keeping both takes")
  _check(panel.cursor == 0 and panel.revealed and panel.decode_compared == 1
   and panel.microphone.recording == latest and panel.microphone.previous_recording == first
   and panel.audio_reference.stream == null and _has_label(panel, "Practice “tab”, then say the whole word."),
@@ -892,6 +897,7 @@ func _check_models(panel: Control) -> void:
  _check("Model heard" in report and report_action != unclear,
   "Real worker output reaches the lab and only offers practice for an identifiable result: " + report)
  var recording: AudioStreamWAV = panel.microphone.recording
+ var cold_worker := int(panel.pronunciation.worker.get("pid", -1))
  var latest_run: int = panel.pronunciation.run_number
  var silence := AudioStreamWAV.new()
  silence.format = AudioStreamWAV.FORMAT_16_BITS
@@ -906,11 +912,30 @@ func _check_models(panel: Control) -> void:
  _check(panel.microphone.recording == recording and panel.pronunciation.run_number == latest_run
   and panel.analysis_summary.text == report and panel.analysis_practice.visible == report_action,
   "A silent retake preserves the successful take and its feedback")
+ await _record_fixture(panel, clip)
+ _check(panel.microphone.recording != recording and panel.microphone.previous_recording == recording,
+  "A new usable take is recorded before reusing the recognizer")
+ phases.clear()
+ panel.pronunciation.progress_changed.connect(observe)
+ var started := Time.get_ticks_msec()
+ _press(panel, "Analyze")
+ await _wait_for_analysis(panel)
+ panel.pronunciation.progress_changed.disconnect(observe)
+ print("ECHO_WARM_SPEECH ", JSON.stringify({"elapsed_ms": Time.get_ticks_msec() - started, "phases": phases}))
+ _check(cold_worker > 0 and panel.pronunciation.worker.get("pid", -1) == cold_worker
+  and phases == ["preparing:openpronounce", "decoding:openpronounce"] and "Model heard" in panel.analysis_summary.text,
+  "A second recording uses the same worker and decodes without reloading the model: " + str(phases))
+ panel.pronunciation.expires = Time.get_ticks_msec() - 1
+ await create_timer(0.15).timeout
+ _check(panel.pronunciation.worker.is_empty() and not panel.pronunciation.busy()
+  and not OS.is_process_running(cold_worker), "The idle deadline releases the recognizer process")
  panel.analysis_engines.select(2)
  panel.analysis_engines.item_selected.emit(2)
+ started = Time.get_ticks_msec()
  _press(panel, "Analyze")
  var wait_for_pasketti := "--require-pasketti" in OS.get_cmdline_user_args()
  await _wait_for_analysis(panel, not wait_for_pasketti)
+ var cold_comparison_ms := Time.get_ticks_msec() - started
  var has_clear_estimate := false
  for line in panel.analysis_summary.text.split("\n"):
   if line.begins_with("OpenPronounce heard") or line.begins_with("Pasketti Phonetic heard"):
@@ -918,9 +943,32 @@ func _check_models(panel: Control) -> void:
  _check("OpenPronounce heard" in panel.analysis_summary.text and panel.analysis_practice.visible == has_clear_estimate
   and not panel.pronunciation.busy(),
   "A real comparison shows the first result and only suggests practice with a clear estimate: " + panel.analysis_summary.text)
+ var comparison_worker := int(panel.pronunciation.worker.get("pid", -1))
  if wait_for_pasketti:
-  _check("Pasketti Phonetic heard" in panel.analysis_summary.text,
-   "Both real recognizers returned results: " + panel.analysis_summary.text)
+  var got_pasketti: bool = "Pasketti Phonetic heard" in panel.analysis_summary.text
+  _check(got_pasketti, "Both real recognizers returned results: " + panel.analysis_summary.text)
+  if got_pasketti:
+   phases.clear()
+   panel.pronunciation.progress_changed.connect(observe)
+   started = Time.get_ticks_msec()
+   _press(panel, "Analyze")
+   await _wait_for_analysis(panel)
+   panel.pronunciation.progress_changed.disconnect(observe)
+   print("ECHO_WARM_COMPARISON ", JSON.stringify({"elapsed_ms": Time.get_ticks_msec() - started,
+    "cold_ms": cold_comparison_ms, "phases": phases}))
+   _check(panel.pronunciation.worker.get("pid", -1) == comparison_worker and
+    phases == ["preparing:openpronounce", "decoding:openpronounce", "decoding:pasketti"] and
+    "Pasketti Phonetic heard" in panel.analysis_summary.text,
+    "Repeat comparison uses both loaded models without another load: " + panel.analysis_summary.text)
+ if comparison_worker > 0:
+  _press(panel, "Analyze")
+  _check(panel.pronunciation.worker.get("pid", -1) == comparison_worker,
+   "Compare both also keeps its worker alive for another request")
+  _press(panel, "Cancel analysis")
+  await create_timer(0.15).timeout
+  _check(not panel.pronunciation.busy() and panel.pronunciation.worker.is_empty()
+   and not OS.is_process_running(comparison_worker) and panel.microphone.previous_recording == recording,
+   "Cancelling a warm request releases the process and retains the recordings")
 
 func _wait_for_analysis(panel: Control, cancel_on_preview := false) -> void:
  while panel.pronunciation.busy():

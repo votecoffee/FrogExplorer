@@ -179,9 +179,10 @@ def decode_openpronounce(session, tokens, audio):
 
 def recognizer(backend, model_dir, progress=None):
     decoder = None
+    reported_error = False
 
     def recognize(audio):
-        nonlocal decoder
+        nonlocal decoder, reported_error
         started = time.perf_counter()
         response = {"backend": backend}
         try:
@@ -204,19 +205,29 @@ def recognizer(backend, model_dir, progress=None):
             response["error"] = str(exc)
         except Exception as exc:
             # A failed backend leaves the other result available during comparison.
-            print(f"{backend}: {type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
+            if not reported_error:
+                print(f"{backend}: {type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
+                reported_error = True
             response["error"] = "Could not run this recognizer. Check the local speech setup."
         return response
 
     return recognize
 
 
-def read_recording(rate, channels, size):
+def recording_format(fields):
+    if not isinstance(fields, list) or len(fields) != 3 or any(type(value) is not int for value in fields):
+        raise RecordingError("Unsupported recording format.")
+    rate, channels, size = fields
     if not 8000 <= rate <= 192000 or channels not in (1, 2):
         raise RecordingError("Unsupported recording format.")
     stride = 2 * channels
     if size < 1 or size % stride or size > rate * stride * MAX_SECONDS:
         raise RecordingError("Recording length is outside the supported range.")
+    return rate, channels, size
+
+
+def read_recording(rate, channels, size):
+    recording_format([rate, channels, size])
     raw = sys.stdin.buffer.read(size)
     if len(raw) != size:
         raise RecordingError("The recording transfer was interrupted.")
@@ -231,51 +242,107 @@ def recognize_take(recognize, recording):
 
 
 def publish_progress(phase, backend):
-    print(json.dumps({"progress": {"phase": phase, "backend": backend}}), flush=True)
+    publish({"progress": {"phase": phase, "backend": backend}})
+
+
+def analyze_recording(backend, recording, latest, recognizers, progress, stream_partial):
+    if progress is not None:
+        progress("preparing", "openpronounce" if backend == "compare" else backend)
+    try:
+        if latest is not None:
+            recognize = recognizers[backend]
+            earlier = recognize_take(recognize, recording)
+            publish({"partial": earlier})
+            return {"takes": [earlier, recognize_take(recognize, latest)]}
+        if backend == "compare":
+            audio = prepare_audio(*recording)
+            compact = recognizers["openpronounce"](audio)
+            if stream_partial:
+                publish({"partial": compact})
+            return {"results": [recognizers["pasketti"](audio), compact]}
+        return recognize_take(recognizers[backend], recording)
+    except RecordingError as exc:
+        return {"error": str(exc)}
+    except (OSError, ImportError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:
+        print(f"{type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
+        return {"error": "The analyzer could not prepare this take. Check the local speech setup.", "restart": True}
+
+
+def publish(result):
+    print(json.dumps(result, ensure_ascii=True), flush=True)
+
+
+def read_session_request(header, backend, recognizers, progress, stream_partial):
+    if not header.endswith(b"\n"):
+        raise RecordingError("The recording transfer was interrupted.")
+    try:
+        request = json.loads(header)
+    except ValueError as exc:
+        raise RecordingError("The recording transfer was interrupted.") from exc
+    if not isinstance(request, dict) or "recording" not in request:
+        raise RecordingError("Unsupported recording format.")
+    first = recording_format(request["recording"])
+    latest = None
+    if "latest" in request:
+        if backend == "compare":
+            raise RecordingError("Choose one recognizer to analyze both takes.")
+        latest = recording_format(request["latest"])
+    return analyze_recording(backend, read_recording(*first), read_recording(*latest) if latest else None,
+                             recognizers, progress, stream_partial)
+
+
+def run_session(backend, recognizers, progress, stream_partial):
+    # Each request is a JSON line followed by exactly the declared PCM bytes.
+    # Keep model sessions after replying, and let the request's PCM go out of scope.
+    while header := sys.stdin.buffer.readline(512):
+        try:
+            result = read_session_request(header, backend, recognizers, progress, stream_partial)
+        except RecordingError as exc:
+            publish({"error": str(exc), "restart": True})
+            return
+        publish(result)
+        if result.get("restart"):
+            return
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("rate", type=int)
-    parser.add_argument("channels", type=int)
-    parser.add_argument("size", type=int)
+    parser.add_argument("rate", type=int, nargs="?")
+    parser.add_argument("channels", type=int, nargs="?")
+    parser.add_argument("size", type=int, nargs="?")
     parser.add_argument("--backend", choices=("pasketti", "openpronounce", "compare"), default="pasketti")
     parser.add_argument("--second-model", type=Path)
     parser.add_argument("--stream-partial", action="store_true", help="Send the compact result before the final comparison")
     parser.add_argument("--stream-progress", action="store_true", help="Send status while preparing, loading and decoding")
     parser.add_argument("--latest", type=int, nargs=3, metavar=("RATE", "CHANNELS", "SIZE"), help="Decode a second take with the same recognizer")
+    parser.add_argument("--session", action="store_true", help="Read multiple recording requests from the private input pipe")
     args = parser.parse_args()
+    fields = [args.rate, args.channels, args.size]
     if args.backend == "compare" and args.second_model is None:
         parser.error("--second-model is required for comparison")
+    if args.session and (any(value is not None for value in fields) or args.latest is not None):
+        parser.error("a session gets recording formats from each request")
+    if not args.session and any(value is None for value in fields):
+        parser.error("rate, channels, and size are required for a single request")
     if args.latest and args.backend == "compare":
         parser.error("--latest requires a single recognizer")
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
     progress = publish_progress if args.stream_progress else None
+    model_paths = {"openpronounce": args.second_model, "pasketti": args.model} if args.backend == "compare" else {
+        args.backend: args.model,
+    }
+    recognizers = {backend: recognizer(backend, path, progress) for backend, path in model_paths.items()}
+    if args.session:
+        run_session(args.backend, recognizers, progress, args.stream_partial)
+        return
     try:
-        recording = read_recording(args.rate, args.channels, args.size)
+        recording = read_recording(*fields)
         latest = read_recording(*args.latest) if args.latest else None
-        if progress is not None:
-            progress("preparing", "openpronounce" if args.backend == "compare" else args.backend)
-        if latest is not None:
-            recognize = recognizer(args.backend, args.model, progress)
-            earlier_result = recognize_take(recognize, recording)
-            print(json.dumps({"partial": earlier_result}, ensure_ascii=True), flush=True)
-            response = {"takes": [earlier_result, recognize_take(recognize, latest)]}
-        elif args.backend == "compare":
-            audio = prepare_audio(*recording)
-            compact = recognizer("openpronounce", args.second_model, progress)(audio)
-            if args.stream_partial:
-                print(json.dumps({"partial": compact}, ensure_ascii=True), flush=True)
-            response = {"results": [recognizer("pasketti", args.model, progress)(audio), compact]}
-        else:
-            response = recognize_take(recognizer(args.backend, args.model, progress), recording)
+        response = analyze_recording(args.backend, recording, latest, recognizers, progress, args.stream_partial)
     except RecordingError as exc:
         response = {"error": str(exc)}
-    except (OSError, ImportError, RuntimeError, ValueError, TypeError, AttributeError, KeyError) as exc:
-        print(f"{type(exc).__name__}: {str(exc)[:1000]}", file=sys.stderr)
-        response = {"error": "The analyzer could not load. Check the local Python and model setup."}
-    print(json.dumps(response, ensure_ascii=True), flush=True)
+    publish(response)
 
 
 if __name__ == "__main__":
