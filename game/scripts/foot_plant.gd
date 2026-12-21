@@ -9,7 +9,7 @@ const STANDING_SETTLE_TIME = .18
 const BARK_SWING = .44
 const BARK_SWING_LIFT = .030
 const BARK_WIDE_RADII = Vector2(.60,1.0)
-const BARK_ANKLE_ROLL_RADII = Vector2(.40,.58)
+const BARK_ANKLE_ROLL_RADII = Vector2(.44,.64)
 const BARK_REVERSE_SOLE_FADE = Vector2(deg_to_rad(140.0),deg_to_rad(175.0))
 const BARK_HIND_TURN_SPEED = deg_to_rad(1950.0)
 const BARK_HIND_REVERSE_TURN_SPEED = deg_to_rad(4200.0)
@@ -19,7 +19,7 @@ const BARK_PROFILES = {
   "clearance":.011,"cycle_m":.31,"pad_turn_degrees":48.0,
   "digit_bend_degrees":Vector2(-16.0,30.0),"trunk_digit_bend_degrees":Vector2(-24.0,24.0),
   "trunk_outer_toe_base_degrees":28.0,"trunk_hind_roll_degrees":96.0,
-  "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0,"trunk_reverse_ankle_roll_degrees":36.0,
+  "trunk_reverse_toe_base_degrees":40.0,"trunk_reverse_hind_roll_degrees":40.0,"trunk_reverse_ankle_roll_degrees":44.0,
   "trunk_reverse_hind_spread_m":.045},
  "red_eye_original":{
   "body":Vector2(.016,0.0),"fore":Vector2(.116,.130),"hind":Vector2(.105,-.045),
@@ -89,6 +89,7 @@ class GripDigit:
  var tip:int
  var flex_axis:Vector3
  var base_joint=-1
+ var base_surface_offset:=Vector3.ZERO
 
 class Limb:
  var upper:int
@@ -246,6 +247,10 @@ func _bind_outer_hind_toe(rig:Skeleton3D,limb:Limb,digit:GripDigit,side:String):
   if center==base:return
   center=rig.get_bone_parent(center)
  digit.base_joint=base
+ var rest=rig.get_bone_global_rest(base)
+ # Location of the rounded upper edge on White's fifth-toe mesh in the rest pose.
+ var surface=Vector3(-.0002*signf(rest.origin.x),.0024,-.00065)
+ digit.base_surface_offset=rest.basis.inverse()*surface
  limb.outer_hind_toe=digit
 
 func climb_cycle_distance(fallback:float,normalized_radius:float=0.0)->float:
@@ -717,24 +722,36 @@ func _roll_hind_foot_on_bark(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Qu
 
 func _roll_hind_edge_about_ankle(rig:Skeleton3D,limb:Limb,target:Vector3,pad_turn:Quaternion,
  to_bark:Transform3D,limit:float)->Quaternion:
+ if limit<=.0001:return pad_turn
  var pad=rig.get_bone_global_pose(limb.bark_tip).origin
  var ankle=rig.get_bone_global_pose(limb.end).origin
- var outer_root=rig.get_bone_global_pose(limb.outer_hind_toe.base_joint).origin
+ var digit=limb.outer_hind_toe
+ var toe=rig.get_bone_global_pose(digit.base_joint)
  var center=to_bark*target
- var root_ray=to_bark.basis*(pad_turn*(outer_root-pad))
+ var root_ray=to_bark.basis*(pad_turn*(toe.origin-pad))
+ var surface_ray=to_bark.basis*(pad_turn*(toe*digit.base_surface_offset-pad))
  var root_gap=digit_surface.gap(center+root_ray)
- # Allow for the tissue around the toe-base joint as the foot meets the bark.
- var clearance=.002*body_scale
- if limit<=.0001 or not is_finite(root_gap) or root_gap>=clearance:return pad_turn
+ var surface_gap=digit_surface.gap(center+surface_ray)
+ var root_clearance=.002*body_scale
+ var surface_clearance=.00025*body_scale
+ var root_needs_roll=is_finite(root_gap) and root_gap<root_clearance
+ var surface_needs_roll=is_finite(surface_gap) and surface_gap<surface_clearance
+ if not root_needs_roll and not surface_needs_roll:return pad_turn
  # Turning about the ankle-to-pad line leaves both the ankle and the foothold fixed.
  var rig_axis=(pad_turn*(ankle-pad)).normalized()
  var axis=(to_bark.basis*rig_axis).normalized()
  var outward=digit_surface.contact_normal(center,.018*body_scale)
  var direction=1.0 if axis.cross(root_ray).dot(outward)>=0.0 else -1.0
- var roll=direction*_surface_digit_bend(center,root_ray,axis*direction,root_gap,clearance,Vector2(0.0,limit))
- if absf(roll)<=.0001:return pad_turn
+ var limits=Vector2(0.0,limit)
+ var roll=0.0
+ if root_needs_roll:
+  roll=_surface_digit_bend(center,root_ray,axis*direction,root_gap,root_clearance,limits)
+ if surface_needs_roll:
+  var surface_roll=_surface_digit_bend(center,surface_ray,axis*direction,surface_gap,surface_clearance,limits)
+  roll=maxf(roll,surface_roll)
+ if roll<=.0001:return pad_turn
  for fraction:float in [1.0,.5,.25]:
-  var candidate=Quaternion(rig_axis,roll*fraction)*pad_turn
+  var candidate=Quaternion(rig_axis,direction*roll*fraction)*pad_turn
   if _pad_turn_keeps_contact(rig,limb,center,pad,to_bark.basis,pad_turn,candidate):return candidate
  return pad_turn
 

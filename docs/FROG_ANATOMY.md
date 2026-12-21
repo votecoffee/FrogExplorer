@@ -233,10 +233,11 @@ extend toward the trunk's tapered faces while the center pads carry the
 footholds. During a forward stroke, White’s hind foot rolls around the
 center pad to turn the sole toward the bark. During descent, the foot rolls
 around the same contact to lift its outer edge, and the fifth toe lifts
-at its base. A second roll around the ankle-to-pad line brings the fifth
-toe’s base just outside the bark while keeping the ankle and center pad
-in place. The roll builds as the pad takes weight and tapers off as the
-trunk widens relative to the frog. When the descent moves sideways, the
+at its base. A second roll pivots around the line between the ankle and
+center pad. It lifts the rounded upper surface of the fifth-toe base as
+far as the other pads can keep their grip. The roll builds as the center
+pad takes weight and tapers off as the trunk widens relative to the frog.
+When the descent moves sideways, the
 hind feet reach farther around the trunk. The sole turns more gradually
 when it starts pointed away from the bark, giving the toes time to settle
 as the foot takes weight. Ankle reach limits the rolls, and the foot eases

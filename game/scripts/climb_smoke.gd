@@ -15,6 +15,7 @@ var bark_digit_errors:Array[float]=[]
 var bark_hind_rotations:Dictionary={}
 var outer_hind_toe_clearances:Array[float]=[]
 var minimum_outer_hind_toe_base_clearance=INF
+var minimum_outer_hind_toe_surface_clearance=INF
 var bark_measurements={}
 var grab_position_change=0.0
 var grab_rotation_change=0.0
@@ -421,8 +422,11 @@ func sample_bark_contacts():
    bark_digit_errors.append(absf(clearance-plant.bark_profile.clearance))
    if digit==limb.outer_hind_toe:
     outer_hind_toe_clearances.append(clearance)
-    var base=rig.to_global(rig.get_bone_global_pose(digit.base_joint).origin)
+    var toe=rig.get_bone_global_pose(digit.base_joint)
+    var base=rig.to_global(toe.origin)
+    var surface=rig.to_global(toe*digit.base_surface_offset)
     minimum_outer_hind_toe_base_clearance=minf(minimum_outer_hind_toe_base_clearance,bark_radial_clearance(base))
+    minimum_outer_hind_toe_surface_clearance=minf(minimum_outer_hind_toe_surface_clearance,bark_radial_clearance(surface))
 
 func maximum_bark_hind_turn()->float:
  var maximum=0.0
@@ -453,6 +457,7 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
  outer_hind_toe_clearances.clear()
  bark_hind_rotations.clear()
  minimum_outer_hind_toe_base_clearance=INF
+ minimum_outer_hind_toe_surface_clearance=INF
  pilot.skeleton.skeleton_updated.connect(sample_bark_contacts)
  await step(99)
  pilot.skeleton.skeleton_updated.disconnect(sample_bark_contacts)
@@ -461,6 +466,7 @@ func measure_bark_traverse(move:Vector2,strafe:float,height:float)->Dictionary:
   "mean_normalized_outer_pad_error_m":sum/maxi(1,bark_digit_errors.size()),"outer_pad_samples":bark_digit_errors.size(),
   "minimum_outer_hind_toe_clearance_m":outer_hind_toe_clearances.min() if not outer_hind_toe_clearances.is_empty() else null,
   "minimum_outer_hind_toe_base_clearance_m":minimum_outer_hind_toe_base_clearance if is_finite(minimum_outer_hind_toe_base_clearance) else null,
+  "minimum_outer_hind_toe_surface_clearance_m":minimum_outer_hind_toe_surface_clearance if is_finite(minimum_outer_hind_toe_surface_clearance) else null,
   "maximum_hind_stance_turn_degrees":maximum_bark_hind_turn()}
 
 func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anchor_limit:float=.027):
@@ -533,6 +539,9 @@ func check_bark_traverse(label:String,move:Vector2,strafe:float,height:float,anc
    species.name+" rolls the outside of the foot away from the bark around its planted pad during "+label)
   check(base_after!=null and base_after>=-.001,
    species.name+" brings the fifth-toe base to the bark surface during "+label)
+  var surface:Variant=result.minimum_outer_hind_toe_surface_clearance_m
+  check(surface!=null and surface>=-.004,
+   species.name+" limits bark overlap at the rounded outer toe surface during "+label)
   var ankle_turn:float=result.maximum_hind_stance_turn_degrees
   check(ankle_turn>0.0 and ankle_turn<70.0,
    species.name+" limits the ankle turn between planted poses during "+label)
