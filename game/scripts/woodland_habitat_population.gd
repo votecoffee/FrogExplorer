@@ -17,6 +17,7 @@ enum Medium { DRY, BANK, WATER }
 var habitats: Habitats
 var trail_distance: Callable
 var cove_rock_footprints: Array[Rect2] = []
+var ridge_rock_footprints: Array[Rect2] = []
 var plant_beds: Array[Dictionary] = []
 var animal_sites := {}
 var optional_actors := {}
@@ -100,6 +101,11 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector2(128.44,132.49),Vector2(120.71,113.92),Vector2(116.51,106.99)]:
   _plant_plot([Landforms.RIDGE_MIXED,Plants.CANADA_MAYFLOWER,center,
    Vector2(.94,.72),Medium.DRY,Vector2(.95,13.35),22],layout)
+ # Painted trillium occurs in small groups scattered below the spruce and fir.
+ for center: Vector2 in [Vector2(103.37,98.96),Vector2(94.55,97.37),Vector2(99.50,105.20),
+  Vector2(95.43,121.48),Vector2(89.89,129.15),Vector2(80.05,123.88)]:
+  _plant_plot([Landforms.RIDGE_CONIFERS,Plants.PAINTED_TRILLIUM,center,
+   Vector2(.49,.43),Medium.DRY,Vector2(14.12,27.81),3],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -285,6 +291,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .48
  elif species==Plants.CANADA_MAYFLOWER:
   separation = .117
+ elif species==Plants.PAINTED_TRILLIUM:
+  separation = .275
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -302,7 +310,11 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
     or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79
     or Trails.connector_distance(point)<.68):
    continue
-  if species in [Plants.BLUEBEAD_LILY,Plants.INTERMEDIATE_FERN,Plants.CANADA_MAYFLOWER] and Landforms.trail_cover(point)>.06:
+  if (species in [Plants.BLUEBEAD_LILY,Plants.INTERMEDIATE_FERN,Plants.CANADA_MAYFLOWER,Plants.PAINTED_TRILLIUM]
+    and Landforms.trail_cover(point)>.06):
+   continue
+  if species==Plants.PAINTED_TRILLIUM and ridge_rock_footprints.any(func(rock: Rect2) -> bool:
+   return rock.has_point(point)):
    continue
   if species==Plants.PIPEWORT and cove_rock_footprints.any(func(rock: Rect2) -> bool: return rock.has_point(point)):
    continue

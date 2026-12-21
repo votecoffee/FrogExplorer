@@ -35,6 +35,7 @@ uniform bool ginger_leaf = false;
 uniform bool sensitive_fern = false;
 uniform bool jewelweed = false;
 uniform bool trillium_leaf = false;
+uniform bool painted_trillium = false;
 uniform bool pickerelweed = false;
 uniform bool arrowhead_leaf = false;
 uniform bool cardinal_flower = false;
@@ -716,6 +717,23 @@ void fragment() {
   float vein = (1.0 - smoothstep(0.035, 0.14 + min(0.13, blur), abs(fract(lane + 0.5) - 0.5)))
    * (1.0 - smoothstep(0.17, 0.55, blur)) * smoothstep(0.05, 0.27, tip);
   tone *= 1.0 - 0.041 * vein + 0.010 * cos(TAU * lane) * smoothstep(0.08, 0.38, tip);
+  if (painted_trillium) {
+   // Rose pigment forms two tapered arms along the main veins near the throat.
+   float span = abs(2.0 * UV2.x - 1.0);
+   float path = mix(0.05, 0.72, smoothstep(0.03, 0.58, tip));
+   path += 0.039 * sin(19.0 * tip + 10.0 * span);
+   float gap = abs(span - path);
+   float width = mix(0.27, 0.095, smoothstep(0.23, 0.62, tip));
+   float soft = min(0.15, max(0.019, fwidth(gap)));
+   float arms = (1.0 - smoothstep(width * 0.40, width + soft, gap))
+    * (1.0 - smoothstep(0.40, 0.66, tip));
+   float throat = (1.0 - smoothstep(0.035, 0.17, tip)) * (1.0 - smoothstep(0.36, 0.94, span));
+   float rays = vein * (1.0 - smoothstep(0.26, 0.92, span))
+    * smoothstep(0.18, 0.34, tip) * (1.0 - smoothstep(0.43, 0.79, tip));
+   float pigment = max(max(arms, 0.91 * throat), 0.57 * rays);
+   vec3 rose = mix(vec3(0.48, 0.058, 0.212), vec3(0.62, 0.133, 0.325), smoothstep(0.09, 0.57, tip));
+   tone = mix(tone, rose, pigment * (FRONT_FACING ? 0.95 : 0.66));
+  }
   leaf_detail = 0.55;
   transmission = 0.58;
  } else if (tulip_blade) {

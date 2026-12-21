@@ -2439,9 +2439,54 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
  _ridge_bluebead_lily(map,expansion)
  _ridge_intermediate_wood_fern(map,expansion)
  _ridge_canada_mayflower(map,expansion)
+ _ridge_painted_trillium(map,expansion)
  _ridge_mountain_ash(map,expansion)
  _ridge_hobblebush(map,expansion)
  _ridge_striped_maple(map,expansion)
+
+func _ridge_painted_trillium(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var groups := 0
+ var plants := 0
+ var grounded := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.PAINTED_TRILLIUM:
+   continue
+  groups += 1
+  plants += bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var soil := expansion.terrain_pose(at)
+   grounded = grounded and absf(soil.origin.y-pose.origin.y)<.015
+   grounded = grounded and map.wildlife_habitats.region_at(at)==Landforms.RIDGE_CONIFERS
+   grounded = grounded and not is_finite(map.wildlife_habitats.water_at.call(at))
+   grounded = grounded and Landforms.trail_cover(at)<=.061
+   grounded = grounded and not expansion.ridge_rock_footprints.any(func(rock: Rect2) -> bool:
+    return rock.has_point(at))
+   grounded = grounded and expansion.ridge_canopy.any(func(trunk: Vector2) -> bool:
+    return trunk.distance_squared_to(at)<4.2*4.2)
+ var subjects: Array = map.field_guide.fixed_by_species.get("Painted trillium",[])
+ var group := expansion.get_node(^"HabitatPlantBeds/adirondack_spruce_fir")
+ var forms := true
+ for variant in 3:
+  var label := "PaintedTrillium" if variant==0 else "PaintedTrillium_%d"%(variant+1)
+  var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null:
+   forms = false
+   continue
+  var mesh := batch.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var uv: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var flowers := false
+  for coords in uv:
+   if coords.y<=-1.799 and coords.y>=-1.901:
+    flowers = true
+    break
+  forms = forms and flowers==(variant<2) and material.get_shader_parameter("painted_trillium")==true
+ var white := Plants.mesh_for(Plants.TRILLIUM,Plants.material(),0)
+ var white_petals := white.surface_get_material(0) as ShaderMaterial
+ forms = forms and white_petals.get_shader_parameter("painted_trillium")!=true
+ _check(grounded and groups==6 and plants==18 and subjects.size()==plants and forms,
+  "Painted trillium grows in small spruce–fir groups with marked flowers, leafy plants and Field Guide sightings")
 
 func _ridge_canada_mayflower(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var colonies := 0

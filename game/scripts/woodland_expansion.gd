@@ -94,6 +94,7 @@ var pond_shoreline_at: Callable
 var ridge_spruce_perches: Array[Transform3D] = []
 var ridge_scree: Array[Transform3D] = []
 var cove_rock_footprints: Array[Rect2] = []
+var ridge_rock_footprints: Array[Rect2] = []
 var lily_landing_center := Vector2.INF
 var field_guide: FieldGuide
 var fungi: WoodlandFungi
@@ -1105,7 +1106,10 @@ func _regional_rock_fields() -> void:
  var slab := Stone.rock_mesh(0,3.6,2)
  slab.surface_set_material(0,Stone.material(0,.19))
  _batch(group,&"RidgeGranite",slab,ridge_scree)
- _summit_pockets(group,slab.get_aabb())
+ var bounds := slab.get_aabb()
+ for pose in ridge_scree:
+  _record_ridge_rock(pose*bounds)
+ _summit_pockets(group,bounds)
  _map_lichen_ledges(group)
  _polypody_boulders(group)
  _cove_stones(group)
@@ -1160,6 +1164,7 @@ func _map_lichen_ledges(group: Node3D) -> void:
   slab.position -= bed.basis.y*.036
   var patch: Vector4 = shelf[3]
   ledges.add_child(slab)
+  _record_ridge_rock(slab.transform*slab.get_aabb())
   var material := Stone.material(0,.09,to_global(bed.origin).y,global_position.y)
   material.set_shader_parameter("map_lichen_patch",patch)
   slab.material_override = material
@@ -1195,6 +1200,7 @@ func _polypody_boulders(group: Node3D) -> void:
   rock.transform = bed.rotated_local(Vector3.UP,float(site[2]))
   rock.position -= bed.basis.y*size.y*.12
   boulders.add_child(rock)
+  _record_ridge_rock(rock.transform*rock.get_aabb())
   rock.create_trimesh_collision()
   var faces := PackedVector3Array()
   for corner in rock.mesh.get_faces():
@@ -1264,6 +1270,12 @@ func _cove_stones(group: Node3D) -> void:
   _record_cove_rock(slab.transform*slab.get_aabb())
   group.add_child(slab)
   slab.create_trimesh_collision()
+
+func _record_ridge_rock(bounds: AABB) -> void:
+ var foot := Vector2(bounds.position.x,bounds.position.z)
+ var span := Vector2(bounds.size.x,bounds.size.z)
+ # Leave room for the bracts as well as the stem at each soil contact.
+ ridge_rock_footprints.append(Rect2(foot,span).grow(.15))
 
 func _record_cove_rock(bounds: AABB) -> void:
  var base := Vector2(bounds.position.x,bounds.position.z)

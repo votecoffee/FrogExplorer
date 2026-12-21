@@ -7172,6 +7172,63 @@
         }
       ]
     },
+    "Painted trillium": {
+      "scientific_name": "Trillium undulatum",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "painted-trillium-flower.jpg",
+          "text": "Three wavy white petals carry a dark pink mark near the base. Narrow green sepals are visible in the gaps.",
+          "credit": "Thomas G. Barnes / U.S. Fish and Wildlife Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_undulatum_(painted_trillium)_FWS-1.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "painted-trillium-foliage.jpg",
+          "text": "Three broad blue-green bracts sit in a whorl. Each has a short stalk, and the flower is held separately above them.",
+          "credit": "Charles de Mille-Isles",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_undulatum_-_trille_ondulée_-_painted_trillium_(5725180085).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "painted-trillium-fruit.jpg",
+          "text": "Later in the year the petals are gone, and a single red berry stands above the whorl of bracts.",
+          "credit": "Wilfredor",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fruit_of_a_painted_trillium_in_the_Parc_national_de_la_Jacques-Cartier.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native woodland wildflower of cool, moist, acidic ground. In the Adirondacks it grows under conifers and in mixed forests. Look for scattered plants beneath spruce and fir beside the upper Woodland switchbacks."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for three short-stalked blue-green bracts and a single flower above them. Its three white petals have wavy edges and pink to dark red marks at their bases. In late summer the flower is replaced by a smooth red berry."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Wildflowers · Painted trillium",
+          "url": "https://wildadirondacks.org/adirondack-wildflowers-painted-trillium-trillium-undulatum.html"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Painted wakerobin",
+          "url": "https://gobotany.nativeplanttrust.org/species/Trillium/undulatum/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Trillium undulatum",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=242102016"
+        }
+      ]
+    },
     "White trillium": {
       "scientific_name": "Trillium grandiflorum",
       "content": [
