@@ -216,6 +216,8 @@ uniform vec4 forager_tail;
 uniform vec4 forager_reach;
 uniform vec4 forager_lift;
 uniform vec4 forager_curl;
+uniform bool raccoon_fit;
+uniform vec4 raccoon_paws;
 uniform vec2 forager_chest;
 uniform vec2 forager_head;
 uniform vec2 forager_tail_pose;
@@ -1150,6 +1152,12 @@ void vertex() {
   float curl = forager_curl[foot];
   vec2 pad = rotated(source_position.yz-sole,curl)+sole+shift;
   VERTEX.yz = mix(VERTEX.yz,pad,paw*weight);
+  if (raccoon_fit && fore>0.5) {
+   float side = sign(source_position.x);
+   float digit = smoothstep(joint.y-0.021,joint.y+0.069,source_position.z)*paw;
+   VERTEX.x += side*raccoon_paws[foot]*weight;
+   VERTEX.x += (source_position.x-side*joint.x)*raccoon_paws[foot+2]*0.30*digit*weight;
+  }
   float trunk = mix(forager_chest.y,forager_chest.x,smoothstep(-0.14,0.46,source_position.z));
   float upper = smoothstep(joint.z-0.015,joint.z+0.22,source_position.y);
   VERTEX.y += upper*trunk;
@@ -1951,6 +1959,14 @@ void fragment() {
   coat *= mix(vec3(1.0),vec3(0.51,0.56,0.60),max(legs,bill));
  }
  ALBEDO = coat * albedo_gain;
+ if (raccoon_fit) {
+  float tail = smoothstep(0.445,0.55,-source_position.z);
+  float ring_axis = -source_position.z+0.009*sin(60.0*source_position.x)+0.008*cos(36.0*source_position.y);
+  float band = smoothstep(0.245,0.75,0.5+0.5*cos(TAU*8.3*(ring_axis-0.531)));
+  band *= 1.0-smoothstep(0.916,0.95,ring_axis);
+  vec3 rings = mix(vec3(0.60,0.57,0.54),vec3(1.63,1.54,1.39),band);
+  ALBEDO *= mix(vec3(1.0),rings,tail*0.88);
+ }
  if (red_fox) {
   float edge = 0.014*sin(73.0*source_position.x)+0.009*sin(86.0*source_position.y);
   float pale = smoothstep(0.765,0.875,-source_position.z+edge);

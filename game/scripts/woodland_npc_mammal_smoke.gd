@@ -447,15 +447,45 @@ func _check_forager_pause(stage: Node3D, source: String) -> void:
  var at: Vector3 = actor.body.position
  var left := false
  var right := false
+ var heard := false
+ var probe: RefCounted = actor.forager.raccoon
  for tick in 55:
   _advance(actor,1)
   left = left or actor.forager.lift.x>.065
   right = right or actor.forager.lift.y>.065
- _check(left and right and actor.forager.forage>.80 and at.is_equal_approx(actor.body.position) and actor.forager.voice.playing,
+  heard = heard or actor.forager.voice.playing
+ var strength: float = probe.strength if probe else actor.forager.forage
+ _check(left and right and strength>.80 and at.is_equal_approx(actor.body.position) and heard,
   source+" forages with alternate paws and near-field litter sounds during a pause")
  _near(actor)
  _advance(actor,9)
- _check(actor.forager.forage<.03,source+" interrupts foraging at a disturbance")
+ strength = probe.strength if probe else actor.forager.forage
+ _check(strength<.03,source+" interrupts foraging at a disturbance")
+
+
+func _check_raccoon_shallows(stage: Node3D) -> void:
+ var actor := _create(stage,"raccoon")
+ actor.water_at = func(_x: float,z: float) -> float: return .040 if z<-.18 else -INF
+ _advance(actor,1)
+ actor.rest = 3.
+ actor.forage_until = actor.seconds+3.
+ var probe: RefCounted = actor.forager.raccoon
+ var heard := false
+ var wet_paws := [false,false]
+ for tick in 54:
+  _advance(actor,1)
+  heard = heard or probe.water_voice.playing
+  for paw in 2:
+   var ring: MeshInstance3D = probe.rings[paw]
+   wet_paws[paw] = wet_paws[paw] or (ring.visible and is_equal_approx(ring.global_position.y,.048))
+ var wave := probe.water_voice.stream as AudioStreamWAV
+ _check(wet_paws[0] and wet_paws[1] and probe.wet_touches==2 and heard and wave.data.count(0)<wave.data.size()
+  and not actor.forager.voice.playing,"Raccoon sounds and ripples once per forepaw in shallows without dry taps")
+ _check(absf(actor.body.position.z)<.015 and actor.activity==&"resting",
+  "Raccoon reaches into the water with its body still on the bank")
+ _near(actor)
+ _advance(actor,22)
+ _check(probe.strength<.03 and probe.wet_touches==2,"Raccoon stops probing the water when disturbed")
 
 
 func _check_feeding(npc: Node3D) -> void:
@@ -729,6 +759,7 @@ func _run() -> void:
      _check_alarm(npc)
   if source=="black-bear":_check_bear(stage)
   if source in ["raccoon","striped-skunk"]:_check_forager_pause(stage,source)
+  if source=="raccoon":_check_raccoon_shallows(stage)
   if source in ["groundhog","north-american-porcupine"]:_check_cropping(stage,source)
   if source=="field-mouse":
    var threshold_mouse := _create(stage,source)

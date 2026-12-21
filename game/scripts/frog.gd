@@ -411,6 +411,9 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
   if water.is_finite():dog.drink_target = water
  animal_avatar.animate(delta,motion/maxf(metrics.factor,.001),mode,airborne,action_name,action_timer,
   bird_flight.pose,swim_pose,floor_probe,jump_sample,climb_phase,depth,swim_forward_intent)
+ var imported := animal_avatar.imported
+ if woodland and imported and imported.forager and imported.forager.raccoon:
+  imported.forager.raccoon.contacts(delta,woodland.water_level_at)
  if woodland and animal_avatar.turtle_touchdowns!=0:animal_avatar.play_turtle_steps(woodland)
  if woodland and animal_avatar.opossum_touchdowns!=0:
   animal_avatar.play_opossum_steps(woodland,Vector2(motion.x,motion.z).length()/metrics.factor)

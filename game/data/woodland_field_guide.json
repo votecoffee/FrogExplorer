@@ -9265,7 +9265,7 @@
         {
           "type": "text",
           "title": "Foraging",
-          "text": "Raccoons feel through leaf litter and along the water's edge with their sensitive forepaws."
+          "text": "Raccoons use their sensitive forepaws to feel for food in leaf litter and shallow water. They probe around submerged stones and into mud for small prey such as crayfish."
         },
         {
           "type": "text",
@@ -9276,6 +9276,11 @@
           "type": "link",
           "title": "Minnesota DNR · Raccoon",
           "url": "https://www.dnr.state.mn.us/mammals/raccoon.html"
+        },
+        {
+          "type": "link",
+          "title": "Pennsylvania Game Commission · Raccoon",
+          "url": "https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/raccoon"
         }
       ]
     },

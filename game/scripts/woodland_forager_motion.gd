@@ -3,6 +3,7 @@ extends RefCounted
 const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
 const Quills := preload("res://scripts/woodland_porcupine_quills.gd")
+const RaccoonProbe := preload("res://scripts/woodland_raccoon_probe.gd")
 const GROUNDHOG := 1
 const PORCUPINE := 2
 const BEAR := "black-bear"
@@ -74,6 +75,7 @@ var bear_pose := Vector3.ZERO
 var sit := 0.
 var quill_power := 0.
 var quills: MultiMeshInstance3D
+var raccoon: RaccoonProbe
 var chew_sound: AudioStreamPlayer3D
 var chewing := false
 
@@ -116,6 +118,10 @@ func bind(model: MeshInstance3D, source: String) -> void:
  voice.max_distance = 5.5
  voice.unit_size = .64
  visual.add_child(voice)
+ if source==RaccoonProbe.SOURCE:
+  raccoon = RaccoonProbe.new()
+  raccoon.bind(visual,fit.fore,floor_y,voice)
+  coat.set_shader_parameter(&"raccoon_fit",true)
 
 
 func sample(delta: float, distance: float, planted: bool, feeding: float, gesture: float,
@@ -136,7 +142,9 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
  phase = fposmod(phase+advance,1.)
  var duty := lerpf(.71,.49,quick)
  var stationary := (1.-smoothstep(.06,.60,speed))*float(planted)
- var raised_paw := gesture*stationary if not skunk and rodent==0 and not bear else 0.
+ var raised_paw := 0.
+ if raccoon:raccoon.sample(delta,gesture*stationary)
+ elif not skunk and rodent==0 and not bear:raised_paw = gesture*stationary
  if rodent==GROUNDHOG:
   sit = move_toward(sit,maxf(gesture,alert.x*.92)*stationary,delta*(5.9 if stationary>.7 else 10.))
  if rodent==PORCUPINE:
@@ -175,6 +183,8 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
   if foot==target_paw and forage>0. and rodent==0 and not bear:
    var sweep := lerpf(.23,-.12,rhythm) if skunk else lerpf(-.042,.228,rhythm)
    path += Vector3(sweep*dig,.115*dig,.62*dig)
+  if front and raccoon:
+   path = path.lerp(raccoon.paths[foot],raccoon.strength)
   reach[foot] = path.x
   lift[foot] = path.y
   curl[foot] = path.z
@@ -190,6 +200,15 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
   tail = Vector2(lerpf(-.63,.13,warning)-.12*forage+.050*sway,.07*sway)
  else:
   tail = Vector2(-.048*cos(clock*2.)+.18*airborne+.09*forage,.22*sway*(.37+.63*quick)+.05*sin(clock*2.3))
+ if raccoon:
+  var weight := raccoon.strength
+  var shift := (raccoon.paths[0].x-raccoon.paths[1].x)*weight
+  chest += Vector2(-.082*weight,-.016*weight)
+  head += Vector2(.48*weight,.57*shift)
+  tail.y -= .59*shift
+  coat.set_shader_parameter(&"raccoon_paws",Vector4(
+   raccoon.lateral.x,raccoon.lateral.y,raccoon.fingers.x,raccoon.fingers.y)*weight)
+  if weight>.32:touch = -1
  if rodent==GROUNDHOG:
   head = Vector2(.46*forage-.12*warning,.055*sway+.085*sin(clock*7.3)*forage)
   coat.set_shader_parameter(&"groundhog_sit",sit)

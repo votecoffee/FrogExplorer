@@ -319,7 +319,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  var pace := smoothstep(.0,span*.48,speed)
  var signal_power := _pulse(left,sound_duration) if action=="Wildlife_Call" else 0.
  var feed := _pulse(left,profile.controls.feed_time) if action=="Wildlife_Feed" else 0.
- var display := _pulse(left,1.18) if action=="Wildlife_Display" else 0.
+ var display_time := Models.ForagerMotion.RaccoonProbe.SEARCH_TIME if forager and forager.raccoon else 1.18
+ var display := _pulse(left,display_time) if action=="Wildlife_Display" else 0.
  var burst := _pulse(left,.52) if action=="Wildlife_Burst" else 0.
  var brace := _pulse(left,.68) if action=="Wildlife_Brace" else 0.
  var accent := signal_power*(.76+.24*sin(left*37.))
@@ -712,7 +713,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   elif forager.rodent!=0:
    warning.x = signal_power
   var distance := pace*span*1.75*delta if climbing else speed*delta
-  forager.sample(delta,distance,planted or climbing,feed,display,warning,paddle,Vector2(jump,float(jumping)))
+  var gesture := 0. if forager.raccoon and climbing else display
+  forager.sample(delta,distance,planted or climbing,feed,gesture,warning,paddle,Vector2(jump,float(jumping)))
   bounce = 0.
   pitch *= float(swimming)
   yaw = 0.

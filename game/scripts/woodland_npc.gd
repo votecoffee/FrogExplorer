@@ -879,7 +879,8 @@ func _pose(delta: float) -> void:
       warning.x = 1.-smoothstep(.59,1.04,body.global_position.distance_to(observer_position))
      elif forager.bear:
       warning = Vector2(.64*float(reaction_time>0.0),float(coat.get_shader_parameter(&"call_lift")))
-     forager.sample(delta,travel_step,supported,forage,0.,warning)
+     forager.sample(delta,travel_step,supported,0. if forager.raccoon else forage,forage if forager.raccoon else 0.,warning)
+     if forager.raccoon:forager.raccoon.contacts(delta,water_at)
      if forager.bear:mammal_voice.global_position = visual.to_global(forager.bear_muzzle())
      forager.footfall()
   Models.HOPPER:

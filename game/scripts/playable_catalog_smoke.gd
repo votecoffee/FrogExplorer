@@ -596,11 +596,16 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
    tall = tall or gait.tail.x>.08
    if gait.stamp:stamp_count+=1
   expect(tall and stamp_count==2,name+" raises the original plume and sounds two warning stamps")
- else:
-  for tick in 25:
-   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.59)
-  expect(gait.lift.x>.15 and gait.lift.y<.001 and gait.lift.z<.001 and gait.lift.w<.001,
-   name+" raises one paw for its separate gesture")
+ elif gait.raccoon:
+  var duration := gait.RaccoonProbe.SEARCH_TIME
+  var reached := [false,false]
+  var planted := true
+  for tick in ceili(duration/.016):
+   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-tick*.016)
+   for paw in 2:
+    reached[paw] = reached[paw] or (gait.reach[paw]>.22 and absf(gait.reach[1-paw])<.02)
+   planted = planted and is_zero_approx(gait.lift.z) and is_zero_approx(gait.lift.w)
+  expect(reached[0] and reached[1] and planted,name+" searches one forepaw at a time with planted hind paws")
 
 
 func check_bear_pose(avatar: Wildlife) -> void:
@@ -1577,6 +1582,54 @@ func exercise_fox(pilot: FrogPilot) -> void:
   "Red fox sounds one landing while returning to its planted stance")
  pilot.reset_position()
 
+func exercise_raccoon(pilot: FrogPilot) -> void:
+ var forager := pilot.animal_avatar.imported.forager
+ var probe := forager.raccoon
+ var world := pilot.woodland
+ var ready := false
+ for index in 12:
+  var edge: Vector2 = world._pond_shoreline(TAU*(float(index)+.17)/12.)
+  for inset: float in [.07,.10,.13,.16,.19,.22,.25,.28,.31]:
+   var point := edge-edge.normalized()*inset
+   var bed: float = world.ground_height(point.x,point.y)
+   pilot.reset_position(Vector3(point.x,bed+.013,point.y))
+   pilot.heading = atan2(-point.x,-point.y)
+   await create_timer(.17).timeout
+   if pilot.mode not in ["LAND","WADE"] or not pilot.is_on_floor():continue
+   # The raccoon leans down the bank, so check the forepaw height rather than the body depth.
+   var paws_near_surface := true
+   for paw in 2:
+    var tip := probe.fingertip(paw)
+    var gap: float = tip.y-world.water_level_at(tip.x,tip.z)
+    paws_near_surface = paws_near_surface and gap>=-.039 and gap<=.018
+   if paws_near_surface:
+    ready = true
+    break
+  if ready:break
+ expect(ready,"Raccoon can reach the Woodland pond from supported footing on the bank")
+ if not ready:return
+ var start := pilot.position
+ var initial_contacts := probe.wet_touches
+ key(KEY_G)
+ key(KEY_G,false)
+ var left := 0.
+ var right := 0.
+ var visible_ripples := [false,false]
+ var heard := false
+ for frame in 100:
+  await physics_frame
+  left = maxf(left,forager.reach.x)
+  right = maxf(right,forager.reach.y)
+  heard = heard or probe.water_voice.playing
+  for paw in 2:visible_ripples[paw] = visible_ripples[paw] or probe.rings[paw].visible
+ expect(left>.20 and right>.20 and pilot.position.distance_to(start)<.045,
+  "Raccoon alternates its forepaws without moving its body when the player searches")
+ expect(heard and visible_ripples[0] and visible_ripples[1]
+  and probe.wet_touches==initial_contacts+2 and probe.strength<.03,
+  "Raccoon plays water taps and ripples during the search and returns to idle")
+ pilot.reset_position()
+
+
 func exercise_bass(pilot: FrogPilot) -> void:
  var model := pilot.animal_avatar.imported
  var pond: float = pilot.woodland.water_level_at(0.,0.)
@@ -1748,6 +1801,7 @@ func run() -> void:
   if entry.id==Wildlife.Lake.CRAYFISH_ID:await exercise_crayfish(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.BASS:await exercise_bass(pilot)
   if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
+  if entry.id==Wildlife.Catalog.Models.ForagerMotion.RaccoonProbe.SOURCE:await exercise_raccoon(pilot)
   var label := pilot.character_name()
   expect(not visited.has(label),label+" unique type")
   visited[label] = true
