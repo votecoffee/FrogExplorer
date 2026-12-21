@@ -439,6 +439,42 @@ func _pillbug_defense(stage: Node3D) -> void:
  ground.free()
 
 
+func _checkerspot_feeding(stage: Node3D, require_models: bool) -> void:
+ var fixture := SmallFaunaFixture.new()
+ stage.add_child(fixture)
+ var first := Vector3(.08,.23,0.)
+ var second := Vector3(1.12,.28,-.36)
+ fixture._add_flier(fixture.checkerspots,"BaltimoreCheckerspot",Vector2.ZERO,
+  SmallFauna.Checkerspot.wing(),SmallFauna.Checkerspot.INK,.41)
+ var adult: Dictionary = fixture.checkerspots[0]
+ adult.nectar_stops = PackedVector3Array([first,second])
+ adult.nectar_clearance = .006
+ if not adult.has("checkerspot"):
+  _check(not require_models and adult.wings[0].is_visible_in_tree(),
+   "Checkerspot retains its bundled marked wings when the donor is unavailable")
+  fixture.free()
+  return
+ var wing: SmallFauna.CheckerspotFlight = adult.checkerspot
+ fixture._visit_flowers(adult,.52,.016)
+ var tip := wing.visual.to_global(wing.monarch.tip)
+ _check(wing.monarch.reach>.97 and wing.monarch.grip>.97 and tip.distance_to(fixture.to_global(first))<.005,
+  "Checkerspot lowers an extended proboscis to the original mint bloom")
+ _check(wing.wing_pose.x>1.25 and wing.coat.get_shader_parameter("checkerspot_fit") and
+  wing.visual.get_meta("source_model")==SmallFauna.CheckerspotFlight.DONOR and not adult.wings[0].visible,
+  "Checkerspot folds its fitted marked wings with the legacy sprites hidden")
+ var spread := 0.
+ for tick in 20:
+  fixture._visit_flowers(adult,2.68+tick*.016,.016)
+  spread = maxf(spread,absf(wing.wing_pose.x-wing.wing_pose.y))
+ _check(wing.drive>.97 and wing.monarch.reach<.02 and wing.monarch.grip<.12 and spread>.21,
+  "Checkerspot retracts its proboscis and staggers both wing pairs in flight")
+ fixture._visit_flowers(adult,fixture.NECTAR_LEG+.48,.016)
+ _check(wing.monarch.reach>.97 and tip.distance_to(wing.visual.to_global(wing.monarch.tip))>.4 and
+  wing.visual.to_global(wing.monarch.tip).distance_to(fixture.to_global(second))<.005,
+  "Checkerspot lands and feeds on the second original flower stop")
+ fixture.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -507,5 +543,6 @@ func _run() -> void:
  _strider_strokes(moth_stage)
  _jewelwing_motion(moth_stage)
  _pillbug_defense(moth_stage)
+ _checkerspot_feeding(moth_stage,"--require-models" in OS.get_cmdline_user_args())
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)

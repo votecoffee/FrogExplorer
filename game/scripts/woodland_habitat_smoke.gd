@@ -3041,7 +3041,10 @@ func _fen_checkerspots(map: WoodlandWorld) -> void:
    route_ok = route_ok and at.y>maxf(foot.origin.y,map.water_level_at(point.x,point.y))
    if i%24==0:
     route_ok = route_ok and at.distance_to(stops[0 if i==0 else 1]+Vector3.UP*.006)<.001
-    route_ok = route_ok and absf(adult.wings[1].rotation.z)>.9
+    if adult.has("checkerspot"):
+     route_ok = route_ok and adult.checkerspot.wing_pose.x>1.25 and adult.checkerspot.monarch.grip>.96
+    else:
+     route_ok = route_ok and absf(adult.wings[1].rotation.z)>.9
    if i%24==17:
     route_ok = route_ok and at.y>maxf(stops[0].y,stops[1].y)+.25
   route_ok = route_ok and "Baltimore checkerspot" in map.field_guide.nearby(butterfly.position,map.global_position,.075)

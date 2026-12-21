@@ -377,6 +377,12 @@ to chew decaying leaves at a forage patch. Residents pause and tuck their
 legs and antennae beneath the plates when a player comes close.
 See [UC IPM on pill bug anatomy and feeding](https://ipm.ucanr.edu/home-and-landscape/pillbugs-and-sowbugs/).
 
+The Baltimore checkerspot uses the reviewed local morpho geometry fitted to its
+rounded wing tips, orange margins, and inner rows of cream checks. Use **B / G**
+to bask, **A / V** to flutter, and **Y / F** to sip from a nectar patch.
+Fen adults plant their feet and extend the proboscis at their mint stops.
+See [Maryland DNR on the Baltimore checkerspot](https://dnr.maryland.gov/wildlife/pages/plants_wildlife/rte/rteanimalfacts.aspx?AID=Baltimore+Checkerspot).
+
 The ebony jewelwing flutters over the creek and folds its broad wings above
 its abdomen on a leaf. The playable male has the creek resident's dark wings.
 Use **B / G** to spread them, **A / V** for a short wing flutter, and **Y / F**

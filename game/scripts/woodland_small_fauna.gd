@@ -9,6 +9,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Fen = preload("res://scripts/woodland_fen.gd")
 const Checkerspot = preload("res://scripts/woodland_fen_checkerspot.gd")
+const CheckerspotFlight := preload("res://scripts/woodland_checkerspot_flight.gd")
 const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
 const Pillbug := preload("res://scripts/woodland_pillbug.gd")
 const CRICKET_HOMES := [Vector2(2.75,4.16),Vector2(-2.12,3.72),Vector2(-1.32,-3.76),
@@ -145,7 +146,6 @@ func _fen_checkerspots() -> void:
  var adult := checkerspots[0]
  adult.nectar_stops = PackedVector3Array([first,second])
  adult.nectar_clearance = .006
- Checkerspot.add_adult_legs(adult.node)
  field_animals.back().habitat_id = Fen.MARL
  field_animals.back().center = .016
 
@@ -174,9 +174,21 @@ func _add_flier(group: Array[Dictionary], label: String, home: Vector2,
    for child: Node3D in fallback:
     child.hide()
  if label=="MonarchButterfly":_mount_monarch(actor,group.size())
+ elif label=="BaltimoreCheckerspot":_mount_checkerspot(actor)
  actor.home = home
  actor.phase = group.size()*2.37
  group.append(actor)
+
+func _mount_checkerspot(actor: Dictionary) -> void:
+ var butterfly: Node3D = actor.node
+ var original := butterfly.get_children()
+ var flight := CheckerspotFlight.new()
+ if flight.mount(butterfly,hash(butterfly.name)):
+  actor.checkerspot = flight
+  for part: Node3D in original:part.hide()
+ else:
+  Checkerspot.add_adult_legs(butterfly)
+
 
 func _mount_monarch(actor: Dictionary, index: int) -> void:
  var resident: Node3D = actor.node
@@ -359,9 +371,19 @@ func _visit_flowers(actor: Dictionary, time: float, delta: float) -> void:
  var wingbeat := sin(time*TAU*8.9)*.96
  var lift := smoothstep(.0,.25,arc)
  _flap(actor.wings,lerpf(.96,wingbeat,lift))
+ var sip := smoothstep(.09,.33,beat)*(1.-smoothstep(1.25,NECTAR_STOP,beat))
  if actor.has("monarch"):
-  var sip := smoothstep(.09,.33,beat)*(1.-smoothstep(1.25,NECTAR_STOP,beat))
   _pose_monarch(actor,delta,time,lift,sip,clearance,to_global(perch))
+ elif actor.has("checkerspot"):
+  var wing: CheckerspotFlight = actor.checkerspot
+  var cycle := fposmod(time*TAU*CheckerspotFlight.CADENCE,TAU)
+  var settled := 1.-smoothstep(.02,.39,lift)
+  var land := smoothstep(.67,.98,travel)*smoothstep(.12,.43,lift)
+  var support := -clearance/insect.scale.y-wing.rest_foot
+  wing.visual.position.y = wing.base_height+support*settled
+  wing.monarch.nectar_target = to_global(perch)
+  wing.pose_wings(delta,cycle,lift,land,.24*sin(travel*TAU)*lift,sip,0.,Vector2.ZERO,
+   false,DisplayServer.get_name()!="headless")
 
 
 func _pose_monarch(actor: Dictionary, delta: float, time: float, lift: float, sip: float,

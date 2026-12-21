@@ -395,6 +395,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
     animal_avatar.grazer.meal = patch.to_global(Vector3.UP*tip)
    elif animal_avatar.animal is Wildlife.Bumblebee:
     animal_avatar.animal.nectar_target = patch.to_global(Wildlife.Forage.NECTAR_CENTER)
+   elif animal_avatar.rig.has("checkerspot"):
+    animal_avatar.rig.checkerspot.monarch.nectar_target = patch.to_global(Wildlife.Forage.NECTAR_CENTER)
    elif animal_avatar.profile.id==&"PaintedTurtle":
     animal_avatar.turtle_meal = patch.to_global(Wildlife.DUCKWEED_FROND)
    elif animal_avatar.profile.id==&"Opossum":
@@ -834,6 +836,8 @@ func request_action(action):
     catch_index = fly_target()
    if animal_avatar.animal is Wildlife.Bumblebee:
     animal_avatar.animal.nectar_target = woodland.forage.sites[food_index].to_global(Wildlife.Forage.NECTAR_CENTER) if food_index>=0 else Vector3.INF
+   if animal_avatar.rig.has("checkerspot"):
+    animal_avatar.rig.checkerspot.monarch.nectar_target = woodland.forage.sites[food_index].to_global(Wildlife.Forage.NECTAR_CENTER) if food_index>=0 else Vector3.INF
    if animal_avatar.profile.id==&"monarch-butterfly":
     var mouth = animal_avatar.imported.insect.monarch
     mouth.nectar_target = Vector3.INF

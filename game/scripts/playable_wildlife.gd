@@ -29,6 +29,7 @@ const AERIAL_HUNTS := {
 const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
 const Strider := preload("res://scripts/woodland_water_strider.gd")
 const Pillbug := preload("res://scripts/woodland_pillbug.gd")
+const Checkerspot := preload("res://scripts/woodland_checkerspot_flight.gd")
 const BUMBLEBEE_ACTIONS := {
  "x":"flight","swim":"none","climb":false,"voice":Bumblebee.SOURCE,"call":"Buzz",
  "feed":"Sip nectar","feed_time":Bumblebee.FEED_TIME,"diet":&"Nectar","reach":.078,
@@ -117,6 +118,11 @@ const CONTROLS := {
   "x":"flight","swim":"none","climb":false,"voice":KingfisherMotion.SOURCE,
   "call":"Rattle","feed":"Handle a fish","feed_time":KingfisherMotion.FISH_TIME,
   "gestures":[["Wildlife_Scan",KingfisherMotion.SCAN_TIME,"Scan the water"]],"diet":&"",
+ },
+ Checkerspot.ID:{
+  "x":"flight","swim":"none","climb":false,"voice":Checkerspot.SOURCE,
+  "call":"Flutter","call_time":Checkerspot.FLICK_TIME,"feed":"Sip nectar","feed_time":Checkerspot.FEED_TIME,
+  "gestures":[["Wildlife_Bask",Checkerspot.BASK_TIME,"Bask with spread wings"]],"diet":&"Nectar","reach":.068,
  },
  Pillbug.ID:{
   "x":"brace","primary":"Curl up","swim":"none","climb":false,"voice":Pillbug.SOURCE,
@@ -216,6 +222,8 @@ static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
  {"id":Jewelwing.ID,"group":"Invertebrate","scale":2.54,"speed":.48,
   "flight":{"cruise":1.82,"accel":5.5,"climb":1.34,"sink":.13,"launch":.19,"beat":Jewelwing.CADENCE,"coast_drag":2.6}},
  {"id":Pillbug.ID,"group":"Invertebrate","scale":2.3,"speed":.43},
+ {"id":Checkerspot.ID,"group":"Invertebrate","source":Checkerspot.DONOR,"scale":1.48,"speed":.47,
+  "flight":{"cruise":1.45,"accel":4.8,"climb":1.18,"sink":.12,"launch":.22,"beat":Checkerspot.CADENCE}},
 ]
 var imported: PlayerModel
 var profile: Dictionary
@@ -326,7 +334,7 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
- if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE,Pillbug.SOURCE]:
+ if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE,Pillbug.SOURCE,Checkerspot.SOURCE]:
   voices[source] = Catalog.voice(source)
   return voices[source]
  if source==KingfisherMotion.SOURCE:
@@ -370,6 +378,12 @@ func configure(index: int) -> void:
   &"BankSquirrel", &"Chipmunk":
    rodent = PlayerRodent.new()
    rig = rodent.mount(id==&"Chipmunk")
+  Checkerspot.ID:
+   var root := Node3D.new()
+   root.name = "PlayableCheckerspot"
+   var wing := Checkerspot.new()
+   wing.mount(root,hash(id))
+   rig = {"node":root,"checkerspot":wing}
   Pillbug.ID:
    var isopod := Pillbug.new()
    isopod.build()
@@ -454,6 +468,7 @@ func configure(index: int) -> void:
   bounds = AABB(Vector3(fitted.position.x,foot,fitted.position.z),Vector3(fitted.size.x,fitted.end.y-foot,fitted.size.z))
  animal.scale *= float(profile.scale)
  resting_y = 0. if rodent else -bounds.position.y*animal.scale.y
+ if id==Checkerspot.ID:resting_y = -float(rig.checkerspot.rest_foot)*animal.scale.y
  if id==&"PaintedTurtle":
   # Only the shell bears weight when the legs leave the ground. The
   # imported shell shares a mesh with the feet, so use its midline landmark.
@@ -794,6 +809,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    _waterline_height() if swimming else 0.,surface_depth)
   paddle_effort = imported.drive if swimming else 0.
   return
+ if rig.has("checkerspot"):
+  _pose_checkerspot_player(delta,moving,flying,action,remaining,flight_pose)
+  return
  if animal is Pillbug:
   var bug: Pillbug = animal
   var folding := _wildlife_action(remaining,Pillbug.CURL_TIME,.31) if action=="Wildlife_Brace" else 0.
@@ -985,6 +1003,24 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
+
+func _pose_checkerspot_player(delta: float, speed: float, flying: bool, action: String,
+ remaining: float, flight: Vector4) -> void:
+ var wing: Checkerspot = rig.checkerspot
+ wing.player_lift = move_toward(wing.player_lift,float(flying),delta*6.9)
+ var effort := flight.z if flying else 0.
+ var cycle := fposmod(wing.phase+TAU*delta*Checkerspot.CADENCE*lerpf(.71,1.19,effort),TAU)
+ var feeding := action=="Wildlife_Feed" and remaining>0.
+ if not feeding:wing.monarch.nectar_target = Vector3.INF
+ var sip := _wildlife_action(remaining,Checkerspot.FEED_TIME,.23) if feeding else 0.
+ var bask := _wildlife_action(remaining,Checkerspot.BASK_TIME,.21) if not flying and action=="Wildlife_Bask" else 0.
+ var flick := _wildlife_action(remaining,Checkerspot.FLICK_TIME,.08) if action=="Wildlife_Call" else 0.
+ wing.pose_wings(delta,cycle,wing.player_lift,flight.w,flight.x,sip,maxf(bask,.64*flick),
+  Vector2(wing.seconds*23.,minf(1.,speed)),flick>.02)
+ animal.position.y = resting_y+.0048*sin(wing.seconds*15.)*wing.player_lift
+ animal.rotation.x = flight.y-.13*sip
+ animal.rotation.z = flight.x*wing.player_lift
+
 
 func _pose_jewelwing_player(delta: float, speed: float, flying: bool, action: String,
  remaining: float, flight_pose: Vector4) -> void:

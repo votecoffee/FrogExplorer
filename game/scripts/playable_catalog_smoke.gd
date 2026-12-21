@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 80 types.
+## Run after importing the local model pack. --require-models asserts all 81 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -114,6 +114,9 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.animal is Wildlife.Bumblebee:
   var bee: Wildlife.Bumblebee = avatar.animal
   result.append_array([bee.head.rotation,bee.wings[0].rotation,bee.proboscis.visible,bee.brush])
+ if avatar.rig.has("checkerspot"):
+  var wing: Wildlife.Checkerspot = avatar.rig.checkerspot
+  result.append_array([wing.wing_pose,wing.monarch.tip,wing.monarch.grip,wing.monarch.legs[1].rotation])
  if avatar.rig.has("jewelwing"):
   var insect: Wildlife.Jewelwing = avatar.rig.jewelwing
   var foreleg: Node3D = insect.legs[0].hip
@@ -155,6 +158,13 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var bee: Wildlife.Bumblebee = a.animal
   expect(bee.wings.size()==2 and bee.feet.size()==6 and bee.antennae.size()==2 and bee.pollen.size()==2,
    name+" mounts modeled wings, feet, antennae, and pollen baskets")
+ elif a.rig.has("checkerspot"):
+  var wing: Wildlife.Checkerspot = a.rig.checkerspot
+  expect(wing.visual.get_meta("source_model")==Wildlife.Checkerspot.DONOR and
+   wing.coat.get_shader_parameter("checkerspot_fit") and wing.monarch.legs.size()==6 and wing.monarch.antennae.size()==2,
+   name+" uses the refitted source and six brush-footed limbs")
+  a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+  expect(wing.wing_pose.x>1.25 and wing.monarch.grip>.97,name+" folds the wings while perched")
  elif a.rig.has("jewelwing"):
   var insect: Wildlife.Jewelwing = a.rig.jewelwing
   expect(insect.male and insect.wings.size()==4 and insect.legs.size()==6,name+" uses the resident male rig")
@@ -261,6 +271,13 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
     var bee: Wildlife.Bumblebee = a.animal
     expect(bee.voice.playing and bee.lift>.98 and bee.wings[0].rotation.z*bee.wings[1].rotation.z<0.,
      name+" beats both wing pairs in flight with a close buzz")
+   if a.rig.has("checkerspot"):
+    var wing: Wildlife.Checkerspot = a.rig.checkerspot
+    var offset := 0.
+    for tick in 18:
+     a.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.32,.09,.53,.12))
+     offset = maxf(offset,absf(wing.wing_pose.x-wing.wing_pose.y))
+    expect(wing.drive>.98 and wing.monarch.grip<.15 and offset>.21,name+" flutters on the wing with tucked feet")
    if a.rig.has("jewelwing"):
     var insect: Wildlife.Jewelwing = a.rig.jewelwing
     expect(insect.tuck>.44 and insect.fold<.05 and absf(insect.strokes.x-insect.strokes.y)>.03,
@@ -1529,7 +1546,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==80),"complete roster")
+ expect(checked>=6 and (not all_models or checked==81),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

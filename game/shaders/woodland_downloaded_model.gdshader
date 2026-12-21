@@ -89,6 +89,7 @@ uniform vec4 insect_right;
 uniform vec4 insect_limbs;
 uniform vec2 insect_step;
 varying float insect_membrane;
+uniform bool checkerspot_fit = false;
 varying float monarch_hind;
 varying float monarch_top;
 uniform int arthropod_kind;
@@ -545,6 +546,13 @@ void vertex() {
     wing = CUSTOM0.y;
     rear = CUSTOM0.x;
     monarch_hind = rear;
+    if (checkerspot_fit) {
+     float front = smoothstep(0.37,0.86,span) * (1.0 - rear);
+     float apex = front * smoothstep(0.16,0.54,source_position.y);
+     VERTEX.x -= side * (0.081 * apex + 0.024 * front);
+     VERTEX.y -= 0.070 * apex;
+     VERTEX.y += 0.037 * rear * smoothstep(0.21,0.66,span);
+    }
    }
    if (insect_profile == 6) {
     // Trim the long hook at the atlas forewing tip and retain the original wing membrane.
@@ -1760,6 +1768,44 @@ float monarch_margin(vec2 pt, bool hind) {
  return nearest;
 }
 
+float checkerspot_check(vec2 point, vec4 mark) {
+ float edge_angle = atan(mark.y - 0.029, mark.x - 0.080) + PI * 0.5;
+ vec2 cell = rotated(point - mark.xy,-edge_angle)/mark.zw;
+ float rough_edge = length(cell) + 0.047*sin(6.0*atan(cell.y,cell.x)+mark.x*41.0);
+ return 1.0-smoothstep(0.80,1.02,rough_edge);
+}
+
+vec2 checkerspot_pattern(vec2 point, bool hind) {
+ // Markings use the projected outlines of the fitted donor's two wing pairs.
+ const vec4 fore_copper[9] = vec4[9](
+  vec4(.601,.490,.033,.023),vec4(.692,.516,.037,.023),vec4(.793,.527,.036,.023),
+  vec4(.884,.477,.037,.028),vec4(.850,.381,.033,.030),vec4(.834,.285,.033,.028),
+  vec4(.821,.185,.035,.028),vec4(.775,.095,.039,.027),vec4(.694,.041,.036,.021));
+ const vec4 hind_copper[9] = vec4[9](
+  vec4(.703,-.140,.034,.024),vec4(.715,-.235,.040,.025),vec4(.683,-.328,.037,.025),
+  vec4(.627,-.405,.041,.026),vec4(.553,-.490,.037,.024),vec4(.463,-.475,.039,.026),
+  vec4(.390,-.413,.036,.026),vec4(.329,-.344,.033,.023),vec4(.263,-.264,.030,.020));
+ const vec4 fore_cream[12] = vec4[12](
+  vec4(.526,.406,.031,.020),vec4(.626,.443,.033,.024),vec4(.740,.444,.035,.027),
+  vec4(.773,.360,.033,.023),vec4(.746,.269,.037,.025),vec4(.728,.179,.038,.025),
+  vec4(.681,.107,.033,.022),vec4(.567,.330,.031,.023),vec4(.627,.290,.029,.021),
+  vec4(.632,.214,.032,.024),vec4(.589,.153,.031,.018),vec4(.458,.260,.031,.019));
+ const vec4 hind_cream[12] = vec4[12](
+  vec4(.607,-.125,.034,.020),vec4(.623,-.213,.035,.024),vec4(.580,-.304,.040,.023),
+  vec4(.526,-.389,.038,.024),vec4(.441,-.394,.038,.023),vec4(.371,-.336,.032,.023),
+  vec4(.303,-.268,.033,.020),vec4(.505,-.147,.027,.019),vec4(.513,-.216,.028,.021),
+  vec4(.465,-.278,.031,.021),vec4(.385,-.256,.035,.019),vec4(.316,-.193,.031,.017));
+ float copper = 0.0;
+ float cream = 0.0;
+ for (int i=0; i<9; i++) {
+  copper = max(copper,checkerspot_check(point,hind ? hind_copper[i] : fore_copper[i]));
+ }
+ for (int i=0; i<12; i++) {
+  cream = max(cream,checkerspot_check(point,hind ? hind_cream[i] : fore_cream[i]));
+ }
+ return vec2(copper,cream);
+}
+
 void fragment() {
  vec3 coat = texture(color_map, UV).rgb;
  if (motion == 16 && snake_travel) coat = mix(coat,COLOR.rgb,COLOR.a);
@@ -2031,6 +2077,16 @@ void fragment() {
   float thorax_dot = smoothstep(0.86,0.99,sin(source_position.y*94.0+0.32*cos(source_position.x*146.0)))
    *smoothstep(0.035,0.072,abs(source_position.x));
   vec3 chitin = mix(ink*0.68,vec3(0.49,0.45,0.38),0.61*thorax_dot);
+  if (checkerspot_fit) {
+   vec2 checks = checkerspot_pattern(q,hind);
+   float basal = checkerspot_check(q,vec4(.255,hind ? -.127 : .181,.029,.024));
+   vec3 surface_ink = mix(vec3(.071,.041,.031),vec3(.034,.026,.025),dorsal);
+   vec3 copper = mix(vec3(.53,.167,.066),vec3(.59,.164,.044),dorsal);
+   vec3 cream = mix(vec3(.74,.60,.44),vec3(.83,.76,.58),dorsal);
+   pigment = mix(surface_ink,copper,max(checks.x,.79*basal));
+   pigment = mix(pigment,cream,checks.y);
+   chitin = mix(surface_ink*0.64,vec3(0.33,0.23,0.17),.43*thorax_dot);
+  }
   ALBEDO = mix(chitin,pigment,insect_membrane)*scale_grain;
   ROUGHNESS = 0.87;
   SPECULAR = 0.21;

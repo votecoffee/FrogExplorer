@@ -99,7 +99,7 @@ func sample(delta: float, cycle: float, lift: float, landing: float, turn: float
  if source==BUTTERFLY:airborne *= flutter
  if monarch:
   var glide := smoothstep(.61,.82,cos(seconds*1.79))*(1.-contact)*minf(1.,2.*drive)
-  airborne *= lerpf(1.,.21,glide)
+  airborne *= lerpf(1.,float(fit.get("glide_drive",.21)),glide)
   monarch.sample(seconds,drive,landing,inspect,walk)
  var display_flutter := .041 if monarch else .36
  var range_scale := float(fit.stroke)*(airborne+display_flutter*display*(1.-drive))*(1.-.26*contact)
