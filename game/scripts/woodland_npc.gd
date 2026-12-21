@@ -742,14 +742,15 @@ func _flight(delta: float) -> void:
   activity = &"hovering" if hovering else (&"gliding" if behavior==Behavior.GLIDE else &"flying")
 
 
+func _terrain_hit(point: Vector3) -> Dictionary:
+ if ground_at.is_valid():return ground_at.call(point)
+ var query := PhysicsRayQueryParameters3D.create(point+Vector3.UP*1.4,point+Vector3.DOWN*12.0,terrain_layers)
+ return get_world_3d().direct_space_state.intersect_ray(query)
+
+
 func _support(point: Vector3) -> Dictionary:
  var water := float(water_at.call(point.x,point.z)) if water_at.is_valid() else -INF
- var hit: Dictionary
- if ground_at.is_valid():
-  hit = ground_at.call(point)
- else:
-  var query := PhysicsRayQueryParameters3D.create(point+Vector3.UP*1.4,point+Vector3.DOWN*12.0,terrain_layers)
-  hit = get_world_3d().direct_space_state.intersect_ray(query)
+ var hit := _terrain_hit(point)
  if hit.is_empty():
   return {}
  var floor: Vector3 = hit.position
@@ -929,8 +930,9 @@ func _pose(delta: float) -> void:
     var forward := -body.global_basis.z
     var speed := clampf(travel_step/maxf(.001,delta*float(profile.span))*0.57,0.,1.)
     var burst := reaction_time>0.0 or fish.pace()>1.36
-    fish.pose(delta,speed,atan2(forward.x,forward.z),burst,body.global_position,
-     supported and body.is_visible_in_tree(),water_at)
+    var wet := supported and body.is_visible_in_tree()
+    fish.pose(delta,speed,atan2(forward.x,forward.z),burst,body.global_position,wet,water_at)
+    if fish.swimmer.sift:fish.swimmer.sift.follow_bed(wet,_terrain_hit,visual)
    else:
     Models.pose(visual,.37*sin(_stroke(delta,6.5)))
   Models.WATERFOWL:

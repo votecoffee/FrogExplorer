@@ -481,7 +481,10 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
      bass_contacted = true
      if root.is_visible_in_tree():bass_voice.play()
     if bass_voice.playing and (not swimming or not root.is_visible_in_tree()):bass_voice.stop()
-   var braking := strike.z if bass else feed
+   if fish.sift:
+    var age := FishSwim.Sturgeon.FEED_TIME-left if action=="Wildlife_Feed" and left>0. else INF
+    fish.sift.sample(age)
+   var braking := strike.z if bass else fish.sift.pose.x if fish.sift else feed
    fish_brake = move_toward(fish_brake,maxf(decel,maxf(braking*.66,display*.55)),delta*4.6)
    # On a bank, flop from the side. In water, level out and use the fins to
    # trim the dive and to keep the head steady as the tail does the work.
@@ -489,6 +492,7 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var effort := maxf(target_speed,maxf(.95*burst,.85*strike.w)) if swimming else maxf(.31*target_speed,.68*burst)
    var coil := .53*display if source=="northern-pike" else (.24*wave+.16*strike.w*sin(step)) if bass else 0.
    var gape := maxf(strike.x,.20*accent) if bass else maxf(feed,.62*accent)
+   if fish.sift:gape = fish.sift.pose.y
    fish.pose(delta,effort,atan2(forward.x,forward.z),kick,
     clampf(velocity.y*.88,-1.,1.) if swimming else 0.,fish_brake,gape,coil,Vector2(strike.y,strike.z))
    var scrape := absf(sin(time*40.))*signal_power if source=="channel-catfish" else 0.
@@ -498,11 +502,16 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    fish_roll = move_toward(fish_roll,-.28*fish.turn+roll_amount*wave if swimming else sideways,delta*7.5)
    bank = fish_roll
    if swimming:
-    pitch += .12*fish.trim+(.10*strike.x if bass else .15*feed)
+    if fish.sift:
+     pitch += .12*fish.trim-.26*fish.sift.pose.x
+     yaw = .065*fish.sift.pose.z
+    else:
+     pitch += .12*fish.trim+(.10*strike.x if bass else .15*feed)
    else:
     hop = maxf(.16*burst,.047*target_speed)*absf(sin(time*29.))
     ground_y = lerpf(ground_y,-bounds.position.x*root.scale.y,smoothstep(.36,1.39,absf(fish_roll)))
-   yaw = 0. if swimming else .29*burst*sin(time*21.)
+   if not swimming:yaw = .29*burst*sin(time*21.)
+   elif not fish.sift:yaw = 0.
   Models.AERIAL,Models.WINGS:
    if insect:
     var turn := clampf(flight.x/0.37,-1.,1.)

@@ -126,6 +126,8 @@ uniform float fish_breath;
 uniform vec4 fish_jaw;
 uniform float fish_gape;
 uniform vec2 bass_suction;
+uniform bool sturgeon_fit;
+uniform vec3 sturgeon_sift;
 uniform bool fish_whiskers;
 uniform float fish_barbel_motion;
 uniform sampler2D fish_roughness : filter_linear_mipmap, repeat_disable;
@@ -680,6 +682,19 @@ void vertex() {
    VERTEX.y -= throat*bass_suction.x*0.072;
    VERTEX.x += side*(throat*bass_suction.x*0.025+gill*bass_suction.y*0.067);
    VERTEX.z -= gill*bass_suction.y*0.023;
+  }
+  if (sturgeon_fit) {
+   // The four original barbels hang between the snout and the mouth.
+   float barbel = smoothstep(0.679,0.704,source_position.z)*(1.0-smoothstep(0.744,0.769,source_position.z));
+   barbel *= 1.0-smoothstep(-0.246,-0.139,source_position.y);
+   VERTEX.x += barbel*(0.055*sturgeon_sift.z+0.14*fish_barbel_motion);
+   VERTEX.z -= barbel*(0.069*sturgeon_sift.x+0.19*abs(fish_barbel_motion));
+   VERTEX.y += barbel*0.023*sturgeon_sift.x;
+   float ventral = 1.0-smoothstep(-0.136,-0.074,source_position.y);
+   float oval = length(vec2(source_position.x/0.090,(source_position.z-0.612)/0.072));
+   float lip = ventral*(1.0-smoothstep(0.66,1.25,oval));
+   VERTEX.y -= sturgeon_sift.y*lip*mix(0.078,0.106,smoothstep(0.12,0.67,oval));
+   VERTEX.z += sturgeon_sift.y*lip*0.039;
   }
   if (fish_whiskers) {
    float whisker = smoothstep(0.19, 0.35, abs(source_position.x)) * smoothstep(0.59, 0.84, source_position.z);
@@ -1959,6 +1974,16 @@ void fragment() {
   coat *= mix(vec3(1.0),vec3(0.51,0.56,0.60),max(legs,bill));
  }
  ALBEDO = coat * albedo_gain;
+ if (sturgeon_fit) {
+  float draw = sturgeon_sift.y;
+  float oval = length(vec2(source_position.x/(0.062+0.012*draw),
+   (source_position.z-0.612)/(0.010+0.030*draw)));
+  float underside = 1.0-smoothstep(-0.144,-0.112,source_position.y);
+  float opening = (1.0-smoothstep(0.77,1.10,oval))*underside;
+  float rim = smoothstep(0.84,1.09,oval)*(1.0-smoothstep(1.29,1.53,oval))*underside;
+  ALBEDO *= mix(vec3(1.0),vec3(0.25,0.23,0.20),opening*mix(0.68,1.0,draw));
+  ALBEDO *= mix(vec3(1.0),vec3(1.05,0.87,0.75),rim*0.58);
+ }
  if (raccoon_fit) {
   float tail = smoothstep(0.445,0.55,-source_position.z);
   float ring_axis = -source_position.z+0.009*sin(60.0*source_position.x)+0.008*cos(36.0*source_position.y);

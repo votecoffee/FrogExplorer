@@ -28,7 +28,7 @@ const PROFILES := {
   "nose":Vector3(0,.040,.92),"pitch":.17,"surge":1.09,"effect":&"sip","stream":PLIP,
   "rate":1.33,"volume":-32.0,"unit_size":.91,"reach":6.0,"ring":.23,
  },
- "common-sturgeon": {
+ Swim.Sturgeon.SOURCE: {
   "interval":Vector2(34.0,58.0),"minimum_depth":1.01,"rise":1.58,"hold":.08,"settle":2.92,"crest":.48,
   "nose":Vector3(0,.025,.92),"pitch":.74,"surge":1.70,"effect":&"breach","stream":SPLASH,
   "rate":.76,"volume":-24.0,"unit_size":1.5,"reach":10.0,"ring":.52,
@@ -48,6 +48,8 @@ var warned := false
 var scrape_side := 1.0
 var contacted := false
 var cleared_surface := false
+var sift_age := INF
+var sift_due := INF
 var voice: AudioStreamPlayer3D
 var ripple: WaterRing
 var swimmer := Swim.new()
@@ -63,6 +65,7 @@ func configure(source: String, seed_value: int, model: MeshInstance3D) -> void:
  coat = model.material_override as ShaderMaterial
  neutral = model.transform
  swimmer.bind(model,source)
+ if swimmer.sift:sift_due = 3.4+float(posmod(seed_value,120))/48.
  rng.seed = seed_value
  surface_action = profile.has("effect")
  if surface_action:
@@ -101,6 +104,7 @@ func advance(delta: float, wet: bool, disturbed: bool, close_submerged: bool, bo
   pitch = 0.0
   depth = 0.0
   warned = false
+  sift_age = INF
   return
  next_bout -= delta
  bout_age += delta
@@ -118,6 +122,16 @@ func advance(delta: float, wet: bool, disturbed: bool, close_submerged: bool, bo
   bout_age = INF
  if not disturbed and next_bout<=0.0 and depth>=float(profile.minimum_depth):
   _start_bout()
+ if swimmer.sift:
+  if disturbed or is_finite(bout_age):
+   sift_age = INF
+  else:
+   sift_due -= delta
+   sift_age += delta
+   if sift_age>=Swim.Sturgeon.FEED_TIME:sift_age = INF
+   if sift_due<=0.:
+    sift_due = 9.5
+    sift_age = 0.
  if bout_age>=float(profile.settle):
   bout_age = INF
   lift = move_toward(lift,0.0,delta*1.65)
@@ -138,6 +152,8 @@ func swim_y(cruise: float, water: float) -> float:
 
 
 func pace() -> float:
+ if is_finite(sift_age):
+  return 1.-.52*smoothstep(.06,.35,sift_age)*(1.-smoothstep(.89,1.25,sift_age))
  if not surface_action or is_inf(bout_age):
   return 1.0
  var rise := float(profile.rise)
@@ -150,7 +166,9 @@ func pace() -> float:
 
 
 func pose(delta: float, speed: float, heading: float, burst: bool, body_position: Vector3, wet: bool, water_at: Callable) -> void:
- var vertical := clampf(pitch*2.0,-1.,1.)
+ if swimmer.sift:swimmer.sift.sample(sift_age)
+ var bottom_pitch := -.26*swimmer.sift.pose.x if swimmer.sift else 0.
+ var vertical := clampf((pitch+bottom_pitch)*2.0,-1.,1.)
  var effect: StringName = profile.get("effect",&"")
  var gape := 0.
  var strike := Vector4.ZERO
@@ -161,12 +179,14 @@ func pose(delta: float, speed: float, heading: float, burst: bool, body_position
    gape = strike.x
   elif effect==&"swirl":
    gape = smoothstep(rise*.51,rise*.93,bout_age)*(1.-smoothstep(rise+.065,rise+.32,bout_age))
- swimmer.pose(delta,speed if wet else 0.,heading,burst and wet,vertical,0.,gape,0.,Vector2(strike.y,strike.z))
+ var braking := swimmer.sift.pose.x*.45 if swimmer.sift else 0.
+ swimmer.pose(delta,speed if wet else 0.,heading,burst and wet,vertical,braking,gape,0.,Vector2(strike.y,strike.z))
  if not surface_action:
   var sweep := smoothstep(.015,.171,bout_age)*(1.0-smoothstep(.171,.28,bout_age))
   coat.set_shader_parameter(&"pectoral_sweep",scrape_side*sweep if wet and not is_inf(bout_age) else 0.0)
   return
- visual.transform = Transform3D(Basis(Vector3.RIGHT,pitch),Vector3.ZERO)*neutral
+ var scan := .065*swimmer.sift.pose.z if swimmer.sift else 0.
+ visual.transform = Transform3D(Basis.from_euler(Vector3(pitch+bottom_pitch,scan,0.)),Vector3.ZERO)*neutral
  if wet and water_at.is_valid() and not is_inf(bout_age) and not contacted:
   var point := body_position if profile.effect==&"breach" else visual.to_global(profile.nose)
   var water := float(water_at.call(point.x,point.z))

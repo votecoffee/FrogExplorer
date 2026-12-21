@@ -9638,6 +9638,11 @@
         },
         {
           "type": "text",
+          "title": "Feeding along the bottom",
+          "text": "A sturgeon feels and tastes along sand or gravel with four barbels. Its mouth extends downward from under the head and draws up food such as insect larvae, snails and small clams."
+        },
+        {
+          "type": "text",
           "title": "Breaching",
           "text": "Lake sturgeon sometimes leap clear of the surface and make a splash when they re-enter the water."
         },
@@ -9650,6 +9655,11 @@
           "type": "link",
           "title": "Wisconsin DNR · Lake sturgeon habits",
           "url": "https://dnr.wisconsin.gov/topic/Fishing/sturgeon/LakeSturgeon.html"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Lake sturgeon identification and feeding",
+          "url": "https://www.dnr.state.mn.us/minnaqua/speciesprofile/lake_sturgeon.html"
         }
       ]
     },

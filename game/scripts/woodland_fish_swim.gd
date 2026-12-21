@@ -2,6 +2,7 @@ extends RefCounted
 ## Geometry fits are in the reviewed GLBs' units. All five meshes face +Z.
 ## Swim and fin timing are inspired by the observed mechanics in
 ## doi:10.1093/icb/icq092 and PMID 9318295, 17170154, 10460730 and 8873247.
+const Sturgeon := preload("res://scripts/woodland_sturgeon_sift.gd")
 const BASS := "largemouth-bass"
 const BASS_FEED_TIME := .60
 const BASS_CONTACT := BASS_FEED_TIME*.5
@@ -28,7 +29,7 @@ const FITS := {
   "fin_mask":Vector4(.169,.523,-.081,.33),"gill":.583,"waterline":.197,"tone":.94,
   "eye":Vector3(0.,.054,.715),"swim":Vector3(1.69,3.16,2.19),
  },
- "common-sturgeon":{
+ Sturgeon.SOURCE:{
   "start":.32,"bend":.58,"lag":5.1,"beat":Vector2(.77,2.8),"coast":.055,
   "burst":.31,"fins":Vector4(.135,-.117,.354,.094),
   "fin_mask":Vector4(.003,.390,-.064,.052),"gill":.52,"waterline":.185,"tone":.91,
@@ -56,6 +57,7 @@ var previous_heading := NAN
 var burst_side := 1.
 var was_bursting := false
 var burst_time := 1.
+var sift: Sturgeon
 
 func bind(model: MeshInstance3D, id: String) -> void:
  source = id
@@ -73,6 +75,9 @@ func bind(model: MeshInstance3D, id: String) -> void:
  if material and material.roughness_texture:
   coat.set_shader_parameter("fish_roughness",material.roughness_texture)
   coat.set_shader_parameter("fish_roughness_channel",material.roughness_texture_channel)
+ if id==Sturgeon.SOURCE:
+  sift = Sturgeon.new()
+  sift.bind(model)
  pose(0.,0.,0.,false)
 
 # Jaw, throat, gill covers, and the preceding tail-driven forward pulse.

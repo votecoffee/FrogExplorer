@@ -414,6 +414,8 @@ func _animate_avatar(delta: float, motion: Vector3, airborne: bool, floor_probe 
  var imported := animal_avatar.imported
  if woodland and imported and imported.forager and imported.forager.raccoon:
   imported.forager.raccoon.contacts(delta,woodland.water_level_at)
+ if woodland and imported and imported.fish and imported.fish.sift:
+  imported.fish.sift.follow_bed(mode=="SWIM",_animal_floor.bind(metrics.factor),imported.root)
  if woodland and animal_avatar.turtle_touchdowns!=0:animal_avatar.play_turtle_steps(woodland)
  if woodland and animal_avatar.opossum_touchdowns!=0:
   animal_avatar.play_opossum_steps(woodland,Vector2(motion.x,motion.z).length()/metrics.factor)
@@ -1605,7 +1607,9 @@ func _physics_process(delta):
    var draft := float(aquatic.get("draft",SWIM_FLOAT_DEPTH))
    # Gentle sculling holds depth while cropping a submerged leaf. Depth input
    # still takes priority, and leaving reach cancels the bite at contact.
-   if painted_turtle and action_name=="Wildlife_Feed" and action_timer>0. and animal_avatar.turtle_browsing:
+   if action_name=="Wildlife_Feed" and action_timer>0. and (
+    painted_turtle and animal_avatar.turtle_browsing
+    or animal_avatar and animal_avatar.profile.id==Wildlife.Catalog.Fish.Swim.Sturgeon.SOURCE):
     draft=water_depth/size
    velocity.y=_swim_vertical_velocity(up,swim_depth_input,water_depth,delta,draft)
   swim_jump_rise_attempt=swim_jump_pending and velocity.y>0.0

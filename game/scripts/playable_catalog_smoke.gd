@@ -71,6 +71,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append(avatar.imported.fish.coat.get_shader_parameter("fish_gape"))
   if avatar.imported.fish.source==Wildlife.Catalog.Fish.Swim.BASS:
    result.append(avatar.imported.fish.coat.get_shader_parameter("bass_suction"))
+  if avatar.imported.fish.sift:result.append(avatar.imported.fish.sift.pose)
  if avatar.imported and avatar.imported.mustelid:
   var driver := avatar.imported.mustelid
   result.append_array([driver.reach,driver.lift,driver.trunk,driver.tail])
@@ -1654,6 +1655,43 @@ func exercise_bass(pilot: FrogPilot) -> void:
   "Bass plays a short suction cue at the mouth and returns to quiet water")
  pilot.reset_position()
 
+func exercise_sturgeon(pilot: FrogPilot) -> void:
+ var sift := pilot.animal_avatar.imported.fish.sift
+ var world := pilot.woodland
+ var bed: float = world.ground_height(0.,0.)
+ pilot.reset_position(Vector3(0.,bed+.175,0.))
+ await create_timer(.10).timeout
+ var initial := sift.mouth_at()
+ key(KEY_F)
+ key(KEY_F,false)
+ var low := initial.y
+ var probed := false
+ var played := false
+ var draws := 0
+ var previously_drew := false
+ for frame in 95:
+  await physics_frame
+  low = minf(low,sift.mouth_at().y)
+  probed = probed or (absf(sift.pose.z)>.47 and sift.pose.y<.03)
+  played = played or sift.voice.playing
+  if sift.contacted and not previously_drew:draws += 1
+  previously_drew = sift.contacted
+ expect(pilot.mode=="SWIM" and probed and low<initial.y-.068 and low>=bed-.021 and sift.pose.is_zero_approx(),
+  "Sturgeon probes, extends its mouth toward the bed, then resumes swimming")
+ expect(played and draws==1 and absf(sift.voice.global_position.y-bed)<.075,
+  "Sturgeon plays one suction sound at its mouth near the Woodland pond bed")
+ pilot.reset_position(Vector3(0.,bed+.69,0.))
+ await create_timer(.11).timeout
+ key(KEY_F)
+ key(KEY_F,false)
+ var false_contact := false
+ for frame in 86:
+  await physics_frame
+  false_contact = false_contact or sift.voice.playing or sift.contacted
+ expect(not false_contact,"Sturgeon stays quiet when the feed action cannot reach the bottom")
+ pilot.reset_position()
+
+
 func exercise_crayfish(pilot: FrogPilot) -> void:
  var lake := Wildlife.Lake
  var rig := pilot.animal_avatar.rig
@@ -1800,6 +1838,7 @@ func run() -> void:
   exercise(pilot,entry)
   if entry.id==Wildlife.Lake.CRAYFISH_ID:await exercise_crayfish(pilot)
   if entry.id==Wildlife.Catalog.Fish.Swim.BASS:await exercise_bass(pilot)
+  if entry.id==Wildlife.Catalog.Fish.Swim.Sturgeon.SOURCE:await exercise_sturgeon(pilot)
   if entry.id==Wildlife.Catalog.Models.CanidGait.FoxPounce.SOURCE:await exercise_fox(pilot)
   if entry.id==Wildlife.Catalog.Models.ForagerMotion.RaccoonProbe.SOURCE:await exercise_raccoon(pilot)
   var label := pilot.character_name()

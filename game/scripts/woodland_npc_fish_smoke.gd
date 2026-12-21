@@ -111,6 +111,37 @@ func _check_surface(npc: Node3D) -> void:
   label+" abandons a rise when disturbed")
 
 
+func _check_sturgeon_floor(npc: Node3D, depth: float) -> void:
+ var action: Fish = npc.fish
+ var sift := action.swimmer.sift
+ _advance(npc,2)
+ var cruising := sift.mouth_at().y
+ action.sift_due = 0.
+ var brushed := false
+ var lowest := cruising
+ var plays := 0
+ var previous := false
+ for tick in 100:
+  _advance(npc,1)
+  lowest = minf(lowest,sift.mouth_at().y)
+  brushed = brushed or (sift.pose.x>.93 and absf(sift.pose.z)>.47 and sift.pose.y<.03 and action.pace()<.55)
+  if sift.contacted and not previous:
+   plays += 1
+   _check(sift.voice.playing and absf(sift.voice.global_position.y+depth)<.079 and not action.ripple.visible,
+    "Sturgeon draws at the bottom with a positional cue and no surface ring")
+  previous = sift.contacted
+ _check(brushed and lowest<cruising-.071 and sift.pose.is_zero_approx(),
+  "Sturgeon lowers its mouth after probing with the original barbels and levels out")
+ var stream := sift.voice.stream as AudioStreamWAV
+ _check(plays==1 and stream.data.count(0)<stream.data.size(),"Sturgeon sounds a single non-silent draw per feeding bout")
+ action.sift_due = 0.
+ _advance(npc,17)
+ npc.notice(npc.body.global_position+Vector3.RIGHT*.14)
+ _advance(npc,8)
+ _check(is_inf(action.sift_age) and sift.pose.is_zero_approx() and not sift.contacted,
+  "Sturgeon stops searching the bed when disturbed")
+
+
 func _check_catfish(npc: Node3D) -> void:
  var action: Fish = npc.fish
  _advance(npc,10)
@@ -158,7 +189,8 @@ func _run() -> void:
    _check_surface(npc)
   else:
    _check_catfish(npc)
-  if source=="common-sturgeon":
+  if source==Fish.Swim.Sturgeon.SOURCE:
+   _check_sturgeon_floor(_create(stage,source,1.4),1.4)
    var shallow := _create(stage,source,.68)
    _advance(shallow,1)
    shallow.fish.next_bout = 0.0
