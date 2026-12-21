@@ -95,6 +95,11 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  _habitat_extensions(layout)
  _ridge_bluebead_beds(layout,ridge_canopy)
  _ridge_wood_fern_beds(layout,ridge_canopy)
+ # Low colonies occupy soil pockets between the trees and woody shrubs.
+ for center: Vector2 in [Vector2(138.08,158.93),Vector2(137.47,148.16),Vector2(124.69,145.71),
+  Vector2(128.44,132.49),Vector2(120.71,113.92),Vector2(116.51,106.99)]:
+  _plant_plot([Landforms.RIDGE_MIXED,Plants.CANADA_MAYFLOWER,center,
+   Vector2(.94,.72),Medium.DRY,Vector2(.95,13.35),22],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -278,6 +283,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .245
  elif species==Plants.INTERMEDIATE_FERN:
   separation = .48
+ elif species==Plants.CANADA_MAYFLOWER:
+  separation = .117
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -295,7 +302,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
     or Gorge.trail_cover(point)>.12 or Fen.trail_cover(point)>.12 or Wetlands.path_distance(point)<.79
     or Trails.connector_distance(point)<.68):
    continue
-  if species in [Plants.BLUEBEAD_LILY,Plants.INTERMEDIATE_FERN] and Landforms.trail_cover(point)>.06:
+  if species in [Plants.BLUEBEAD_LILY,Plants.INTERMEDIATE_FERN,Plants.CANADA_MAYFLOWER] and Landforms.trail_cover(point)>.06:
    continue
   if species==Plants.PIPEWORT and cove_rock_footprints.any(func(rock: Rect2) -> bool: return rock.has_point(point)):
    continue

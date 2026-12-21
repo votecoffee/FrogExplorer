@@ -2438,9 +2438,47 @@ func _ridge_ecology(map: WoodlandWorld) -> void:
  _ridge_polypody(map,expansion)
  _ridge_bluebead_lily(map,expansion)
  _ridge_intermediate_wood_fern(map,expansion)
+ _ridge_canada_mayflower(map,expansion)
  _ridge_mountain_ash(map,expansion)
  _ridge_hobblebush(map,expansion)
  _ridge_striped_maple(map,expansion)
+
+func _ridge_canada_mayflower(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
+ var colonies := 0
+ var plants := 0
+ var grounded := true
+ for bed: Dictionary in map.habitat_population.plant_beds:
+  if bed.species!=Plants.CANADA_MAYFLOWER:
+   continue
+  colonies += 1
+  plants += bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var base := pose.origin
+   var at := Vector2(base.x,base.z)
+   grounded = grounded and absf(base.y-expansion.terrain_pose(at).origin.y)<.015
+   grounded = grounded and map.wildlife_habitats.region_at(at)==Landforms.RIDGE_MIXED
+   grounded = grounded and not is_finite(map.wildlife_habitats.water_at.call(at))
+   grounded = grounded and Landforms.trail_cover(at)<=.061
+ var subjects: Array = map.field_guide.fixed_by_species.get("Canada mayflower",[])
+ var group := expansion.get_node(^"HabitatPlantBeds/adirondack_ridge")
+ var marker := preload("res://scripts/woodland_mayflower.gd").FLOWER_UV
+ var forms := true
+ for variant in 3:
+  var label := "CanadaMayflower" if variant==0 else "CanadaMayflower_%d"%(variant+1)
+  var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if batch==null:
+   forms = false
+   continue
+  var mesh := batch.multimesh.mesh
+  var channel: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var flower := false
+  for uv in channel:
+   if is_equal_approx(uv.y,marker):
+    flower = true
+    break
+  forms = forms and flower==(variant!=1) and mesh.get_aabb().end.y<.24
+ _check(grounded and colonies==6 and plants>=120 and subjects.size()==plants and forms,
+  "Canada mayflower grows in six mixed-forest colonies with leafy and flowering shoots registered in the Field Guide")
 
 func _ridge_striped_maple(map: WoodlandWorld, expansion: WoodlandWorld.WoodlandExpansion) -> void:
  var grove := expansion.get_node_or_null(^"MixedForest/AdirondackRidgeForest/StripedMapleGrove")

@@ -3946,6 +3946,63 @@
         }
       ]
     },
+    "Canada mayflower": {
+      "scientific_name": "Maianthemum canadense",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "canada-mayflower-flowers.jpg",
+          "text": "Small white flowers cluster at the tip of the stem. Each flower has two petals, two petal-like sepals, and four stamens.",
+          "credit": "LoJallen",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Flowers_Maianthemum_canadense.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "canada-mayflower-leaves.jpg",
+          "text": "Non-flowering shoots carry one broad leaf. Its smooth margin, rounded heart-shaped base and curved veins are easier to see from above.",
+          "credit": "LoJallen",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Leaves_Maianthemum_canadense.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "canada-mayflower-fruit.jpg",
+          "text": "The berries ripen to translucent red on the same stalk that carried the flowers. Older berries can darken or shrivel.",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Canada_Mayflower_(Maianthemum_canadense)_-_Algonquin_Provincial_Park_2019-09-24.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A low native woodland perennial that spreads by underground rhizomes. It grows in cool, moist, shaded woods. In Woodland, follow the lower Adirondack switchbacks and look beneath striped maples and hobblebush."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A non-flowering shoot carries one leaf. A flowering shoot usually carries two or three alternate leaves with bases that partly clasp the stem. Tiny white flowers open in late spring. Later, small mottled berries ripen to red."
+        },
+        {
+          "type": "link",
+          "title": "Adirondack Wildflowers · Canada mayflower",
+          "url": "https://wildadirondacks.org/adirondack-wildflowers-canada-mayflower-maianthemum-canadense.html"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Canada-mayflower",
+          "url": "https://gobotany.nativeplanttrust.org/species/maianthemum/canadense/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Maianthemum canadense",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=242101757"
+        }
+      ]
+    },
     "Striped maple": {
       "scientific_name": "Acer pensylvanicum",
       "content": [

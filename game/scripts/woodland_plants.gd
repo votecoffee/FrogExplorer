@@ -54,6 +54,7 @@ const WOODSORREL := &"MountainWoodsorrel"
 const ROCK_POLYPODY := &"RockPolypody"
 const BLUEBEAD_LILY := &"BluebeadLily"
 const INTERMEDIATE_FERN := &"IntermediateWoodFern"
+const CANADA_MAYFLOWER := &"CanadaMayflower"
 const PIPEWORT := &"NorthernPipewort"
 const PIPEWORT_SCAPE_HEIGHT := .35
 const COMMON_MILKWEED := &"CommonMilkweed"
@@ -83,7 +84,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -412,13 +413,13 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
  # The clearing, forest and water can set wind independently on the same geometry.
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
- if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,BUNCHBERRY,BLUEBEAD_LILY,DOGWOOD,FERN,BLUEBERRY,
+ if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,BUNCHBERRY,BLUEBEAD_LILY,CANADA_MAYFLOWER,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
    JEWELWEED,TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,WATERSHIELD,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
@@ -516,6 +517,10 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
    detailed.set_shader_parameter("leaf_gloss",.61)
   elif species==BOG_BILBERRY:
    detailed.set_shader_parameter("glaucous_leaf_underside",true)
+  elif species==CANADA_MAYFLOWER:
+   detailed.set_shader_parameter("arcuate_vein_pairs",3)
+   detailed.set_shader_parameter("leaf_gloss",.31)
+   detailed.set_shader_parameter("wind_strength",.061)
   elif species==BLUEBEAD_LILY:
    detailed.set_shader_parameter("arcuate_vein_pairs",2)
    detailed.set_shader_parameter("leaf_gloss",.49)
@@ -592,6 +597,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   ROCK_POLYPODY: _rock_polypody(surface,rng,variant)
   BLUEBEAD_LILY: _bluebead_lily(surface,rng,variant)
   INTERMEDIATE_FERN: preload("res://scripts/woodland_intermediate_fern.gd").grow(surface,rng,variant)
+  CANADA_MAYFLOWER: preload("res://scripts/woodland_mayflower.gd").grow(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
