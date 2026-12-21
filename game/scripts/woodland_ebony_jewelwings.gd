@@ -1,6 +1,7 @@
 extends "res://scripts/woodland_animal_rig.gd"
 
 const Creek = preload("res://scripts/woodland_creek.gd")
+const Motion := preload("res://scripts/woodland_jewelwing_motion.gd")
 const HABITAT := &"woodland_creek"
 const PERIOD := 10.8
 const REST := 7.1
@@ -21,7 +22,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
  elapsed += delta
  for adult in adults:
-  _pose_adult(adult,fposmod(elapsed+float(adult.phase),PERIOD))
+  _pose_adult(adult,fposmod(elapsed+float(adult.phase),PERIOD),delta)
  _respect_habitats()
 
 func _build_adult(index: int, perch: Transform3D, male: bool) -> void:
@@ -29,52 +30,100 @@ func _build_adult(index: int, perch: Transform3D, male: bool) -> void:
  insect.set_meta("sex",&"male" if male else &"female")
  field_animals.back().center = .007
  field_animals.back().habitat_id = HABITAT
+ var model := _mount(insect,male)
+ adults.append({"node":insect,"motion":model.motion,"wings":model.wings,"perch":perch,"phase":float(index)*4.4})
+
+
+func playable_model() -> Dictionary:
+ var insect := Node3D.new()
+ insect.name = "PlayableJewelwing"
+ add_child(insect)
+ var model := _mount(insect,true)
+ return {"node":insect,"head":model.motion.head,"wings":model.wings,"jewelwing":model.motion}
+
+
+func _mount(insect: Node3D, male: bool) -> Dictionary:
  var body := _pivot(insect,Vector3.UP*THORAX_LIFT)
  var shine := Color("#177952") if male else Color("#686044")
  var recess := Color("#12372f") if male else Color("#383125")
  var shell := Forms.start()
  Forms.cluster(shell,Vector3(0,0,.0004),Vector3(.00245,.0026,.0043),0.0,shine,10,7,.15)
- Forms.cluster(shell,Vector3(0,-.0001,-.0049),Vector3(.0025,.00146,.00184),.45,shine.darkened(.22),9,5,.12)
+ var head := _pivot(body,Vector3(0,-.0001,-.0049))
+ var face := Forms.start()
+ Forms.cluster(face,Vector3.ZERO,Vector3(.0025,.00146,.00184),.45,shine.darkened(.22),11,6,.12)
  for side: float in [-1.0,1.0]:
-  Forms.cluster(shell,Vector3(side*.00218,.00028,-.0055),Vector3(.00129,.00120,.00142),0.0,
+  Forms.cluster(face,Vector3(side*.00218,.00038,-.0006),Vector3(.00129,.00120,.00142),0.0,
    Color("#28332d") if male else Color("#463a27"),9,6,.08)
-  Forms.tube(shell,[Vector3(side*.0009,.001,-.0063),Vector3(side*.0015,.00145,-.00755),
-   Vector3(side*.00185,.0017,-.00835)],[.00014,.00009,.00004],recess,5)
+  Forms.tube(face,[Vector3(side*.0009,.0011,-.0014),Vector3(side*.0015,.00155,-.00265),
+   Vector3(side*.00185,.0018,-.00345)],[.00014,.00009,.00004],recess,5)
+ _colored_detail(head,face,.37)
+ var abdomen_at := Vector3(0.,0.,.0037)
+ var abdomen := _pivot(body,abdomen_at)
+ var rings := Forms.start()
  for segment in 10:
   var t := float(segment)/9.0
   var z := .0037+.00375*segment
   var radius := lerpf(.00123,.00068,sin(t*PI*.89))
   var bend := .0005*sin(t*PI)-.00135*t*t
-  var base := Vector3(0,bend,z)
-  Forms.tube(shell,[base,base+Vector3(0,0,.0011),base+Vector3(0,0,.0038)],
+  var base := Vector3(0,bend,z)-abdomen_at
+  Forms.tube(rings,[base,base+Vector3(0,0,.0011),base+Vector3(0,0,.0038)],
    [radius*.87,radius,radius*.89],shine.darkened(.055*float(segment%3)),9,.83,.02)
-  Forms.tube(shell,[base,base+Vector3(0,0,.00026)],[radius*.90,radius*.90],shine.lerp(recess,.68),9,.85,.02)
+  Forms.tube(rings,[base,base+Vector3(0,0,.00026)],[radius*.90,radius*.90],shine.lerp(recess,.68),9,.85,.02)
  _colored_detail(body,shell,.32)
- var shell_instance := body.get_child(0) as MeshInstance3D
- var lacquer := shell_instance.material_override as StandardMaterial3D
- lacquer.metallic = .32 if male else .16
- var legs := _pivot(body,Vector3(0,-.0006,0))
- _legs(legs,recess)
+ _colored_detail(abdomen,rings,.32)
+ for mesh: MeshInstance3D in [body.get_child(body.get_child_count()-1),abdomen.get_child(0)]:
+  var lacquer := mesh.material_override as StandardMaterial3D
+  lacquer.metallic = .39 if male else .16
+ var legs := _legs(_pivot(body,Vector3(0,-.0006,0)),recess)
  var wings: Array[Node3D] = []
  for side: float in [-1.0,1.0]:
   for rear in [false,true]:
    var root := _pivot(body,Vector3(side*(.0013 if rear else .00155),.0012,.0013 if rear else -.00135))
    _wing(root,side,rear,male)
    wings.append(root)
- adults.append({"node":insect,"legs":legs,"wings":wings,"perch":perch,"phase":float(index)*4.4})
+ var driver := Motion.new()
+ driver.body = insect
+ driver.head = head
+ driver.abdomen = abdomen
+ driver.legs = legs
+ driver.wings = wings
+ driver.male = male
+ var prey := _pivot(insect,Motion.BASKET)
+ prey.name = "HeldFly"
+ var morsel := Forms.start()
+ Forms.cluster(morsel,Vector3.ZERO,Vector3(.00112,.00108,.00172),.21,Color("#40382f"),8,5)
+ for side: float in [-1.0,1.0]:
+  Forms.cluster(morsel,Vector3(side*.0011,.00049,.00008),Vector3(.00121,.00017,.00114),
+   0.,Color("#a19b78"),7,4)
+ _colored_detail(prey,morsel,.68)
+ prey.hide()
+ driver.prey = prey
+ var sound := Motion.Voice.new()
+ sound.name = "WingFoley"
+ sound.configure(Motion.SOURCE,hash([insect.name,male]))
+ insect.add_child(sound)
+ driver.sound = sound
+ return {"motion":driver,"wings":wings}
 
-func _legs(parent: Node3D, tone: Color) -> void:
- var surface := Forms.start()
+
+func _legs(parent: Node3D, tone: Color) -> Array[Dictionary]:
+ var joints: Array[Dictionary] = []
  for side: float in [-1.0,1.0]:
   for leg in 3:
    var z := -.0023+leg*.00185
    var socket := Vector3(side*.001,-.00055,z)
-   var knee := Vector3(side*(.0035+leg*.00045),-.00155,z+(leg-1)*.00175)
+   var first := Vector3(side*(.0035+leg*.00045),-.00155,z+(leg-1)*.00175)
    var foot := Vector3(side*(.0024+leg*.00038),-THORAX_LIFT+.00070,z+(leg-1)*.00245)
-   Forms.tube(surface,[socket,knee,foot],[.00025,.00017,.00011],tone,5)
-   Forms.tube(surface,[foot,foot+Vector3(-side*.00024,.00003,-.0007),
-    foot+Vector3(-side*.00039,-.00011,-.00091)],[.00012,.00008,.000055],tone,5)
- _colored_detail(parent,surface,.62)
+   var hip := _pivot(parent,socket)
+   var knee := _pivot(hip,first-socket)
+   var toe := _pivot(knee,foot-first)
+   _taper(hip,[Vector3.ZERO,first-socket],[.00025,.00017],tone,6)
+   _taper(knee,[Vector3.ZERO,foot-first],[.00017,.00011],tone,6)
+   _taper(toe,[Vector3.ZERO,Vector3(-side*.00024,.00003,-.0007),
+    Vector3(-side*.00039,-.00011,-.00091)],[.00012,.00008,.000055],tone,5)
+   joints.append({"hip":hip,"knee":knee,"toe":toe})
+ return joints
+
 
 func _wing(root: Node3D, side: float, rear: bool, male: bool) -> void:
  var membrane := Forms.start()
@@ -132,11 +181,12 @@ func _foray(home: Vector3, progress: float) -> Vector3:
  y += .46*pow(sin(progress*PI),.85)+.07*sweep*sin(angle*5.0)
  return Vector3(x,y,z)
 
-func _pose_adult(adult: Dictionary, clock: float) -> void:
+func _pose_adult(adult: Dictionary, clock: float, delta := 0.) -> void:
  var insect: Node3D = adult.node
+ var driver: Motion = adult.motion
  var perch: Transform3D = adult.perch
- var air := 0.0
- var flutter := .043*sin(clock*3.7)
+ var air := Vector4.ZERO
+ var display := 0.
  insect.transform = perch
  if clock>=REST:
   var travel := (clock-REST)/(PERIOD-REST)
@@ -144,18 +194,12 @@ func _pose_adult(adult: Dictionary, clock: float) -> void:
   var point := _foray(perch.origin,progress)
   var path := _foray(perch.origin,progress+.001)-_foray(perch.origin,progress-.001)
   var yaw := _yaw(Vector2(path.x,path.z))
-  air = smoothstep(0.0,.18,travel)*(1.0-smoothstep(.83,1.0,travel))
-  var bank := .28*sin(progress*TAU)*air
-  var flight := Basis.from_euler(Vector3(.12*sin(progress*TAU*2.0),yaw,bank))
-  insect.transform = Transform3D(perch.basis.slerp(flight,air),point)
-  flutter = .77*sin(clock*TAU*17.2)
- var legs: Node3D = adult.legs
- legs.rotation.x = -.64*air
- var wings: Array[Node3D] = adult.wings
- for index in wings.size():
-  var side := -1.0 if index<2 else 1.0
-  var rear := index%2==1
-  var fold := 1.36 if rear else 1.44
-  var beat := flutter+(.17*sin(clock*TAU*17.2+.61) if rear else 0.0)
-  wings[index].rotation = Vector3(-.035 if rear else .015,
-   side*lerpf(.019,.85 if rear else 1.09,air),side*lerpf(fold+flutter,.14+beat,air))
+  air.x = smoothstep(0.0,.18,travel)*(1.0-smoothstep(.83,1.0,travel))
+  air.y = .60+.18*sin(progress*TAU*1.4)
+  air.z = .52*sin(progress*TAU)*air.x
+  air.w = smoothstep(.74,.94,travel)*(1.-smoothstep(.95,1.,travel))
+  var flight := Basis.from_euler(Vector3(.12*sin(progress*TAU*2.0),yaw,.55*air.z))
+  insect.transform = Transform3D(perch.basis.slerp(flight,air.x),point)
+ elif driver.male:
+  display = smoothstep(1.12,1.33,clock)*(1.-smoothstep(1.79,2.16,clock))
+ driver.sample(delta,clock,clock*TAU*Motion.CADENCE,air,-1.,display,0.,0.,DisplayServer.get_name()!="headless")

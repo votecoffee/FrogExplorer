@@ -371,6 +371,13 @@ for a short escape skip, **A / V** to tap the surface, **B / G** to probe with t
 antennae, or **Y / F** to grasp aquatic larvae within reach.
 See [water strider stroke and glide kinematics](https://pmc.ncbi.nlm.nih.gov/articles/PMC11651905/).
 
+The ebony jewelwing flutters over the creek and folds its broad wings above
+its abdomen on a leaf. The playable male has the creek resident's dark wings.
+Use **B / G** to spread them, **A / V** for a short wing flutter, and **Y / F**
+to catch a nearby insect in flight. Both residents grip their own leaves with
+six articulated legs. The female has bronze wings with pale tip spots.
+See [UF/IFAS on ebony jewelwing behavior and markings](https://ask.ifas.ufl.edu/publication/IN1193).
+
 The common green darner hovers when flight input is released. Press **Y / F**
 near a flying insect to scoop it with the legs. **A / V** gives a short wing
 whir, and **B / G** turns the head to scan.

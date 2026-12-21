@@ -1,5 +1,5 @@
 extends SceneTree
-## Run after importing the local model pack. --require-models asserts all 78 types.
+## Run after importing the local model pack. --require-models asserts all 79 types.
 const Wildlife = preload("res://scripts/playable_wildlife.gd")
 const Controls = preload("res://scripts/controls.gd")
 const CallPlayback := preload("res://scripts/call_playback_smoke.gd")
@@ -111,6 +111,10 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.animal is Wildlife.Bumblebee:
   var bee: Wildlife.Bumblebee = avatar.animal
   result.append_array([bee.head.rotation,bee.wings[0].rotation,bee.proboscis.visible,bee.brush])
+ if avatar.rig.has("jewelwing"):
+  var insect: Wildlife.Jewelwing = avatar.rig.jewelwing
+  var foreleg: Node3D = insect.legs[0].hip
+  result.append_array([insect.strokes,insect.fold,insect.scoop,insect.prey.visible,foreleg.rotation])
  if avatar.rig.has("darner"):
   var darner: Wildlife.DarnerMotion = avatar.rig.darner
   result.append_array([darner.strokes,darner.head.rotation,darner.bowl,darner.prey.visible])
@@ -145,6 +149,11 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   var bee: Wildlife.Bumblebee = a.animal
   expect(bee.wings.size()==2 and bee.feet.size()==6 and bee.antennae.size()==2 and bee.pollen.size()==2,
    name+" mounts modeled wings, feet, antennae, and pollen baskets")
+ elif a.rig.has("jewelwing"):
+  var insect: Wildlife.Jewelwing = a.rig.jewelwing
+  expect(insect.male and insect.wings.size()==4 and insect.legs.size()==6,name+" uses the resident male rig")
+  a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+  expect(insect.fold>.99 and absf(insect.strokes.x)>1.35,name+" folds four wings together on land")
  elif a.rig.has("darner"):
   var darner: Wildlife.DarnerMotion = a.rig.darner
   expect(darner.wings.size()==4 and darner.legs.size()==6 and darner.head.is_visible_in_tree(),
@@ -246,6 +255,10 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
     var bee: Wildlife.Bumblebee = a.animal
     expect(bee.voice.playing and bee.lift>.98 and bee.wings[0].rotation.z*bee.wings[1].rotation.z<0.,
      name+" beats both wing pairs in flight with a close buzz")
+   if a.rig.has("jewelwing"):
+    var insect: Wildlife.Jewelwing = a.rig.jewelwing
+    expect(insect.tuck>.44 and insect.fold<.05 and absf(insect.strokes.x-insect.strokes.y)>.03,
+     name+" flutters the fore- and hindwings with staggered strokes")
    if a.rig.has("darner"):
     var motion: Wildlife.DarnerMotion = a.rig.darner
     var split := 0.
@@ -1266,34 +1279,37 @@ func check_kingfisher(avatar: Wildlife, name: String) -> void:
  expect(bird.spread>.95 and bird.wings[0].visible,name+" opens its remiges for approach")
 
 
-func check_darner_meal(pilot: FrogPilot) -> void:
- var darner: Wildlife.DarnerMotion = pilot.animal_avatar.rig.darner
+func check_aerial_meal(pilot: FrogPilot) -> void:
+ var kind: StringName = pilot.animal_avatar.profile.id
+ var hunt: Dictionary = Wildlife.AERIAL_HUNTS[kind]
+ var hunter = pilot.animal_avatar.rig[hunt.rig]
+ var pet_name := pilot.character_name()
  var fly: Dictionary = pilot.woodland.flies[0]
  var original: Vector3 = fly.node.global_position
  var visible: bool = fly.node.visible
  var respawn: float = fly.respawn
- var before: int = pilot.meals.get(Wildlife.DarnerMotion.ID,0)
+ var before: int = pilot.meals.get(kind,0)
  var frog_score: int = pilot.flies_caught
  pilot.reset_position(Vector3(.18,2.25,.41))
  pilot.take_off()
- var capture := pilot._darner_basket()
+ var capture := pilot._aerial_basket(hunt)
  fly.respawn = 0.
  fly.node.global_position = capture
- expect(pilot.fly_target()==0 and pilot.food_score().contains("F / Y"),"Darner senses a live fly in reach while on the wing")
+ expect(pilot.fly_target()==0 and pilot.food_score().contains("F / Y"),pet_name+" senses a live fly in reach while on the wing")
  action(pilot,KEY_F,JOY_BUTTON_Y)
- var left := Wildlife.DarnerMotion.FEED_TIME-Wildlife.DarnerMotion.IMPACT-.008
+ var left := float(hunt.impact)-.008
  fly.node.global_position = capture+Vector3.RIGHT*.46
  pilot.action_timer = left
  pilot._catch_update(.016)
- expect(fly.respawn==0. and not darner.caught,"Darner misses when the fly leaves reach before the scoop")
+ expect(fly.respawn==0. and not hunter.caught,pet_name+" misses when the fly leaves reach before the scoop")
  fly.node.global_position = capture
  action(pilot,KEY_F,JOY_BUTTON_Y)
  pilot.action_timer = left
  pilot._catch_update(.016)
  pilot.animal_avatar.animate(.016,Vector3.ZERO,"FLY",true,pilot.action_name,left,Vector4(0.,0.,.38,0.))
- expect(fly.respawn>0. and not fly.node.visible and darner.prey.visible and
-  pilot.meals.get(Wildlife.DarnerMotion.ID,0)==before+1 and pilot.flies_caught==frog_score,
-  "Darner takes one fly and carries it in its basket on its own score")
+ expect(fly.respawn>0. and not fly.node.visible and hunter.prey.visible and
+  pilot.meals.get(kind,0)==before+1 and pilot.flies_caught==frog_score,
+  pet_name+" takes one fly and carries it in its basket on its own score")
  fly.respawn = respawn
  fly.node.global_position = original
  fly.node.visible = visible
@@ -1304,8 +1320,8 @@ func check_meal(pilot: FrogPilot) -> void:
  var kind: StringName = a.profile.id
  var diet: StringName = a.controls.get("diet",kind)
  var forage := pilot.woodland.forage
- if kind==Wildlife.DarnerMotion.ID:
-  check_darner_meal(pilot)
+ if Wildlife.AERIAL_HUNTS.has(kind):
+  check_aerial_meal(pilot)
   return
  if diet==&"" and kind==&"cecropia-moth":
   var timers := forage.timers.duplicate()
@@ -1478,7 +1494,7 @@ func run() -> void:
  var visited := {}
  for i in Wildlife.ROSTER.size():
   var entry: Dictionary = Wildlife.ROSTER[i]
-  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID] and not entry.has("source"):continue
+  if entry.id not in [&"BankSquirrel",&"Chipmunk",&"Duck",&"Goose",&"WhiteTailedDeer",&"EasternCottontail",&"BeltedKingfisher",&"Dragonfly",Wildlife.Bumblebee.EASTERN,Wildlife.Bumblebee.TRICOLORED,Wildlife.Strider.ID,Wildlife.Jewelwing.ID] and not entry.has("source"):continue
   var index := FrogPilot.SPECIES.size()+i
   var available := not entry.has("source") or Wildlife.Catalog.available(entry.source)
   expect(FrogPilot.character_playable(index)==available,str(entry.id)+" availability")
@@ -1497,7 +1513,7 @@ func run() -> void:
   visited[label] = true
   if failures.size()==start:print("PASS ",label)
   await process_frame
- expect(checked>=6 and (not all_models or checked==78),"complete roster")
+ expect(checked>=6 and (not all_models or checked==79),"complete roster")
  if all_models:
   for waterbird in ["canada-goose","mallard-duck"]:expect(Wildlife.Catalog.available(waterbird),waterbird+" download")
  game.choose_character(game,0)

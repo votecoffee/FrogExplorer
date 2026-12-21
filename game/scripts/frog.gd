@@ -827,8 +827,9 @@ func request_action(action):
   if action=="catch_fly":
    action_timer=float(animal_avatar.controls.get("feed_time",.45))
    food_index = food_target()
-   if kind==Wildlife.DarnerMotion.ID:
-    animal_avatar.rig.darner.reset_capture()
+   if Wildlife.AERIAL_HUNTS.has(kind):
+    var hunter = animal_avatar.rig[Wildlife.AERIAL_HUNTS[kind].rig]
+    hunter.caught = false
     catch_index = fly_target()
    if animal_avatar.animal is Wildlife.Bumblebee:
     animal_avatar.animal.nectar_target = woodland.forage.sites[food_index].to_global(Wildlife.Forage.NECTAR_CENTER) if food_index>=0 else Vector3.INF
@@ -1044,25 +1045,26 @@ func _tongue_origin()->Vector3:
 
 func fly_target()->int:
  if animal_avatar:
-  if animal_avatar.profile.id!=Wildlife.DarnerMotion.ID or mode!="FLY":return -1
-  var center := _darner_basket()
-  return woodland.nearest_fly(center,Wildlife.DarnerMotion.CATCH_RADIUS*metrics.factor,[get_rid()])
+  var hunt: Dictionary = Wildlife.AERIAL_HUNTS.get(animal_avatar.profile.id,{})
+  if hunt.is_empty() or mode!="FLY":return -1
+  return woodland.nearest_fly(_aerial_basket(hunt),float(hunt.radius)*metrics.factor,[get_rid()])
  return woodland.nearest_fly(_tongue_origin(),metrics.tongue_range(),[get_rid()])
 
-func _darner_basket() -> Vector3:
- return animal_avatar.animal.to_global(Wildlife.DarnerMotion.BASKET)+forward()*.039*metrics.factor
+
+func _aerial_basket(hunt: Dictionary) -> Vector3:
+ return animal_avatar.animal.to_global(hunt.basket)+forward()*float(hunt.lead)*metrics.factor
 
 
-func _darner_catch() -> void:
+func _aerial_catch(hunt: Dictionary) -> void:
  var index: int = catch_index
  catch_index = -1
  if mode!="FLY" or index<0 or index>=woodland.flies.size():return
- var center := _darner_basket()
+ var center := _aerial_basket(hunt)
  var prey: Vector3 = woodland.flies[index].node.global_position
- if center.distance_to(prey)>Wildlife.DarnerMotion.CATCH_RADIUS*metrics.factor:return
+ if center.distance_to(prey)>float(hunt.radius)*metrics.factor:return
  if not woodland.tongue_path_clear(center,prey,[get_rid()]) or not woodland.catch_fly(index):return
- animal_avatar.rig.darner.caught = true
- var kind := Wildlife.DarnerMotion.ID
+ animal_avatar.rig[hunt.rig].caught = true
+ var kind: StringName = animal_avatar.profile.id
  meals[kind] = meals.get(kind,0)+1
  event_occurred.emit("food_eaten",{"food":"Flying insects","count":meals[kind]})
 
@@ -1096,7 +1098,7 @@ func _retriever_water_point(dog: Wildlife.Retriever) -> Vector3:
 func food_score() -> String:
  if not animal_avatar:return "Flies caught  %02d"%flies_caught
  var kind: StringName = animal_avatar.profile.id
- if kind==Wildlife.DarnerMotion.ID:
+ if Wildlife.AERIAL_HUNTS.has(kind):
   var count := "Flying insects  %02d"%meals.get(kind,0)
   return count+"  ·  F / Y" if fly_target()>=0 else count
  var diet: StringName = animal_avatar.controls.get("diet",kind)
@@ -1579,9 +1581,10 @@ func _sample_feed_pose(elapsed:float):
  player.seek(pose_time,true,true)
 
 func _catch_update(delta):
- if catch_index>=0 and animal_avatar and animal_avatar.profile.id==Wildlife.DarnerMotion.ID:
+ if catch_index>=0 and animal_avatar and Wildlife.AERIAL_HUNTS.has(animal_avatar.profile.id):
+  var hunt: Dictionary = Wildlife.AERIAL_HUNTS[animal_avatar.profile.id]
   if action_name!="Wildlife_Feed":catch_index = -1
-  elif action_timer<=Wildlife.DarnerMotion.FEED_TIME-Wildlife.DarnerMotion.IMPACT:_darner_catch()
+  elif action_timer<=float(hunt.impact):_aerial_catch(hunt)
  if food_index>=0:
   var contact := Wildlife.Retriever.BISCUIT_DURATION*.5 if action_name=="Wildlife_Biscuit" else .23
   if animal_avatar and action_name=="Wildlife_Feed":contact = float(animal_avatar.controls.get("feed_time",.46))*.5

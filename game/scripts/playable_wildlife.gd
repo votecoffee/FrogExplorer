@@ -18,6 +18,14 @@ const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
 const DarnerMotion = Pond.DarnerMotion
+const Jewelwings := preload("res://scripts/woodland_ebony_jewelwings.gd")
+const Jewelwing = Jewelwings.Motion
+const AERIAL_HUNTS := {
+ DarnerMotion.ID:{"rig":&"darner","basket":DarnerMotion.BASKET,"lead":.039,
+  "radius":DarnerMotion.CATCH_RADIUS,"impact":DarnerMotion.FEED_TIME-DarnerMotion.IMPACT},
+ Jewelwing.ID:{"rig":&"jewelwing","basket":Jewelwing.BASKET,"lead":.032,
+  "radius":Jewelwing.CATCH_RADIUS,"impact":Jewelwing.FEED_TIME-Jewelwing.IMPACT},
+}
 const Bumblebee := preload("res://scripts/woodland_bumblebee.gd")
 const Strider := preload("res://scripts/woodland_water_strider.gd")
 const BUMBLEBEE_ACTIONS := {
@@ -110,6 +118,11 @@ const CONTROLS := {
   "call":"Tap the surface","call_time":Strider.TAP_TIME,"feed":"Grasp aquatic prey","feed_time":Strider.FEED_TIME,
   "diet":&"Aquatic","reach":.087,"gestures":[["Wildlife_Probe",Strider.PROBE_TIME,"Sense the surface"]],
  },
+ Jewelwing.ID:{
+  "x":"flight","swim":"none","climb":false,"voice":Jewelwing.SOURCE,
+  "call":"Flutter","call_time":Jewelwing.FLICK_TIME,"feed":"Catch an insect","feed_time":Jewelwing.FEED_TIME,
+  "gestures":[["Wildlife_Display",Jewelwing.DISPLAY_TIME,"Spread wings"]],"diet":&"",
+ },
  Bumblebee.EASTERN:BUMBLEBEE_ACTIONS,
  Bumblebee.TRICOLORED:BUMBLEBEE_ACTIONS,
  &"Dragonfly":{
@@ -190,6 +203,8 @@ static var ROSTER: Array = BUILTIN_ROSTER+Catalog.entries()+[
  {"id":Bumblebee.EASTERN,"group":"Invertebrate","scale":6.4,"speed":.48,"flight":BUMBLEBEE_FLIGHT},
  {"id":Bumblebee.TRICOLORED,"group":"Invertebrate","scale":6.1,"speed":.45,"flight":BUMBLEBEE_FLIGHT},
  {"id":Strider.ID,"group":"Invertebrate","scale":2.2,"speed":.47},
+ {"id":Jewelwing.ID,"group":"Invertebrate","scale":2.54,"speed":.48,
+  "flight":{"cruise":1.82,"accel":5.5,"climb":1.34,"sink":.13,"launch":.19,"beat":Jewelwing.CADENCE,"coast_drag":2.6}},
 ]
 var imported: PlayerModel
 var profile: Dictionary
@@ -297,7 +312,7 @@ static func is_playable(index: int) -> bool:
 
 static func call_stream(source: String) -> AudioStream:
  if voices.has(source):return voices[source]
- if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE]:
+ if source in [DarnerMotion.SOURCE,Bumblebee.SOURCE,Strider.SOURCE,Jewelwing.SOURCE]:
   voices[source] = Catalog.voice(source)
   return voices[source]
  if source==KingfisherMotion.SOURCE:
@@ -341,6 +356,9 @@ func configure(index: int) -> void:
   &"BankSquirrel", &"Chipmunk":
    rodent = PlayerRodent.new()
    rig = rodent.mount(id==&"Chipmunk")
+  Jewelwing.ID:
+   builder = Jewelwings.new()
+   rig = builder.playable_model()
   Strider.ID:
    var skater := Strider.new()
    skater.build()
@@ -776,6 +794,9 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
   animal.rotation.x = flight_pose.y+.075*nectar
   animal.rotation.z = flight_pose.x*air
   return
+ if rig.has("jewelwing"):
+  _pose_jewelwing_player(delta,moving,flying,action,remaining,flight_pose)
+  return
  if rig.has("darner"):
   _pose_darner_player(delta,moving,flying,action,remaining,flight_pose)
   return
@@ -927,6 +948,25 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    Catalog.Dabble.apply_reach(rig.model,rig.feed_fit,reach)
    for wing: Node3D in wings:wing.visible = flying or maxf(stretch,shake)>.04
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
+
+func _pose_jewelwing_player(delta: float, speed: float, flying: bool, action: String,
+ remaining: float, flight_pose: Vector4) -> void:
+ var insect: Jewelwing = rig.jewelwing
+ insect.elapsed += delta
+ insect.lift = move_toward(insect.lift,float(flying),delta*6.8)
+ var effort := flight_pose.z if flying else 0.
+ var cycle := fposmod(insect.wing_phase+TAU*delta*Jewelwing.CADENCE*lerpf(.79,1.16,effort),TAU)
+ var feed := action=="Wildlife_Feed" and remaining>0.
+ if not feed:insect.caught = false
+ var age := Jewelwing.FEED_TIME-remaining if feed else -1.
+ var fan := _wildlife_action(remaining,Jewelwing.DISPLAY_TIME,.19) if action=="Wildlife_Display" else 0.
+ var flutter := _wildlife_action(remaining,Jewelwing.FLICK_TIME,.09) if action=="Wildlife_Call" else 0.
+ var air := Vector4(insect.lift,effort,flight_pose.x,flight_pose.w)
+ insect.sample(delta,insect.elapsed,cycle,air,age,fan,flutter,minf(1.,speed),true)
+ animal.position.y = resting_y+.0058*sin(insect.elapsed*17.6)*insect.lift
+ animal.rotation.x = flight_pose.y-.065*insect.scoop
+ animal.rotation.z = flight_pose.x*insect.lift
+
 
 func _pose_darner_player(delta: float, speed: float, flying: bool, action: String,
  remaining: float, flight_pose: Vector4) -> void:

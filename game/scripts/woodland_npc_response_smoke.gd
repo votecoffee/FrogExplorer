@@ -8,6 +8,7 @@ const Guide := preload("res://scripts/woodland_field_guide.gd")
 const SmallFauna := preload("res://scripts/woodland_small_fauna.gd")
 const Pond := preload("res://scripts/pond_wildlife.gd")
 const Visitors := preload("res://scripts/woodland_visitors.gd")
+const Jewelwings := preload("res://scripts/woodland_ebony_jewelwings.gd")
 
 class FlowerFixture extends SmallFauna:
  func _ready() -> void:
@@ -367,6 +368,42 @@ func _strider_strokes(stage: Node3D) -> void:
  visitors.free()
 
 
+func _jewelwing_motion(stage: Node3D) -> void:
+ var creek := Jewelwings.new()
+ var anchor := Vector3(25.,1.4,Jewelwings.Creek.center(25.)+.12)
+ var leaf := Transform3D(Basis.from_euler(Vector3(.15,.38,-.16)),anchor)
+ creek.perches.append(leaf)
+ creek.perches.append(leaf.translated(Vector3(.03,0.,0.)))
+ stage.add_child(creek)
+ creek.set_process(false)
+ var male: Dictionary = creek.adults[0]
+ var female: Dictionary = creek.adults[1]
+ for resident in [male,female]:
+  creek._pose_adult(resident,0.)
+  var insect: Jewelwings.Motion = resident.motion
+  var stance := PackedVector3Array()
+  for leg in insect.legs:
+   stance.append(insect.body.to_local(leg.toe.global_position))
+  var firmly_gripped := stance.size()==6
+  for toe in stance:
+   firmly_gripped = firmly_gripped and absf(toe.y)<.00026
+  _check(insect.fold>.98 and firmly_gripped and insect.body.transform.is_equal_approx(resident.perch),
+   "Creek jewelwing folds its wings and puts all six tarsi on its assigned leaf")
+  creek._pose_adult(resident,8.16,.016)
+  var before := insect.strokes
+  creek._pose_adult(resident,8.197,.016)
+  _check(insect.tuck>.90 and insect.fold<.025 and before.distance_to(insect.strokes)>.24,
+   "Creek jewelwing tucks its feet and flutters during the existing foray")
+  creek._pose_adult(resident,creek.PERIOD)
+  _check(insect.fold>.98 and insect.body.position.distance_to(resident.perch.origin)<.0003,
+   "Creek jewelwing returns to the same leaf and restores its grip")
+ creek._pose_adult(male,1.55)
+ creek._pose_adult(female,1.55)
+ _check(male.motion.fold<.07 and female.motion.fold>.98 and male.node.position.is_equal_approx(leaf.origin),
+  "Male spreads its wings during the perch display, female holds her wings folded")
+ creek.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -433,5 +470,6 @@ func _run() -> void:
  _darner_perch(moth_stage)
  _bumblebee_landings(moth_stage)
  _strider_strokes(moth_stage)
+ _jewelwing_motion(moth_stage)
  print("WOODLAND_NPC_RESPONSE_SMOKE ",JSON.stringify({"checks":checks,"failures":failures}))
  await game.shutdown(0 if failures.is_empty() else 1)
