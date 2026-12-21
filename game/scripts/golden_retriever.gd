@@ -27,6 +27,10 @@ const SHAKE_DURATION := .72
 const SHAKE_THROWS := [.105,.221,.335,.450]
 const SHAKE_SOUND := preload("res://assets/audio/retriever_shake.tres")
 const PANT_SOUND := preload("res://assets/audio/retriever_pant.tres")
+const PADDLE_WASH := preload("res://assets/audio/retriever_paddle.tres")
+const TREAD_EFFORT := .24
+const TREAD_RATE := 1.03
+const PADDLE_WASH_PHASE := .22
 const PAW_HEIGHT := .032
 const TOUCHDOWN_POSE := .84
 const TAIL_AT := Vector3(0,.536,.350)
@@ -78,6 +82,8 @@ var paddling := 0.0
 var fore_float := 0.0
 var hind_float := 0.0
 var paddle_phase := 0.0
+var swim_turn := 0.0
+var paddle_voice: AudioStreamPlayer3D
 var last_water_phase := 0.0
 var trot_blend := 0.0
 var departure := 0.0
@@ -148,6 +154,13 @@ func build_model() -> void:
  pant_voice.unit_size = 1.05
  pant_voice.position = Vector3(0.,-.022,-.141)
  head.add_child(pant_voice)
+ paddle_voice = AudioStreamPlayer3D.new()
+ paddle_voice.name = "PaddleWash"
+ paddle_voice.stream = PADDLE_WASH
+ paddle_voice.top_level = true
+ paddle_voice.max_distance = 4.5
+ paddle_voice.unit_size = .90
+ add_child(paddle_voice)
  scratch_voice = AudioStreamPlayer3D.new()
  scratch_voice.name = "CoatScratch"
  scratch_voice.stream = SCRATCH_SOUND
@@ -538,10 +551,14 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  last_yaw = yaw
  var afloat := float_weight()
  var head_float := smoothstep(0.,1.,fore_float)
- paddling = move_toward(paddling,swim_pose.y if swimming else 0.0,delta*(5.0 if swimming else 2.8))
+ swim_turn = move_toward(swim_turn,clampf(turn_rate/2.75,-1.,1.) if swimming else 0.,delta*4.)
+ var drive := maxf(swim_pose.y,.44*absf(swim_turn)) if swimming else 0.
+ paddling = move_toward(paddling,drive,delta*(5.0 if swimming else 2.8))
+ var paddle_advance := 0.0
  if swimming:
-  var advance := swim_pose.x-last_water_phase
-  paddle_phase = fposmod(paddle_phase+(swim_pose.x if advance<0. else advance),1.)
+  paddle_advance = swim_pose.x-last_water_phase
+  if paddle_advance<0.:paddle_advance=swim_pose.x
+  paddle_phase = fposmod(paddle_phase+paddle_advance,1.)
   last_water_phase = swim_pose.x
  elif afloat>0.:
   paddle_phase = fposmod(paddle_phase+delta*2.3*paddling,1.)
@@ -718,7 +735,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.position.y += .008*cos(swim_angle*2.0)*paddling*afloat
  body.rotation.x = lerpf(body.rotation.x,.10+.026*sin(swim_angle*2.0)*paddling,afloat)
  body.rotation.x += .064*wading*(1.-afloat)+.15*maxf(0.,hind_float-fore_float)
- body.rotation.z = lerpf(body.rotation.z,.02*sin(swim_angle)*paddling,afloat)
+ body.rotation.z = lerpf(body.rotation.z,.02*sin(swim_angle)*paddling+.082*swim_turn,afloat)
  body.position += Vector3(0,-.045,-.031)*reach_water
  body.rotation.x -= .17*reach_water
  # The forelegs reach before the chest settles, then the hocks fold under the hips.
@@ -786,8 +803,8 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   lap_clock = 0.
  tail_lift = move_toward(tail_lift,maxf(stride,maxf(bow,bark)),delta*3.5)
  var wag := (.033+.14*tail_lift+.24*bow+.14*bark)*(1.0-.77*sit)
- _pose_tail(wag*(1.-.92*hips_down),-.09*bark+.055*sniff+.14*paddling-.46*bow,
-  -.083*turn_rate*stride,maxf(sit,.89*hips_down))
+ _pose_tail(wag*(1.-.92*hips_down)*(1.-.86*afloat),-.09*bark+.055*sniff+.14*paddling-.46*bow,
+  -.083*turn_rate*stride*(1.-afloat)-.14*swim_turn*afloat,maxf(sit,.89*hips_down))
  if shake_remaining>0.0:
   _pose_shake(prior_shake,shake_age)
  for leg in legs:
@@ -809,6 +826,18 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
     _sound_paw(leg,was_standing,stride)
  _sync_control_bones()
+ if swimming and fore_float>.52:_sound_paddle(paddle_advance,drive)
+
+func _sound_paddle(advance: float, effort: float) -> void:
+ if advance<=0. or advance>.40 or effort<.38:return
+ var phase := 2.*(paddle_phase-PADDLE_WASH_PHASE)
+ var stroke := floori(phase)
+ if stroke==floori(phase-2.*advance):return
+ var paw: Node3D = legs[posmod(stroke,2)].paw
+ paddle_voice.global_position = paw.to_global(Vector3(0,.045,-.038))
+ paddle_voice.pitch_scale = lerpf(.91,1.08,effort)
+ paddle_voice.volume_db = lerpf(-31.,-16.,effort)
+ paddle_voice.play()
 
 func _place_scratch_paw(leg: Dictionary, lift: float, prior: float) -> void:
  var pad := to_local(scratch_pad)
@@ -1194,7 +1223,9 @@ func _place_ground_paw(leg: Dictionary, velocity: Vector3, turn_rate: float, spe
 
 
 func _stroke_phase(leg: Dictionary) -> float:
- return fposmod(paddle_phase+(.5 if leg.side>0. else 0.)+(.30 if leg.rear else 0.),1.)
+ # Left fore, left hind, right fore, right hind. The short hind push
+ # finishes before the diagonally opposite foreleg takes over.
+ return fposmod(paddle_phase+(.5 if leg.side>0. else 0.)+(.71 if leg.rear else 0.),1.)
 
 
 func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: bool, grip: float,
@@ -1216,22 +1247,30 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
  else:
   leg.contact = Vector3.INF
  leg.stance = stance and water<.70
+ var paw_roll := 0.
+ var wrist_fold := 0.
  if water>0.:
-  # The forepaw sweeps down and back, then flexes at the wrist on recovery.
-  # A shorter rear stroke overlaps the push from the opposite forepaw.
+  # Short, fast power strokes alternate with the longer folded recovery.
   var stroke := _stroke_phase(leg)
-  var drive := smoothstep(0.,.56,stroke)
-  var recover := smoothstep(.56,1.,stroke)
+  var power_end := .20 if leg.rear else .34
+  var drive := smoothstep(0.,power_end,stroke)
+  var recover := smoothstep(power_end,1.,stroke)
   var sweep := -1.+2.*drive-2.*recover
   var push := sin(PI*drive)
-  var lift := sin(PI*recover)
+  var lift := smoothstep(0.,.31,recover)*(1.-smoothstep(.55,1.,recover))
+  var side: float = leg.side
+  var outside := side*swim_turn
+  var stroke_effort := paddling*(1.+.30*outside)
   var paddle: Vector3 = leg.rest
-  paddle.y = .117+(.050*lift-.048*push)*paddling
-  paddle.z += (.036 if leg.rear else -.012)+sweep*(.078 if leg.rear else .119)*paddling
+  paddle.x += side*(.010+.032*maxf(0.,outside))*push*stroke_effort
+  paddle.y = .117+((.057 if leg.rear else .105)*lift-(.044 if leg.rear else .085)*push)*stroke_effort
+  paddle.z += (.036 if leg.rear else -.026)+sweep*(.087 if leg.rear else .151)*stroke_effort
   target = target.lerp(paddle,water)
-  pitch = lerpf(pitch,.26+(.51*push-.62*lift)*paddling,water)
+  pitch = lerpf(pitch,.12+(.56*push-.78*lift)*stroke_effort,water)
   normal = normal.lerp(Vector3.UP,water).normalized()
-  flex = lerpf(flex,lift*paddling,water)
+  flex = lerpf(flex,lift*stroke_effort,water)
+  paw_roll = side*.47*lift*stroke_effort*water
+  wrist_fold = -(.41 if leg.rear else .79)*lift*stroke_effort*water
   track *= 1.-water
   if floor_probe.is_valid():
    var point := to_global(target)
@@ -1253,7 +1292,7 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
   # phase or a jump in bed height must not move the pad instantaneously.
   var next := (to_global(target)-origin)/world_scale
   target = to_local(origin+prior.move_toward(next,delta*2.85)*world_scale)
- _pose_leg(leg,target,pitch,normal,flex,track)
+ _pose_leg(leg,target,pitch,normal,flex,track,paw_roll,wrist_fold)
  leg.last_pad = (leg.paw.global_position-origin)/world_scale if delta>0. else Vector3.INF
 
 func release_footholds() -> void:
@@ -1284,6 +1323,8 @@ func release_footholds() -> void:
  fore_float = 0.0
  hind_float = 0.0
  paddle_phase = 0.0
+ swim_turn = 0.0
+ if paddle_voice:paddle_voice.stop()
  last_water_phase = 0.0
  wet = false
  _stop_shake()
@@ -1343,7 +1384,8 @@ func _sync_control_bones() -> void:
   limb_skeleton.set_bone_pose_position(index,controls[index].position)
   limb_skeleton.set_bone_pose_rotation(index,controls[index].quaternion)
 
-func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, flex: float, track := 0.) -> void:
+func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, flex: float,
+               track := 0., paw_roll := 0., wrist_fold := 0.) -> void:
  if not leg.rear:
   var index: int = leg.girdle-LEFT_SCAPULA
   var blade := controls[leg.girdle]
@@ -1360,12 +1402,12 @@ func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, 
   blade.rotation.x += .33*bow
  var back := Vector3.BACK.slide(normal).normalized()
  var support_frame := Basis(normal.cross(back),normal,back)
- var paw_frame := support_frame*Basis(Vector3.RIGHT,-pitch)
+ var paw_frame := support_frame*Basis(Vector3.RIGHT,-pitch)*Basis(Vector3.FORWARD,paw_roll)
  if not leg.rear and bow_phase>0.:
   paw_frame *= Basis(Vector3.UP,-.15*float(leg.side)*smoothstep(.04,.70,bow_phase))
  # Fold the wrist under the forearm as the paw leaves the ground.
  # The hock straightens behind the hip before the leg comes through.
- var ankle_pitch := -pitch*.46+(.26 if leg.rear else .43)*flex
+ var ankle_pitch := -pitch*.46+(.26 if leg.rear else .43)*flex+wrist_fold
  if track>0.:
   var behind := smoothstep(.075,.245,target.z-leg.rest.z)
   ankle_pitch -= track*((.94 if leg.rear else 1.16)*behind+.72*flex)

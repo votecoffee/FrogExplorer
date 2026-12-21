@@ -134,6 +134,24 @@ def save_retriever_shake():
     write_native_stream("retriever_shake.tres", pcm16(duration, sample))
 
 
+def save_retriever_paddle():
+    """Synthesize a low, short rush of water from a swimming paw."""
+    noise = random.Random(714)
+    fast = slow = 0.0
+    duration = .151
+
+    def sample(t):
+        nonlocal fast, slow
+        white = noise.uniform(-1., 1.)
+        fast += .21 * (white - fast)
+        slow += .039 * (white - slow)
+        push = math.sin(math.pi * t / duration) ** 2.3
+        eddy = math.exp(-((t - .067) / .030) ** 2) * math.sin(math.tau * 78. * t)
+        return (.82 * (fast - slow) + .075 * eddy) * push
+
+    write_native_stream("retriever_paddle.tres", pcm16(duration, sample))
+
+
 def save_retriever_scratch():
     """Synthesize one soft scrape of claws through the neck ruff."""
     noise = random.Random(552)
@@ -316,6 +334,7 @@ def main():
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
     mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
     mode.add_argument("--retriever-pant", action="store_true", help="Generate only the golden retriever's panting breath.")
+    mode.add_argument("--retriever-paddle", action="store_true", help="Generate only the retriever's swimming water sound.")
     mode.add_argument("--retriever-scratch", action="store_true", help="Generate only the retriever's coat scratch.")
     mode.add_argument("--turtle-pondweed-bite", action="store_true", help="Generate only the turtle's pondweed bite.")
     mode.add_argument("--opossum-hiss", action="store_true", help="Generate only the opossum's hiss.")
@@ -334,6 +353,9 @@ def main():
         return
     if args.retriever_pant:
         save_retriever_pant()
+        return
+    if args.retriever_paddle:
+        save_retriever_paddle()
         return
     if args.retriever_scratch:
         save_retriever_scratch()
@@ -368,6 +390,7 @@ def main():
         save_retriever_bark()
         save_retriever_shake()
         save_retriever_pant()
+        save_retriever_paddle()
         save_retriever_scratch()
         save_turtle_pondweed_bite()
         save_opossum_hiss()

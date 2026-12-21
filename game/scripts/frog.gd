@@ -555,6 +555,13 @@ func _swim_animation(displacement:Vector3,planar_input:bool,depth_input:bool,del
  var kick_step=displacement if planar_input else Vector3.UP*displacement.y
  if not depth_input:kick_step.y=0.0
  var distance=kick_step.length()/metrics.factor
+ if animal_avatar and animal_avatar.animal is Wildlife.Retriever:
+  var cruise: float = float(tuning.get("speed",FrogBodyMetrics.SWIM_SPEED))*metrics.factor
+  var advance := clampf(Vector2(kick_step.x,kick_step.z).length()/(delta*cruise),0.,1.)
+  swim_kick_power=lerpf(Wildlife.Retriever.TREAD_EFFORT,1.,advance)
+  var cycle_rate := lerpf(Wildlife.Retriever.TREAD_RATE,cruise/(metrics.factor*float(tuning.get("cycle",SWIM_CYCLE_DISTANCE))),advance)
+  _sample_swim(swim_phase+minf(cycle_rate,SWIM_MAX_CYCLES_PER_SECOND)*delta)
+  return
  if distance>SWIM_STOP_SPEED*delta:
   var cycle_distance := float(tuning.get("cycle",SWIM_CYCLE_DISTANCE))
   var cycles=minf(distance/cycle_distance,SWIM_MAX_CYCLES_PER_SECOND*delta)

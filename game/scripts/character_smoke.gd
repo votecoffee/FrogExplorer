@@ -2232,6 +2232,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  key(KEY_W,false)
  check(dog.sit_blend<.05,"The retriever rises promptly when movement resumes")
  await check_retriever_shore(pilot,dog)
+ await check_retriever_paddle(pilot,dog)
  await check_retriever_drink(pilot,dog)
 
 
@@ -2288,6 +2289,64 @@ func check_retriever_shore(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) 
  check(muzzle_gap>.005,"The retriever keeps its muzzle clear through both crossings (minimum %.3f m)"%muzzle_gap)
  check(started_stroke,"The retriever starts the front paddle while the hindquarters still have support")
  check(held_bank and returned_to_land,"The retriever braces a forepaw on the bank before the hind legs regain support")
+
+
+func check_retriever_paddle(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ var world := pilot.woodland
+ var surface := world.water_level_at(0.,0.)
+ var start := Vector3(0.,surface-.091,0.)
+ pilot.reset_position(start)
+ pilot.heading=0.
+ pilot.visual_root.basis=Basis.IDENTITY
+ await wait(.42)
+ var origin := pilot.position
+ var initial_phase: float = pilot.swim_phase
+ var fore := Vector2(INF,-INF)
+ var nose := INF
+ for tick in 74:
+  await physics_frame
+  var paw: Node3D = dog.legs[0].paw
+  fore=Vector2(minf(fore.x,paw.position.z),maxf(fore.y,paw.position.z))
+  nose=minf(nose,dog.head.to_global(Vector3(0.,-.032,-.127)).y-surface)
+ var drift := Vector2(pilot.position.x-origin.x,pilot.position.z-origin.z).length()
+ check(pilot.mode=="SWIM" and fore.y-fore.x>.050 and pilot.swim_phase>initial_phase+.85 and drift<.018 and nose>.005,
+  "The stopped retriever treads quietly with its nose above water (%.3f m paw travel, %.3f m drift)"%[fore.y-fore.x,drift])
+ var recover_roll := 0.
+ var power_roll := 0.
+ var wash := CallPlayback.new(dog.paddle_voice)
+ var heard_while_swimming := false
+ var asymmetric := true
+ var narrowest_difference := INF
+ for turn in [-1.90,1.90]:
+  pilot.reset_position(start)
+  pilot.heading=0.
+  pilot.visual_root.basis=Basis.IDENTITY
+  await wait(.36)
+  var range_left := Vector2(INF,-INF)
+  var range_right := Vector2(INF,-INF)
+  for tick in 112:
+   pilot.controls.remote_velocity=Vector4(.48,0.,0.,turn)
+   pilot.controls.velocity_until=Time.get_ticks_msec()/1000.+1.
+   await physics_frame
+   if tick<27:continue
+   var left: Node3D = dog.legs[0].paw
+   var right: Node3D = dog.legs[1].paw
+   var phase := dog._stroke_phase(dog.legs[0])
+   if phase<.31:power_roll=maxf(power_roll,absf(left.basis.x.y))
+   if phase>.57 and phase<.81:recover_roll=maxf(recover_roll,absf(left.basis.x.y))
+   range_left=Vector2(minf(range_left.x,left.position.z),maxf(range_left.y,left.position.z))
+   range_right=Vector2(minf(range_right.x,right.position.z),maxf(range_right.y,right.position.z))
+   heard_while_swimming=heard_while_swimming or wash.observed()
+  pilot.controls.neutralize()
+  var advantage := signf(turn)*((range_right.y-range_right.x)-(range_left.y-range_left.x))
+  asymmetric=asymmetric and pilot.mode=="SWIM" and advantage>.033
+  narrowest_difference=minf(narrowest_difference,advantage)
+ check(asymmetric,"The retriever lengthens its outside forepaw stroke in both turns (minimum %.3f m)"%narrowest_difference)
+ check(recover_roll>power_roll+.11,"The retriever rolls the forepaw edgewise during recovery")
+ var wave := dog.paddle_voice.stream as AudioStreamWAV
+ check(heard_while_swimming and wash.played() and wave.data.count(0)<wave.data.size(),
+  "A powered stroke plays a soft water rush from the forepaw")
+ pilot.reset_position()
 
 
 func check_retriever_drink(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:

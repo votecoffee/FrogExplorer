@@ -284,7 +284,10 @@ play bow, sit, lie-down, and scratch. To scratch, the dog settles onto one
 haunch, rakes the fur below its ear with a hind paw, and replants it before moving.
 As it speeds up, the four-beat walk opens into a longer trot with diagonal
 paws landing together. It takes a short finishing step when you stop mid-stride.
-It can also jump and paddle at the water's surface.
+It can also jump and paddle at the water's surface. In deep water it keeps
+treading when you release movement. Steer to lengthen the outside strokes.
+The forepaws fold inward on recovery, and stronger strokes make a soft rush
+of water.
 Birds take off under their own power with **X / Space**, **1**, **LT** in ride
 mode, or **Take off** in the **Rides & size** menu. Steer with the left stick or
 movement keys and use the right stick up/down or **I / K** to change altitude.

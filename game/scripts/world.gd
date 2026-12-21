@@ -1075,6 +1075,8 @@ func _swim_wake_step(frog,depth:float,previous_phase:float):
  if stroke==floori((previous_phase-POND_SWIM_KICK_PHASE)*strokes_per_cycle):return
  var fade=1.0-smoothstep(.09,.18,depth)
  var strength=lerpf(.24,.42,frog.swim_kick_power)*fade
+ if frog.animal_avatar and frog.animal_avatar.profile.id==&"GoldenRetriever":
+  strength*=lerpf(.40,1.,smoothstep(.22,.64,frog.swim_kick_power))
  var radius_scale=clampf(sqrt(frog.metrics.factor),.5,2.5)
  # Waterfowl and muskrats alternate feet. Frogs and turtles leave paired wakes at the rear.
  var points: PackedVector3Array=frog.swim_wake_feet()
