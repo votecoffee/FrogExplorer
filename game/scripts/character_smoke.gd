@@ -2480,14 +2480,7 @@ func check_retriever(pilot: FrogPilot) -> void:
  check(await observe_wildlife_call(pilot,func():return dog.jaw.rotation.x<-.20),
   "V triggers the retriever's bark and opens its jaw")
  await wait(.06)
- key(KEY_F);key(KEY_F,false)
- await wait(.19)
- var first_sweep := dog.head.rotation.y
- check(dog.head.rotation.x<-.18 and dog.neck.rotation.x<-.17 and dog.jaw.rotation.x>-.04
-  and pilot.fly_target()==-1,"The retriever lowers its neck and closes its jaw to sniff")
- await wait(.13)
- check(first_sweep-dog.head.rotation.y>.20,"The retriever sweeps its nose back across the scent")
- await wait(.18)
+ await check_retriever_sniff(pilot,dog)
  key(KEY_G);key(KEY_G,false)
  await wait(.30)
  check(dog.body.rotation.x<-.23,"G lowers the retriever's chest in a play bow")
@@ -2586,6 +2579,67 @@ func check_retriever(pilot: FrogPilot) -> void:
  await check_retriever_shore(pilot,dog)
  await check_retriever_paddle(pilot,dog)
  await check_retriever_drink(pilot,dog)
+
+
+func check_retriever_sniff(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ var voice := dog.sniff_voice
+ var scale := dog.global_basis.y.length()
+ var height := dog.head.to_global(dog.SNIFF_NOSE).y
+ var pads := PackedVector3Array()
+ for leg in dog.legs:pads.append(leg.paw.global_position)
+ var clearance := Vector2(INF,-INF)
+ var horizontal := Vector2(INF,-INF)
+ var slip := 0.
+ var searches := false
+ var jaw_shut := true
+ var supported := true
+ var breaths := 0
+ var pitch := voice.pitch_scale
+ var meals := int(pilot.meals.get(&"GoldenRetriever",0))
+ key(KEY_F);key(KEY_F,false)
+ for tick in 122:
+  await physics_frame
+  if voice.playing and not is_equal_approx(pitch,voice.pitch_scale):
+   breaths += 1
+   pitch = voice.pitch_scale
+  if dog.sniff_blend<.98:continue
+  searches = searches or pilot.action_name=="Wildlife_Sniff"
+  var tip := dog.head.to_global(dog.SNIFF_NOSE)
+  var floor := pilot._animal_floor(tip,scale)
+  if not floor.is_empty():
+   var gap: float = (tip.y-floor.position.y)/scale
+   clearance.x = minf(clearance.x,gap)
+   clearance.y = maxf(clearance.y,gap)
+  var side := dog.to_local(tip).x
+  horizontal.x = minf(horizontal.x,side)
+  horizontal.y = maxf(horizontal.y,side)
+  for i in pads.size():
+   slip = maxf(slip,pads[i].distance_to(dog.legs[i].paw.global_position))
+   supported = supported and dog.legs[i].stance
+  jaw_shut = jaw_shut and absf(dog.jaw.rotation.x)<.015
+ check(searches and jaw_shut and clearance.x>.016 and clearance.y<.12 and horizontal.y-horizontal.x>.13,
+  "F on dry ground sweeps the retriever's closed muzzle above the trail (%.3f to %.3f m clearance, %.3f m sweep)"%
+  [clearance.x,clearance.y,horizontal.y-horizontal.x])
+ check(supported and slip<.018 and dog.sniff_blend==0. and absf(dog.head.to_global(dog.SNIFF_NOSE).y-height)<.035,
+  "The retriever plants all four paws and raises its head again (%.3f m paw drift)"%slip)
+ check(int(pilot.meals.get(&"GoldenRetriever",0))==meals and pilot.food_index<0,
+  "Searching an empty patch leaves the biscuit score unchanged")
+ var samples := (voice.stream as AudioStreamWAV).data
+ var peak := 0
+ for i in range(0,samples.size(),2):peak=maxi(peak,absi(samples.decode_s16(i)))
+ check(breaths==dog.SNIFF_BEATS.size() and peak>1000,
+  "The retriever sounds five distinct nasal breaths during the ground sweep (%d played)"%breaths)
+ var interrupted := CallPlayback.new(voice)
+ var origin := pilot.global_position
+ key(KEY_F);key(KEY_F,false)
+ for tick in 8:await physics_frame
+ key(KEY_W)
+ for tick in 22:await physics_frame
+ key(KEY_W,false)
+ check(pilot.global_position.distance_to(origin)>.024 and dog.sniff_blend==0. and not interrupted.played(),
+  "Moving interrupts the sniff before the first breath and resumes the walk")
+ pilot.reset_position()
+ await wait(.22)
 
 
 func check_retriever_back_up(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
@@ -3274,7 +3328,7 @@ func check_retriever_footfalls(dog: FrogPilot.Wildlife.Retriever) -> void:
  check(breaths>=2,"The retriever sounds each breath with the panting cycle")
  var early_breath := Vector2(dog.pant_voice.pitch_scale,dog.pant_voice.volume_db)
  var actions_interrupt := true
- for action in ["Wildlife_Call","Wildlife_Feed","Wildlife_Biscuit"]:
+ for action in ["Wildlife_Call","Wildlife_Sniff","Wildlife_Biscuit"]:
   dog.pose(1.0/60.0,Vector3.ZERO,false,false,action,.35,Vector3.ZERO)
   actions_interrupt = actions_interrupt and not dog.pant_voice.playing
   dog.pose(1.0/60.0,Vector3.ZERO,false,false,"",0.,Vector3.ZERO)

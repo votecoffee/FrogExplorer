@@ -8,6 +8,11 @@ const BISCUIT_DURATION := .90
 const BISCUIT_CENTER := Vector3(0,.022,0)
 # Front lip of the scanned muzzle in the skull's bind frame.
 const BISCUIT_MOUTH := Vector3(-.012,.009,-.247)
+const SNIFF_DURATION := 1.88
+const SNIFF_RECOVERY := .29
+const SNIFF_NOSE := Vector3(-.013,.032,-.254)
+const SNIFF_BEATS := [.43,.62,.81,1.17,1.36]
+const SNIFF_SOUND := preload("res://assets/audio/retriever_sniff.tres")
 const PLAY_DURATION := .90
 const BOW_RECOVERY := .24
 const SIT_DURATION := 1.75
@@ -122,6 +127,9 @@ var pant_voice: AudioStreamPlayer3D
 var tail_lift := 0.0
 var biscuit_target := Vector3.INF
 var biscuit_taken := false
+var sniff_blend := 0.
+var sniff_time := 0.
+var sniff_voice: AudioStreamPlayer3D
 var drink_target := Vector3.INF
 var drink_blend := 0.0
 var lap_clock := 0.0
@@ -167,6 +175,13 @@ func build_model() -> void:
  pant_voice.unit_size = 1.05
  pant_voice.position = Vector3(0.,-.022,-.141)
  head.add_child(pant_voice)
+ sniff_voice = AudioStreamPlayer3D.new()
+ sniff_voice.name = "GroundSniff"
+ sniff_voice.stream = SNIFF_SOUND
+ sniff_voice.position = SNIFF_NOSE
+ sniff_voice.max_distance = 4.
+ sniff_voice.unit_size = .85
+ head.add_child(sniff_voice)
  paddle_voice = AudioStreamPlayer3D.new()
  paddle_voice.name = "PaddleWash"
  paddle_voice.stream = PADDLE_WASH
@@ -183,7 +198,7 @@ func build_model() -> void:
  scratch_voice.volume_db = -12.
  add_child(scratch_voice)
  _build_drinking_tongue()
- _pose_head(0.0,0.0,0.0,0.0)
+ _pose_head(0.,0.,0.)
  _pose_tail(0.0,0.0,0.0)
  _sync_control_bones()
 
@@ -584,6 +599,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   lap_clock = 0.
   scratch_blend = 0.
   scratch_time = 0.
+  sniff_blend = 0.
+  sniff_time = 0.
+  sniff_voice.stop()
  if swimming:
   wet = true
  if not swimming and (jump_sample>0.0 or (jumping and afloat<=0.)):
@@ -665,6 +683,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   not swimming and afloat<.015 and step_speed<.075 and sit_blend<=0. and down_blend<=0.)
  drink_blend = move_toward(drink_blend,float(drinking),delta/(.48 if drinking else DRINK_RECOVERY))
  var reach_water := smoothstep(0.,1.,drink_blend)
+ var sniffing := action=="Wildlife_Sniff" and remaining>SNIFF_RECOVERY and dry_ground and (
+  not swimming and afloat<.015 and step_speed<.075 and sit_blend<=0. and down_blend<=0.)
+ sniff_blend = move_toward(sniff_blend,float(sniffing),delta/(.39 if sniffing else SNIFF_RECOVERY))
+ var sniff := smoothstep(0.,1.,sniff_blend)
  var sit := smoothstep(.04,.98,sit_blend)
  var brace := sin(sit*PI)
  # Lead with the muzzle and shoulders, then extend the hips.
@@ -695,7 +717,6 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   if step_speed>=.025:advance += .12*maxf(0.,previous_trot-trot_blend)
   gait = fposmod(gait+TAU*advance*(1.-afloat),TAU)
  var bark := 0.0
- var sniff := 0.0
  var search := 0.0
  var bite := 0.
  var aiming_biscuit := action=="Wildlife_Biscuit" and remaining>0. and biscuit_target.is_finite() and not swimming
@@ -717,10 +738,6 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    "Wildlife_Biscuit":
     search = 1.-clampf(remaining/BISCUIT_DURATION,0.,1.)
     bite = smoothstep(.0,.43,search)*(1.-smoothstep(.55,1.,search))
-   "Wildlife_Feed":
-    search = 1.0-clampf(remaining/CALL_DURATION,0.0,1.0)
-    sniff = smoothstep(0.0,.20,search)*(1.0-smoothstep(.76,1.0,search))
- sniff *= 1.0-.56*stride if not swimming else 0.0
  # The chest rises during the intake and the jaw eases open on the release.
  var breath_allowed := not swimming and head_float<.03 and shake_remaining<=0. and bow<.08 and chin_rest<.78 and (
   remaining<=0. or action in ["Wildlife_Sit","Wildlife_Down"])
@@ -731,14 +748,15 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  var attend := smoothstep(1.6,2.1,listen)*(1.0-smoothstep(3.1,3.9,listen))
  attend -= .8*smoothstep(6.8,7.5,listen)*(1.0-smoothstep(8.8,9.6,listen))
  var swim_angle := paddle_phase*TAU
- body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride)-.041*sniff)
+ body.position = TORSO_AT+Vector3.UP*(.004*sin(clock*5.0)*(1.0-stride))
+ body.position += Vector3(0,-.070,-.048)*sniff
  # Keep the limbs flexed enough to absorb the roll without pulling the pads up.
  body.position.y -= .040*shake_brace
  # Pitch around the hips, keeping the pelvis over the two supporting pads.
  body.position += Vector3(0,-.087,-.061)*bow
  # Each diagonal yields under the load, then pushes up into the handoff.
  body.position.y -= extension*(.026-.004*cos(2.*gait))*(1.-afloat)
- body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.12*sniff
+ body.rotation.x = -.54*bow+.013*cos(gait*2.0)*stride-.15*sniff
  # Load the hindquarters during the shorter backward steps.
  body.position += Vector3(0,-.019,.030)*backing
  body.rotation.x += .049*backing
@@ -787,7 +805,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  pelvis.rotation.x += .15*hips_down
  neck.position = NECK_AT-TORSO_AT+Vector3(0,.029,-.012)*sit
  neck.position += Vector3(0,-.015,-.035)*bow
- _pose_head(bark,sniff,bow,stride,search)
+ _pose_head(bark,bow,stride)
  if bite>0.:
   neck.rotation.x -= .97*bite
   head.rotation.x = lerpf(head.rotation.x,.18,bite)
@@ -826,6 +844,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  head.rotation.z += .26*scratch_weight
  head.rotation.y -= .24*scratch_weight
  ears[0].rotation.z -= .13*scratch_weight
+ _pose_ground_sniff(delta,sniff,sniffing,floor_probe)
  if aiming_biscuit:_pose_biscuit(search)
  if reach_water>0. and drink_target.is_finite():
   _pose_lap(delta,reach_water,drinking)
@@ -856,7 +875,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
    if dry_ground and weight<=.01 and wading<=.01 and step_speed>.11:
     _sound_paw(leg,was_standing,stride*(1.-.29*backing))
  var head_supported := chin_rest>0. and dry_ground and floor_probe.is_valid() and _pose_chin_rest(chin_rest,floor_probe)
- _sync_control_bones(chin_rest if head_supported else 0.)
+ _sync_control_bones(chin_rest if head_supported else .86*sniff)
  if swimming and fore_float>.52:_sound_paddle(paddle_advance,drive)
 
 func _sound_paddle(advance: float, effort: float) -> void:
@@ -963,7 +982,7 @@ func _pose_biscuit(progress: float) -> void:
   chew = .145*envelope*pow(sin(TAU*4.7*progress),2.)
  jaw.rotation.x = -.19*gape-chew
 
-func _aim_muzzle(point: Vector3, weight: float) -> void:
+func _aim_muzzle(point: Vector3, weight: float, muzzle_point := BISCUIT_MOUTH) -> void:
  # Flex lower in the neck so the skull can nod without pulling the ruff down.
  var joint_shift := Vector3(0,-.056,-.052)
  var chest_joint := neck.position+joint_shift
@@ -971,17 +990,47 @@ func _aim_muzzle(point: Vector3, weight: float) -> void:
  var reach := body.to_local(point)-chest_joint
  var axis := reach.normalized() if reach.length_squared()>.000001 else Vector3.FORWARD
  var upper := to_skull.length()
- var lower := BISCUIT_MOUTH.length()
+ var lower := muzzle_point.length()
  var extend := minf(maxf(reach.length()-upper-lower+.006,0.),.067)
  var span := clampf(reach.length()-extend,absf(upper-lower)+.001,upper+lower-.001)
  var along := (upper*upper-lower*lower+span*span)/(2.*span)
  var bend := Vector3.RIGHT.cross(axis).normalized()
  var skull := axis*along+bend*sqrt(maxf(0.,upper*upper-along*along))
  var neck_pose := Quaternion(to_skull.normalized(),skull.normalized())
- var muzzle_pose := Quaternion(BISCUIT_MOUTH.normalized(),(axis*span-skull).normalized())
+ var muzzle_pose := Quaternion(muzzle_point.normalized(),(axis*span-skull).normalized())
  neck.position = neck.position.lerp(chest_joint+axis*extend-neck_pose*joint_shift,weight)
  neck.quaternion = neck.quaternion.slerp(neck_pose,weight)
  head.quaternion = head.quaternion.slerp(neck.quaternion.inverse()*muzzle_pose,weight)
+
+func _pose_ground_sniff(delta: float, weight: float, sniffing: bool, floor_probe: Callable) -> void:
+ if not sniffing and sniff_voice.playing:sniff_voice.stop()
+ if weight<=0.:
+  sniff_time = 0.
+  return
+ var prior := sniff_time
+ if sniffing:sniff_time += delta
+ # Pause on either side of the sweep for a short burst of sniffs.
+ var sweep := lerpf(-.09,.105,smoothstep(.65,1.15,sniff_time))
+ var pulse := 0.
+ for index in SNIFF_BEATS.size():
+  var beat: float = SNIFF_BEATS[index]
+  var age := sniff_time-beat
+  pulse += smoothstep(0.,.036,age)*(1.-smoothstep(.043,.109,age))
+  if prior<beat and age>=0.:
+   sniff_voice.pitch_scale = [.96,1.035,1.07,.97,1.015][index]
+   sniff_voice.volume_db = -13.+float(index%3)*1.8
+   sniff_voice.play()
+ var sample := Vector3(sweep,0.,-.556-.009*pulse)
+ var ground := to_global(sample)
+ if floor_probe.is_valid():
+  var hit: Dictionary = floor_probe.call(ground,global_basis.y.length())
+  if not hit.is_empty():ground = hit.position
+ _aim_muzzle(ground+Vector3.UP*(.073-.008*pulse)*global_basis.y.length(),weight,SNIFF_NOSE)
+ jaw.rotation.x = lerpf(jaw.rotation.x,0.,weight)
+ for index in ears.size():
+  var side := -1. if index==0 else 1.
+  ears[index].rotation.x += .19*weight
+  ears[index].rotation.z += (side*.07+sweep*.5)*weight
 
 func _pose_lap(delta: float, reach: float, lapping: bool) -> void:
  var size := global_basis.y.length()
@@ -1083,7 +1132,7 @@ func _pose_bound(sample: float, airborne: bool, dry_ground: bool, floor_probe: C
  loin.rotation = Vector3(.14*gather-.13*push+.20*tuck-.047*reach+.11*compression,0,0)
  pelvis.rotation = Vector3(.07*gather-.11*push+.11*tuck-.05*reach+.04*compression,0,0)
  neck.position = NECK_AT-TORSO_AT
- _pose_head(0.0,0.0,0.0,0.0)
+ _pose_head(0.,0.,0.)
  head.rotation.x -= .61*body.rotation.x-.048*reach
  head.rotation.z = 0.0
  tail_lift = 1.0
@@ -1353,6 +1402,9 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
 func release_footholds() -> void:
  biscuit_target = Vector3.INF
  biscuit_taken = false
+ sniff_blend = 0.
+ sniff_time = 0.
+ sniff_voice.stop()
  drink_target = Vector3.INF
  drink_blend = 0.
  lap_clock = 0.
@@ -1399,17 +1451,14 @@ func release_footholds() -> void:
   leg.landing = Vector3.INF
   leg.last_pad = Vector3.INF
 
-func _pose_head(bark: float, sniff: float, bow: float, stride: float, search: float = 0.0) -> void:
- var sweep := sin(TAU*(search-.11))*sniff
- var breath := sin(5.0*TAU*search*CALL_DURATION)*sniff
- neck.rotation = Vector3(-.53*sniff+.055*bark-.36*bow,.18*sweep,.021*sweep)
- head.rotation.x = .15*bark-.44*sniff+(.92+.043*sin(8.*clock))*bow+.035*sin(gait)*stride+.024*breath
- head.rotation.y = .051*sin(clock*3.4)*(1.0-stride)*(1.0-sniff)+.21*sweep
- jaw.rotation.x = -.37*bark-.13*stride*(1.0-sniff)+.043*sniff-.13*bow
+func _pose_head(bark: float, bow: float, stride: float) -> void:
+ neck.rotation = Vector3(.055*bark-.36*bow,0.,0.)
+ head.rotation.x = .15*bark+(.92+.043*sin(8.*clock))*bow+.035*sin(gait)*stride
+ head.rotation.y = .051*sin(clock*3.4)*(1.0-stride)
+ jaw.rotation.x = -.37*bark-.13*stride-.13*bow
  for index in ears.size():
   var side := -1.0 if index==0 else 1.0
-  ears[index].rotation = Vector3(.11*stride*sin(gait+float(index)*.5)-.14*bark+.13*sniff,
-   side*.055*sweep,side*.11*stride*cos(gait)+.063*sweep)
+  ears[index].rotation = Vector3(.11*stride*sin(gait+float(index)*.5)-.14*bark,0.,side*.11*stride*cos(gait))
 
 func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
  # Shape the sweep in the dog's ground frame. The pelvis can turn through
@@ -1437,11 +1486,10 @@ func _pose_tail(wag: float, pitch: float, turn: float, sit := 0.0) -> void:
  # Flatten the long fringe as it takes weight, leaving the bones at length.
  limb_skeleton.set_bone_pose_scale(TAIL_BASE,Vector3(1.,squash,1.))
 
-func _sync_control_bones(chin_rest := 0.) -> void:
- # Give the coat over the lower neck part of the nod. Keep the skull
- # free to settle between the paws without creasing the withers.
- ruff_control.position = neck.position.lerp(NECK_AT-TORSO_AT+Vector3(0,-.051,-.053),.48*chin_rest)
- ruff_control.quaternion = neck.quaternion.slerp(Quaternion(Vector3.RIGHT,-.73),.57*chin_rest)
+func _sync_control_bones(low_head := 0.) -> void:
+ # Let the ruff follow less of the bend than the skull during a low reach.
+ ruff_control.position = neck.position.lerp(NECK_AT-TORSO_AT+Vector3(0,-.051,-.053),.48*low_head)
+ ruff_control.quaternion = neck.quaternion.slerp(Quaternion(Vector3.RIGHT,-.73),.57*low_head)
  for index in controls.size():
   limb_skeleton.set_bone_pose_position(index,controls[index].position)
   limb_skeleton.set_bone_pose_rotation(index,controls[index].quaternion)

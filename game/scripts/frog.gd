@@ -952,6 +952,9 @@ func request_action(action):
       dog.drink_target = water
       action_name="Wildlife_Drink"
       action_timer=Wildlife.Retriever.DRINK_DURATION
+     elif mode=="LAND":
+      action_name="Wildlife_Sniff"
+      action_timer=Wildlife.Retriever.SNIFF_DURATION
   return
  if action in ["catch_fly","croak","silly"]:_clear_jump()
  match action:
@@ -1393,7 +1396,7 @@ func _physics_process(delta):
  _resize_input(delta)
  var size=metrics.factor
  grab_cooldown=maxf(0,grab_cooldown-delta)
- var rising_to_feed: bool = retriever and action_name in ["Wildlife_Biscuit","Wildlife_Drink"] and animal_avatar.animal.sit_blend>0.
+ var rising_to_feed: bool = retriever and action_name in ["Wildlife_Biscuit","Wildlife_Drink","Wildlife_Sniff"] and animal_avatar.animal.sit_blend>0.
  if action_timer>0 and not rising_to_feed:
   var holds_bask: bool = painted_turtle and action_name=="Wildlife_Play" and (
    action_timer>Wildlife.TURTLE_BASK_EXIT and mode=="LAND" and is_on_floor())
@@ -1435,6 +1438,8 @@ func _physics_process(delta):
    animal_avatar.opossum_roll>.01 or animal_avatar.opossum_groom>0.):
    m=Vector2.ZERO;aux=Vector2.ZERO;remote=false
  if retriever and mode=="LAND":
+  if action_name=="Wildlife_Sniff" and wants_step:
+   action_timer=minf(action_timer,Wildlife.Retriever.SNIFF_RECOVERY)
   if action_name=="Wildlife_Down" and wants_step:
    action_timer=minf(action_timer,Wildlife.Retriever.DOWN_RECOVERY)
   if action_name=="Wildlife_Scratch" and wants_step:

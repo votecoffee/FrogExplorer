@@ -235,6 +235,9 @@ The original bark is reproducible with `python scripts/make_audio.py --retriever
 The recovery pant draws on [Barnabas Davoti's photograph of a panting golden retriever](https://unsplash.com/photos/a-golden-retriever-rests-panting-on-the-grass-RyUQxhzXx2s)
 and [measured canine airflow during exertion](https://pubmed.ncbi.nlm.nih.gov/7280382/).
 Run `python scripts/make_audio.py --retriever-pant` to rebuild the synthesized breath.
+The ground sniff uses [Mithul Varshan's photograph of a golden retriever scenting in grass](https://www.pexels.com/photo/a-golden-retriever-sniffing-on-a-grass-8023670/)
+and [Craven, Paterson and Settles' measurements of canine sniffing](https://doi.org/10.1098/rsif.2009.0490).
+Run `python scripts/make_audio.py --retriever-sniff` to rebuild the synthesized intake and release.
 The shorter hind strokes, forepaw recovery, and body alignment reference
 [Fish, DiNenno and Trail's underwater gait analysis](https://doi.org/10.1002/ar.24396)
 and this [underwater golden retriever photograph](https://www.veterinaryformula.com/blogs/news/the-17-best-swimming-dog-breeds).

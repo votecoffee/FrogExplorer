@@ -271,6 +271,26 @@ def save_retriever_pant():
     write_native_stream("retriever_pant.tres", pcm16(duration, sample))
 
 
+def save_retriever_sniff():
+    """Synthesize one quick nasal intake and a quieter release."""
+    noise = random.Random(942)
+    upper = lower = 0.0
+    duration = .137
+
+    def sample(t):
+        nonlocal upper, lower
+        white = noise.uniform(-1., 1.)
+        upper += .49 * (white - upper)
+        lower += .083 * (white - lower)
+        intake = math.exp(-((t - .033) / .016) ** 2)
+        release = math.exp(-((t - .099) / .022) ** 2)
+        fade = min(1., t / .010, (duration - t) / .019)
+        turbulence = .84 * (upper - lower) + .15 * (white - upper)
+        return fade * (intake * turbulence + release * (.19 * (upper - lower) + .07 * lower))
+
+    write_native_stream("retriever_sniff.tres", pcm16(duration, sample))
+
+
 def save_opossum_flank():
     """Synthesize a soft body contact followed by leaf litter settling."""
     noise = random.Random(823)
@@ -334,6 +354,7 @@ def main():
     mode.add_argument("--retriever-bark", action="store_true", help="Generate only the golden retriever's bark.")
     mode.add_argument("--retriever-shake", action="store_true", help="Generate only the golden retriever's wet coat shake.")
     mode.add_argument("--retriever-pant", action="store_true", help="Generate only the golden retriever's panting breath.")
+    mode.add_argument("--retriever-sniff", action="store_true", help="Generate only the golden retriever's ground sniff.")
     mode.add_argument("--retriever-paddle", action="store_true", help="Generate only the retriever's swimming water sound.")
     mode.add_argument("--retriever-scratch", action="store_true", help="Generate only the retriever's coat scratch.")
     mode.add_argument("--turtle-pondweed-bite", action="store_true", help="Generate only the turtle's pondweed bite.")
@@ -353,6 +374,9 @@ def main():
         return
     if args.retriever_pant:
         save_retriever_pant()
+        return
+    if args.retriever_sniff:
+        save_retriever_sniff()
         return
     if args.retriever_paddle:
         save_retriever_paddle()
@@ -390,6 +414,7 @@ def main():
         save_retriever_bark()
         save_retriever_shake()
         save_retriever_pant()
+        save_retriever_sniff()
         save_retriever_paddle()
         save_retriever_scratch()
         save_turtle_pondweed_bite()

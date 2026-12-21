@@ -313,6 +313,12 @@ to [the character smoke test](../game/scripts/character_smoke.gd).
   the picker labels the actions, and that selection restores correctly.
   Keep the raw roster entries and save IDs stable.
 
+On dry ground away from biscuits and drinking spots, **F / Y** makes the
+retriever plant its paws and sweep its closed muzzle close to the ground.
+It takes two short bursts of sniffs during the sweep. When the player moves,
+the retriever raises its head and resumes walking.
+[Golden retriever scenting in grass](https://www.pexels.com/photo/a-golden-retriever-sniffing-on-a-grass-8023670/).
+
 After a run, the retriever holds its mouth slightly open and pants. Each
 breath follows the chest and jaw, then slows and softens as the dog recovers.
 Barking, sniffing and feeding briefly interrupt the pant.
