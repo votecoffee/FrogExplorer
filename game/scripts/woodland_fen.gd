@@ -22,6 +22,7 @@ const MARL_RADII := Vector2(2.4,4.8)
 const CEDAR_CENTER := Vector2(.0,-34.1)
 const CEDAR_RADII := Vector2(2.9,4.4)
 const CEDAR_LITTER_BANK := Vector2(.014,.57)
+const CEDAR_SUNKEN_DEPTH := Vector2(.045,.118)
 const CEDAR_WINDFALLS := [
  {"label":"NurseCedar","start":Vector2(-2.74,-34.09),"end":Vector2(-1.02,-34.62),
   "radii":Vector2(.195,.112),"decay":.80,"seed":1849},
@@ -250,6 +251,7 @@ func _ready() -> void:
  _cedars(woods)
  _cedar_litter(woods)
  _cedar_windfalls(woods)
+ _cedar_pool_litter(woods)
  _plant_floor(marsh,woods)
 
 func _water() -> void:
@@ -284,7 +286,11 @@ func _water() -> void:
  water_material.shader = preload("res://shaders/water.gdshader")
  water_material.set_shader_parameter("pond_half_extent",half)
  water_material.set_shader_parameter("ripple_origin",center)
- water_material.set_shader_parameter("bed_depth",_depth_texture())
+ var textures := _water_textures()
+ water_material.set_shader_parameter("bed_depth",textures.depth)
+ water_material.set_shader_parameter("fen_cedar_mask",textures.cedar)
+ if floor_material is ShaderMaterial:
+  floor_material.set_shader_parameter("fen_cedar_mask",textures.cedar)
  water_material.set_shader_parameter("depth_range",DEPTH_RANGE)
  water_material.set_shader_parameter("wave_scale",.61)
  water_material.set_shader_parameter("wind_strength",.19)
@@ -297,9 +303,10 @@ func _water() -> void:
  sheet.material_override = water_material
  add_child(sheet)
 
-func _depth_texture() -> ImageTexture:
+func _water_textures() -> Dictionary:
  const SIZE := Vector2i(164,248)
  var depth := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
+ var cedar := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RG8)
  for row in SIZE.y:
   var z := AREA.position.y+(row+.5)/SIZE.y*AREA.size.y
   var axis := rill_axis(z)
@@ -307,18 +314,26 @@ func _depth_texture() -> ImageTexture:
   for column in SIZE.x:
    var point := Vector2(AREA.position.x+(column+.5)/SIZE.x*AREA.size.x,z)
    var side := (point.x-axis)*heading.y/RILL_WIDTH
-   var metres := 0.0
    var rill := _rill(point)
    var basins := _basins(point)
-   if minf(rill,minf(basins.x,basins.y))<=1.04:
+   var edge := minf(rill,minf(basins.x,basins.y))
+   var metres := 0.0
+   if edge<=1.12:
     var foot: Transform3D = terrain_at.call(point)
-    metres = maxf(0.0,grade(z)-foot.origin.y)
+    var bank := grade(z)-foot.origin.y
+    if edge<=1.04:
+     metres = maxf(0.0,bank)
+    # Map the wooded basin continuously across the seep. Store saturated
+    # ground separately so the water tint can persist beyond a muddy margin.
+    var wooded := smoothstep(-.10,.32,basins.x-basins.y)*(1.0-smoothstep(.83,1.12,basins.y))
+    var damp := wooded*smoothstep(-.178,.019,bank)
+    cedar.set_pixel(column,row,Color(wooded,damp,0.0,1.0))
    var seep := (1.0-smoothstep(.26,.92,rill))*smoothstep(.018,.085,metres)
    # Lateral position and heading extend across dry texels so sampling the
    # edge of a wet texel does not pull the current toward an unrelated angle.
    depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),
     clampf(.5+.5*side,0.0,1.0),.5+.5*heading.x,seep))
- return ImageTexture.create_from_image(depth)
+ return {"depth":ImageTexture.create_from_image(depth),"cedar":ImageTexture.create_from_image(cedar)}
 
 func _limestone_seep() -> void:
  var site := SEEP+Vector2(-.78,-.26)
@@ -785,6 +800,57 @@ func _under_cedar_windfall(pose: Transform3D) -> bool:
   if near.distance_squared_to(point)<pow(float(site.radii.x)+.065,2.0):
    return true
  return false
+
+func _cedar_pool_litter(woods: Node3D) -> void:
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.albedo_color = Color(.54,.45,.37)
+ skin.roughness = .81
+ var models: Array[ArrayMesh] = [CedarLitter.mesh(1,skin),CedarLitter.mesh(CedarLitter.BARK,skin)]
+ var bounds: Array[AABB] = [models[0].get_aabb(),models[1].get_aabb()]
+ var debris := cedar_pool_litter_placements(bounds)
+ var group := Node3D.new()
+ group.name = "SunkenCedarLitter"
+ woods.add_child(group)
+ for index in models.size():
+  var label := &"WaterloggedSprays" if index==0 else &"WaterloggedBark"
+  var batch: MultiMeshInstance3D = batch_at.call(group,label,models[index],debris[index])
+  if batch:
+   batch.visibility_range_end = 11.0
+   batch.visibility_range_end_margin = 1.5
+
+func cedar_pool_litter_placements(bounds: Array[AABB]) -> Array[Array]:
+ var random := RandomNumberGenerator.new()
+ random.seed = 674111
+ var pieces: Array[Array] = [[],[]]
+ for mound: Vector4 in MOUNDS:
+  var center := Vector2(mound.x,mound.y)
+  var count := 0
+  for attempt in 65:
+   var heading := Vector2.from_angle(random.randf_range(0.0,TAU))
+   var point := center+heading*mound.z*random.randf_range(.68,1.57)
+   if not habitat_contains(point,CEDARS) or _rill(point)<.85:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   var depth := grade(point.y)-foot.origin.y
+   if depth<CEDAR_SUNKEN_DEPTH.x or depth>CEDAR_SUNKEN_DEPTH.y or foot.basis.y.y<.87:
+    continue
+   if _under_cedar_windfall(foot):
+    continue
+   var variant := count%2
+   var turn := Basis(Vector3.UP,random.randf_range(0.0,TAU))
+   var scale := Vector3.ONE*random.randf_range(.66,1.11)
+   var pose := Transform3D((foot.basis*turn).scaled_local(scale),foot.origin+foot.basis.y*.003)
+   var box := pose*bounds[variant]
+   if box.end.y>grade(box.end.z)-.011:
+    continue
+   pieces[variant].append(pose)
+   count += 1
+   if count==7:
+    break
+ return pieces
 
 func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()

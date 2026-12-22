@@ -6,6 +6,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque;
 uniform vec3 shallow_color : source_color = vec3(0.27, 0.37, 0.25);
 uniform vec3 deep_color : source_color = vec3(0.075, 0.17, 0.19);
 uniform sampler2D bed_depth : filter_linear, repeat_disable;
+uniform sampler2D fen_cedar_mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform float depth_range = 1.2;
 uniform vec2 ripple_origin = vec2(0.0);
@@ -43,6 +44,8 @@ void fragment() {
  float tannins = wetland.r;
  float swamp = wetland.g;
  float seep = fen_flow ? bed.a : 0.0;
+ // The spring run carries its own current through the sheltered basin.
+ float cedar = fen_flow ? texture(fen_cedar_mask, uv).r * (1.0 - 0.84 * seep) : 0.0;
 
  vec2 p = pond_position * wave_scale;
  vec2 gusts = vec2(sin(dot(p, vec2(0.31, 0.73)) + TIME * 0.28),
@@ -65,7 +68,7 @@ void fragment() {
   shelter = 1.0 - smoothstep(0.54, 1.12, length((pond_position - sheltered_water.xy) / sheltered_water.zw));
  }
  float wind = wind_strength * mix(1.0, 0.39, shelter);
- float sheltered_bank = max(0.76 * tannins, 0.64 * swamp);
+ float sheltered_bank = max(max(0.76 * tannins, 0.64 * swamp), 0.79 * cedar);
  slope *= wind * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth)) * (1.0 - sheltered_bank);
  slope *= mix(1.0, 0.16, unresolved);
 
@@ -128,11 +131,13 @@ void fragment() {
  float reflectance = 0.0204 + 0.9796 * pow(1.0 - surface_sight, 5.0);
 
  float optical_path = depth / max(0.36, sight);
- float absorption = 1.0 - exp(-(absorption_strength + 2.15 * tannins + 0.42 * swamp) * optical_path);
+ float absorption = 1.0 - exp(-(absorption_strength + 2.15 * tannins + 0.42 * swamp + 0.49 * cedar) * optical_path);
  vec3 shallows = mix(shallow_color, vec3(0.26, 0.31, 0.19), swamp);
  vec3 depths = mix(deep_color, vec3(0.10, 0.14, 0.09), swamp);
  shallows = mix(shallows, vec3(0.39, 0.24, 0.105), tannins);
  depths = mix(depths, vec3(0.16, 0.075, 0.028), tannins);
+ shallows = mix(shallows, vec3(0.27, 0.31, 0.226), cedar * 0.79);
+ depths = mix(depths, vec3(0.113, 0.164, 0.128), cedar);
  vec3 water_color = mix(shallows, depths, absorption);
  water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
@@ -142,10 +147,11 @@ void fragment() {
  // Blur the reflection before wave slopes or the grazing-angle reflection become subpixel.
  float normal_variance = length(fwidth(slope));
  float rough_water = 0.155 + 0.066 * wind * patches + 0.030 * swamp - 0.033 * tannins
-  + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance));
+  - 0.043 * cedar + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance));
  ROUGHNESS = mix(0.23, rough_water, above) + 0.06 * crest;
  SPECULAR = mix(0.42, 0.72, above);
  float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt + surface_opacity_boost;
+ surface_opacity -= 0.040 * cedar * (1.0 - smoothstep(0.028, 0.139, depth)) * (1.0 - reflectance);
  float under_opacity = 0.13 + 0.25 * reflectance;
  float opacity = min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);
  if (sheltered_water.z > 0.0) {

@@ -18,6 +18,7 @@ uniform vec2 trail[5];
 uniform vec2 wetland_trail[4];
 uniform vec4 wetland_region = vec4(0.0);
 uniform vec4 fen_region = vec4(0.0);
+uniform sampler2D fen_cedar_mask : hint_default_black, filter_linear, repeat_disable;
 uniform sampler2D fen_moss_cover : filter_linear_mipmap, repeat_disable;
 uniform vec4 fen_moss_region = vec4(0.0);
 uniform vec4 gorge_region = vec4(0.0);
@@ -303,6 +304,7 @@ void fragment() {
   floor_color = mix(floor_color, mix(peat, sphagnum, damp), bog_cover);
  }
  float marl_relief = 0.0;
+ float cedar_saturation = 0.0;
  if (fen_masks.x > 0.002) {
   float marl_patch = ground_noise(turn * vec2(2.4, 1.7));
   float grains = ground_noise(position * vec2(23.7, 29.1));
@@ -331,6 +333,16 @@ void fragment() {
    float cover = litter_edge * fen_masks.x * (1.0 - path);
    floor_color = mix(floor_color, warm_litter, cover);
    marl_relief += 0.0016 * cover * grain_light * resolved;
+  }
+  vec2 cedar_uv = (position - fen_region.xy) / (fen_region.zw - fen_region.xy);
+  cedar_saturation = texture(fen_cedar_mask, cedar_uv).g * (1.0 - path) * fen_masks.x;
+  if (cedar_saturation > 0.002) {
+   vec3 wet_grains = texture(mud_texture, turn * vec2(3.1, 4.2) + vec2(0.31, 0.76)).rgb;
+   float damp_grain = dot(wet_grains, vec3(0.27, 0.59, 0.14));
+   float humus = smoothstep(0.20, 0.78, 0.42 * damp_grain + 0.39 * grains + 0.19 * marl_patch);
+   vec3 muck = mix(vec3(0.066, 0.051, 0.035), vec3(0.235, 0.184, 0.112), humus);
+   floor_color = mix(floor_color, muck, 0.92 * cedar_saturation);
+   marl_relief = mix(marl_relief, 0.0012 * damp_grain * resolved, cedar_saturation);
   }
   if (fen_moss_region.z > 0.0) {
    vec2 moss_uv = (position - fen_moss_region.xy) / fen_moss_region.zw;
@@ -466,6 +478,7 @@ void fragment() {
  }
  ALBEDO = floor_color;
  float wet_skin = saturation * exposed * mix(0.55, 1.0, smoothstep(-0.32, -0.08, elevation));
+ wet_skin = max(wet_skin, 0.71 * cedar_saturation);
  ROUGHNESS = mix(0.97 - trampled * 0.10, 0.43 + 0.14 * detail, wet_skin);
  SPECULAR = mix(0.22, 0.41, wet_skin);
 }

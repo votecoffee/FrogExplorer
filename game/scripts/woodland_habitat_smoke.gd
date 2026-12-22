@@ -4258,6 +4258,47 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _cedar_pool_detail(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var atlas: Texture2D = fen.water_material.get_shader_parameter("fen_cedar_mask")
+ var shared: bool = atlas!=null and fen.floor_material is ShaderMaterial
+ shared = shared and atlas==fen.floor_material.get_shader_parameter("fen_cedar_mask")
+ var material_fit := false
+ if shared:
+  var mask := atlas.get_image()
+  var bed := _wetland_water_pixel(mask,Fen.AREA,Fen.CEDAR_CENTER)
+  var bank := _wetland_water_pixel(mask,Fen.AREA,Vector2(-2.36,-34.02))
+  var hummock := _wetland_water_pixel(mask,Fen.AREA,Vector2(1.69,-34.75))
+  var marl := _wetland_water_pixel(mask,Fen.AREA,Fen.MARL_CENTER)
+  material_fit = bed.r>.9 and bed.g>.9 and bank.r>.9 and bank.g>.25 and bank.g<.85
+  material_fit = material_fit and hummock.g<.04 and marl.r+marl.g<.04
+ _check(material_fit,"Cedar water and ground share a mask for sheltered hollows and saturated banks")
+
+ var woods := fen.get_node(^"CedarSwamp/SunkenCedarLitter")
+ var meshes: Array[AABB] = []
+ var amount := 0
+ var seated := true
+ for batch: MultiMeshInstance3D in woods.get_children():
+  amount += batch.multimesh.instance_count
+  meshes.append(batch.multimesh.mesh.get_aabb())
+  seated = seated and batch.get_child_count()==0
+ var verified := 0
+ if meshes.size()==2:
+  var placements := fen.cedar_pool_litter_placements(meshes)
+  for part in placements.size():
+   for pose: Transform3D in placements[part]:
+    var point := Vector2(pose.origin.x,pose.origin.z)
+    var bed: Transform3D = expansion.terrain_pose(point)
+    var water := map.water_level_at(point.x,point.y)
+    var box := pose*meshes[part]
+    seated = seated and is_finite(water) and box.end.y<water-.004
+    seated = seated and Fen.habitat_contains(point,Fen.CEDARS) and Fen._rill(point)>=.85
+    seated = seated and bed.origin.distance_to(pose.origin)<.005
+    verified += 1
+ _check(seated and amount>=32 and verified==amount,
+  "Waterlogged cedar sprays and bark rest below the surface, clear of the active seep")
+
 func _cedar_windfalls(map: WoodlandWorld) -> void:
  const Logs = Fen.Deadwood
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -5776,6 +5817,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _cedar_pool_detail(game.woodland)
  _cedar_windfalls(game.woodland)
  _cedar_swamp_litter(game.woodland)
  _fen_seep(game.woodland)
