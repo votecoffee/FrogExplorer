@@ -74,10 +74,10 @@
   "genesee_gorge": {
     "description": "The river drops through layered rock into a plunge pool. Below the falls, boulder wakes and gravel bars break up the rapids.",
     "reference": "Letchworth’s Genesee River gorge and the sandstone-capped drop at Taughannock Falls.",
-    "plants": "American sycamore, black willow, American water-willow, scouring rush and cardinal flower.",
+    "plants": "Harebells on exposed shale shelves. American sycamore, black willow, American water-willow, scouring rush and cardinal flower near the channel.",
     "animals": "A belted kingfisher hunting from a low branch.",
     "insects": "Water striders in quieter water alongside the current.",
-    "tip": "Follow the west rim for the higher falls view, or watch for the kingfisher over a calmer run."
+    "tip": "Look for nodding blue harebells on the shale ledges, and watch for the kingfisher over calmer runs."
   },
   "woodland_lakeshore": {
     "description": "Woodland Creek and the gorge feed a larger inland lake. Sheltered coves carry floating leaves, while submerged beds give way to open water.",
@@ -191,7 +191,7 @@
   "gorge_falls": {
     "description": "Water spills over a resistant sandstone lip into a deep pool within an amphitheater of rock. Mist hangs over the base and rapids begin downstream.",
     "reference": "Taughannock Falls for the main drop, with the surrounding gorge drawing on Letchworth.",
-    "plants": "Hemlock, sugar maple and sycamore along the larger gorge corridor.",
+    "plants": "Harebells on exposed shelves above the plunge pool. Hemlock, sugar maple and sycamore along the gorge corridor.",
     "animals": "A belted kingfisher along the river downstream.",
     "tip": "The signed rim landing looks across the drop and the plunge pool."
   }

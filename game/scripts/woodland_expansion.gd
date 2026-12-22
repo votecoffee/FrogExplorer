@@ -1525,6 +1525,7 @@ func _gorge_rock_shelves(gorge: Node3D) -> void:
  var shelves := [Vector4(-89.1,-1.90,4.6,.73),Vector4(-86.7,1.67,4.5,.68),
   Vector4(-78.3,-1.92,3.6,.63),Vector4(-74.7,1.82,3.4,.55),
   Vector4(-65.1,1.78,3.7,.61),Vector4(-59.1,-1.69,3.3,.51)]
+ var exposed: Array[MeshInstance3D] = []
  for index in shelves.size():
   var site: Vector4 = shelves[index]
   var point := Gorge.bank_point(site.x,site.y)
@@ -1533,11 +1534,14 @@ func _gorge_rock_shelves(gorge: Node3D) -> void:
   var downhill := Vector3(-signf(site.y),0.0,.19*sin(index*1.9)).normalized()
   var axes := Basis(Vector3.UP.cross(downhill),Vector3.UP,downhill)
   var base := bed.origin-Vector3.UP*site.w*.13
-  _gorge_shelf(gorge,"ShaleShelf_%02d"%index,base,axes,Vector3(site.z,site.w,1.10),
+  var shelf := _gorge_shelf(gorge,"ShaleShelf_%02d"%index,base,axes,Vector3(site.z,site.w,1.10),
    1,4.27+index*1.31,Gorge.grade(site.x))
+  if index in [0,2,3,5]:
+   exposed.append(shelf)
+ _gorge_harebells(gorge,exposed)
 
 func _gorge_shelf(gorge: Node3D, label: String, base: Vector3, axes: Basis, size: Vector3,
- kind: int, phase: float, water: float) -> void:
+ kind: int, phase: float, water: float) -> MeshInstance3D:
  var support := func(local: Vector2) -> float:
   var at := base+axes*Vector3(local.x,0.0,local.y)
   # Seat each block in the cliff without letting a steep drop stretch its underside.
@@ -1552,6 +1556,47 @@ func _gorge_shelf(gorge: Node3D, label: String, base: Vector3, axes: Basis, size
  shelf.transform = Transform3D(axes,base)
  gorge.add_child(shelf)
  shelf.create_trimesh_collision()
+ return shelf
+
+func _gorge_harebells(gorge: Node3D, shelves: Array[MeshInstance3D]) -> void:
+ var roots: Array[Transform3D] = []
+ var scatter := RandomNumberGenerator.new()
+ scatter.seed = 485079
+ for shelf in shelves:
+  var faces := PackedVector3Array()
+  for corner in shelf.mesh.get_faces():
+   faces.append(shelf.transform*corner)
+  var bounds := shelf.get_aabb()
+  # Allow a few shoots on each raised slab, where thin soil can collect.
+  for pocket: Vector2 in [Vector2(-.24,-.11),Vector2(.17,.19)]:
+   var start := roots.size()
+   var count := 2+scatter.randi_range(0,1)
+   for attempt in 38:
+    var along := pocket.x*bounds.size.x+scatter.randf_range(-.32,.32)
+    var across := pocket.y*bounds.size.z+scatter.randf_range(-.18,.18)
+    var search := shelf.transform*Vector3(along,bounds.end.y+1.0,across)
+    var point := Vector2(search.x,search.z)
+    if Gorge.path_pose(point).x<1.42 or not Gorge.contains(point):
+     continue
+    var support := _rock_surface_contact(faces,search)
+    if support.basis.y.y<.74 or support.origin.y<Gorge.grade(point.y)+.60:
+     continue
+    if support.origin.y<terrain_pose(point).origin.y+.044:
+     continue
+    if roots.any(func(pose: Transform3D) -> bool: return pose.origin.distance_squared_to(support.origin)<.13*.13):
+     continue
+    roots.append(Plants.planting_pose(support,scatter.randf_range(0.0,TAU),scatter.randf_range(.79,1.13),.008))
+    if roots.size()-start>=count:
+     break
+ var group := Node3D.new()
+ group.name = "HarebellShelves"
+ gorge.add_child(group)
+ var leaves := Plants.material()
+ leaves.set_shader_parameter("wind_strength",.032)
+ leaves.set_shader_parameter("leaf_gloss",.20)
+ leaves.set_shader_parameter("harebell",true)
+ for batch in Plants.planting_batches(Plants.HAREBELL,roots,leaves):
+  _batch(group,batch.label,batch.mesh,batch.poses,Plants.HAREBELL)
 
 func _gorge_talus(gorge: Node3D) -> void:
  var talus := Node3D.new()

@@ -56,6 +56,7 @@ const PLANT_NAMES := {
  &"CommonBoneset":"Common boneset",
  &"PrairieDropseed":"Prairie dropseed",
  &"SmoothBlueAster":"Smooth blue aster",
+ &"Harebell":"Harebell",
  &"CrawesSedge":"Crawe's sedge",
  &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
  &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",

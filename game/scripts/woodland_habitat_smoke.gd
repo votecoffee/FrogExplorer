@@ -3476,6 +3476,49 @@ func _habitat_population(map: WoodlandWorld) -> void:
  _check(added_land.has_all(["Eastern cottontail","Ant"]) and sheltered.has_all(["Water strider","Muskrat"]),
   "Dry meadow and dune animals and sheltered-water visitors spawn without optional downloads")
 
+func _gorge_harebells(map: WoodlandWorld) -> void:
+ const Harebell = preload("res://scripts/woodland_harebell.gd")
+ var expansion := map.get_node(^"WoodlandExpansion") as WoodlandWorld.WoodlandExpansion
+ var gorge := expansion.get_node(^"GeneseeRiverGorge")
+ var group := gorge.get_node(^"HarebellShelves")
+ var plants: Array = map.field_guide.fixed_by_species.get("Harebell",[])
+ var colonies := {}
+ var grounded := true
+ for plant: Dictionary in plants:
+  var root: Vector3 = plant.base
+  var point := Vector2(root.x,root.z)
+  var at := expansion.to_global(root)
+  var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*.14,at-Vector3.UP*.06,1)
+  var hit := map.get_world_3d().direct_space_state.intersect_ray(ray)
+  var stone: Node = null if hit.is_empty() else hit.collider.get_parent()
+  var faces_shelf := stone!=null and stone.get_parent()==gorge and String(stone.name).begins_with("ShaleShelf")
+  if faces_shelf:
+   colonies[stone.name] = int(colonies.get(stone.name,0))+1
+  grounded = grounded and faces_shelf and absf(hit.position.y-at.y)<.013
+  grounded = grounded and map.wildlife_habitats.region_at(point)==Gorge.REGION
+  grounded = grounded and Gorge.path_pose(point).x>=1.42 and root.y>Gorge.grade(point.y)+.58
+  grounded = grounded and root.y-expansion.terrain_pose(point).origin.y>=.035
+ var rendered := 0
+ var anatomy := true
+ for variant in 3:
+  var label := String(Plants.HAREBELL) if variant==0 else "%s_%d"%[Plants.HAREBELL,variant+1]
+  var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if stand==null:
+   anatomy = false
+   continue
+  rendered += stand.multimesh.instance_count
+  var mesh := stand.multimesh.mesh
+  var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  anatomy = anatomy and material!=null and material.get_shader_parameter("harebell")
+  anatomy = anatomy and mesh.get_aabb().size.y>.22 and tags.has(Vector2(.5,Harebell.BASAL_UV))
+  anatomy = anatomy and tags.has(Vector2(.5,Harebell.BELL_UV))==(variant<2)
+  anatomy = anatomy and tags.has(Vector2(.5,Harebell.CAPSULE_UV))==(variant==2)
+  anatomy = anatomy and tags.has(Vector2(.5,Harebell.PORE_UV))==(variant==2)
+ _check(grounded and colonies.size()==4 and colonies.values().min()>=2 and plants.size()==rendered,
+  "Harebells root directly on four exposed gorge shelves and can be found in the Field Guide (%d plants)"%rendered)
+ _check(anatomy,"Harebell models have round basal leaves, hollow five-lobed bells, and ripe seed capsules")
+
 func _river_gorge(map: WoodlandWorld) -> void:
  const Expansion = WoodlandWorld.WoodlandExpansion
  var expansion := map.get_node(^"WoodlandExpansion") as Expansion
@@ -4990,6 +5033,7 @@ func _run() -> void:
  _river_gorge(game.woodland)
  await physics_frame
  await physics_frame
+ _gorge_harebells(game.woodland)
  _habitat_trails(game.woodland)
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)

@@ -4396,6 +4396,72 @@
         }
       ]
     },
+    "Harebell": {
+      "scientific_name": "Campanula rotundifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "harebell-ledge.jpg",
+          "text": "A harebell on rocky ground shows the slender stems, narrow upper leaves, and blue bells.",
+          "credit": "Jörg Hempel",
+          "license": "CC BY-SA 3.0 DE · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Campanula_rotundifolia_LC0321.jpg",
+          "detail": "habitat"
+        },
+        {
+          "type": "photo",
+          "file": "harebell-flowers.jpg",
+          "text": "The flowers nod on fine stalks. Each flared rim has five rounded-to-pointed lobes.",
+          "credit": "Chilepine",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Harebells.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "harebell-leaves.jpg",
+          "text": "The rounded early leaves grow low on the plant. The sides curve inward where the leaf stalk attaches.",
+          "credit": "Salicyna",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Campanula_rotundifolia_2018-11-09_4535.jpg",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "harebell-capsule.jpg",
+          "text": "A developing seed capsule with its raised ribs and narrow green sepals. The scale bar is five millimeters long.",
+          "credit": "Stefan.lefnaer",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Campanula_rotundifolia_sl2.jpg",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This New York native grows on gorge walls, rock ledges, river outcrops and other open sites with well-drained soil. In Woodland, look on exposed shale shelves above the Genesee Gorge channel."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for blue to violet bells with five spreading tips on fine, arching stems. The round or heart-shaped basal leaves can wither by flowering time. Leaves higher on the stems stay narrow."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "The bells give way to nodding capsules. As a capsule dries, small pores near its stalk end open and release tiny seeds."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Harebell leaves and capsules",
+          "url": "https://gobotany.nativeplanttrust.org/species/campanula/rotundifolia/"
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Harebell on New York gorge ledges",
+          "url": "https://flnps.org/node/123"
+        }
+      ]
+    },
     "Hobblebush": {
       "scientific_name": "Viburnum lantanoides",
       "content": [

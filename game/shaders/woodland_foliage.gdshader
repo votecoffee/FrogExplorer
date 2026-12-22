@@ -54,6 +54,7 @@ uniform bool duckweed_frond = false;
 uniform bool new_england_aster = false;
 uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
+uniform bool harebell = false;
 uniform bool pitcher_veins = false;
 uniform int bog_evergreen = 0;
 uniform bool spotted_joe_pye = false;
@@ -1203,6 +1204,10 @@ void fragment() {
   ROUGHNESS = mix(0.61, 0.88, UV2.x);
  }
  SPECULAR = fruit ? 0.47 : (mix(0.19, 0.31, leaf_detail) + 0.14 * wax) * (1.0 - 0.28 * underside);
+ if (harebell && UV2.y < -2.305 && UV2.y > -2.345) {
+  ROUGHNESS = 0.82;
+  SPECULAR = 0.18;
+ }
  if (duckweed_frond && UV2.y < -2.735 && UV2.y > -2.775) {
   ROUGHNESS = 0.73;
   SPECULAR = 0.22;
