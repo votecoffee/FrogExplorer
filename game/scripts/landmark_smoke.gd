@@ -35,7 +35,9 @@ func run():
  t.category="history"
  check(t.choose_random() in IDS,"History random selection chooses an installed landmark")
  game.travel_menu.open();await wait(.05)
- check(game.travel_menu.buttons.size()==t.available_places().size()+4,"Scrollable places list includes destinations, players, and travel controls")
+ var listed:Array[String]=game.travel_menu.destinations.filter(func(id):return not id.begins_with("@"))
+ check(listed==t.catalog.map(func(item):return item.id) and "@random" in game.travel_menu.destinations,
+  "Scrollable Places lists the catalog and includes travel controls")
  game.travel_menu.close()
  for id in IDS:
   var item=t.place(id)

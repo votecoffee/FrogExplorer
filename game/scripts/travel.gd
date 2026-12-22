@@ -68,7 +68,9 @@ func in_activity()->bool:
 func unavailable(item:Dictionary)->String:
  if item.is_empty():return "That place is not in the installed catalog."
  if item.get("status","")!="ready":return "This place is still being prepared."
- if not profile() in item.get("profiles",[]):return "This scene pack has not been qualified for this device yet."
+ var optional=item.get("distribution","")=="optional_download"
+ if not profile() in item.get("profiles",[]):
+  return "This HD map requires the Windows source installation." if optional else "This scene pack has not been qualified for this device yet."
  if game.party and game.party.lan:
   var party_reason=game.party.lan.travel_reason(str(item.get("id","")))
   if not party_reason.is_empty():return party_reason
@@ -81,25 +83,24 @@ func unavailable(item:Dictionary)->String:
    return "Activities are for single-player sessions."
   return "" if item.get("activity","") in ExplorerActivityWorld.ACTIVITIES else "This activity is not installed."
  if item.get("provider","")!="local_mesh":return "This world provider is not installed."
- var optional=item.get("distribution","")=="optional_download"
  var tiles=WorldTiles.manifest(item)
  if tiles.has("error"):
-  if optional:return "The HD pack manifest is invalid. Rebuild and register this pack."
+  if optional:return "The HD pack manifest is invalid."
   return tiles.error
  var path=str(item.get("scene","")) if tiles.is_empty() else str(tiles.folder)+"/"+str(tiles.overview_scene)
  if not path.begins_with("res://assets/worlds/") or not ResourceLoader.exists(path):
-  return _missing_hd_pack(item,tiles) if optional else "The scene pack is missing."
+  return _missing_hd_pack(item,tiles) if optional else "The scene pack is missing. Repair or reinstall FrogExplorer."
  if not item.has("spawn") or item.spawn.size()!=3 or not item.has("bounds") or item.bounds.size()!=4:return "The scene pack has no safe arrival definition."
  return ""
 
 func _missing_hd_pack(item:Dictionary,tiles:Dictionary)->String:
- if not tiles.is_empty():return "The HD pack overview is missing. Finish preparing and registering this pack."
+ if not tiles.is_empty():return "The HD pack overview is missing."
  if "--whole-scenes" in OS.get_cmdline_user_args():return "This HD map uses streamed tiles. Restart with tiled scenery enabled."
  var path=str(item.get("tile_manifest",""))
- if path.is_empty():return "Register this HD pack after preparing it."
+ if path.is_empty():return "This HD pack has not been registered."
  if path.begins_with("res://assets/worlds/") and not ".." in path.split("/") and DirAccess.open(path.get_base_dir())!=null:
-  return "The HD pack folder is present, but its manifest is missing. Finish preparation and register it."
- return "Install this HD pack through the source setup."
+  return "The HD pack folder is present, but its manifest is missing."
+ return "The HD map pack is missing."
 
 func available_places()->Array[Dictionary]:
  var result:Array[Dictionary]=[]
@@ -110,13 +111,13 @@ func available_places()->Array[Dictionary]:
 func recent_places()->Array[Dictionary]:
  var result:Array[Dictionary]=[]
  if history.is_empty():return result
- var available={}
- for item in available_places():available[str(item.id)]=item
+ var remaining={}
+ for item in catalog:remaining[str(item.id)]=item
  for index in range(history.size()-1,-1,-1):
   var id=history[index]
-  if not available.has(id):continue
-  result.append(available[id])
-  available.erase(id)
+  if not remaining.has(id):continue
+  result.append(remaining[id])
+  remaining.erase(id)
  return result
 
 func toggle_favorite(id:String)->bool:

@@ -65,9 +65,12 @@ catalog object; the importer preserves bundled places.
 
 Sources go in ignored `data/world_sources/PLACE/`; outputs go in ignored
 `game/assets/worlds/PLACE/tiles_city_DIGEST/`. A fresh clone lists the optional
-catalog entries. In Places, **High detail** shows their availability and links
-to this guide. Installed packs can be selected for travel. The public
-runtime inventory continues to cover the 16 bundled maps, excluding these packs.
+catalog entries. Unavailable packs appear grayed out in Places, including in
+search results. Click a grayed-out row or highlight it with the keyboard or
+gamepad to see what it needs. **HD map setup guide** opens this page. A pack
+becomes selectable after you prepare and register it in the Windows source
+installation and restart FrogExplorer. The public runtime inventory covers
+the 16 bundled maps.
 Rebuild the ROS package after adding a pack if launching its installed game.
 The installed game loads city photographs and credits directly from the pack
 as they are needed. The mesh and collision bake still runs during preparation.

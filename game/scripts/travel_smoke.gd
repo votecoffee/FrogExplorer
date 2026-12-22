@@ -28,7 +28,7 @@ func check_places_filters(game):
  Input.parse_input_event(right);await wait(.05)
  right.pressed=false;Input.parse_input_event(right)
  check(menu.browse_filter==filters.CITIES and menu.destinations.has("helsinki_senate_square"),"Right arrow selects the Cities filter")
- check(menu.destinations.all(func(id):return id.begins_with("@") or travel.place(id).category=="city"),"Cities shows only available city destinations")
+ check(menu.destinations.all(func(id):return id.begins_with("@") or travel.place(id).category=="city"),"Cities shows only city destinations")
 
  game.controls.device=42
  var pad=InputEventJoypadButton.new();pad.device=42;pad.button_index=JOY_BUTTON_DPAD_RIGHT;pad.pressed=true
@@ -47,10 +47,10 @@ func check_places_filters(game):
  helsinki.detail_tier="high"
  travel.catalog.assign([helsinki,travel.place("home_woodland_pond")])
  menu.filter_buttons[filters.DETAIL].pressed.emit()
- check(menu.destinations.has("helsinki_senate_square") and not menu.destinations.has("home_woodland_pond"),"High detail shows only available places with the HD badge")
+ check(menu.destinations.has("helsinki_senate_square") and not menu.destinations.has("home_woodland_pond"),"High detail shows places with the HD badge")
  travel.catalog.assign(catalog.filter(func(item):return item.get("detail_tier","")!="high"))
  menu.filter_buttons[filters.DETAIL].pressed.emit()
- check(menu.destinations[menu.selected]=="@show_all" and "No installed places" in menu.details.text,"An empty filter offers a return to All")
+ check(menu.destinations[menu.selected]=="@show_all" and "No places" in menu.details.text,"An empty filter offers a return to All")
  menu.handle_action("croak")
  travel.catalog.assign(catalog)
  check(menu.visible and menu.browse_filter==filters.ALL and menu.destinations.has("home_woodland_pond"),"Show all resets the filter and keeps Places open")
@@ -161,7 +161,7 @@ func check_recent_places(game):
  travel.catalog.append(unavailable)
 
  travel.history.clear()
- menu.open()
+ menu.open(ExplorerTravelMenu.BrowseFilter.FAVORITES)
  await press_places_key(KEY_LEFT)
  check(menu.browse_filter==ExplorerTravelMenu.BrowseFilter.RECENT and menu.destinations[menu.selected]=="@show_all","Recent offers Show all places when the history is empty")
  check("No recent destinations" in menu.details.text,"Recent explains how to start a travel history")
@@ -170,7 +170,8 @@ func check_recent_places(game):
  travel.history.assign(visits)
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.RECENT].pressed.emit()
  var shown_places=menu.destinations.filter(func(id):return not id.begins_with("@"))
- check(shown_places==[helsinki,montreal,home],"Recent shows each available destination once, newest visit first")
+ check(shown_places==[unavailable.id,helsinki,montreal,home],"Recent shows each known destination once, newest visit first")
+ check(menu.buttons[menu.selected].disabled and "still being prepared" in menu.details.text,"An unavailable recent destination keeps its explanation")
  check(travel.history==visits,"Browsing Recent preserves the complete travel history")
  menu.search.text="pond";menu.search.text_changed.emit(menu.search.text)
  shown_places=menu.destinations.filter(func(id):return not id.begins_with("@"))
@@ -189,23 +190,51 @@ func check_hd_place_status(game):
  var history=travel.history.duplicate()
  var epoch=travel.map_epoch
  var pack=travel.place("helsinki_city_center").duplicate()
- pack.name="Test HD district";pack.status="planned"
+ pack.name="Test HD district"
+ pack.profiles=[travel.profile()]
+ pack.scene="res://assets/worlds/hd_menu_test/no_scene.glb"
+ pack.tile_manifest=""
  travel.catalog[travel.catalog.find(travel.place(pack.id))]=pack
  var smaller=travel.place("helsinki_senate_square")
  var action=ExplorerTravelMenu.SMALLER_MAP_ACTION+str(smaller.id)
  menu.open()
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.ALL].pressed.emit()
- check(not menu.destinations.has(pack.id),"The main Places list shows destinations available for travel")
+ var pack_row:=menu.destinations.find(pack.id)
+ check(pack_row>=0 and menu.buttons[pack_row].disabled,"All lists uninstalled HD maps with travel disabled")
+ check(not travel.available_places().has(pack) and not travel.random_candidates().has(pack),"Uninstalled HD maps are excluded from available and random travel")
 
  menu.search.text="test HD district";menu.search.text_changed.emit(menu.search.text)
+ check(menu.destinations[menu.selected]==pack.id and "unavailable" in menu.buttons[menu.selected].text,"All search finds uninstalled HD destinations")
+ check("has not been registered" in menu.details.text and "Windows source" in menu.details.text and pack.id in menu.details.text,
+  "An unavailable destination names the pack and explains how to set it up")
+ check(menu.destinations.has("@hd_setup"),"HD setup guide is available in All search")
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.CITIES].pressed.emit()
+ check(menu.destinations[menu.selected]==pack.id and menu.buttons[menu.selected].disabled,"Cities retains and disables the matching missing pack")
  menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.DETAIL].pressed.emit()
- check(menu.destinations[menu.selected]==pack.id and "unavailable" in menu.buttons[menu.selected].text,"High detail search shows unavailable optional packs with a status label")
- check(menu.unavailable_places.has(pack.id) and "still being prepared" in menu.details.text,"Selecting an unavailable pack explains why travel is unavailable")
- check(menu.destinations.has("@hd_setup"),"HD setup guide remains available when searching for a pack")
+ check(menu.destinations[menu.selected]==pack.id and menu.buttons[menu.selected].disabled,"High detail retains and disables the matching missing pack")
+ await press_places_key(KEY_UP)
+ var rect:=menu.buttons[menu.destinations.find(pack.id)].get_global_rect()
+ var click:=InputEventMouseButton.new()
+ click.button_index=MOUSE_BUTTON_LEFT;click.position=rect.get_center();click.pressed=true
+ get_viewport().push_input(click,true);await wait(.05)
+ click.pressed=false;get_viewport().push_input(click,true)
+ check(menu.destinations[menu.selected]==pack.id and "Windows source" in menu.details.text,"Clicking the disabled row selects its setup details")
  await press_places_key(KEY_ENTER)
+ var old_device:int=game.controls.device
+ game.controls.device=42
+ var confirm:=InputEventJoypadButton.new();confirm.device=42;confirm.button_index=JOY_BUTTON_A;confirm.pressed=true
+ Input.parse_input_event(confirm);await wait(.05)
+ confirm.pressed=false;Input.parse_input_event(confirm)
+ game.controls.device=old_device
  await press_places_key(KEY_F,102)
  check(menu.visible and not travel.busy and travel.map_epoch==epoch and travel.history==history,"Activating an unavailable HD pack keeps Places open and preserves the trip")
  check(pack.id not in travel.favorites,"Unavailable HD packs cannot be starred from their status row")
+ travel.favorites.append(pack.id)
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.FAVORITES].pressed.emit()
+ check(menu.destinations[menu.selected]==pack.id and menu.buttons[menu.selected].disabled,"An existing favorite stays visible when its map pack is missing")
+ await press_places_key(KEY_F,102)
+ check(pack.id not in travel.favorites,"A missing favorite can be removed")
+ menu.filter_buttons[ExplorerTravelMenu.BrowseFilter.DETAIL].pressed.emit()
  check(menu.destinations.find(action)==menu.selected+1,"Search keeps the smaller Helsinki map action next to the unavailable larger map")
 
  var ready_status=smaller.status
@@ -229,9 +258,9 @@ func check_hd_pack_diagnostics(travel:WorldTravel):
  var item=travel.place("helsinki_city_center").duplicate()
  item.scene="res://assets/worlds/hd_diagnostics_test/no_scene.glb"
  item.tile_manifest=""
- check("Register this HD pack" in travel.unavailable(item),"HD diagnostics distinguish unregistered packs")
+ check("has not been registered" in travel.unavailable(item),"HD diagnostics distinguish unregistered packs")
  item.tile_manifest="res://assets/worlds/hd_diagnostics_test/manifest.json"
- check("Install this HD pack" in travel.unavailable(item),"HD diagnostics distinguish packs whose files are absent")
+ check("pack is missing" in travel.unavailable(item),"HD diagnostics distinguish packs whose files are absent")
 
  var bundled=travel.place("helsinki_senate_square")
  var path=str(bundled.tile_manifest)
