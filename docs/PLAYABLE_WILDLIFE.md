@@ -1,8 +1,134 @@
-# Playable-character checks
+# Playable characters
 
-The Woodland checks cover the gray squirrel, chipmunk, white-tailed doe and
-eastern cottontail with bundled skins, two waterfowl that can use local skins and 64 additional
-types from the [reviewed local pack](ASSETS.md#install-optional-woodland-pond-wildlife-models).
+Press **Tab / Q** on the keyboard or **LB** on a controller to open the character picker. Each player can pick their own character. The picker shows each animal’s actions. See [all controls](PLAYING.md) and the [optional Woodland model guide](ASSETS.md#install-optional-woodland-pond-wildlife-models).
+
+The six bundled frogs and toads are the montane brown frog, Japanese toad,
+American bullfrog, White’s tree frog, red-eyed tree frog, and American toad.
+The [character catalog](../game/scripts/playable_catalog.gd) lists each
+additional animal’s actions and movement capabilities.
+
+## Character actions
+
+| Animal | X / Space | A / V | Y / F | B / G |
+| --- | --- | --- | --- | --- |
+| Frogs and toads | Jump | Call | Catch a fly | Frog antics |
+| Golden retriever | Bound | Bark | Sniff, take a biscuit, or drink at shore | Cycle play bow, sit, lie down, and scratch |
+| Virginia opossum | Bound | Hiss | Sniff / eat berries | Cycle play dead, face grooming, and gathering leaf bedding |
+| Painted turtle | Tuck on land / quick dive at the surface | Hiss and retract | Eat duckweed or pondweed | Bask on land / rest on the pond bed |
+| Black-capped chickadee | Take off or land | Call | Peck at seeds | Cock head |
+| Mallard | Take off or land | Quack | Nibble pondweed | Shake out feathers |
+| Canada goose | Take off or land | Honk | Graze on grass | Lower its neck and hiss |
+| Eastern gray squirrel | Bound | Kuk and quaa | Gnaw an acorn | Alternate tail flag and lookout |
+| Eastern chipmunk | Bound | Chirp | Stow a seed | Alternate lookout and tail twitch |
+| White-tailed deer (doe) | Leap | Snort and stamp | Browse leafy shoots | Raise the white tail and scan |
+| Eastern cottontail | Leap | Thump the ground twice | Nibble clover | Turn the ears and listen |
+| Other mammals | Bound | Call or contact sound | Forage | Species gesture |
+| Other birds and flying insects | Take off or land | Call, drum or wing sound | Feed | Species gesture |
+| Fish | Tail burst | Splash, plip or rasp | Feed | Fin or body gesture |
+| Other invertebrates | Hop or brace | Chirp, tap or rustle | Feed | Species gesture |
+
+## Finding food
+
+In **Woodland Pond**, follow the distance and direction beside your animal's
+food count. Look along the paths for dog biscuits, on the bank for berries,
+acorns, seeds, cones, grubs, bark, nectar, leaf litter, scraps, grass, leafy shoots or clover, and
+in the pond for duckweed, pondweed or aquatic larvae. Face the food
+and press **F** or **Y** when the prompt appears. Stay within reach until
+the bite lands. Each portion feeds one player and returns after 22 seconds.
+Each animal keeps its own total when you switch characters during play.
+
+## Playing specific animals
+
+### Deer and cottontail
+
+The white-tailed doe walks on four independently planted hooves and shifts to
+a diagonal trot as she picks up speed. The cottontail goes from low hops to
+longer bounds. Use **X / Space** for a separate leap. Listen for hoof or paw
+contacts on dry land.
+Both paddle at the surface. Look for small clumps of clover and taller green
+shoots on the bank. A bite lands partway through the feeding motion.
+
+### Golden retriever
+
+The golden retriever uses a bundled textured coat and articulated skeleton.
+After a sustained trot it pants and gradually lowers its tail. After swimming
+it shakes off when you stop on dry ground. During a longer pause it gathers
+its rear paws and sits back on its haunches. It can bark while seated.
+Move at any point during the sit to get back up. **B / G** cycles through the
+play bow, sit, lie-down, and scratch. To scratch, the dog settles onto one
+haunch, rakes the fur below its ear with a hind paw, and replants it before moving.
+As it speeds up, the four-beat walk opens into a longer trot with diagonal
+paws landing together. It takes a short finishing step when you stop mid-stride.
+In the behind or first-person view, hold **S** or pull the left stick back
+to back up slowly. The dog picks up its hind paws and takes short steps.
+It can also jump and paddle at the water's surface. In deep water it keeps
+treading when you release movement. Steer to lengthen the outside strokes.
+The forepaws fold inward on recovery, and stronger strokes make a soft rush
+of water.
+
+### Birds and waterfowl
+
+Birds take off under their own power with **X / Space**, **1**, **LT** in ride
+mode, or **Take off** in the **Rides & size** menu. Steer with the left stick or
+movement keys and use the right stick up/down or **I / K** to change altitude.
+Release the movement controls to glide. Press **X / Space** again for a
+controlled landing. You can steer during the approach or use the jump or
+takeoff control to resume flight. Each bird has its own flight speed,
+acceleration, and wingbeat.
+
+The mallard and Canada goose paddle at the surface. Hold the right stick
+down or **K** to tip forward and dabble, then release to sit upright.
+
+### Painted turtle
+
+The painted turtle crawls on land and rows with all four feet in the pond.
+Planted feet make soft taps on dry ground and small plips in the shallows.
+In a tight turn it holds the inside feet steady. Release movement to glide.
+It slowly looks around when you stop on land. Use the right stick or
+**I / K** to dive and surface. On land, **X / Space** draws the head and feet
+under the shell. **A / V** adds a short hiss. The turtle peeks out before
+planting its feet and standing up. Move to shorten the pause. At the surface,
+tap **X / Space** to dip the head, kick with both hind feet and glide under.
+Press **B / G** on dry ground to bask. The turtle rests on its shell,
+stretches its hind legs and relaxes its neck between slow looks. It stays
+settled until you move or press **B / G** again. Listen for the hind claws
+touching down as it brings its feet back under the shell. On the east side
+of Woodland Pond, swim into the low end of the basking stone and crawl
+onto its exposed top. Press **B / G** there to bask.
+Dive near the pond bed and press **B / G** to settle on the lower shell.
+Move, ascend, or press **B / G** again to swim away.
+Press **Y / F** to snap at floating duckweed while swimming or wading.
+Dive to the tops of the rooted pondweed shoots and face a leaf. Press
+**Y / F** to hold depth briefly, clip the leaf, and swallow.
+
+### Virginia opossum
+
+The Virginia opossum walks, jumps, climbs trunks and paddles at the surface.
+The tail sweeps beneath the surface as the front paws make soft water sounds.
+On a trunk it alternates its grips and curls its tail around the side.
+When you stop, it braces all four paws against the bark. Tap down for a short
+backward step. Hold down and it turns to descend headfirst if there is room.
+Hold up to turn back toward the canopy. Near the ground or on a narrow trunk
+it backs down instead. On a slow walk, the hind paws land just behind and to
+the side of the forepaws' tracks. Listen for soft ground rustles and small
+splashes in the shallows. At rest the opossum sniffs and pauses to listen.
+Press **A / V** to gape and hiss. Use **Y / F** to eat a nearby berry or sniff
+the ground for food. Move to end the search. Press **B / G** to play dead
+on land. It curls onto one side and slowly uncurls. Move to get up early.
+On the third **B / G** gesture, it gathers leaves and passes them under
+its body into a loop of its tail. Walk once the paws are back down, then
+press **B / G** to set the leaves down.
+
+### Muskrat
+
+The muskrat can also dive and surface with the right stick or **I / K**.
+Its hind feet alternate through each stroke while the forepaws tuck.
+Release movement to glide, or steer up a shallow bank to resume walking.
+
+## Optional models and verification
+
+The Woodland checks cover mammals and waterfowl with bundled skins and animals
+from the [reviewed local pack](ASSETS.md#install-optional-woodland-pond-wildlife-models).
 Elk and moose each occupy one slot across their two variants. The picker hides
 missing optional entries while preserving their saved IDs. Use the same pack
 on LAN peers to see the same skins.
