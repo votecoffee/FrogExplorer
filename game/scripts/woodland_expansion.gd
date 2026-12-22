@@ -352,6 +352,7 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
    var wetland_mask := Wetlands.sediment(point,elevation) if wetland_tile else Vector2.ZERO
    var bog_cover := Wetlands.Bog.mat_cover(point) if wetland_tile else 0.0
    var fen_soil := Fen.soil_cover(point)
+   var cedar_duff := Fen.cedar_duff(point,elevation) if fen_soil.x>.035 else 0.0
    var trail_cover := maxf(Trails.cover(point),maxf(Landforms.trail_cover(point),Fen.trail_cover(point)))
    if gorge_tile:
     trail_cover = maxf(trail_cover,Gorge.trail_cover(point))
@@ -368,9 +369,10 @@ func _terrain_tile(parent: Node3D, corner: Vector2, steps: int) -> void:
     color = color.lerp(Color(.20,.16,.099),wetland_mask.x)
     color = color.lerp(Color(.42,.43,.22),bog_cover)
     var mineral := Color(.16,.14,.09).lerp(Color(.54,.52,.40),fen_soil.y)
+    mineral = mineral.lerp(Color(.29,.205,.12),cedar_duff*(1.0-trail_cover))
     colors.append(color.lerp(mineral,fen_soil.x))
    elif Fen.AREA.has_point(point):
-    colors.append(Color(fen_soil.x,fen_soil.y,trail_cover,0.0))
+    colors.append(Color(fen_soil.x,fen_soil.y,trail_cover,cedar_duff))
    elif Wetlands.AREA.has_point(point):
     colors.append(Color(trail_cover,wetland_mask.x,wetland_mask.y,bog_cover))
    elif Creek.REACH.has_point(point):

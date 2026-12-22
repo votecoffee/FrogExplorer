@@ -162,7 +162,7 @@ to the east divides the fen seep from Maple Swamp and Sphagnum Bog.
 | Part of the site | Approximate location | Terrain and water |
 | --- | --- | --- |
 | Mineral seep | From `(-2, -33.5)` toward the open marl pool | Exposed bedded limestone marks the wet shoulder. A shallow channel carries water through the saddles, around submerged limestone gravel, and into the open pool. The surface current turns with the channel and fades in the pool. |
-| Northern white cedar swamp | North end, roughly `z = -37` to `-30` | Put low cedar branches and flared roots over small dark hollows. Keep the roots on raised mounds and leave narrow gaps between trees where shallow water can be seen at frog height. |
+| Northern white cedar swamp | North end, roughly `z = -37` to `-30` | Low cedar branches and flared roots shelter small dark pools. Flattened cedar sprays, open cones, and fibrous bark strips collect on raised mounds and damp ground just above the waterline. [USDA northern white cedar guide](https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_thoc2.pdf#page=1) |
 | Open marl fen | Lower hollow around `(2, -25)` | Keep a low, mostly open floor with pale chalky patches, short sedge clumps, thin clear water, and occasional drier hummocks. Let the seep continue south through a shallow swale. |
 | Dry approach and overlook | Screened approach from the south, with the overlook near `(4.45, -20.6)` | Follow the east shoulder past `(9, -18)` and turn toward the dry overlook above the seep. |
 

@@ -4258,6 +4258,44 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _cedar_swamp_litter(map: WoodlandWorld) -> void:
+ const Litter = Fen.CedarLitter
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var group := fen.get_node(^"CedarSwamp/CedarLitter")
+ var total := 0
+ var bark := 0
+ var cones := 0
+ var supported := true
+ for batch: MultiMeshInstance3D in group.get_children():
+  var amount := batch.multimesh.instance_count
+  total += amount
+  supported = supported and batch.get_child_count()==0 and batch.visibility_range_end>0.0
+  if batch.name.begins_with("CedarBarkStrip"):
+   bark += amount
+  elif batch.name.begins_with("CedarCone"):
+   cones += amount
+   supported = supported and batch.multimesh.mesh.get_aabb().size.y<.02
+  else:
+   var coords: PackedVector2Array = batch.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+   supported = supported and coords.has(Vector2(1.0,Trees.Shoots.CEDAR_SCALE_UV))
+ var covered := 0
+ var ground_count := 0
+ for mound in fen.cedar_litter_placements():
+  for variant in Litter.VARIANTS:
+   for pose: Transform3D in mound[variant]:
+    var point := Vector2(pose.origin.x,pose.origin.z)
+    var soil: Transform3D = expansion.terrain_pose(point)
+    supported = supported and Fen.habitat_contains(point,Fen.CEDARS) and float(fen.route_cover.call(point))<=.08
+    supported = supported and soil.origin.distance_to(pose.origin)<.007
+    supported = supported and not is_finite(map.water_level_at(point.x,point.y))
+    covered += int(Fen.cedar_duff(point,soil.origin.y)>.10)
+    ground_count += 1
+ _check(supported and ground_count==total and total>=250 and bark>=40 and cones>=25,
+  "Cedar swamp litter includes grounded scale-leaf sprays, fibrous bark and small cones")
+ _check(covered>total*.80 and is_zero_approx(Fen.cedar_duff(Fen.MARL_CENTER,Fen.grade(Fen.MARL_CENTER.y)+.09)),
+  "Cedar duff covers the root mounds and damp banks without covering open marl")
+
 func _fen_seep(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var fen: Fen = expansion.get_node(^"WoodlandFen")
@@ -5680,6 +5718,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _cedar_swamp_litter(game.woodland)
  _fen_seep(game.woodland)
  _fen_stonewort(game.woodland)
  _fen_starry_moss(game.woodland)

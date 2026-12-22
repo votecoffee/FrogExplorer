@@ -7,6 +7,7 @@ const Stone = preload("res://scripts/woodland_stone.gd")
 const Stonewort = preload("res://scripts/woodland_stonewort.gd")
 const Cinquefoil = preload("res://scripts/woodland_cinquefoil.gd")
 const StarryMoss = preload("res://scripts/woodland_starry_moss.gd")
+const CedarLitter = preload("res://scripts/woodland_cedar_litter.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -17,6 +18,7 @@ const MARL_CENTER := Vector2(1.05,-25.5)
 const MARL_RADII := Vector2(2.4,4.8)
 const CEDAR_CENTER := Vector2(.0,-34.1)
 const CEDAR_RADII := Vector2(2.9,4.4)
+const CEDAR_LITTER_BANK := Vector2(.014,.57)
 const SEEP := Vector2(-2.0,-33.15)
 const RILL_WIDTH := .71
 const RILL_START := -33.48
@@ -207,6 +209,18 @@ static func soil_cover(point: Vector2) -> Vector2:
  var marl := 1.0-smoothstep(.58,1.12,minf(basins.x,_rill(point)))
  return Vector2(coverage,marl)
 
+static func cedar_duff(point: Vector2, elevation: float) -> float:
+ if not habitat_contains(point,CEDARS):
+  return 0.0
+ var moisture := smoothstep(-.068,.089,elevation-grade(point.y))
+ var cover := 0.0
+ for mound: Vector4 in MOUNDS:
+  var offset := point-Vector2(mound.x,mound.y)
+  if absf(offset.x)>mound.z*1.50 or absf(offset.y)>mound.z*1.50:
+   continue
+  cover = maxf(cover,1.0-smoothstep(.44,1.50,offset.length()/mound.z))
+ return cover*moisture
+
 func _ready() -> void:
  var marsh := Node3D.new()
  marsh.name = "MarlFen"
@@ -221,6 +235,7 @@ func _ready() -> void:
  _stonewort_beds(marsh)
  _starry_moss_beds(marsh)
  _cedars(woods)
+ _cedar_litter(woods)
  _plant_floor(marsh,woods)
 
 func _water() -> void:
@@ -585,6 +600,60 @@ func _cedars(woods: Node3D) -> void:
  roots_node.mesh = Forms.finish(roots,null,true)
  roots_node.material_override = cedar_bark
  woods.add_child(roots_node)
+
+func _cedar_litter(woods: Node3D) -> void:
+ var group := Node3D.new()
+ group.name = "CedarLitter"
+ woods.add_child(group)
+ var skin := StandardMaterial3D.new()
+ skin.albedo_color = Color(.65,.61,.56)
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.roughness = .93
+ var meshes: Array[ArrayMesh] = []
+ for variant in CedarLitter.VARIANTS:
+  meshes.append(CedarLitter.mesh(variant,skin))
+ var placements := cedar_litter_placements()
+ for mound in placements.size():
+  for variant in CedarLitter.VARIANTS:
+   var label := StringName("%s_%02d_%d"%[CedarLitter.LABELS[variant],mound,variant])
+   var patch: MultiMeshInstance3D = batch_at.call(group,label,meshes[variant],placements[mound][variant])
+   if patch:
+    patch.visibility_range_end = 8.0 if variant<CedarLitter.BARK else 5.5
+    patch.visibility_range_end_margin = 1.0
+
+func cedar_litter_placements() -> Array[Array]:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 682831
+ var stands: Array[Array] = []
+ for mound: Vector4 in MOUNDS:
+  var groups: Array[Array] = []
+  for variant in CedarLitter.VARIANTS:
+   groups.append([])
+  var center := Vector2(mound.x,mound.y)
+  for _sample in 58:
+   var heading := Vector2.from_angle(rng.randf_range(0.0,TAU))
+   var distance := sqrt(rng.randf_range(.076,1.0))*mound.z*1.34
+   var point := center+heading*distance
+   if not habitat_contains(point,CEDARS) or float(route_cover.call(point))>.08:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   var above := foot.origin.y-grade(point.y)
+   if above<CEDAR_LITTER_BANK.x or above>CEDAR_LITTER_BANK.y or foot.basis.y.y<.79:
+    continue
+   var kind := rng.randf()
+   var variant := rng.randi_range(0,CedarLitter.BARK-1)
+   if kind>.64:
+    variant = CedarLitter.CONE if kind>.85 else CedarLitter.BARK
+   var spin := Basis(Vector3.UP,rng.randf_range(0.0,TAU))
+   if variant==CedarLitter.CONE:
+    spin *= Basis(Vector3.RIGHT,rng.randf_range(.92,1.36))
+   var size := rng.randf_range(.76,1.28)
+   var frame := (foot.basis*spin).scaled_local(Vector3(size,size*.79,size))
+   groups[variant].append(Transform3D(frame,foot.origin+foot.basis.y*.005))
+  stands.append(groups)
+ return stands
 
 func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()

@@ -34,6 +34,7 @@ varying vec2 sediment_masks;
 varying float creek_depth;
 varying vec2 wetland_masks;
 varying vec2 fen_masks;
+varying float cedar_duff;
 varying float bog_cover;
 varying float gorge_cover;
 
@@ -45,6 +46,7 @@ void vertex() {
  creek_depth = COLOR.r - 0.5;
  wetland_masks = vec2(0.0);
  fen_masks = vec2(0.0);
+ cedar_duff = 0.0;
  gorge_cover = 0.0;
  if (exterior_tile && all(greaterThanEqual(floor_position, gorge_region.xy))
      && all(lessThan(floor_position, gorge_region.zw))) {
@@ -55,6 +57,7 @@ void vertex() {
  if (exterior_tile && all(greaterThanEqual(floor_position, fen_region.xy))
      && all(lessThan(floor_position, fen_region.zw))) {
   fen_masks = COLOR.rg;
+  cedar_duff = COLOR.a;
   landform_cover = vec4(0.0, 0.0, COLOR.b, 0.0);
  }
  bog_cover = 0.0;
@@ -318,6 +321,17 @@ void fragment() {
    marl_relief = fen_masks.x * marl_cover * resolved * (0.0011 * specks + 0.0006 * grains);
   }
   floor_color = mix(floor_color, mix(damp_earth, marl, marl_cover), fen_masks.x * (1.0 - path));
+  if (cedar_duff > 0.002) {
+   vec2 fibres = vec2(turn.x * 6.7, turn.y * 3.2);
+   vec3 grain_scan = texture(moss_texture, fibres + vec2(0.17, 0.37)).rgb;
+   float grain_light = dot(grain_scan, vec3(0.28, 0.58, 0.14));
+   float litter_edge = smoothstep(0.16, 0.63, 0.69 * cedar_duff + 0.18 * grains + 0.14 * marl_patch);
+   vec3 warm_litter = mix(vec3(0.119, 0.084, 0.054), vec3(0.32, 0.221, 0.137),
+    smoothstep(0.12, 0.72, 0.74 * grain_light + 0.26 * grains));
+   float cover = litter_edge * fen_masks.x * (1.0 - path);
+   floor_color = mix(floor_color, warm_litter, cover);
+   marl_relief += 0.0016 * cover * grain_light * resolved;
+  }
   if (fen_moss_region.z > 0.0) {
    vec2 moss_uv = (position - fen_moss_region.xy) / fen_moss_region.zw;
    if (all(greaterThanEqual(moss_uv, vec2(0.0))) && all(lessThanEqual(moss_uv, vec2(1.0)))) {
