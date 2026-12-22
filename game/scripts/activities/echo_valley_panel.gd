@@ -1635,7 +1635,8 @@ func _speaking_question(task: Dictionary) -> void:
  listen.grab_focus()
  _show_speech_recap()
  var resume := func() -> void:
-  _question("speak", DecodeDisplay.WORD, -1, microphone.recording != null)
+  var keep_take := microphone.recording != null and analysis_target == str(task.word)
+  _question("speak", DecodeDisplay.WORD, -1, keep_take)
  _speech_take_actions(_speech.bind(selected, task.word, resume), _question.bind("speak"))
  _button(body, "Finish practice" if cursor + 1 == round_questions.size() else "Next word", _advance)
  _record_course_print(task.word)
@@ -3349,7 +3350,7 @@ func _return_from_speech(review_part := -1, review_requested := false) -> void:
 func _practice_speech_feedback() -> void:
  if _can_use_openpronounce():
   _use_openpronounce_result()
- if speech_return.is_valid():
+ if speech_return.is_valid() and (not speech_reading_task.is_empty() or analysis_target == round_questions[cursor].word):
   _return_from_speech(speech_review_part, true)
   return
  var questions := curriculum.questions("speak", selected)

@@ -160,6 +160,27 @@ func _check_speaking_feedback_handoff(panel: ListeningPanel) -> void:
   and panel.microphone.recording == null and panel.microphone.previous_recording == null
   and panel.speech_report.is_empty() and panel.body.get_node_or_null("SpeechFeedbackRecap") == null,
   "Advancing the speaking round discards the earlier word's recordings and feedback")
+ var guided_word: String = panel.round_questions[panel.cursor].word
+ var mismatch := {"heard":"h ɛ d", "phones":["h", "ɛ", "d"]}
+ _press(panel, "Record this word")
+ _press(panel, "Next word")
+ var new_word: String = panel.analysis_target
+ var new_take := load(CoursePanel.Curriculum.audio_path(new_word)) as AudioStreamWAV
+ _check(new_word != guided_word and new_take != null, "The lab can choose a different practice word")
+ panel.microphone.recording = new_take
+ panel._analysis_finished(mismatch)
+ panel._back()
+ _check(panel.round_questions[panel.cursor].word == guided_word and panel.microphone.recording == null
+  and panel.speech_report.is_empty() and panel.body.get_node_or_null("SpeechFeedbackRecap") == null,
+  "Back returns to the original sound exercise without carrying a different word's take or cue")
+ _press(panel, "Record this word")
+ _press(panel, "Next word")
+ panel.microphone.recording = new_take
+ panel._analysis_finished(mismatch)
+ _press(panel, "Practice this sound")
+ _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == new_word
+  and panel.microphone.recording == new_take and panel.body.get_node_or_null("SpeechFeedbackRecap") != null,
+  "The practice action follows the analyzed word when it differs from the original exercise")
 
 func _check_lab_example_practice(panel: ListeningPanel) -> void:
  panel.open_station("speech")
