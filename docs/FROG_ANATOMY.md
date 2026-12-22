@@ -466,6 +466,21 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `47ee553b`.
 python scripts/frogs/refine_red_eye_jawline.py INPUT_GLB OUTPUT_GLB
 ```
 
+The cheek pass seats the visible eardrum on the side of the head,
+slightly below and behind the eye. A shallow skin fold runs from the
+back of the eye over the disk and turns down behind it. The back of
+the eyelid rim tapers into the cheek while the cornea and blinking
+membrane retain their fitted shapes.
+
+[Hans Hillewaert's eye and eardrum close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Duellman's species description](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=118)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `f786cfa1`.
+
+```text
+python scripts/frogs/refine_red_eye_orbital_cheek.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
