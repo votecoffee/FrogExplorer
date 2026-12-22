@@ -1574,6 +1574,81 @@
         }
       ]
     },
+    "Common boneset": {
+      "scientific_name": "Eupatorium perfoliatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-boneset-habit.jpg",
+          "text": "Flat sprays of pale flowers rise above pairs of pointed leaves in a wet meadow.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Eupatorium_perfoliatum_15-p.bot-eupat.perfo-08.jpg",
+          "detail": "habit"
+        },
+        {
+          "type": "photo",
+          "file": "common-boneset-leaves.jpg",
+          "text": "The bases of two opposite leaves meet, forming a continuous collar that the stem passes through.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Eupatorium_perfoliatum_15-p.bot-eupat.perfo-02.jpg",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "common-boneset-flower.jpg",
+          "text": "A magnified head shows the small cream florets and their long, pale styles above hairy green bracts.",
+          "credit": "U.S. Geological Survey / Bee Inventory and Monitoring Lab",
+          "license": "Public domain · resized",
+          "url": "https://www.flickr.com/photos/usgsbiml/49754444813/",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "common-boneset-fruit-head.jpg",
+          "text": "Dry brown heads hold pale tufts of bristles after flowering.",
+          "credit": "Scott Allen Davis",
+          "license": "CC BY 4.0 · resized",
+          "url": "https://www.inaturalist.org/photos/347835575",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "common-boneset-seed.jpg",
+          "text": "Each small dark fruit carries one seed. The tuft of bristles helps it travel in the wind.",
+          "credit": "Scott Allen Davis",
+          "license": "CC BY 4.0 · resized",
+          "url": "https://www.inaturalist.org/photos/347835554",
+          "detail": "seed"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This Western New York native grows in moist meadows, at the edges of marshes, and along ponds and streams. Look in the Pond Meadow swale and on damp banks in Woodland Marsh."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a hairy stem and long, wrinkled leaves with fine teeth. The opposite blades fuse at the stem. Many small, five-lobed disk florets make up the flat-topped white clusters."
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruits",
+          "text": "The late-summer flowers attract flies, bees, wasps and other insects. Each mature floret produces a dry, one-seeded fruit topped with pale bristles."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Common boneset",
+          "url": "https://gobotany.nativeplanttrust.org/species/eupatorium/perfoliatum/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of Pennsylvania · Common boneset flowers and fruit",
+          "url": "https://www.paenflowered.org/apgii/asterales/asteraceae/eupatorium/eupatorium-perfoliatum"
+        }
+      ]
+    },
     "Common buttonbush": {
       "scientific_name": "Cephalanthus occidentalis",
       "content": [

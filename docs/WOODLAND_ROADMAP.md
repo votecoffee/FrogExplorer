@@ -250,8 +250,11 @@
   silvery bracts and summer blooms. It has historical regional records.
   Verify current local occurrence before using it as a regular meadow plant.
   [New York rare plant county records](https://www.dot.ny.gov/divisions/engineering/environmental-analysis/manuals-and-guidance/epm/repository/4-1-h.pdf#page=40)
+- [x] Plant common boneset (*Eupatorium perfoliatum*) in the Pond Meadow
+  swale and on damp soil at the edge of Woodland Marsh. Include its joined
+  leaves, white disk flowers and bristled fruits.
 - [ ] Plant sweet Joe-Pye weed (*Eutrochium purpureum*) along the moist
-  woodland edge and common boneset (*Eupatorium perfoliatum*) in damp swales.
+  woodland edge.
   Add white turtlehead (*Chelone glabra*) in moist sun or part shade for
   Baltimore checkerspot caterpillars. Choose locally native ironweeds
   (*Vernonia* spp.) for richer or wetter soil and deep-purple late-summer flowers.

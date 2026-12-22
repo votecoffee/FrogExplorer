@@ -3242,6 +3242,55 @@ func _wild_bergamot(map: WoodlandWorld) -> void:
  _check(anatomy and flowers.size()==27,
   "Bergamot flower mouths have nectar stops and dry seed heads have no stops")
 
+func _boneset(map: WoodlandWorld) -> void:
+ const Boneset = preload("res://scripts/woodland_boneset.gd")
+ const Vegetation = preload("res://scripts/woodland_vegetation.gd")
+ const Population = WoodlandWorld.HabitatPopulation
+ var population := map.habitat_population
+ var planted := {&"pond_meadow":0,&"woodland_marsh":0}
+ var rooted := true
+ for bed in population.plant_beds:
+  if bed.species!=Plants.BONESET:
+   continue
+  var region: StringName = bed.region
+  planted[region] = int(planted.get(region,0))+bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(point,region,bed.medium,bed.band)
+   rooted = rooted and absf(pose.origin.y-soil.origin.y)<.017
+   if region==&"pond_meadow":
+    rooted = rooted and bed.medium==Population.Medium.DRY and Vegetation.swale_weight(point)>=.43
+   else:
+    rooted = rooted and region==&"woodland_marsh" and bed.medium==Population.Medium.BANK
+ var subjects: Array = map.field_guide.fixed_by_species.get("Common boneset",[])
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var forms := true
+ var rendered := 0
+ for region: StringName in planted:
+  var group := cover.get_node(NodePath(region))
+  var count := 0
+  for variant in 3:
+   var label := String(Plants.BONESET) if variant==0 else "%s_%d"%[Plants.BONESET,variant+1]
+   var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if not stand:
+    forms = false
+    continue
+   count += stand.multimesh.instance_count
+   var mesh := stand.multimesh.mesh
+   var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+   var upper_collars := 0
+   for tag in tags:
+    if is_equal_approx(tag.y,Boneset.COLLAR_UV):
+     upper_collars += 1
+   forms = forms and upper_collars>=56 and mesh.get_aabb().size.y>.80
+   forms = forms and tags.has(Vector2(.5,Boneset.BLOOM_UV))==(variant<2)
+   forms = forms and tags.has(Vector2(.5,Boneset.FRUIT_UV))==(variant==2)
+  rooted = rooted and count==planted[region]
+  rendered += count
+ _check(rooted and planted.size()==2 and planted[&"pond_meadow"]>=6 and planted[&"woodland_marsh"]>=10
+  and subjects.size()==rendered,"Common boneset is discoverable in the damp swale and on rooted marsh shelves (%d plants)"%rendered)
+ _check(forms,"Boneset has joined leaf collars, white disk flowers, and tufted dry fruits")
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -4823,6 +4872,7 @@ func _run() -> void:
  _spotted_joe_pye(game.woodland)
  _buttonbush(game.woodland)
  _wild_bergamot(game.woodland)
+ _boneset(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame

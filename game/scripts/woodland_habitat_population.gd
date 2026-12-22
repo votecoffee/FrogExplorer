@@ -133,6 +133,13 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector2(4.08,7.56),Vector2(5.78,8.75)]:
   _plant_plot([&"pond_meadow",Plants.WILD_BERGAMOT,center,
    Vector2(.80,.58),Medium.DRY,Vector2(.09,1.15),4],layout)
+ # The low swale and rooted marsh edges both stay moist through summer.
+ for center: Vector2 in [Vector2(-2.05,6.01),Vector2(-.05,5.76),Vector2(1.00,5.97)]:
+  _plant_plot([&"pond_meadow",Plants.BONESET,center,
+   Vector2(.52,.35),Medium.DRY,Vector2(.034,.29),3],layout)
+ for center: Vector2 in [Vector2(19.80,-25.50),Vector2(28.00,-35.70),Vector2(29.20,-29.10)]:
+  _plant_plot([&"woodland_marsh",Plants.BONESET,center,
+   Vector2(.73,.66),Medium.BANK,Vector2(.032,.25),4],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -324,7 +331,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .51
  elif species==Plants.BUTTONBUSH:
   separation = 1.03
- elif species==Plants.WILD_BERGAMOT:
+ elif species in [Plants.WILD_BERGAMOT,Plants.BONESET]:
   separation = .39
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
@@ -357,6 +364,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    if region==&"pond_meadow" and Vegetation.swale_weight(point)<.54:
     continue
   if species==Plants.WILD_BERGAMOT and Vegetation.swale_weight(point)>.32:
+   continue
+  if species==Plants.BONESET and region==&"pond_meadow" and Vegetation.swale_weight(point)<.43:
    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
