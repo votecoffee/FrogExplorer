@@ -9055,7 +9055,7 @@
         {
           "type": "text",
           "title": "Fin sounds",
-          "text": "A disturbed channel catfish can make a rapid rasp by moving a pectoral fin spine against its shoulder girdle."
+          "text": "A disturbed channel catfish can sweep either pectoral fin forward. Ridges at the base of the spine rub against the shoulder girdle, producing a rapid series of pulses."
         },
         {
           "type": "link",
@@ -9069,8 +9069,13 @@
         },
         {
           "type": "link",
-          "title": "Journal of Experimental Biology · Channel catfish fin sounds",
+          "title": "Physiology & Behavior · Channel catfish fin sounds",
           "url": "https://pubmed.ncbi.nlm.nih.gov/8873247/"
+        },
+        {
+          "type": "link",
+          "title": "American Fisheries Society · How the pectoral spine produces sound",
+          "url": "https://fisheries.org/doi/9781934874257-ch63/"
         }
       ]
     },

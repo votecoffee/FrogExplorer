@@ -257,13 +257,12 @@ static func voice(source: String) -> AudioStream:
   cue = Mammals.call_audio(source)
  elif Insects.PROFILES.has(source):
   cue = Insects._synthesize(source)
+ elif source==Fish.Swim.Catfish.SOURCE:
+  cue = Fish.Swim.Catfish.sound()
  elif Fish.PROFILES.has(source):
   var fish: Dictionary = Fish.PROFILES[source]
-  if fish.has("stream"):
-   cue = fish.stream.duplicate()
-   cue.mix_rate = roundi(cue.mix_rate*float(fish.rate))
-  else:
-   cue = Birds.synthesize(fish,hash(source))
+  cue = fish.stream.duplicate()
+  cue.mix_rate = roundi(cue.mix_rate*float(fish.rate))
  elif source==Models.Diamondback.SOURCE:
   cue = Models.Diamondback.rattle_sound()
  elif source==Models.CervidMotion.CARIBOU:

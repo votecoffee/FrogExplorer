@@ -500,11 +500,14 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var gape := maxf(strike.x,.20*accent) if bass else maxf(feed,.62*accent)
    if fish.sift:gape = fish.sift.pose.y
    if fish.pike:gape = maxf(fish.pike.motion.w,.18*accent)
+   var catfish := source==FishSwim.Catfish.SOURCE
+   if catfish:gape = feed
    fish.pose(delta,effort,atan2(forward.x,forward.z),kick,
     clampf(velocity.y*.88,-1.,1.) if swimming else 0.,fish_brake,gape,coil,Vector2(strike.y,strike.z))
    if fish.pike:fish.pike.rush(pike_age,swimming,fish.tail_base())
-   var scrape := absf(sin(time*40.))*signal_power if source=="channel-catfish" else 0.
-   coat.set_shader_parameter("pectoral_sweep",scrape)
+   if catfish:
+    var age := sound_duration-left if action=="Wildlife_Call" and left>0. else INF
+    coat.set_shader_parameter(&"pectoral_sweep",FishSwim.Catfish.extension(age))
    var sideways := 1.39-.37*burst*sin(time*27.)+.12*wave
    var roll_amount := .68 if source in ["rainbow-trout","common-sturgeon"] else .16
    fish_roll = move_toward(fish_roll,-.28*fish.turn+roll_amount*wave if swimming else sideways,delta*7.5)

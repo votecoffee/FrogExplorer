@@ -73,6 +73,8 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append(avatar.imported.fish.centerline.duplicate())
   result.append(avatar.imported.fish.fin_angles)
   result.append(avatar.imported.fish.coat.get_shader_parameter("fish_gape"))
+  if avatar.imported.fish.source==Wildlife.Catalog.Fish.Swim.Catfish.SOURCE:
+   result.append(avatar.imported.fish.coat.get_shader_parameter(&"pectoral_sweep"))
   if avatar.imported.fish.source==Wildlife.Catalog.Fish.Swim.BASS:
    result.append(avatar.imported.fish.coat.get_shader_parameter("bass_suction"))
   if avatar.imported.fish.sift:result.append(avatar.imported.fish.sift.pose)
@@ -1599,6 +1601,34 @@ func check_insect_pose(avatar: Wildlife) -> void:
   and absf(parked.z-float(insect.fit.park))<.02,name+" settles into its resting wing pose")
 
 
+func check_catfish_rasp(avatar: Wildlife) -> void:
+ const Rasp := Wildlife.Catalog.Fish.Swim.Catfish
+ var coat := avatar.imported.fish.coat
+ var voice := Wildlife.call_stream(Rasp.SOURCE) as AudioStreamWAV
+ var duration := voice.get_length()
+ var pcm := voice.data
+ var matched := true
+ var voiced := true
+ for pulse: Vector3 in Rasp.PULSES:
+  avatar.animate(.001,Vector3.ZERO,"SWIM",false,"Wildlife_Call",duration-pulse.x+.003)
+  var earlier: float = coat.get_shader_parameter(&"pectoral_sweep")
+  avatar.animate(.009,Vector3.ZERO,"SWIM",false,"Wildlife_Call",duration-pulse.x-.006)
+  var later: float = coat.get_shader_parameter(&"pectoral_sweep")
+  var peak := 0
+  var start := roundi(pulse.x*voice.mix_rate)
+  for i in range(start,start+roundi(pulse.y*voice.mix_rate)):
+   peak = maxi(peak,absi(pcm.decode_s16(i*2)))
+  matched = matched and later>earlier+.10 and is_zero_approx(float(coat.get_shader_parameter(&"fish_gape")))
+  voiced = voiced and peak>1600 and pcm.decode_s16((start-18)*2)==0
+ expect(matched and voiced and voice==Rasp.sound(),"catfish advances its pectoral spine with the audible pulses")
+ avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Call",duration-.355)
+ var folding: float = coat.get_shader_parameter(&"pectoral_sweep")
+ avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Call",duration-.459)
+ expect(folding>.25 and folding<.70 and is_zero_approx(float(coat.get_shader_parameter(&"pectoral_sweep")))
+  and pcm.decode_s16(roundi(.355*voice.mix_rate)*2)==0,
+  "catfish folds the fin in silence after the forward rasp")
+
+
 func check_fish_pose(avatar: Wildlife) -> void:
  var original := avatar.rotation
  var name: String = avatar.profile.title
@@ -1624,6 +1654,7 @@ func check_fish_pose(avatar: Wildlife) -> void:
  for tick in 11:
   avatar.animate(.016,Vector3.FORWARD*fast,"SWIM",false,"Wildlife_Burst",.52-.016*tick)
  expect(swimmer.burst_time<.21 and swimmer.was_bursting,name+" starts a separate tail burst")
+ if swimmer.source==Wildlife.Catalog.Fish.Swim.Catfish.SOURCE:check_catfish_rasp(avatar)
  if swimmer.source==Wildlife.Catalog.Fish.Swim.BASS:
   var duration := Wildlife.Catalog.Fish.Swim.BASS_FEED_TIME
   avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",duration-.115)

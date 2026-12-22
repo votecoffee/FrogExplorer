@@ -168,9 +168,19 @@ func _check_catfish(npc: Node3D) -> void:
  _check(npc.activity==&"retreating" and is_inf(action.bout_age),
   "catfish retreats quietly when it first detects a swimmer")
  npc.notice(npc.body.global_position+Vector3.RIGHT*.24)
- _advance(npc,10)
- _check(absf(float(npc.coat.get_shader_parameter(&"pectoral_sweep")))>.8 and action.voice.playing,
-  "a close submerged observer triggers a rasp and forward sweep of one pectoral spine")
+ var located := true
+ var advances := 0
+ var fin := 0.
+ for tick in 16:
+  _advance(npc,1)
+  var sweep: float = npc.coat.get_shader_parameter(&"pectoral_sweep")
+  if absf(sweep)>fin+.06:advances += 1
+  fin = absf(sweep)
+  var root_at: Vector3 = npc.visual.to_global(action.swimmer.catfish_spine_root(action.scrape_side))
+  located = located and is_equal_approx(sweep,action.scrape_side*Fish.Swim.Catfish.extension(action.bout_age))
+  located = located and action.voice.global_position.distance_to(root_at)<.001 and action.voice.playing
+ _check(fin>.9 and advances>=5 and located and action.voice.stream==Fish.Swim.Catfish.sound(),
+  "a close submerged observer triggers the shared pulse-driven fin sweep and rasp from the pectoral joint")
  _advance(npc,20)
  _check(is_inf(action.bout_age) and is_zero_approx(float(npc.coat.get_shader_parameter(&"pectoral_sweep"))),
   "catfish folds its pectoral fin after rasping")
@@ -179,12 +189,17 @@ func _check_catfish(npc: Node3D) -> void:
  _advance(npc,10)
  _check(is_inf(action.bout_age),"a continuing encounter does not restart the rasp")
  _advance(npc,140)
+ action.scrape_side *= -1.
  npc.notice(npc.body.global_position+Vector3.RIGHT*.24)
  _advance(npc,5)
- _check(not is_inf(action.bout_age),"a new underwater encounter can trigger the rasp")
+ var opposite: float = npc.coat.get_shader_parameter(&"pectoral_sweep")
+ _check(not is_inf(action.bout_age) and is_equal_approx(signf(opposite),action.scrape_side)
+  and action.voice.global_position.distance_to(npc.visual.to_global(action.swimmer.catfish_spine_root(action.scrape_side)))<.001,
+  "a new underwater encounter can rasp from the opposite pectoral joint")
  npc.hide()
  _advance(npc,1)
- _check(not action.voice.playing,"a hidden catfish stops its audio")
+ _check(not action.voice.playing and is_zero_approx(float(npc.coat.get_shader_parameter(&"pectoral_sweep"))),
+  "a hidden catfish clears its rasp pose and audio")
 
 
 func _run() -> void:

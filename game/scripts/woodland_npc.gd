@@ -557,7 +557,7 @@ func _advance_fish(delta: float) -> void:
  if wet and disturbed and not fish.surface_action and at.distance_squared_to(observer_position)<.54*.54:
   var water := float(water_at.call(observer_position.x,observer_position.z))
   close_submerged = observer_position.y<water-.05
- fish.advance(delta,wet and supported and body.is_visible_in_tree(),disturbed,close_submerged,at)
+ fish.advance(delta,wet and supported and body.is_visible_in_tree(),disturbed,close_submerged)
 
 
 func _advance_waterfowl(delta: float) -> void:

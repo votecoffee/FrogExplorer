@@ -1,17 +1,13 @@
 extends Node3D
 
 const Swim := preload("res://scripts/woodland_fish_swim.gd")
-const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
 const PLIP := preload("res://assets/audio/pond_plip.tres")
 const SPLASH := preload("res://assets/audio/pond_splash.tres")
 const WaterRing := preload("res://scripts/woodland_surface_ring.gd")
 const POND_BUS := &"Pond Ambience"
 const PROFILES := {
- "channel-catfish": {
+ Swim.Catfish.SOURCE: {
   "interval":Vector2(9.0,15.0),"volume":-31.0,"reach":4.0,"unit_size":.65,
-  "syllables":[[.052,.017,315,441,160],[.077,.017,344,417,152],[.102,.016,267,390,141],
-   [.126,.018,301,413,135],[.15,.017,274,373,141],[.175,.014,291,350,122]],
-  "harmonics":Vector4(.31,.14,.08,.04),"roughness":.61,
  },
  Swim.BASS: {
   "interval":Vector2(17.0,29.0),"minimum_depth":.43,"rise":.84,"hold":.12,"settle":1.80,"crest":.004,
@@ -35,7 +31,6 @@ const PROFILES := {
  },
 }
 
-static var rasp: AudioStreamWAV
 static var suction_sound: AudioStreamWAV
 var profile: Dictionary
 var surface_action := false
@@ -89,14 +84,12 @@ func _ready() -> void:
   ripple.reach = profile.ring
   add_child(ripple)
  else:
-  if rasp==null:
-   rasp = Synthesis.synthesize(profile,hash("channel-catfish"))
-  voice.stream = rasp
+  voice.stream = Swim.Catfish.sound()
   scrape_side = -1.0 if rng.randf()<.5 else 1.0
  add_child(voice)
 
 
-func advance(delta: float, wet: bool, disturbed: bool, close_submerged: bool, body_position: Vector3) -> void:
+func advance(delta: float, wet: bool, disturbed: bool, close_submerged: bool) -> void:
  if not wet:
   voice.stop()
   bout_age = INF
@@ -105,6 +98,7 @@ func advance(delta: float, wet: bool, disturbed: bool, close_submerged: bool, bo
   depth = 0.0
   warned = false
   sift_age = INF
+  if not surface_action:coat.set_shader_parameter(&"pectoral_sweep",0.)
   return
  next_bout -= delta
  bout_age += delta
@@ -113,10 +107,11 @@ func advance(delta: float, wet: bool, disturbed: bool, close_submerged: bool, bo
   warned = disturbed and (warned or close_submerged)
   if new_warning and next_bout<=0.0:
    _start_bout()
-   voice.global_position = body_position
+   voice.global_position = visual.to_global(swimmer.catfish_spine_root(scrape_side))
    voice.play()
-  if bout_age>=.28:
+  if bout_age>=Swim.Catfish.TIME:
    bout_age = INF
+   voice.stop()
   return
  if disturbed:
   bout_age = INF
@@ -186,8 +181,9 @@ func pose(delta: float, speed: float, heading: float, burst: bool, body_position
  var escape := burst and (not swimmer.pike or not swimmer.pike.active)
  swimmer.pose(delta,speed if wet else 0.,heading,escape and wet,vertical,braking,gape,0.,Vector2(strike.y,strike.z))
  if not surface_action:
-  var sweep := smoothstep(.015,.171,bout_age)*(1.0-smoothstep(.171,.28,bout_age))
-  coat.set_shader_parameter(&"pectoral_sweep",scrape_side*sweep if wet and not is_inf(bout_age) else 0.0)
+  var sweep := Swim.Catfish.extension(bout_age) if wet and is_visible_in_tree() else 0.
+  coat.set_shader_parameter(&"pectoral_sweep",scrape_side*sweep)
+  if voice.playing:voice.global_position = visual.to_global(swimmer.catfish_spine_root(scrape_side))
   return
  var scan := .065*swimmer.sift.pose.z if swimmer.sift else 0.
  visual.transform = Transform3D(Basis.from_euler(Vector3(pitch+bottom_pitch,scan,0.)),Vector3.ZERO)*neutral

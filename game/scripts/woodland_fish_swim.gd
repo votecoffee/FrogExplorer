@@ -4,6 +4,7 @@ extends RefCounted
 ## doi:10.1093/icb/icq092 and PMID 9318295, 17170154, 10460730 and 8873247.
 const Sturgeon := preload("res://scripts/woodland_sturgeon_sift.gd")
 const PikeStrike := preload("res://scripts/woodland_pike_strike.gd")
+const Catfish := preload("res://scripts/woodland_catfish_rasp.gd")
 const BASS := "largemouth-bass"
 const BASS_FEED_TIME := .60
 const BASS_CONTACT := BASS_FEED_TIME*.5
@@ -18,9 +19,9 @@ const FITS := {
   "fin_mask":Vector4(.043,.400,-.111,.37),"gill":.57,"waterline":.275,"tone":.94,
   "jaw":Vector4(-.107,.65,-.095,-.44),"eye":Vector3(0.,.050,.665),"swim":Vector3(1.61,3.55,2.42),
  },
- "channel-catfish":{
+ Catfish.SOURCE:{
   "start":.49,"bend":.67,"lag":5.9,"beat":Vector2(.89,2.9),"coast":.070,
-  "burst":.36,"fins":Vector4(.165,-.204,.432,.100),
+  "burst":.36,"fins":Vector4(Catfish.HINGE.x,Catfish.HINGE.y,Catfish.HINGE.z,.082),
   "fin_mask":Vector4(.145,.529,-.085,.25),"gill":.61,"waterline":.26,"tone":.91,
   "eye":Vector3(0.,.029,.69),"swim":Vector3(1.24,2.51,2.83),
  },
@@ -72,7 +73,7 @@ func bind(model: MeshInstance3D, id: String) -> void:
  coat.set_shader_parameter("fish_gill_z",fit.gill)
  coat.set_shader_parameter("fish_jaw",fit.get("jaw",Vector4.ZERO))
  coat.set_shader_parameter("fish_skin_gain",fit.tone)
- coat.set_shader_parameter("fish_whiskers",id=="channel-catfish")
+ coat.set_shader_parameter("fish_whiskers",id==Catfish.SOURCE)
  var material := model.mesh.surface_get_material(0) as StandardMaterial3D
  if material and material.roughness_texture:
   coat.set_shader_parameter("fish_roughness",material.roughness_texture)
@@ -153,3 +154,12 @@ func _bend(kick: float, burst: bool) -> void:
 func tail_base() -> Vector3:
  var frame := centerline[SECTIONS-2]
  return Vector3(frame.x,0.,frame.y)
+
+
+func catfish_spine_root(side: float) -> Vector3:
+ var hinge := Catfish.HINGE
+ var section := (FRONT-hinge.z)/SEPARATION
+ var index := floori(section)
+ var frame := centerline[index].lerp(centerline[index+1],section-float(index))
+ var angle := atan2(frame.z,frame.w)
+ return Vector3(frame.x+side*hinge.x*cos(angle),hinge.y,frame.y+side*hinge.x*sin(angle))

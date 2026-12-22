@@ -697,7 +697,15 @@ void vertex() {
   float membrane = outward * fore_aft * (1.0 - smoothstep(fish_fin_mask.z - 0.045, fish_fin_mask.z, source_position.y));
   float spine_scrape = max(0.0, pectoral_sweep * side);
   float fin = mix(fish_fin_angles.x, fish_fin_angles.y, step(0.0, side));
-  float sweep = side * membrane * (fin + 0.72 * spine_scrape);
+  if (fish_whiskers) {
+   // The fin blade lies outside the original pectoral root and below the gills.
+   membrane = smoothstep(0.195,0.247,abs(source_position.x)) *
+    smoothstep(0.214,0.242,source_position.z) *
+    (1.0-smoothstep(0.416,0.451,source_position.z)) *
+    (1.0-smoothstep(-0.130,-0.082,source_position.y));
+   fin *= 1.0-smoothstep(0.03,0.27,spine_scrape);
+  }
+  float sweep = side * membrane * (fin + 0.88 * spine_scrape);
   vec2 fin_root = vec2(side * fish_pectoral.x, fish_pectoral.z);
   VERTEX.xz = rotated(VERTEX.xz - fin_root, sweep) + fin_root;
   float trim = side * membrane * fin * 0.34;
@@ -790,12 +798,6 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz, turn);
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
-  // The catfish pushes one pectoral spine forward as it rasps.
-  float fin = smoothstep(0.19, 0.39, source_position.x * sign(pectoral_sweep)) *
-   smoothstep(0.12, 0.25, source_position.z) * (1.0 - smoothstep(0.40, 0.54, source_position.z)) *
-   (1.0 - smoothstep(-0.22, -0.12, source_position.y));
-  VERTEX.x += pectoral_sweep * fin * 0.048;
-  VERTEX.z += abs(pectoral_sweep) * fin * 0.20;
  } else if (motion == 2) {
   // Wings are authored in the XY plane with the backs toward +Z.
   float side = sign(VERTEX.x);
