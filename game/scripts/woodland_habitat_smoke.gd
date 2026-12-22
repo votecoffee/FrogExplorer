@@ -3954,6 +3954,44 @@ func _scavenger(map: WoodlandWorld) -> void:
  popup.close()
  pilot.position = start
 
+func _wetland_water_detail(map: WoodlandWorld) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var wetland := expansion.get_node(^"WoodlandWetlands")
+ var fen := expansion.get_node(^"WoodlandFen")
+ var lakebed: Texture2D = wetland.water_material.get_shader_parameter("bed_depth")
+ var seep_bed: Texture2D = fen.water_material.get_shader_parameter("bed_depth")
+ var pools := lakebed.get_image()
+ var rill := seep_bed.get_image()
+ var atlas_ok := pools!=null and rill!=null
+ if atlas_ok:
+  var bog := _wetland_water_pixel(pools,Wetlands.AREA,Wetlands.Bog.CENTER)
+  var swamp := _wetland_water_pixel(pools,Wetlands.AREA,Wetlands.SWAMP)
+  var marsh := _wetland_water_pixel(pools,Wetlands.AREA,Wetlands.MARSH)
+  var seep := _wetland_water_pixel(rill,Fen.AREA,Vector2(-1.02,-31.15))
+  var lime_flat := _wetland_water_pixel(rill,Fen.AREA,Fen.MARL_CENTER)
+  atlas_ok = minf(minf(bog.r,swamp.r),marsh.r)>.2 and bog.g>.7 and bog.b<.1
+  atlas_ok = atlas_ok and swamp.b>.7 and swamp.g<.1 and marsh.g+marsh.b<.1
+  atlas_ok = atlas_ok and seep.r>.3 and seep.a>.65 and lime_flat.r>.3 and lime_flat.a<.1
+ _check(atlas_ok and bool(wetland.water_material.get_shader_parameter("wetland_optics"))
+  and bool(fen.water_material.get_shader_parameter("wetland_optics")),
+  "Wetland water textures distinguish tannic peat pools, shaded swamp water and the active fen seep")
+
+ var wrack := wetland.get_node_or_null(^"MapleSwamp/FloatingMapleWrack") as MultiMeshInstance3D
+ var floating := wrack!=null and wrack.multimesh.instance_count>=30 and wrack.get_child_count()==0
+ if floating:
+  var skin := wrack.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+  var grid: Vector4 = skin.get_shader_parameter("water_wave_grid")
+  var spacing := Wetlands.AREA.size/Vector2(Wetlands.WATER_GRID+Vector2i.ONE)
+  floating = bool(skin.get_shader_parameter("free_floating"))
+  floating = floating and is_equal_approx(float(skin.get_shader_parameter("water_wave_scale")),Wetlands.WAVE_SCALE)
+  floating = floating and Vector2(grid.z,grid.w).is_equal_approx(spacing)
+ _check(floating,"Swamp leaf rafts follow the water mesh without adding collision")
+
+func _wetland_water_pixel(image: Image, bounds: Rect2, point: Vector2) -> Color:
+ var uv := (point-bounds.position)/bounds.size
+ return image.get_pixelv(Vector2i(uv*Vector2(image.get_size())))
+
 func _wetland_scenery(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var swamp := expansion.get_node(^"WoodlandWetlands/MapleSwamp")
@@ -5376,6 +5414,7 @@ func _run() -> void:
  _marl_fen(game.woodland)
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
+ _wetland_water_detail(game.woodland)
  _fen_flowers(game.woodland)
  _fen_cinquefoil(game.woodland)
  _cedar_orchids(game.woodland)

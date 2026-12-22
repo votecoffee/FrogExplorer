@@ -25,6 +25,12 @@ const TRAIL_HEIGHTS := [1.51,1.43,.99,.27]
 const TRAIL_REGION := Rect2(25.4,-24.6,5.6,13.8)
 const WATER_DEPTH_RANGE := .80
 const WAVE_SCALE := .72
+const WATER_GRID := Vector2i(64,55)
+const LEAF_TRAPS := [
+ Vector4(15.74,-34.04,.51,-.37),Vector4(14.10,-33.12,.57,.16),
+ Vector4(9.75,-33.90,.62,1.21),Vector4(10.03,-35.27,.53,.97),
+ Vector4(11.45,-30.86,.49,-.13),Vector4(8.22,-34.72,.45,.69)
+]
 const REFLECTION_SOURCES := 1 << 12
 const REFLECTION_WATER := 1 << 11
 
@@ -163,6 +169,7 @@ func _ready() -> void:
  _wetland_trees(meadow,FLOODED_WILLOWS,true)
  _swamp_deadwood(woods)
  _swamp_litter(woods)
+ _swamp_wrack(woods)
  var open_bog := func(point: Vector2) -> bool:
   return not habitat_contains(point,&"maple_swamp") and not habitat_contains(point,&"woodland_marsh")
  Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog,deadwood_bark,trail_cover)
@@ -172,8 +179,8 @@ func _water() -> void:
  var center := AREA.get_center()
  var sheet := PlaneMesh.new()
  sheet.size = AREA.size
- sheet.subdivide_width = 64
- sheet.subdivide_depth = 55
+ sheet.subdivide_width = WATER_GRID.x
+ sheet.subdivide_depth = WATER_GRID.y
  var surface := MeshInstance3D.new()
  surface.name = "WetlandSurface"
  surface.mesh = sheet
@@ -190,7 +197,7 @@ func _water() -> void:
  water_material.set_shader_parameter("shallow_color",Color(.32,.36,.23))
  water_material.set_shader_parameter("deep_color",Color(.14,.21,.15))
  water_material.set_shader_parameter("absorption_strength",1.23)
- water_material.set_shader_parameter("peat_pool",Vector4(Bog.CENTER.x,Bog.CENTER.y,3.5,2.6))
+ water_material.set_shader_parameter("wetland_optics",true)
  surface.material_override = water_material
  add_child(surface)
  var reflection := ReflectionProbe.new()
@@ -209,14 +216,20 @@ func _water() -> void:
 
 func _depth_texture() -> ImageTexture:
  const RESOLUTION := Vector2i(156,138)
- var texture := Image.create_empty(RESOLUTION.x,RESOLUTION.y,false,Image.FORMAT_R8)
+ var texture := Image.create_empty(RESOLUTION.x,RESOLUTION.y,false,Image.FORMAT_RGBA8)
  for row in RESOLUTION.y:
   for column in RESOLUTION.x:
    var point := AREA.position+(Vector2(column,row)+Vector2.ONE*.5)/Vector2(RESOLUTION)*AREA.size
-   if not contains_surface(point):
+   var bog := Bog.contains_surface(point)
+   var basin := basins(point)
+   if not bog and _nearest(basin)>=1.10:
     continue
    var floor: Transform3D = terrain_at.call(point)
-   texture.set_pixel(column,row,Color(sqrt(clampf(-floor.origin.y/WATER_DEPTH_RANGE,0.0,1.0)),0,0))
+   var depth := sqrt(clampf(-floor.origin.y/WATER_DEPTH_RANGE,0.0,1.0))
+   var peat := Bog.mat_cover(point)
+   var shade := (1.0-smoothstep(.64,1.19,basin.y))*(1.0-peat)
+   if depth>0.0:
+    texture.set_pixel(column,row,Color(depth,peat,shade,0.0))
  return ImageTexture.create_from_image(texture)
 
 func planting_layout() -> Dictionary:
@@ -554,6 +567,58 @@ func _swamp_litter(woods: Node3D) -> void:
  cover.layers |= REFLECTION_SOURCES
  cover.visibility_range_end = 18.0
  cover.visibility_range_end_margin = 2.0
+
+func _swamp_wrack(woods: Node3D) -> void:
+ var random := RandomNumberGenerator.new()
+ random.seed = 512079
+ var poses: Array[Transform3D] = []
+ var colors := PackedColorArray()
+ for pocket: Vector4 in LEAF_TRAPS:
+  var center := Vector2(pocket.x,pocket.y)
+  var forward := Vector2.from_angle(pocket.w)
+  var sideways := forward.orthogonal()
+  var count := 0
+  for index in 97:
+   var offset := Vector2.from_angle(index*2.399963)*sqrt(float(index)/97.0)
+   var point := center+forward*offset.x*pocket.z+sideways*offset.y*pocket.z*.48
+   if not habitat_contains(point,&"maple_swamp") or not contains_surface(point) or float(trail_cover.call(point))>.12:
+    continue
+   var heading := pocket.w+random.randf_range(-1.4,1.4)
+   var direction := Vector2.from_angle(heading)
+   var size := random.randf_range(.065,.116)
+   var bed: Transform3D = terrain_at.call(point)
+   var tip_point := point+direction*size
+   var tip: Transform3D = terrain_at.call(tip_point)
+   if bed.origin.y>-.025 or bed.origin.y<-.34 or tip.origin.y>-.021 or not contains_surface(tip_point):
+    continue
+   if poses.any(func(pose: Transform3D) -> bool:
+    return Vector2(pose.origin.x,pose.origin.z).distance_squared_to(point)<.046*.046):
+    continue
+   var axes := Vector3(size*random.randf_range(.76,1.10),size*.46,size)
+   var turn := Basis(Vector3.UP,PI*.5-heading)
+   poses.append(Transform3D(turn.scaled_local(axes),Vector3(point.x,.0031,point.y)))
+   colors.append(Color(.19,.080,.036).lerp(Color(.34,.201,.081),random.randf()))
+   count += 1
+   if count>=18:
+    break
+ if poses.is_empty():
+  return
+ var leaf := GroundCover.litter_mesh(Trees.MAPLE)
+ var skin := Plants.material()
+ var center := AREA.get_center()
+ var origin := to_global(Vector3(center.x,0,center.y))
+ var spacing := AREA.size/Vector2(WATER_GRID+Vector2i.ONE)
+ skin.set_shader_parameter("water_wave_origin",Vector2(origin.x,origin.z))
+ skin.set_shader_parameter("water_wave_grid",Vector4(-AREA.size.x*.5,-AREA.size.y*.5,spacing.x,spacing.y))
+ skin.set_shader_parameter("water_wave_scale",WAVE_SCALE)
+ skin.set_shader_parameter("free_floating",true)
+ skin.set_shader_parameter("wind_strength",0.0)
+ skin.set_shader_parameter("leaf_gloss",.34)
+ leaf.surface_set_material(0,skin)
+ var caught: MultiMeshInstance3D = batch_at.call(woods,&"FloatingMapleWrack",leaf,poses,&"",
+  PackedColorArray(),colors)
+ caught.visibility_range_end = 15.0
+ caught.visibility_range_end_margin = 1.5
 
 func _allegheny_vine(woods: Node3D, log: Transform3D, profile: Vector4, seed: int,
  index: int, root: Vector2, leaves: Material) -> void:

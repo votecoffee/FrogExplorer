@@ -43,14 +43,14 @@
     "tip": "The legend aims at the dry overlook facing the reeds."
   },
   "maple_swamp": {
-    "description": "Flooded hollows run between raised root mounds, willows and fallen logs. Wet maple leaves collect around the mounds and a fallen trunk exposes its tangle of roots.",
+    "description": "Shaded water fills the hollows between root mounds and fallen logs. Maple leaves raft together in sheltered pockets beside the exposed roots of fallen trees.",
     "reference": "Western New York’s wooded wetlands, with the Oak Orchard floodplain as a regional reference.",
     "plants": "Red maple, black willow, cinnamon fern, sensitive fern, skunk cabbage, jewelweed and Allegheny vine.",
     "insects": "Water striders in the shallow western backwater.",
     "tip": "Look for the rust-brown spore stalks of cinnamon fern on raised banks and Allegheny vine climbing fallen limbs."
   },
   "sphagnum_bog": {
-    "description": "Sphagnum forms raised hummocks around an acidic pool. Small breaks in the moss show dark peat at the waterline, and a moss-covered log rests along the wooded margin.",
+    "description": "Sphagnum forms raised hummocks around quiet, tea-brown pools. Small breaks in the moss show dark peat at the waterline, and a moss-covered log rests along the wooded margin.",
     "reference": "Moss Lake Preserve in Allegany County and Houghton Preserve in Erie County.",
     "plants": "Purple pitcher plant, round-leaved sundew, bog clubmoss, small cranberry, leatherleaf, bog laurel and tamarack.",
     "animals": "A four-toed salamander tending eggs beneath a moss overhang.",
@@ -58,7 +58,7 @@
     "tip": "Look low for sundew rosettes and the green spore cones of bog clubmoss. Look up at the margins for the tamaracks’ narrow crowns."
   },
   "marl_fen": {
-    "description": "Mineral-rich seep water runs between pale limestone shelves and across open marl. Small stone chips and low sedges mark the shallow margins.",
+    "description": "Clear, mineral-rich seep water runs between pale limestone shelves. Small stone chips and low sedges mark the shallow margins of the Marl Fen.",
     "reference": "Bergen Swamp’s marl fens. Chautauqua County’s Floating Fen Preserve is a separate regional peat-mat example.",
     "plants": "Crawe’s sedge, shrubby cinquefoil, Kalm’s lobelia, fen grass-of-Parnassus, white turtlehead, small white lady’s slipper and showy lady’s slipper.",
     "insects": "Baltimore checkerspot butterflies and caterpillars.",

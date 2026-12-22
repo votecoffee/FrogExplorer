@@ -217,16 +217,18 @@ func _water() -> void:
  water_material.set_shader_parameter("depth_range",DEPTH_RANGE)
  water_material.set_shader_parameter("wave_scale",.61)
  water_material.set_shader_parameter("wind_strength",.19)
- water_material.set_shader_parameter("absorption_strength",.76)
- water_material.set_shader_parameter("surface_opacity_boost",.18)
- water_material.set_shader_parameter("shallow_color",Color(.34,.45,.40))
- water_material.set_shader_parameter("deep_color",Color(.14,.24,.20))
+ water_material.set_shader_parameter("absorption_strength",.48)
+ water_material.set_shader_parameter("surface_opacity_boost",.024)
+ water_material.set_shader_parameter("shallow_color",Color(.38,.48,.44))
+ water_material.set_shader_parameter("deep_color",Color(.18,.28,.25))
+ water_material.set_shader_parameter("wetland_optics",true)
+ water_material.set_shader_parameter("seep_direction",(MARL_CENTER-SEEP).normalized())
  sheet.material_override = water_material
  add_child(sheet)
 
 func _depth_texture() -> ImageTexture:
  const SIZE := Vector2i(100,230)
- var depth := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_R8)
+ var depth := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
  for row in SIZE.y:
   for column in SIZE.x:
    var point := AREA.position+(Vector2(column,row)+Vector2.ONE*.5)/Vector2(SIZE)*AREA.size
@@ -234,7 +236,9 @@ func _depth_texture() -> ImageTexture:
     continue
    var foot: Transform3D = terrain_at.call(point)
    var metres := maxf(0.0,grade(point.y)-foot.origin.y)
-   depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),0,0))
+   if metres>0.0:
+    var seep := (1.0-smoothstep(.26,.92,_rill(point)))*smoothstep(.018,.085,metres)
+    depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),0.0,0.0,seep))
  return ImageTexture.create_from_image(depth)
 
 func _limestone_seep() -> void:
