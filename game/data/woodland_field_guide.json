@@ -6608,6 +6608,86 @@
         }
       ]
     },
+    "Showy lady's slipper": {
+      "scientific_name": "Cypripedium reginae",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "showy-ladys-slipper-flower.jpg",
+          "text": "White petals spread to either side of the rose-streaked pouch. The broad upper sepal sits directly behind the opening.",
+          "credit": "Jean-Pol GRANDMONT",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:0_Cypripedium_reginae_-_Samo%C3%ABns_(1).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "habit",
+          "file": "showy-ladys-slipper-habit.jpg",
+          "text": "A cultivated specimen shows how the rounded flower sits above broad leaves along an upright stem.",
+          "credit": "Jean-Pol GRANDMONT",
+          "license": "CC BY 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:0_Cypripedium_reginae_-_Samo%C3%ABns_(2).JPG"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "showy-ladys-slipper-foliage.jpg",
+          "text": "Strong lengthwise ribs pleat the leaves. The leaf bases clasp the stem, and fine hairs are visible close up.",
+          "credit": "Scott Allen Davis",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/601401857"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "showy-ladys-slipper-fruit.jpg",
+          "text": "After flowering, an elongated green capsule matures at the top of the stem.",
+          "credit": "Tom Scavo",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/254393408"
+        },
+        {
+          "type": "photo",
+          "detail": "capsule",
+          "file": "showy-ladys-slipper-capsule.jpg",
+          "text": "A dry capsule splits lengthwise to release the orchid’s tiny seeds.",
+          "credit": "Ethan Rose",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/433588175"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This orchid is native to New York and grows in calcium-rich fens, cedar swamps and other rich wetlands. In Woodland, look on low hummocks and raised banks above the Marl Fen seep toward the cedar swamp."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a tall, leafy stem with broad, strongly pleated leaves and one or two large flowers near the top. White sepals and petals frame an inflated lip usually streaked rose or magenta. A long, ribbed capsule develops after flowering and splits when dry."
+        },
+        {
+          "type": "text",
+          "title": "Pollination",
+          "text": "Some medium-sized bees enter through the top of the pouch. They can carry sticky pollen as they squeeze past the anthers on their way out through a smaller opening."
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Habitat in New York",
+          "url": "https://flnps.org/plants/cypripedium-reginae"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Flower and leaf measurements",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=242101553"
+        },
+        {
+          "type": "link",
+          "title": "North American Orchid Conservation Center · Flowers and pollination",
+          "url": "https://goorchids.northamericanorchidcenter.org/species/cypripedium/reginae/"
+        }
+      ]
+    },
     "Small white lady's slipper": {
       "scientific_name": "Cypripedium candidum",
       "content": [

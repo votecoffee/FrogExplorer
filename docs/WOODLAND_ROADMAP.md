@@ -148,9 +148,9 @@
   to the higher edges, with flowers, fruit, and illustrated Field Guide cards.
 - [x] Add four-toed salamanders to the bog with a damp-bank route, a moss nest
   above the pool, and Field Guide photos of the belly markings and egg clutch.
-- [ ] Use the marl fens and cedar swamps of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
-  as references for an orchid habitat. Place showy lady's slipper on rich
-  fen margins and ram's-head lady's slipper on cool, shaded cedar ground.
+- [x] Use the marl fens of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
+  as a reference for showy lady's slipper on the raised fen margins.
+- [ ] Place ram's-head lady's slipper on cool, shaded cedar ground.
 - [x] Survey a candidate fen and cedar-swamp reservation and lay out the
   seep, plant zones, and dry approach in the
   [marl fen and cedar swamp design](WOODLAND_HABITATS.md#marl-fen-and-cedar-swamp-design).
