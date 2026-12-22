@@ -176,7 +176,8 @@ func _run() -> void:
   _check(is_instance_valid(npc.bird_voice),species+" has a positional emitter")
   if not is_instance_valid(npc.bird_voice):
    continue
-  if npc.raptor_pose:
+  # The dedicated falcon perch rig is exercised in woodland_npc_bird_smoke.gd.
+  if npc.raptor_pose and not npc.falcon:
    var start = npc.coat.get_shader_parameter("raptor_head")
    npc._physics_process(.13)
    var scan: Vector2 = npc.coat.get_shader_parameter("raptor_head")
