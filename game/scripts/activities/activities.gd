@@ -68,6 +68,7 @@ func _ready() -> void:
  garden.dismissed.connect(_close_editor)
  add_child(garden)
  echo = EchoPanel.new()
+ echo.recording_slot = game.player_slot
  echo.dismissed.connect(_close_editor)
  echo.beacon_changed.connect(_set_beacon)
  echo.world_practice_requested.connect(_start_world_practice)
@@ -124,6 +125,7 @@ func _travel_changed() -> void:
     current.echo_crossing.completed.connect(_world_practice_finished)
     current.echo_forge.completed.connect(_world_practice_finished)
     current.echo_story_walk.completed.connect(_world_practice_finished)
+    current.echo_story_walk.print_shown.connect(echo._record_course_print)
     var beacon: String = echo.journal.beacon
     _set_beacon(Color(echo.Journal.SHOP[beacon].color) if echo.Journal.SHOP.has(beacon) else EchoOutpost.DEFAULT_BEACON)
     _refresh_crystals()
@@ -162,10 +164,16 @@ func handle_action(action: String) -> bool:
     game.controls.neutralize()
    _:
     var finished: bool = world_practice.finished
+    var review: Array[String] = []
+    if finished and practice_kind == "story":
+     review = world_practice.report_review_steps
+    var story_id: String = practice_topic.get("id", "")
     _stop_world_practice()
     if not finished:
      game.pilot.arrive_at_default_size(current.spawn_point)
     _open_echo("arcade")
+    if not review.is_empty():
+     echo.review_report(story_id, review)
   return true
  if not is_instance_valid(current) or action not in ["croak", "activity"]:
   return false
@@ -469,7 +477,8 @@ func _update_world_practice() -> void:
  title.text = echo.TITLES[practice_kind]
  if world_practice.finished:
   stats.text = "Round complete · %d of %d first try" % [world_practice.independent, world_practice.tasks.size()]
-  guide.text = "F5 / A returns to Practice Arcade"
+  var review: bool = practice_kind == "story" and not world_practice.report_review_steps.is_empty()
+  guide.text = "F5 / A reviews the report" if review else "F5 / A returns to Practice Arcade"
   if practice_reward > 0:
    arrow.text = "+%d fireflies" % practice_reward
  elif practice_kind == "story":

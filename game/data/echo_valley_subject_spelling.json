@@ -1,0 +1,50 @@
+[
+  {
+    "id": "subject-struct",
+    "title": "Latin root struct",
+    "unit": "Subject word families",
+    "course_lesson": "F120",
+    "spelling_cue": "Listen for parts before and after the root that has to do with building. Spell the complete word.",
+    "dictation": [
+      {"parts": ["super", "struct", "ure"], "frame": "The ferry deck carried the ship's ___, including its cabins.", "explain": "Super- means above here. Struct is the root for building. The superstructure is the part built above the deck.", "practice_sounds": "s u p ɚ s t ɹ ʌ k tʃ ɚ"},
+      {"parts": ["re", "structur", "ed"], "frame": "The volunteers ___ their team so each group had a clear job.", "explain": "Re- can mean again. The middle keeps the letters struct. The ending -ed shows the change already took place.", "practice_sounds": "ɹ i s t ɹ ʌ k tʃ ɚ d"},
+      {"parts": ["in", "destructible"], "frame": "In the comic, the hero's shield was ___, even when the tower fell.", "explain": "In- means not here. You can still see struct in this word about resisting destruction.", "practice_sounds": "ɪ n d ə s t ɹ ʌ k t ɪ b ə l"}
+    ]
+  },
+  {
+    "id": "subject-micro",
+    "title": "Greek combining form micro",
+    "unit": "Subject word families",
+    "course_lesson": "F121",
+    "spelling_cue": "Start with the part that signals something very small. Listen for the remaining word and write both together.",
+    "dictation": [
+      {"parts": ["micro", "film"], "frame": "The archive stored reduced images of old newspapers on ___.", "explain": "Micro- means very small. Film names the strip holding the images.", "practice_sounds": "m aɪ k ɹ oʊ f ɪ l m"},
+      {"parts": ["micro", "sensor"], "frame": "A tiny ___ inside the device recorded changes in temperature.", "explain": "Micro- describes the small size. Sensor names a part that detects a change.", "practice_sounds": "m aɪ k ɹ oʊ s ɛ n s ɚ"},
+      {"parts": ["micro", "fiber"], "frame": "We cleaned the lens with a soft ___ cloth.", "explain": "Micro- describes the very fine strands. In the US spelling, those strands are fibers.", "practice_sounds": "m aɪ k ɹ oʊ f aɪ b ɚ"}
+    ]
+  },
+  {
+    "id": "subject-ity",
+    "title": "From descriptions to nouns in -ity",
+    "unit": "Subject word families",
+    "course_lesson": "F122",
+    "spelling_cue": "Listen for the strong beat and the noun ending. Use the spelling of the related description to help.",
+    "dictation": [
+      {"parts": ["acid", "ity"], "frame": "We measured the ___ of the pond sample before comparing it with rainwater.", "explain": "Acidic describes the sample. Acidity names the property. In both words the strong beat falls on CID.", "practice_sounds": "ə s ɪ d ə t i"},
+      {"parts": ["elastic", "ity"], "frame": "The band's ___ allowed it to return to its original length.", "explain": "Elastic describes the band. Elasticity names the property. The strong beat moves from LAS to the sound TIS, while the written c stays in the word.", "practice_sounds": "i l æ s t ɪ s ə t i"},
+      {"parts": ["viscos", "ity"], "frame": "The syrup's ___ made it pour more slowly than water.", "explain": "Viscous describes a liquid that resists flowing. Viscosity names that property. Listen for the stronger second beat in viscosity.", "practice_sounds": "v ɪ s k ɑ s ə t i"}
+    ]
+  },
+  {
+    "id": "subject-adjectives",
+    "title": "From subject names to adjectives",
+    "unit": "Subject word families",
+    "course_lesson": "F123",
+    "spelling_cue": "Think of the related subject name. Listen for the ending that describes something about that subject.",
+    "dictation": [
+      {"parts": ["ecolog", "ical"], "frame": "The group's ___ survey recorded plants, insects and their surroundings.", "explain": "Ecology names the subject. Replace its final y with -ical to form the adjective used to describe the survey.", "practice_sounds": "i k ə l ɑ dʒ ɪ k ə l"},
+      {"parts": ["taxonom", "ic"], "frame": "A ___ key uses traits to identify which group an insect belongs to.", "explain": "Taxonomy is the study of naming and grouping organisms. Replace its final y with -ic to describe the key.", "practice_sounds": "t æ k s ə n ɑ m ɪ k"},
+      {"parts": ["meteorolog", "ical"], "frame": "The hilltop ___ station collects wind and rainfall data.", "explain": "Meteorology is the study of weather. Replace its final y with -ical to describe the station.", "practice_sounds": "m i t i ə ɹ ə l ɑ dʒ ɪ k ə l"}
+    ]
+  }
+]

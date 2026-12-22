@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 FROG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export FROGEXPLORER_PROGRAM_ROOT="$FROG_ROOT"
 export FROG_SPEECH_PYTHON="${FROG_SPEECH_PYTHON:-$(python3 "$FROG_ROOT/scripts/settings.py" speech_python)}"
 export FROG_SPEECH_MODEL="${FROG_SPEECH_MODEL:-$(python3 "$FROG_ROOT/scripts/settings.py" speech_model)}"
 export FROG_SPEECH_OPENPRONOUNCE_MODEL="${FROG_SPEECH_OPENPRONOUNCE_MODEL:-$(python3 "$FROG_ROOT/scripts/settings.py" speech_openpronounce_model)}"

@@ -44,6 +44,7 @@ const GameMenu=preload("res://scripts/game_menu.gd")
 var game_menu:GameMenu
 const FieldGuidePopup=preload("res://scripts/woodland_field_guide_popup.gd")
 var field_guide_popup:FieldGuidePopup
+var pending_species_click := {}
 var clock=0.0
 var pending_events=[]
 var quitting=false
@@ -118,11 +119,12 @@ func menu_action_available(slot:Node3D, action:String) -> bool:
  if GameMenu.TRAVEL_FILTERS.has(action):return party.can_travel(slot) and not travel.busy
  match action:
   "players":return slot==self and party.records.size()==1 and party.lan.role=="local" and not travel.busy
-  "multiplayer":return slot==self
+  "multiplayer","speech_recordings","speech_recordings_on","speech_recordings_off":return slot==self
   "travel_random","travel_home":return party.can_travel(slot) and not travel.busy
   "travel_cancel":return party.can_travel(slot) and travel.busy
   "next_frog":return not travel.busy
   "field_guide":return not travel.busy
+  "species_labels":return not travel.busy
   "place_map":return not travel.busy
   _:return true
 
@@ -131,16 +133,55 @@ func _run_menu_action(slot:Node3D, action:String) -> void:
  if GameMenu.TRAVEL_FILTERS.has(action):travel_menu.open(GameMenu.TRAVEL_FILTERS[action],action)
  elif action=="place_map":place_map.open(slot)
  elif action=="multiplayer":party.toggle_menu()
+ elif action.begins_with("species_labels_"):
+  var mode := action.trim_prefix("species_labels_")
+  for record in party.local_records():record.slot.hud.species_labels.set_mode(mode)
+  _save_player_settings()
+ elif action in GameMenu.SPEECH_RECORDINGS:
+  var previous: bool = activities.echo.save_recordings
+  activities.echo.save_recordings = action == "speech_recordings_on"
+  if _save_player_settings()!=OK:
+   activities.echo.save_recordings = previous
+   hud.toast("Couldn’t save the speech recording setting.")
  else:slot.controls.pending.append(action)
 
-func open_field_guide(slot: Node3D) -> void:
- if field_guide_popup.visible or game_menu.visible or character_picker.visible or travel_menu.visible or place_map.visible:return
- if travel.busy:return
+func _can_open_field_guide() -> bool:
+ return not (quitting or travel.busy or field_guide_popup.visible or game_menu.visible
+  or character_picker.visible or travel_menu.visible or place_map.visible or player_menu.visible
+  or party.menu.visible or activities.editor_open())
+
+func open_field_guide(slot: Node3D, species := "") -> void:
+ if not _can_open_field_guide():return
  var nearby: Array[String] = []
  if woodland.field_guide!=null:
   var radius := clampf(2.5*sqrt(slot.pilot.metrics.factor),1.5,4.0)
   nearby = woodland.field_guide.nearby(woodland.to_local(slot.pilot.global_position),woodland.global_position,radius)
- field_guide_popup.open(slot,nearby)
+ field_guide_popup.open(slot,nearby,species)
+
+func _unhandled_input(event: InputEvent) -> void:
+ if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT or not event.pressed or not event.double_click:
+  return
+ if not field_guide_popup or not _can_open_field_guide() or woodland.field_guide==null:
+  return
+ if party.panels.is_empty():
+  pending_species_click = {"slot":self, "point":event.position}
+ else:
+  for panel in party.panels:
+   var surface: Control = panel.container
+   var point: Vector2 = surface.get_global_transform_with_canvas().affine_inverse()*event.position
+   if Rect2(Vector2.ZERO,surface.size).has_point(point):
+    var viewport: SubViewport = panel.viewport
+    pending_species_click = {"slot":panel.record.slot, "point":point*Vector2(viewport.size)/surface.size}
+    break
+ if not pending_species_click.is_empty():get_viewport().set_input_as_handled()
+
+func _open_clicked_species() -> void:
+ if pending_species_click.is_empty():return
+ var click := pending_species_click
+ pending_species_click = {}
+ if not is_instance_valid(click.slot) or not _can_open_field_guide():return
+ var species := ExplorerHUD.SpeciesLabels.species_at(click.slot.pilot,click.slot.camera_rig,click.point)
+ if not species.is_empty():open_field_guide(click.slot,species)
 
 func open_player_menu() -> void:
  if quitting or player_menu.visible or game_menu.visible or field_guide_popup.visible:return
@@ -191,6 +232,9 @@ func _apply_player_settings() -> void:
  AudioServer.set_bus_mute(0,settings.get("muted",false)==true)
  hud.debug_enabled=settings.get("diagnostics",false)==true
  hud.coverage_enabled=settings.get("coverage",false)==true
+ hud.species_labels.set_mode(str(settings.get("species_labels","timed")))
+ activities.echo.save_recordings = settings.get("speech_recordings",false) == true
+ hud.clear_encounter()
  var saved_character := str(settings.get("character",""))
  var index := FrogPilot.character_for_key(saved_character)
  pending_character_key=""
@@ -207,7 +251,8 @@ func _current_player_settings() -> Dictionary:
   "camera":camera_rig.view_mode,
   "ride_triggers":rides.enabled, "muted":AudioServer.is_bus_mute(0),
   "random_travel":travel.category, "diagnostics":hud.debug_enabled, "coverage":hud.coverage_enabled,
-  "woodland_hunt":hud.hunt.snapshot()
+  "woodland_hunt":hud.hunt.snapshot(), "species_labels":hud.species_labels.mode,
+  "speech_recordings":activities.echo.save_recordings
  }
 
 func _save_player_settings() -> Error:
@@ -236,6 +281,7 @@ func _arguments():
 
 func _physics_process(delta):
  if not controls:return
+ _open_clicked_species()
  ros.poll();tick_player(self,delta)
  var fly := pilot.fly_target()
  var food := pilot.food_target() if fly<0 else -1
@@ -286,6 +332,10 @@ func tick_player(slot,_delta):
   if not record.is_empty() and record.local:
    open_field_guide(slot)
    if field_guide_popup.owner_slot==slot:return
+ if "reveal_species" in input.pending:
+  input.pending.erase("reveal_species")
+  if _can_open_field_guide() and woodland.field_guide!=null:
+   for record in party.local_records():record.slot.hud.species_labels.reveal()
  if party and party.lan.is_client():party.lan.route_local(slot);return
  slot.rides.sample_triggers()
  for id in input.travel_requests:

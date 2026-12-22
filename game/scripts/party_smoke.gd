@@ -36,23 +36,37 @@ func run():
  check(party.panels[0].container.position==Vector2.ZERO and party.panels[1].container.position.x>0 and party.panels[1].container.position.y==0,"Two players use a complete left/right layout")
  check(not game.hud.visible and party.panels[1].label.visible,"Compact per-player HUD replaces the full-screen HUD")
  var original := [a.global_position,b.global_position]
- var tree_site: Vector3 = game.woodland.trees[0].center+Vector3(0,.40,.34)
+ var old_guide = game.woodland.field_guide
+ var guide := WoodlandWorld.FieldGuide.new()
+ game.woodland.field_guide = guide
+ var tree_site: Vector3 = game.woodland.to_local(b.global_position)
+ guide.add_plant(&"WhiteOak",tree_site+Vector3.RIGHT*.65,.4,.1)
  game.hud.clear_encounter()
  second.hud.clear_encounter()
- var known := {"White oak":true}
- for label in game.woodland.FieldGuide.PLANT_NAMES.values():
-  known[label] = true
- for label in game.woodland.FieldGuide.ANIMAL_NAMES.values():
-  known[label] = true
- game.hud.encountered_species = known.duplicate()
- game.hud.encounter_visit = known.duplicate()
- second.hud.encountered_species = known.duplicate()
- second.hud.encountered_species.erase("White oak")
- a.global_position = tree_site
- b.global_position = tree_site
+ a.global_position += Vector3.RIGHT*6.0
+ second.camera_rig.initialized = false
+ second.camera_rig._process(.13)
  party._process(.13)
- check(not party.panels[0].encounter.visible and party.panels[1].encounter.visible
-  and party.panels[1].encounter.text=="White oak","Split-screen captions use each player's own first encounters")
+ var labels: Control = second.hud.species_labels
+ check(game.hud.species_labels.captions.is_empty() and labels.get_parent()==party.panels[1].container
+  and labels.captions.size()==1 and labels.captions[0].text=="White oak",
+  "Split-screen captions use each player's own camera and nearby subjects")
+ var panel: Dictionary = party.panels[1]
+ var target: Vector2 = second.camera_rig.unproject_position(game.woodland.to_global(tree_site+Vector3(.65,.2,0)))
+ var click := InputEventMouseButton.new()
+ click.button_index = MOUSE_BUTTON_LEFT
+ click.position = panel.container.position + target*panel.container.size/Vector2(panel.viewport.size)
+ click.global_position = click.position
+ click.pressed = true
+ click.double_click = true
+ root.push_input(click,true)
+ await wait(.12)
+ check(game.field_guide_popup.owner_slot==second and game.field_guide_popup.heading.text=="White oak",
+  "Double-clicking in the right viewport opens that player's species card")
+ game.field_guide_popup.close()
+ game.woodland.field_guide = old_guide
+ game.hud.clear_encounter()
+ second.hud.clear_encounter()
  a.global_position = original[0]
  b.global_position = original[1]
  var species=a.species;var previous=b.species

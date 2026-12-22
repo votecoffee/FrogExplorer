@@ -133,6 +133,7 @@ var cells := {}
 var fixed_by_species := {}
 var animals: Array[Dictionary] = []
 var max_width := 0.0
+var fixed_count := 0
 
 func _cell(point: Vector3) -> Vector2i:
  return Vector2i(floori(point.x/CELL_SIZE),floori(point.z/CELL_SIZE))
@@ -173,7 +174,8 @@ func _add_fixed(common: String, base: Vector3, height: float, width: float) -> v
  var cell := _cell(base)
  if not cells.has(cell):
   cells[cell] = []
- var plant := {"name":common,"base":base,"height":height,"width":width}
+ fixed_count += 1
+ var plant := {"name":common,"base":base,"height":height,"width":width,"id":-fixed_count}
  cells[cell].append(plant)
  if not fixed_by_species.has(common):
   fixed_by_species[common] = []
@@ -207,11 +209,20 @@ func nearby(point: Vector3, origin: Vector3, radius: float) -> Array[String]:
  return names
 
 func near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dictionary = {}) -> Dictionary:
+ var distances := {}
+ for sighting in nearby_subjects(point,origin,radius,seen):
+  var species: String = sighting.subject.name
+  var gap: float = sighting.gap
+  if gap<float(distances.get(species,INF)):
+   distances[species] = gap
+ return distances
+
+func nearby_subjects(point: Vector3, origin: Vector3, radius: float, seen: Dictionary = {}) -> Array[Dictionary]:
  var reach := Vector3.ONE*(radius+max_width)
  var start := _cell(point-reach)
  var finish := _cell(point+reach)
  var limit := radius*radius
- var distances := {}
+ var sightings: Array[Dictionary] = []
  for z in range(start.y,finish.y+1):
   for x in range(start.x,finish.x+1):
    for plant: Dictionary in cells.get(Vector2i(x,z),[]):
@@ -221,8 +232,8 @@ func near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dictio
     var horizontal := maxf(0.0,Vector2(point.x-base.x,point.z-base.z).length()-float(plant.width))
     var height := point.y-clampf(point.y,base.y,base.y+float(plant.height))
     var gap := horizontal*horizontal+height*height
-    if gap<float(distances.get(plant.name,limit)):
-     distances[plant.name] = gap
+    if gap<limit:
+     sightings.append({"id":plant.id,"subject":plant,"gap":gap})
  var world_position := point+origin
  for animal in animals:
   var subject: Node3D = animal.node
@@ -230,9 +241,9 @@ func near_distances(point: Vector3, origin: Vector3, radius: float, seen: Dictio
    continue
   var at := subject.global_position+Vector3.UP*float(animal.center)
   var gap := world_position.distance_squared_to(at)
-  if gap<float(distances.get(animal.name,limit)):
-   distances[animal.name] = gap
- return distances
+  if gap<limit:
+   sightings.append({"id":subject.get_instance_id(),"subject":animal,"gap":gap})
+ return sightings
 
 func has_subject(common: String) -> bool:
  if fixed_by_species.has(common):

@@ -226,5 +226,325 @@
         "evidence": 3
       }
     ]
+  },
+  {
+    "id": "story-signal-at-dusk",
+    "title": "A Signal at Dusk",
+    "unit": "Field reports · longer words",
+    "focus": "Closed parts and open or closed first parts",
+    "sentences": [
+      "Nia used a tablet to log a faint halo around the comet.",
+      "The modem lost its connection just as she tried to send the note.",
+      "She saved the note on the tablet and carried it to the shelter.",
+      "Inside the shelter, she sent the note over a wired connection."
+    ],
+    "questions": [
+      {
+        "prompt": "Why did Nia take the tablet to the shelter?",
+        "choices": ["To send the note", "To watch another comet", "To charge the tablet"],
+        "answer": "To send the note",
+        "hint": "Compare what failed outside with what worked inside.",
+        "evidence": [1, 3]
+      },
+      {
+        "prompt": "What did Nia notice around the comet?",
+        "choices": ["A faint halo", "A red streak", "A line of stars"],
+        "answer": "A faint halo",
+        "hint": "Find the detail Nia recorded before the connection failed.",
+        "evidence": 0
+      }
+    ]
+  },
+  {
+    "id": "story-seawall-survey",
+    "title": "The Seawall Survey",
+    "unit": "Field reports · longer words",
+    "focus": "Vowel teams and AR or OR in longer words",
+    "sentences": [
+      "From the seawall, Ines spotted a stormfront over the cornfield.",
+      "She put the camera in the coatroom before the first drops fell.",
+      "When the sky cleared, she returned to the seawall for a second reading.",
+      "Ines wrote the two readings on separate lines because rain changed what the camera could see."
+    ],
+    "questions": [
+      {
+        "prompt": "Why did Ines put the camera in the coatroom?",
+        "choices": ["Rain was coming", "The battery went flat", "The second reading was done"],
+        "answer": "Rain was coming",
+        "hint": "Notice what Ines saw and when she moved the camera.",
+        "evidence": [0, 1]
+      },
+      {
+        "prompt": "Why did Ines keep the readings separate?",
+        "choices": ["The rain changed visibility", "She used two different cameras", "She visited two different shores"],
+        "answer": "The rain changed visibility",
+        "hint": "Find the reason after because in the last sentence.",
+        "evidence": 3
+      }
+    ]
+  },
+  {
+    "id": "story-cart-repair",
+    "title": "The Repair Cart",
+    "unit": "Field reports · longer words",
+    "focus": "Consonant plus LE",
+    "sentences": [
+      "Malik felt the cart rumble as it crossed the shed.",
+      "One loose wheel began to trundle sideways, so he slid a wedge under the frame.",
+      "With the cart in place, he saw a bent guard start to crumple where it rubbed the wheel.",
+      "He tagged the cart for repair so nobody would load it again."
+    ],
+    "questions": [
+      {
+        "prompt": "Why did Malik slide a wedge under the frame?",
+        "choices": ["To steady the cart", "To lift the guard", "To mark a trail"],
+        "answer": "To steady the cart",
+        "hint": "Read what the wheel did and what the cart did once the wedge was in place.",
+        "evidence": [1, 2]
+      },
+      {
+        "prompt": "Why did Malik tag the cart?",
+        "choices": ["To keep people from loading it", "To show who owned it", "To label the tools inside"],
+        "answer": "To keep people from loading it",
+        "hint": "Reread the final sentence for the reason after so.",
+        "evidence": 3
+      }
+    ]
+  },
+  {
+    "id": "story-bridge-substructure",
+    "title": "Below the Bridge",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Build a meaning from struct and the surrounding text",
+    "course_lesson": "F120",
+    "meaning_term": "substructure",
+    "sentences": [
+      "The wooden deck looked sound from the trail.",
+      "Down by the creek, I checked the bridge's substructure.",
+      "The stone piers held up the deck and showed no cracks.",
+      "I noted their condition in the inspection log."
+    ],
+    "questions": [
+      {
+        "prompt": "What is the bridge's substructure in this report?",
+        "choices": ["Lower supports", "Deck surface", "Side rails"],
+        "answer": "Lower supports",
+        "hint": "Compare what the inspector saw from the trail with what they found down by the creek.",
+        "evidence": 2,
+        "clue": {
+          "prompt": "Which line shows what the stone piers did?",
+          "options": [0, 2, 3],
+          "hint": "Look for a sentence that says how one part of the bridge helps another.",
+          "explain": "The piers held up the deck. Sub- points to a position below, and struct is a clue about something built."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-thin-rock-samples",
+    "title": "Two Thin Rock Samples",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Use micro and the text to interpret a tool name",
+    "course_lesson": "F121",
+    "meaning_term": "micrometer",
+    "sentences": [
+      "At the lab, I compared thin sheets from two rocks.",
+      "The ruler marks were too far apart to show the difference.",
+      "I closed a micrometer around each sheet and read its scale.",
+      "The two thickness readings differed by less than a tenth of a millimeter."
+    ],
+    "questions": [
+      {
+        "prompt": "What did the micrometer do in this report?",
+        "choices": ["Check thickness", "Cut sheets", "Weigh samples"],
+        "answer": "Check thickness",
+        "hint": "Look at what the ruler could not do. The new tool solved that problem.",
+        "evidence": 3,
+        "clue": {
+          "prompt": "Which line shows how small the difference was?",
+          "options": [0, 2, 3],
+          "hint": "Find a sentence that gives the size of the difference.",
+          "explain": "The last line gives a fraction of a millimeter. Micro- points to something small, and the instrument measures small distances."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-porosity-samples",
+    "title": "Empty Space in a Sample",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Connect the adjective porous to the noun porosity",
+    "course_lesson": "F122",
+    "meaning_term": "porosity",
+    "sentences": [
+      "We compared porosity in two samples from an exposed bank.",
+      "We sliced both samples and examined their cross sections.",
+      "The first sample had many small holes, and the second was almost solid.",
+      "The first sample had more empty space in the same volume."
+    ],
+    "questions": [
+      {
+        "prompt": "What did the team compare when it compared porosity?",
+        "choices": ["Empty space", "Bank depth", "Rock strength"],
+        "answer": "Empty space",
+        "hint": "Think about what the team saw inside the cut samples.",
+        "evidence": 3,
+        "clue": {
+          "prompt": "Which line directly compares the amount of empty space?",
+          "options": [0, 1, 3],
+          "hint": "Find the line that says which sample had more of something.",
+          "explain": "The last line compares empty space in the same volume. Porous describes a material with pores. Porosity names the fraction of that material's volume taken up by pores."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-astronomy-log",
+    "title": "Observing from the Hill",
+    "unit": "Field reports · subject vocabulary",
+    "focus": "Use astronomy to interpret astronomical in a report",
+    "course_lesson": "F123",
+    "meaning_term": "astronomical",
+    "sentences": [
+      "City lights hid most stars at our first site.",
+      "The astronomy team set up its telescope on a darker hill.",
+      "Our astronomical notes listed the Moon and two planets.",
+      "We logged the time for each sighting before packing up."
+    ],
+    "questions": [
+      {
+        "prompt": "What does astronomical mean in these notes?",
+        "choices": ["About space", "Very large", "About city lights"],
+        "answer": "About space",
+        "hint": "Ask what the notes were about. The writer describes their subject.",
+        "evidence": 2,
+        "clue": {
+          "prompt": "Which line names the objects recorded in the notes?",
+          "options": [0, 2, 3],
+          "hint": "Find the line that lists what the team recorded.",
+          "explain": "The Moon and planets are subjects in astronomy. Astronomical describes the notes as being about that subject."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-boardwalk-after-flood",
+    "title": "Boardwalk After the Flood",
+    "unit": "Field reports · more practice",
+    "focus": "Use sub and struct to locate a part of a boardwalk",
+    "course_lesson": "F120",
+    "meaning_term": "substructure",
+    "follow_up_for": "story-bridge-substructure",
+    "sentences": [
+      "Several planks on the boardwalk tilted after the flood.",
+      "I photographed the substructure from the creek bank.",
+      "We marked the tilted section with a barrier.",
+      "Below the planks, posts and crossbeams carried the weight of the boardwalk."
+    ],
+    "questions": [
+      {
+        "prompt": "Which part did the inspector photograph?",
+        "choices": ["Planks on top", "Supports below", "Barrier on the path"],
+        "answer": "Supports below",
+        "hint": "Look for the parts that hold the boardwalk up from underneath.",
+        "evidence": 3,
+        "clue": {
+          "prompt": "Which line identifies the parts that carried the load?",
+          "options": [0, 1, 3],
+          "hint": "Find the sentence about the weight of the boardwalk.",
+          "explain": "The posts and crossbeams carried the weight from below. Sub- points to a position below and struct helps you recognize a built support."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-repair-wire",
+    "title": "Wire for a Repair",
+    "unit": "Field reports · more practice",
+    "focus": "Use micro and the reading on a tool to interpret its name",
+    "course_lesson": "F121",
+    "meaning_term": "micrometer",
+    "follow_up_for": "story-thin-rock-samples",
+    "sentences": [
+      "A repair called for a wire less than one millimeter wide.",
+      "I turned the screw of a micrometer until its two faces just touched the wire.",
+      "The reading showed the wire was only half a millimeter across.",
+      "I put that piece in the repair tray."
+    ],
+    "questions": [
+      {
+        "prompt": "What did the tool help the writer find out?",
+        "choices": ["Length of the wire", "Weight of the wire", "Width of the wire"],
+        "answer": "Width of the wire",
+        "hint": "Think about the distance between the two faces that touched the wire.",
+        "evidence": 2,
+        "clue": {
+          "prompt": "Which line gives the result of using the tool?",
+          "options": [0, 2, 3],
+          "hint": "Look for what the writer measured after using the screw.",
+          "explain": "The reading gave the distance across the wire. Micro- points to the small scale of the measurement."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-firing-clay",
+    "title": "Pores in Fired Clay",
+    "unit": "Field reports · more practice",
+    "focus": "Read porous and porosity as related words",
+    "course_lesson": "F122",
+    "meaning_term": "porosity",
+    "follow_up_for": "story-porosity-samples",
+    "sentences": [
+      "Our class compared two pieces of fired clay of the same size.",
+      "A scan showed many tiny air pockets inside one piece and almost none inside the other.",
+      "We logged the porosity beside a drawing of each piece.",
+      "Both pieces held their shape when handled."
+    ],
+    "questions": [
+      {
+        "prompt": "What property was the class comparing?",
+        "choices": ["Fraction of empty space", "Shade of the clay", "Strength of the clay"],
+        "answer": "Fraction of empty space",
+        "hint": "Think about what the scan showed inside the two pieces.",
+        "evidence": 1,
+        "clue": {
+          "prompt": "Which line describes a difference inside the pieces?",
+          "options": [0, 1, 3],
+          "hint": "Find the line that compares what the scan revealed.",
+          "explain": "The scan showed a difference in air pockets. Porous describes something with pores. Porosity names the share of its volume taken up by pores."
+        }
+      }
+    ]
+  },
+  {
+    "id": "story-maple-seed-count",
+    "title": "Counting Maple Seeds",
+    "unit": "Field reports · more practice",
+    "focus": "Use the sentence and its context to choose a meaning for astronomical",
+    "course_lesson": "F123",
+    "meaning_term": "astronomical",
+    "follow_up_for": "story-astronomy-log",
+    "sentences": [
+      "We counted how many seeds fell from a group of maple trees.",
+      "We estimated that the whole grove could produce more than a million seeds.",
+      "My partner called the total astronomical in the field log.",
+      "We checked the estimate again the next morning."
+    ],
+    "questions": [
+      {
+        "prompt": "What does astronomical mean here?",
+        "choices": ["About space", "Extremely large", "Checked twice"],
+        "answer": "Extremely large",
+        "hint": "Look at what the word describes here. It describes a total.",
+        "evidence": 1,
+        "clue": {
+          "prompt": "Which line shows why the total stood out?",
+          "options": [0, 1, 3],
+          "hint": "Find the line that gives the estimate for the whole grove.",
+          "explain": "The estimate is over a million seeds. Astronomical can describe things about space, or it can describe an extremely large number."
+        }
+      }
+    ]
   }
 ]

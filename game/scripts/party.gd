@@ -161,6 +161,8 @@ func _layers():
 
 func _layout():
  for view in panels:
+  var hud: ExplorerHUD = view.record.slot.hud
+  hud.set_species_label_host(hud.species_label_host)
   if is_instance_valid(view.camera) and view.camera.is_inside_tree():view.camera.reparent(game);view.camera.current=false
   split_root.remove_child(view.container);view.container.queue_free()
  panels.clear()
@@ -178,12 +180,13 @@ func _layout():
    var camera=r.slot.camera_rig;camera.reparent(viewport);camera.set_process(true);camera.make_current();camera.initialized=false
    var overlay=Label.new();overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.position=Vector2(12,52 if r.index==0 else 12);overlay.add_theme_font_size_override("font_size",16)
    overlay.add_theme_color_override("font_outline_color",Color(.01,.02,.01));overlay.add_theme_constant_override("outline_size",5);container.add_child(overlay)
-   var encounter: Label = r.slot.hud.make_encounter_label(container)
+   r.slot.hud.set_species_label_host(container)
+   r.slot.hud.species_labels.set_mode(game.hud.species_labels.mode)
    var tracking: Label = r.slot.hud.make_tracking_label(container,true)
    var habitat: Control = r.slot.hud.make_habitat_banner(container,true)
    var hunt: Label = r.slot.hud.make_hunt_progress(container)
    game.place_map.make_minimap(r.slot,container,true)
-   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"encounter":encounter,"tracking":tracking,"habitat":habitat,"hunt":hunt,"record":r})
+   panels.append({"container":container,"viewport":viewport,"camera":camera,"label":overlay,"tracking":tracking,"habitat":habitat,"hunt":hunt,"record":r})
  _rects();_layers()
 
 func _rects():
@@ -205,7 +208,7 @@ func _process(delta):
   if r.local:
    var can_observe: bool = not r.slot.pilot.paused and not menu.visible and not game.travel_menu.visible
    r.slot.hud.update_woodland(delta,r.slot.pilot,can_observe and not game.travel.busy)
-   r.slot.hud.update_encounter(delta,r.slot.pilot,can_observe)
+   r.slot.hud.species_labels.update(delta,r.slot.pilot,r.slot.camera_rig,can_observe and not game.travel.busy)
    r.slot.hud.update_tracking(delta,r.slot.pilot,r.slot.camera_rig)
  for view in panels:
   var r=view.record;var slot=r.slot;var p=slot.pilot
@@ -215,8 +218,6 @@ func _process(delta):
   var triggers := "LT %s / RT car" % slot.rides.air_action_label() if slot.rides.enabled else "LT grow / RT shrink"
   view.label.text="P%d · %s\n%s\n%s · %s · %.2fx\n%s\n%s · %s\n\n%s"%[r.index+1,p.character_name(),slot.controls.device_name,mode,ExplorerCamera.NAMES[slot.camera_rig.view_mode],p.metrics.factor,game.travel.place(game.travel.current_id).get("name",""),p.food_score(),triggers,slot.hud.notice_label.text if slot.hud.toast_time>0 else (message if notice_time>0 else legend)]
   if p.paused:view.label.text+="\n\nPaused"
-  view.encounter.text = slot.hud.encounter_label.text
-  view.encounter.visible = slot.hud.encounter_label.visible
   view.tracking.text = slot.hud.tracking_label.text
   view.tracking.visible = slot.hud.tracking_label.visible
   slot.hud.apply_woodland_banner(view.habitat)

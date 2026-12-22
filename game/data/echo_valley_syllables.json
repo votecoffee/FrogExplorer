@@ -107,5 +107,165 @@
         {"letters": ["i", "ng"], "sounds": "ɪ ŋ"}
       ]
     ]
+  },
+  {
+    "id": "decode-two-closed-parts",
+    "title": "Two closed parts in one word",
+    "course_lesson": "F089",
+    "cue": "Find both vowels. Read each closed part, then join the parts smoothly. The unstressed vowel may sound softer when you say the whole word.",
+    "spelling_cue": "Say both parts slowly. Write the consonants and vowel in each part. Check the written vowel in an unstressed part before you put the parts together.",
+    "application_story": "story-signal-at-dusk",
+    "dictation": [
+      {"parts": ["abs", "ent"], "frame": "The station manager was ___, so I left a note.", "practice_sounds": "æ b s ə n t"},
+      {"parts": ["tac", "tic"], "frame": "Our first ___ was to wait for the wind to ease.", "practice_sounds": "t æ k t ɪ k"},
+      {"parts": ["gob", "lin"], "frame": "Jules sketched a ___ for the tabletop game.", "practice_sounds": "ɡ ɑ b l ɪ n"},
+      {"parts": ["cryp", "tic"], "frame": "Someone left a ___ message with no clear meaning.", "practice_sounds": "k ɹ ɪ p t ɪ k"}
+    ],
+    "words": [
+      [
+        {"letters": ["t", "a", "b"], "sounds": "t æ b"},
+        {"letters": ["l", "e", "t"], "sounds": "l ə t"}
+      ],
+      [
+        {"letters": ["m", "a", "s"], "sounds": "m æ s"},
+        {"letters": ["c", "o", "t"], "sounds": "k ɑ t"}
+      ],
+      [
+        {"letters": ["h", "e", "c"], "sounds": "h ɛ k"},
+        {"letters": ["t", "i", "c"], "sounds": "t ɪ k"}
+      ],
+      [
+        {"letters": ["c", "a", "c"], "sounds": "k æ k"},
+        {"letters": ["t", "u", "s"], "sounds": "t ə s"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-open-or-closed",
+    "title": "Try an open or closed first part",
+    "course_lesson": "F090",
+    "cue": "Try the first vowel at the end of its part or before the next consonant. Blend the whole word and check which reading fits a word you know.",
+    "spelling_cue": "Listen to the first vowel. Try writing it at the end of the first part if it says its name, or before a consonant if you hear a short vowel. Reread the whole word.",
+    "application_story": "story-signal-at-dusk",
+    "dictation": [
+      {"parts": ["va", "por"], "frame": "Water ___ rose from the warm ground.", "practice_sounds": "v eɪ p ɚ"},
+      {"parts": ["deb", "it"], "frame": "The ___ appeared on our bank statement.", "practice_sounds": "d ɛ b ɪ t"},
+      {"parts": ["mo", "tel"], "frame": "We booked a room at a ___ near the reserve.", "practice_sounds": "m oʊ t ɛ l"},
+      {"parts": ["rel", "ish"], "frame": "I put pickle ___ on my sandwich.", "practice_sounds": "ɹ ɛ l ɪ ʃ"}
+    ],
+    "words": [
+      [
+        {"letters": ["m", "o"], "sounds": "m oʊ"},
+        {"letters": ["d", "e", "m"], "sounds": "d ə m"}
+      ],
+      [
+        {"letters": ["c", "o", "m"], "sounds": "k ɑ m"},
+        {"letters": ["e", "t"], "sounds": "ə t"}
+      ],
+      [
+        {"letters": ["h", "a"], "sounds": "h eɪ"},
+        {"letters": ["l", "o"], "sounds": "l oʊ"}
+      ],
+      [
+        {"letters": ["d", "e", "n"], "sounds": "d ɛ n"},
+        {"letters": ["i", "m"], "sounds": "ə m"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-vowel-teams-long",
+    "title": "Vowel teams in longer words",
+    "course_lesson": "F093",
+    "cue": "Look for the vowel team before you divide the word. Keep its letters together as you blend the part.",
+    "spelling_cue": "Say each part and think about its meaning. Spell the familiar word in each part, keeping its vowel team together.",
+    "application_story": "story-seawall-survey",
+    "dictation": [
+      {"parts": ["sea", "bird"], "frame": "A ___ skimmed the waves beyond the buoy.", "practice_sounds": "s i b ɝ d"},
+      {"parts": ["road", "bed"], "frame": "Gravel was spread on the ___ before paving.", "practice_sounds": "ɹ oʊ d b ɛ d"},
+      {"parts": ["broom", "stick"], "frame": "The ___ snapped when it got caught under a shelf.", "practice_sounds": "b ɹ u m s t ɪ k"},
+      {"parts": ["blue", "bird"], "frame": "An eastern ___ perched on the meadow fence.", "practice_sounds": "b l u b ɝ d"}
+    ],
+    "words": [
+      [
+        {"letters": ["s", "ea"], "sounds": "s i"},
+        {"letters": ["w", "a", "ll"], "sounds": "w ɔ l"}
+      ],
+      [
+        {"letters": ["t", "r", "ee"], "sounds": "t ɹ i"},
+        {"letters": ["t", "o", "p"], "sounds": "t ɑ p"}
+      ],
+      [
+        {"letters": ["m", "ai", "l"], "sounds": "m eɪ l"},
+        {"letters": ["b", "a", "g"], "sounds": "b æ ɡ"}
+      ],
+      [
+        {"letters": ["c", "oa", "t"], "sounds": "k oʊ t"},
+        {"letters": ["r", "oo", "m"], "sounds": "ɹ u m"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-r-in-long-words",
+    "title": "AR and OR in longer words",
+    "course_lesson": "F094",
+    "cue": "Find ar or or before dividing the word. Keep the vowel and r together. Say the whole word in your usual accent.",
+    "spelling_cue": "Find the part with ar or or. Keep the vowel and written r together when you spell that part.",
+    "application_story": "story-seawall-survey",
+    "dictation": [
+      {"parts": ["gar", "land"], "frame": "A ___ of leaves hung over the doorway.", "practice_sounds": "ɡ ɑɹ l ə n d"},
+      {"parts": ["fork", "lift"], "frame": "A ___ moved a pallet across the warehouse.", "practice_sounds": "f ɔɹ k l ɪ f t"},
+      {"parts": ["car", "ton"], "frame": "We kept the spare eggs in a cardboard ___.", "practice_sounds": "k ɑɹ t ə n"},
+      {"parts": ["torch", "light"], "frame": "We could just make out the sign by ___.", "practice_sounds": "t ɔɹ tʃ l aɪ t"}
+    ],
+    "words": [
+      [
+        {"letters": ["t", "ar"], "sounds": "t ɑɹ"},
+        {"letters": ["n", "i", "sh"], "sounds": "n ɪ ʃ"}
+      ],
+      [
+        {"letters": ["c", "ar"], "sounds": "k ɑɹ"},
+        {"letters": ["p", "or", "t"], "sounds": "p ɔɹ t"}
+      ],
+      [
+        {"letters": ["c", "or", "n"], "sounds": "k ɔɹ n"},
+        {"letters": ["f", "ie", "l", "d"], "sounds": "f i l d"}
+      ],
+      [
+        {"letters": ["s", "t", "or", "m"], "sounds": "s t ɔɹ m"},
+        {"letters": ["f", "r", "o", "n", "t"], "sounds": "f ɹ ʌ n t"}
+      ]
+    ]
+  },
+  {
+    "id": "decode-consonant-le",
+    "title": "Consonant plus LE",
+    "course_lesson": "F095",
+    "cue": "Start at the end. Take the consonant immediately before le with the ending. Try the first part, then join both parts without stressing the ending.",
+    "spelling_cue": "Say the last part quietly. Write the consonant you hear before the l sound, followed by le. Then spell the first part and read the two parts together.",
+    "application_story": "story-cart-repair",
+    "dictation": [
+      {"parts": ["sta", "ple"], "frame": "A single ___ held the pages together.", "practice_sounds": "s t eɪ p ə l"},
+      {"parts": ["ram", "ble"], "frame": "Stick to the main point so your report does not ___.", "practice_sounds": "ɹ æ m b ə l"},
+      {"parts": ["stum", "ble"], "frame": "Watch the roots so you do not ___ on the trail.", "practice_sounds": "s t ʌ m b ə l"},
+      {"parts": ["kin", "dle"], "frame": "The discovery could ___ an interest in astronomy.", "practice_sounds": "k ɪ n d ə l"}
+    ],
+    "words": [
+      [
+        {"letters": ["r", "u", "m"], "sounds": "ɹ ʌ m"},
+        {"letters": ["b", "le"], "sounds": "b əl"}
+      ],
+      [
+        {"letters": ["t", "r", "u", "n"], "sounds": "t ɹ ʌ n"},
+        {"letters": ["d", "le"], "sounds": "d əl"}
+      ],
+      [
+        {"letters": ["s", "t", "i"], "sounds": "s t aɪ"},
+        {"letters": ["f", "le"], "sounds": "f əl"}
+      ],
+      [
+        {"letters": ["c", "r", "u", "m"], "sounds": "k ɹ ʌ m"},
+        {"letters": ["p", "le"], "sounds": "p əl"}
+      ]
+    ]
   }
 ]

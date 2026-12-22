@@ -3,7 +3,8 @@ extends RefCounted
 
 const TOTALS_FILE := "practice-totals.csv"
 const ROUNDS_FILE := "recent-rounds.csv"
-const ROUND_ACTIVITIES := ["lesson", "review", "crossing", "forge", "segment", "dictation", "decode", "story", "sort"]
+const ROUND_ACTIVITIES := ["lesson", "review", "crossing", "forge", "segment", "dictation", "decode", "story", "sort",
+ "word_workshop", "word_choices"]
 
 static func write(root: String, curriculum: RefCounted, journal: RefCounted, now: int) -> Dictionary:
  if FileAccess.file_exists(root):
@@ -47,6 +48,7 @@ static func write(root: String, curriculum: RefCounted, journal: RefCounted, now
 
 static func _total_row(kind: String, topic: Dictionary, skill: Dictionary) -> PackedStringArray:
  var pattern := kind == "pattern"
+ var dictation := pattern or kind == "longer_spelling"
  var scored := kind != "syllable_set"
  return PackedStringArray([
   kind, topic.id, topic.title,
@@ -56,8 +58,8 @@ static func _total_row(kind: String, topic: Dictionary, skill: Dictionary) -> Pa
   _count(skill, "independent") if scored else "",
   _count(skill, "segment_total") if pattern else "",
   _count(skill, "segment_independent") if pattern else "",
-  _count(skill, "dictation_total") if pattern else "",
-  _count(skill, "dictation_independent") if pattern else "",
+  _count(skill, "dictation_total") if dictation else "",
+  _count(skill, "dictation_independent") if dictation else "",
   _count(skill, "decode_compared") if kind in ["pattern", "syllable_set"] else "",
   _timestamp(int(skill.get("due", 0))) if pattern else ""
  ])

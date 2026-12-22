@@ -1,6 +1,7 @@
 param([switch]$WithoutRos,[switch]$WithRos,[switch]$Editor,[switch]$Smoke,[switch]$TravelSmoke,[switch]$SizeSmoke,[switch]$RideSmoke,[string]$Place="",[switch]$HostLan,[string]$JoinLan="",[int]$LanPort=24970,[int]$DomainId=79,[string]$RosPrefix="",[switch]$ImportAssets)
 $ErrorActionPreference="Stop"
 . "$PSScriptRoot\project_paths.ps1"
+$env:FROGEXPLORER_PROGRAM_ROOT=$FrogRoot
 if (!$env:FROG_SPEECH_PYTHON -and $FrogSettings["speech_python"]) { $env:FROG_SPEECH_PYTHON = $FrogSettings["speech_python"] }
 if (!$env:FROG_SPEECH_MODEL -and $FrogSettings["speech_model"]) { $env:FROG_SPEECH_MODEL = $FrogSettings["speech_model"] }
 if (!$env:FROG_SPEECH_OPENPRONOUNCE_MODEL -and $FrogSettings["speech_openpronounce_model"]) { $env:FROG_SPEECH_OPENPRONOUNCE_MODEL = $FrogSettings["speech_openpronounce_model"] }

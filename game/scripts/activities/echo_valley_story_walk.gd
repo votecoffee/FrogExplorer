@@ -1,6 +1,7 @@
 extends Node3D
 
 signal completed(total: int, independent: int)
+signal print_shown(text: String)
 
 const Voice = preload("res://scripts/activities/echo_valley_voice.gd")
 const VIEW_OFFSET := Vector3(0, 5.4, 3.85)
@@ -31,10 +32,12 @@ var seen: Array[int] = []
 var cursor := 0
 var independent := 0
 var sign_index := -1
+var printed_prompt := -1
 var clue_signs: Array[int] = []
 var lines_per_post := 1
 var previous_choice := -1
 var assisted := false
+var report_review_steps: Array[String] = []
 var heard_story := false
 var answered := false
 var running := false
@@ -99,10 +102,12 @@ func begin(pilot: FrogPilot, questions: Array[Dictionary], passage: Dictionary) 
  lines_per_post = int(passage.get("sentences_per_post", 1))
  seen.clear()
  cursor = 0
+ printed_prompt = -1
  independent = 0
  clue_signs.clear()
  assisted = false
  heard_story = false
+ report_review_steps.clear()
  feedback = ""
  running = true
  trail_sign.hide()
@@ -133,28 +138,36 @@ func reading_complete() -> bool:
 func replay() -> void:
  if not running or finished:
   return
- if voice.speak(" ".join(story.sentences), story.id):
+ if voice.speak(Voice.Curriculum.story_speech(story), story.id):
   heard_story = true
 
 func hint() -> void:
  if not running or finished or answered or not reading_complete():
   return
  assisted = true
- feedback = tasks[cursor].hint
+ var task := tasks[cursor]
+ feedback = task.hint
+ print_shown.emit(feedback)
  clue_signs.clear()
- for line: int in tasks[cursor].evidence:
+ if not task.has("report_step"):
+  _mark_clue_posts(task.evidence)
+ _color_signs()
+
+func _mark_clue_posts(evidence: PackedInt32Array) -> void:
+ for line: int in evidence:
   var sign := floori(float(line) / lines_per_post)
   if sign not in clue_signs:
    clue_signs.append(sign)
- _color_signs()
 
 func text_for_hud() -> String:
  if sign_index >= 0:
-  var start := sign_index * lines_per_post
-  return "%d. %s" % [sign_index + 1, " ".join(story.sentences.slice(start, start + lines_per_post))]
+  return "%d. %s" % [sign_index + 1, _post_text(sign_index)]
  if not reading_complete():
   return "Walk past the numbered posts to read the story."
  var prompt: String = tasks[cursor].prompt
+ if printed_prompt != cursor:
+  printed_prompt = cursor
+  print_shown.emit(prompt)
  return prompt if feedback.is_empty() else "%s\n%s" % [prompt, feedback]
 
 func tick() -> void:
@@ -190,18 +203,26 @@ func _read_at(point: Vector3) -> void:
   sign_index = index
   if not index in seen:
    seen.append(index)
+   print_shown.emit(_post_text(index))
    _color_signs()
    if reading_complete():
     _show_question()
   return
+
+func _post_text(index: int) -> String:
+ var start := index * lines_per_post
+ return " ".join(story.sentences.slice(start, start + lines_per_post))
 
 func _color_signs() -> void:
  for index in signs.size():
   signs[index].modulate = CLUE if index in clue_signs else VISITED if index in seen else INK
 
 func _show_question() -> void:
+ var task := tasks[cursor]
+ print_shown.emit(" ".join(task.choices))
  for index in choices.size():
-  choices[index].text = tasks[cursor].choices[index]
+  choices[index].text = task.choices[index]
+  choices[index].pixel_size = .0032 if story.has("meaning_term") else .0042
   choices[index].show()
   markers[index].material_override = open_marker
 
@@ -209,20 +230,31 @@ func _answer(index: int) -> void:
  var task := tasks[cursor]
  if task.choices[index] != task.word:
   assisted = true
-  feedback = "Reread the signs, then try again."
+  feedback = task.hint if task.has("report_step") else "Reread the signs, then try again."
+  if task.has("report_step"):
+   print_shown.emit(feedback)
   markers[index].material_override = wrong_marker
   return
  if not assisted and not heard_story:
   independent += 1
  answered = true
  clue_signs.clear()
- _color_signs()
  markers[index].material_override = right_marker
- feedback = task.evidence_text
+ if task.get("report_step") == "meaning":
+  feedback = "That meaning fits. Now find the line that supports it."
+ else:
+  feedback = task.evidence_text
+  if task.get("report_step") == "clue":
+   _mark_clue_posts(task.evidence)
+   print_shown.emit(feedback)
+ _color_signs()
  next_sign.text = "Finish" if cursor == tasks.size() - 1 else "Continue"
  next_sign.show()
 
 func _advance() -> void:
+ var step: String = tasks[cursor].get("report_step", "")
+ if assisted and not step.is_empty():
+  report_review_steps.append(step)
  cursor += 1
  if cursor == tasks.size():
   finished = true
@@ -233,6 +265,7 @@ func _advance() -> void:
  feedback = ""
  assisted = false
  answered = false
+ clue_signs.clear()
  next_sign.hide()
  reset_player()
  _show_question()

@@ -30,6 +30,7 @@ CONTROLS = {
     "multisyllable": ("sunset", "cupcake", "unpacking", "retelling"),
 }
 RECORDED_CONTROLS = {"cat", "cap"}
+MAX_WAV_SECONDS = 15.5
 IPA_MARKS = str.maketrans("", "", "ˈˌːˑ\u0361\u035c")
 
 
@@ -93,8 +94,8 @@ def read_pcm(path):
         if (clip.getcomptype() != "NONE" or clip.getsampwidth() != 2 or channels not in (1, 2)
                 or not 8000 <= rate <= 192000):
             raise ValueError("Use a 16-bit PCM WAV with one or two channels and a supported sample rate.")
-        if not 0 < frames <= rate * 8.5:
-            raise ValueError("The clip must contain audio and be at most 8.5 seconds long.")
+        if not 0 < frames <= rate * MAX_WAV_SECONDS:
+            raise ValueError(f"The clip must contain audio and be at most {MAX_WAV_SECONDS:g} seconds long.")
         pcm = clip.readframes(frames)
     if len(pcm) != frames * channels * 2:
         raise ValueError("The WAV ends before the declared audio length.")

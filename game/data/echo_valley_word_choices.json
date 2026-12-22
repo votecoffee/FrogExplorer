@@ -1,0 +1,146 @@
+[
+  {
+    "id": "choices-suffix-jobs",
+    "unit": "Suffixes in context",
+    "title": "Describe, tell how, or name a quality",
+    "course_lesson": "F114",
+    "items": [
+      {
+        "frame": "Rina sent a ___ note that raised the problem without embarrassing Leo.",
+        "choices": ["tactful", "tactless", "tactfully"],
+        "answer": "tactful",
+        "hint": "The blank describes the note. Look for the form that suggests care for another person's feelings.",
+        "explain": "Tactful describes the note. The suffix -ful means having tact, or skill in handling a delicate situation."
+      },
+      {
+        "frame": "The reporter obtained the public records ___ by filing a formal request.",
+        "choices": ["lawful", "lawless", "lawfully"],
+        "answer": "lawfully",
+        "hint": "Ask how the reporter obtained the records. The blank tells how an action happened.",
+        "explain": "Lawfully tells how the reporter obtained the records. The suffix -ly turns lawful into an adverb."
+      },
+      {
+        "frame": "The review blamed the driver's ___ for the damage.",
+        "choices": ["reckless", "recklessly", "recklessness"],
+        "answer": "recklessness",
+        "hint": "The phrase after driver's needs the name of a quality.",
+        "explain": "Recklessness names a quality. The suffix -ness turns the adjective reckless into a noun."
+      },
+      {
+        "frame": "The designer chose a ___ finish with no visible joints.",
+        "choices": ["seamless", "seamlessly", "seamed"],
+        "answer": "seamless",
+        "hint": "Find the adjective that describes the finish. No visible joints tells you which meaning fits.",
+        "explain": "Seamless describes the finish. The suffix -less means without, so seamless means without a seam."
+      }
+    ]
+  },
+  {
+    "id": "choices-adjective-endings",
+    "unit": "Suffixes in context",
+    "title": "Adjectives with -able, -ible, -ous, and -ive",
+    "course_lesson": "F115",
+    "items": [
+      {
+        "frame": "Ear protection made the noise ___ for the crew.",
+        "choices": ["tolerable", "tolerance", "tolerate"],
+        "answer": "tolerable",
+        "hint": "The sentence describes the noise after a change. Choose the adjective for something people can put up with.",
+        "explain": "Tolerable describes the noise. It comes from tolerate and means able to be tolerated."
+      },
+      {
+        "frame": "The adapter is ___ with both cameras.",
+        "choices": ["compatible", "compatibility", "compatibly"],
+        "answer": "compatible",
+        "hint": "The blank says what the adapter is like. Read the phrase with both cameras as a clue to the meaning.",
+        "explain": "Compatible describes the adapter as able to work with both cameras. Its ending is spelled -ible."
+      },
+      {
+        "frame": "The team marked the damaged cable as ___ and reported it.",
+        "choices": ["hazardous", "hazard", "hazardously"],
+        "answer": "hazardous",
+        "hint": "The blank describes the damaged cable.",
+        "explain": "Hazardous is an adjective meaning dangerous. The suffix -ous forms the describing word from hazard."
+      },
+      {
+        "frame": "They chose a ___ coating that lets electric charge move along the surface.",
+        "choices": ["conductive", "conductivity", "conductor"],
+        "answer": "conductive",
+        "hint": "Read the blank and coating together. The word describes what the coating can do.",
+        "explain": "Conductive describes a material that conducts electricity. The suffix -ive helps form the adjective."
+      }
+    ]
+  },
+  {
+    "id": "choices-process-and-person",
+    "unit": "Verbs, processes, and people",
+    "title": "Actions and nouns with -ation",
+    "course_lesson": "F116",
+    "items": [
+      {
+        "frame": "The farm uses drip ___ to deliver water to the roots.",
+        "choices": ["irrigate", "irrigation", "irrigator"],
+        "answer": "irrigation",
+        "hint": "The blank names a way of supplying water. Drip tells you what kind.",
+        "explain": "Irrigation names the process of supplying water. It is the noun related to the verb irrigate."
+      },
+      {
+        "frame": "The technician will ___ the scale before taking measurements.",
+        "choices": ["calibrate", "calibration", "calibrator"],
+        "answer": "calibrate",
+        "hint": "Read will and the blank together. Ask what action the technician will take.",
+        "explain": "Calibrate is the verb for adjusting an instrument to a standard. Calibration names that process."
+      },
+      {
+        "frame": "The ___ plotted a route through the islands.",
+        "choices": ["navigate", "navigation", "navigator"],
+        "answer": "navigator",
+        "hint": "Who plotted the route? The blank names the person who carried out the action.",
+        "explain": "Navigator names the person who navigates. Navigation is the name of the activity."
+      },
+      {
+        "frame": "Air moving through the vents improved the room's ___.",
+        "choices": ["ventilate", "ventilation", "ventilator"],
+        "answer": "ventilation",
+        "hint": "The sentence describes the movement of air in the room. Find the name for that process.",
+        "explain": "Ventilation names the process of moving fresh air through a space. Ventilate is the related action."
+      }
+    ]
+  },
+  {
+    "id": "choices-sion-families",
+    "unit": "Verbs, processes, and people",
+    "title": "Word families with -sion",
+    "course_lesson": "F117",
+    "items": [
+      {
+        "frame": "The rust on both bolts was a sign of ___.",
+        "choices": ["corrode", "corrosion", "corrosive"],
+        "answer": "corrosion",
+        "hint": "After sign of, look for the name of the process that affects the metal.",
+        "explain": "Corrosion names the process of metal breaking down. Compare the spelling of the noun with the verb corrode."
+      },
+      {
+        "frame": "Water was beginning to ___ into the side channel.",
+        "choices": ["divert", "diversion", "diverted"],
+        "answer": "divert",
+        "hint": "Beginning to leads into the base form of an action word.",
+        "explain": "Divert is the verb for changing course. Diversion names the change or the route it creates."
+      },
+      {
+        "frame": "The ___ checked the team's work before signing off.",
+        "choices": ["supervise", "supervision", "supervisor"],
+        "answer": "supervisor",
+        "hint": "Find the person who checked the work.",
+        "explain": "Supervisor names the person. Supervision names the work that person does."
+      },
+      {
+        "frame": "The floor-to-ceiling planetarium display made the visit ___.",
+        "choices": ["immerse", "immersion", "immersive"],
+        "answer": "immersive",
+        "hint": "The blank describes what the visit felt like.",
+        "explain": "Immersive describes an experience that draws you in. Immersion names the experience of being drawn in."
+      }
+    ]
+  }
+]

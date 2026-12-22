@@ -17,6 +17,30 @@ Echo Valley is a small FrogExplorer travel destination for learning and practici
 
 The 3D Lily Pad Crossing uses the same three listening prompts per pattern as the panel. Land on the matching pad to advance to the next dock. A wrong choice marks a retry and a missed jump gives another attempt at the same word. Both versions share the same per-pattern reward and saved practice totals.
 
+In **Practice Arcade → Choose a level or set → Decode Trail**, **Longer-word strategies** offers five reading sets from the word study course. Try the unmarked word aloud first. **Show syllables** gives an optional cue, **Hear and compare** uses the system voice, and **Read it · Continue** advances without audio. Opening references is recorded as practice. Reading accuracy and placement still come from the separate checks.
+
+| Course skill | Decode Trail set | Story Trail field report |
+| --- | --- | --- |
+| F089 | Two closed parts in one word | A Signal at Dusk |
+| F090 | Try an open or closed first part | A Signal at Dusk |
+| F093 | Vowel teams in longer words | The Seawall Survey |
+| F094 | AR and OR in longer words | The Seawall Survey |
+| F095 | Consonant plus LE | The Repair Cart |
+
+Each Decode Trail result links to a field report. The same reports are playable on the four-post Story Walk. Their questions ask the reader to use clues from the passage. The walk records print exposure as the player reaches the posts and opens questions, so a previously displayed check word can be recognized as rehearsal.
+
+**Word Dictation → Longer-word spelling** takes the same five skills in the spelling direction with four different words per set. Open it from the level picker or choose **Spell different words with this pattern** after Decode Trail. **Hear word and sentence** uses the system voice for the word, its context and the word again. The sentence on screen keeps the word covered until feedback. Try the keyboard or the controller letter grid. The hint is optional, and feedback shows the whole spelling and its two parts. Recent Practice and the CSV export keep spelling outcomes separate from reading-reference counts.
+
+**Word Workshop** gives the reader a base, an affix and a sentence with a blank. Build the complete word with the keyboard or controller letter grid, then compare the spelling with the explanation. The four sets cover prefixes that change an action's meaning (F110), consonant doubling (F104), final e (F105) and final y (F106). Continue revisits the set if any word needed a reveal or was skipped. A solved set moves to the next one. Recent Practice and the export keep a separate record of workshop first tries.
+
+**Word Choices** builds on those word parts in sentences. Pick one of three related words and use the context to decide whether the sentence needs a description, an action, a process, or a person. Four sets cover meaningful suffixes and word roles (F114), adjective endings (F115), nouns with -ation (F116), and families with -sion (F117). **L / Y** reads the sentence with the blank and all three choices. Hints and read-aloud count as support. Feedback fills the blank and explains the word's role. The game records contextual practice in Recent Practice and the CSV export.
+
+**Subject field reports** continue from Word Choices results and are also listed under Story Trail. Four reports let readers infer the meaning of *substructure*, *micrometer*, *porosity* and *astronomical* from context (F120–F123). Choose the meaning first, then pick the line that supports it. In the panel the passage has numbered lines. On the Story Walk each line has a numbered post. The hint guides the search and the game highlights the evidence after the correct clue choice. Recent Practice records both turns. After a missed answer, hint or skipped turn, the panel offers a review of the meaning, evidence or both. After the Story Walk, F5 or A opens the same review when a question needed help. The review keeps the completed result and rewards in place. **Try a new report** applies the same skill in a new context after a subject report or its review. The four follow-ups use different evidence lines, including a second meaning of *astronomical*. Find them independently under **Story Trail → Field reports · more practice** for panel or 3D play. Each follow-up has its own practice history.
+
+**Subject word families** adds four three-word dictation rounds under **Word Dictation**. Open a matching set with **Spell related words** from a subject report or its review. The rounds teach the Latin root *struct*, the Greek combining form *micro*, nouns in *-ity*, and adjectives from subject names. Listen to the word in context, then spell it while the printed answer is covered. Feedback shows the written parts and explains the relationship. The set result links back to a field report and saves spelling progress separately from the report.
+
+In **Longer-word spelling** and **Subject word families**, the result offers **Retry** when a learner misses or skips a word, uses a hint, or reveals a spelling. The button shows how many words need another try. The retry covers just those words in their original order and keeps the written spellings covered. Listening to the dictation prompt alone does not add a word to the retry. Further retries narrow to words that still needed help. Retry results are shown on screen and leave the original practice record, rewards, and placement in place.
+
 The Word Forge courtyard uses the same audio and shuffled grapheme tiles as the panel. Learners walk onto tiles to build a draft, can undo groups in reverse order, and step on the Check stone when ready. A misspelling keeps the draft available for editing. Both versions share completion rewards and can light the Spelling crystal.
 
 The Crystal Garden reads the existing progress journal. Matching all three words in a Lily Pad Crossing round lights Listening. Solving every word in a Word Forge or Word Dictation round lights Spelling, and two correct Story Trail answers light Reading. All three activate the ring. Players can see the goals from the outpost menu or by approaching the garden north of the plaza.
@@ -73,7 +97,7 @@ The lessons are in [game/data/echo_valley_lessons.json](../game/data/echo_valley
 
 [Single-syllable Decode Trail data](../game/data/echo_valley_decode.json) and [multisyllable data](../game/data/echo_valley_syllables.json) list grapheme groups and reference sounds. Their clips use the specified phone sequences as synthesis input.
 
-[Story Trail data](../game/data/echo_valley_stories.json) stores sentences in reading order. Each question's `evidence` identifies one or more zero-based sentence indices. The optional `sentences_per_post` controls how the four posts group the passage. Bundle one read-aloud clip per story ID.
+[Story Trail data](../game/data/echo_valley_stories.json) stores sentences in reading order. Each question's `evidence` identifies one or more zero-based sentence indices. The optional `sentences_per_post` controls how the four posts group the passage. The system voice reads the passage and calls out line numbers for subject reports.
 
 A practice goal is optional and saves locally. Choose a pattern, one of four activities, and one to five rounds. Each matching round solved in full counts, including rounds completed with hints or retries. Lily Pad Crossing and Word Forge count the matching panel and outpost versions toward the same goal. Open the goal from Progress or use the tally in the Learning Center.
 

@@ -3923,13 +3923,14 @@ func _scavenger(map: WoodlandWorld) -> void:
  _check(not popup.visible and hud.tracked_species==hud.hunt.targets[0],
   "Selecting a checklist item starts directional tracking")
  var first := hud.hunt.targets[0]
- hud.encountered_species[first] = true
+ hud.species_labels.set_mode("off")
  pilot.global_position = map.field_guide.nearest_position(first,pilot.global_position,map)
  hud.update_woodland(.25,pilot,false)
  _check(hud.hunt.found.is_empty(),"A paused or busy player does not collect a target")
  hud.update_woodland(.25,pilot,true)
  _check(hud.hunt.found.has(first) and hud.tracked_species.is_empty(),
-  "Getting close counts a target even if it was encountered before the hunt")
+  "Getting close counts a target even with species labels off")
+ hud.species_labels.set_mode("timed")
  var already := hud.hunt.found.size()
  hud.update_woodland(.25,pilot,true)
  _check(hud.hunt.found.size()==already,"A repeated sighting never gives duplicate credit")

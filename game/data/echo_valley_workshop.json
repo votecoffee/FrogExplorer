@@ -1,0 +1,54 @@
+[
+  {
+    "id": "workshop-prefix-actions",
+    "unit": "Prefixes",
+    "title": "Do it again, undo it, or do it wrongly",
+    "course_lesson": "F110",
+    "hint": "Read the base and think about what the prefix adds to its meaning. Write the prefix before the whole base.",
+    "items": [
+      {"base": "dial", "affix": "re", "change": "prefix", "word": "redial", "frame": "If the line drops, ___ the number.", "explain": "re- means again. Keep every letter in dial."},
+      {"base": "clog", "affix": "un", "change": "prefix", "word": "unclog", "frame": "The plumber came to ___ the drain.", "explain": "un- means undo here. Keep every letter in clog."},
+      {"base": "file", "affix": "mis", "change": "prefix", "word": "misfile", "frame": "Use the right folder so you do not ___ the report.", "explain": "mis- means wrongly here. Keep the final e in file."},
+      {"base": "size", "affix": "re", "change": "prefix", "word": "resize", "frame": "We need to ___ the photo to fit the display.", "explain": "re- means to do it again or differently here. Keep the final e in size."}
+    ]
+  },
+  {
+    "id": "workshop-double-or-keep",
+    "unit": "Adding endings",
+    "title": "Double or keep the last consonant",
+    "course_lesson": "F104",
+    "hint": "In these one-syllable bases, look after the short vowel. Decide whether one consonant letter or a group of consonants ends the base.",
+    "items": [
+      {"base": "trim", "affix": "ing", "change": "double", "word": "trimming", "frame": "Jo is ___ the loose threads from the tent seam.", "explain": "The short i is followed by one consonant letter. Double m before adding -ing."},
+      {"base": "clamp", "affix": "ing", "change": "keep", "word": "clamping", "frame": "The technician is ___ the two pieces together.", "explain": "The base ends in the consonant group mp. Keep clamp and add -ing."},
+      {"base": "lug", "affix": "ing", "change": "double", "word": "lugging", "frame": "The crew is ___ heavy cases up the ramp.", "explain": "The short u is followed by one consonant letter. Double g before adding -ing."},
+      {"base": "stunt", "affix": "ing", "change": "keep", "word": "stunting", "frame": "A lack of light is ___ the seedlings' growth.", "explain": "The base ends in the consonant group nt. Keep stunt and add -ing."}
+    ]
+  },
+  {
+    "id": "workshop-final-e",
+    "unit": "Adding endings",
+    "title": "Drop or keep final E",
+    "course_lesson": "F105",
+    "hint": "Find the final e in the base. Look at the first letter of the ending before you decide whether to keep the e.",
+    "items": [
+      {"base": "glaze", "affix": "ing", "change": "drop-e", "word": "glazing", "frame": "Ada is ___ the clay bowl before firing it.", "explain": "The ending -ing begins with a vowel. Drop the final e in glaze."},
+      {"base": "taste", "affix": "ful", "change": "keep", "word": "tasteful", "frame": "The room had a simple, ___ design.", "explain": "The ending -ful begins with a consonant. Keep the final e in taste."},
+      {"base": "scope", "affix": "ing", "change": "drop-e", "word": "scoping", "frame": "The team is ___ the project to find out how much work it needs.", "explain": "The ending -ing begins with a vowel. Drop the final e in scope."},
+      {"base": "blame", "affix": "less", "change": "keep", "word": "blameless", "frame": "The review found the operator ___ for the delay.", "explain": "The ending -less begins with a consonant. Keep the final e in blame."}
+    ]
+  },
+  {
+    "id": "workshop-final-y",
+    "unit": "Adding endings",
+    "title": "Change Y to I or keep Y",
+    "course_lesson": "F106",
+    "hint": "Find the consonant before final y. Compare adding -ed with adding -ing to a base that ends this way.",
+    "items": [
+      {"base": "ferry", "affix": "ed", "change": "y-to-i", "word": "ferried", "frame": "On Monday the crew ___ supplies across the river.", "explain": "A consonant comes before the final y. Change y to i before adding -ed."},
+      {"base": "ferry", "affix": "ing", "change": "keep", "word": "ferrying", "frame": "Today the crew is ___ supplies to the island.", "explain": "Keep the y before -ing. Write ferry, then add the ending."},
+      {"base": "scurry", "affix": "ed", "change": "y-to-i", "word": "scurried", "frame": "The mouse ___ under the bench when the door swung open.", "explain": "A consonant comes before the final y. Change y to i before adding -ed."},
+      {"base": "scurry", "affix": "ing", "change": "keep", "word": "scurrying", "frame": "The mouse is ___ along the wall.", "explain": "Keep the y before -ing. Write scurry, then add the ending."}
+    ]
+  }
+]

@@ -1981,7 +1981,8 @@ func check_opossum(pilot: FrogPilot) -> void:
  var controls: ExplorerControls = game.controls
  controls.remote_move=Vector2.LEFT
  controls.remote_aux=Vector2.ZERO
- controls.remote_until=Time.get_ticks_msec()/1000.0+3.0
+ # Hold the simulated climb input until the fixture releases it.
+ controls.remote_until=INF
  controls.velocity_until=0
  for tick in 50:
   await physics_frame
@@ -1998,7 +1999,6 @@ func check_opossum(pilot: FrogPilot) -> void:
   last_tip = tip.global_position
   for link: Node3D in possum.rig.tail_links:
    lowest_link = minf(lowest_link,link.global_position.y-possum.ground_stride.base_y)
-  controls.remote_until=Time.get_ticks_msec()/1000.0+1.0
   await physics_frame
  check(pushing,"The opossum grips the trunk before the hind feet leave the ground")
  var phase_before := float(pilot.climb_phase)
@@ -2023,8 +2023,6 @@ func check_opossum(pilot: FrogPilot) -> void:
  var heard_grips := {}
  var aligned_grips := true
  for tick in 48:
-  # Keep the injected command alive even if rendering runs behind physics.
-  controls.remote_until=Time.get_ticks_msec()/1000.0+1.0
   await physics_frame
   for index in possum.ground_stride.legs.size():
    var leg := possum.ground_stride.legs[index]
@@ -2111,8 +2109,8 @@ func check_opossum(pilot: FrogPilot) -> void:
  # Resume frame-to-frame sampling after the climb and stationary checks.
  last_tip = tip.global_position
  controls.remote_velocity=Vector4(-.30,0,0,0)
+ controls.velocity_until=INF
  for tick in 300:
-  controls.velocity_until=Time.get_ticks_msec()/1000.+1.
   await physics_frame
   var view := eyes._eye_basis(1./60.)
   var current_view := view.get_rotation_quaternion()

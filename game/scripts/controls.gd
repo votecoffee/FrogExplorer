@@ -50,7 +50,8 @@ func _input(event):
   if BUTTONS.has(event.button_index): pending.append(BUTTONS[event.button_index])
  if keyboard_enabled and event is InputEventKey and event.pressed and not event.echo:
   if is_instance_valid(keyboard_text_entry) and keyboard_text_entry.has_focus():return
-  if KEYS.has(event.physical_keycode): pending.append(KEYS[event.physical_keycode])
+  if event.physical_keycode==KEY_F6 and event.get_modifiers_mask()==0:pending.append("reveal_species")
+  elif KEYS.has(event.physical_keycode):pending.append(KEYS[event.physical_keycode])
 
 func _axis(value):
  return signf(value) * maxf(0.0, (absf(value) - deadzone) / (1.0 - deadzone))

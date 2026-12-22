@@ -11,10 +11,21 @@ const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const WordCheck = Journal.WordCheck
 const CourseView = preload("res://scripts/activities/echo_valley_course_view.gd")
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
+const Recordings = preload("res://scripts/activities/echo_valley_recordings.gd")
+const VoiceBaseline = preload("res://scripts/activities/echo_valley_voice_baseline.gd")
+const BaselineReview = preload("res://scripts/activities/echo_valley_baseline_review.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const Bee = preload("res://scripts/activities/echo_valley_spelling_bee.gd")
 const PracticeExport = preload("res://scripts/activities/echo_valley_export.gd")
+const TAKE_COMPARISON_TEXT := {
+ Pronunciation.TakeComparison.UNAVAILABLE: "The model could not compare the two takes.",
+ Pronunciation.TakeComparison.BOTH_EXAMPLE: "The model heard the example sounds in both takes.",
+ Pronunciation.TakeComparison.EARLIER_EXAMPLE: "The model heard the example sounds in the earlier take.",
+ Pronunciation.TakeComparison.LATEST_EXAMPLE: "The model heard the example sounds in the latest take.",
+ Pronunciation.TakeComparison.SAME_SOUNDS: "The model heard the same sounds in both takes.",
+ Pronunciation.TakeComparison.DIFFERENT_SOUNDS: "The model heard different sounds across the two takes.",
+}
 const MAX_SOUND_BOXES := 8
 const HISTORY_PAGE_SIZE := 5
 const TITLES := {
@@ -23,9 +34,12 @@ const TITLES := {
  "plan":"Practice Plan", "study":"Word Study Focus", "study_setup":"Choose focus areas",
  "word_check":"Word Study Check", "word_check_results":"Word Study Check Results",
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
- "dictation":"Word Dictation", "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
- "story":"Story Trail", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
- "arcade":"Practice Arcade", "spelling_bee":"Spelling Bee", "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
+ "dictation":"Word Dictation", "longer_dictation":"Word Dictation", "word_workshop":"Word Workshop",
+ "word_choices":"Word Choices",
+ "decode":"Decode Trail", "syllables":"Decode Trail", "speech":"Speech Laboratory",
+ "story":"Story Trail", "story_review":"Field Report Review", "speak":"Sound Practice", "sort":"Vowel Team Sort", "pairs":"Sound Pairs",
+ "arcade":"Practice Arcade", "voice_baseline":"Voice Baseline", "spelling_bee":"Spelling Bee",
+ "shop":"Reward Shop", "crystals":"Crystal Garden", "journal":"Progress",
  "history":"Recent Practice", "export":"Export Progress", "goal":"Practice Goal"
 }
 const MINT := Color("#a8e1c0")
@@ -33,7 +47,8 @@ const GOLD := Color("#f1c682")
 const ARCADE_GAMES := {
  "crossing":"Lily Pad Crossing", "forge":"Word Forge", "segment":"Sound Boxes",
  "pairs":"Sound Pairs", "dictation":"Word Dictation", "sort":"Vowel Team Sort",
- "decode":"Decode Trail", "story":"Story Trail", "speech":"Echo Chamber"
+ "decode":"Decode Trail", "story":"Story Trail", "word_workshop":"Word Workshop",
+ "word_choices":"Word Choices", "speech":"Echo Chamber"
 }
 const STUDY_LABELS := {
  "syllables":"Read longer words", "dictation":"Spell from audio", "decode":"Decode made-up words"
@@ -44,6 +59,15 @@ var journal := Journal.new()
 var course_view := CourseView.new()
 var spelling_bee := Bee.new()
 var microphone: Node
+var save_recordings := false
+var recording_slot := 1
+var recording_notice: Label
+var voice_baseline := VoiceBaseline.new()
+var baseline_review := BaselineReview.new()
+var baseline_next: Button
+var baseline_skip: Button
+var sentence_prompt_pending := false
+var sentence_prompt_token := 0
 var audio_reference: Voice
 var body: VBoxContainer
 var balance: Label
@@ -63,11 +87,36 @@ var paired_next_caption := ""
 var queued_reference: Variant = null
 var pronunciation := Pronunciation.new()
 var analysis_button: Button
+var use_openpronounce: Button
+var retry_openpronounce: Button
+var openpronounce_retry := OpenPronounceRetry.NONE
+var openpronounce_index := -1
+var check_pasketti: Button
+var pasketti_available := false
+var pasketti_check_source: Dictionary = {}
+var checking_with_pasketti := false
+var record_and_analyze: Button
+var analysis_practice: Button
+var analyze_after_capture := false
+var speech_return := Callable()
+var speech_reading_task: Dictionary = {}
+var speech_reading_mode := ""
+var speech_review_part := -1
+var listening_pair_button: Button
+var listening_card: VBoxContainer
+var listening_choices: HBoxContainer
+var listening_play: Button
+var listening_feedback: Label
+var listening_words := PackedStringArray()
+var listening_order: Array[String] = []
+var listening_target := ""
 var take_analysis_button: Button
 var analysis_engines: OptionButton
+var speech_backend := ""
 var analysis_summary: Label
 var analysis_target := ""
 var analysis_preview: Dictionary = {}
+var speech_report: Dictionary = {}
 var take_analysis_backend := ""
 var earlier_take_result := ""
 var mode := ""
@@ -81,6 +130,8 @@ var sort_sentence: Label
 var pair_practice_position := ""
 var pair_review_indices: Array[int] = []
 var pairs_to_review: Array[int] = []
+var dictation_to_retry: Array[Dictionary] = []
+var is_dictation_retry := false
 var round_questions: Array[Dictionary] = []
 var cursor := 0
 var correct := 0
@@ -105,12 +156,17 @@ var undo_sound: Button
 var check_sounds: Button
 var dictation_input: DictationInput
 var reveal_spelling: Button
+enum DecodeDisplay { WORD, PARTS, REFERENCE }
+enum OpenPronounceRetry { NONE, TAKE, PAIR }
 var decode_compared := 0
 var story_audio_used := false
+var report_review_steps: Array[String] = []
 var story_lines: Array[Label] = []
 
 func _ready() -> void:
  course_view.panel = self
+ baseline_review.panel = self
+ tree_exiting.connect(baseline_review.cancel_training)
  spelling_bee.panel = self
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
  theme = Theme.new()
@@ -164,12 +220,15 @@ func _ready() -> void:
  audio_reference = Voice.new()
  add_child(audio_reference)
  audio_reference.finished.connect(_advance_paired_playback)
+ audio_reference.reference_ended.connect(_sentence_prompt_ended)
  microphone = Microphone.new()
  add_child(microphone)
  microphone.level_changed.connect(_show_input_level)
+ microphone.take_finished.connect(_speech_recording_finished)
  add_child(pronunciation)
  pronunciation.completed.connect(_analysis_finished)
  pronunciation.partial_result.connect(_analysis_partial)
+ pronunciation.progress_changed.connect(_analysis_progress)
  hide()
 
 func _surface(fill: String, edge: String, width := 1, padding := 12) -> StyleBoxFlat:
@@ -208,6 +267,7 @@ func _row(parent: Control) -> HBoxContainer:
  return row
 
 func open_station(station := "", via_entrance := false) -> void:
+ voice_baseline = VoiceBaseline.new()
  from_arcade = false
  entrance_station = station if via_entrance else ""
  show()
@@ -224,10 +284,15 @@ func open_station(station := "", via_entrance := false) -> void:
 func close() -> void:
  if not visible:
   return
+ baseline_review.cancel_training()
+ _reset_sentence_prompt()
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
+ speech_report.clear()
+ speech_backend = ""
  audio_reference.stop_reference()
+ voice_baseline = VoiceBaseline.new()
  entrance_station = ""
  at_entrance_home = false
  hide()
@@ -259,9 +324,12 @@ func _input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
   _back()
  elif event is InputEventKey and event.pressed:
+  if mode == "voice_baseline_take" and get_viewport().gui_get_focus_owner() is LineEdit:
+   return
   if mode.begins_with("course_") and get_viewport().gui_get_focus_owner() is LineEdit:
    return
-  var replay_key := KEY_F6 if mode in ["dictation", "spelling_check", "bee_prompt", "bee_sentence_write", "bee_lesson_write", "bee_practice_write"] else KEY_L
+  var replay_key := KEY_F6 if mode in ["dictation", "longer_dictation", "word_workshop", "spelling_check", "bee_prompt",
+   "bee_sentence_write", "bee_lesson_write", "bee_practice_write"] else KEY_L
   if event.physical_keycode == replay_key:
    get_viewport().set_input_as_handled()
    _replay()
@@ -294,11 +362,21 @@ func _gamepad(button: JoyButton) -> void:
     neighbor.grab_focus()
 
 func _replay() -> void:
- if is_instance_valid(listen) and not listen.disabled:
+ if mode == "speech" and is_instance_valid(listening_card) and listening_card.is_visible_in_tree():
+  listening_play.pressed.emit()
+ elif is_instance_valid(listen) and not listen.disabled:
   listen.pressed.emit()
 
 func _back() -> void:
- if mode.is_empty() or at_entrance_home:
+ if mode == "speech" and voice_baseline.active():
+  _voice_baseline_menu()
+ elif mode == "voice_baseline":
+  _speech()
+ elif mode in ["voice_baseline_reviews", "voice_baseline_review_visit", "voice_baseline_take", "voice_baseline_training"]:
+  baseline_review.back()
+ elif mode == "speech" and speech_return.is_valid():
+  _return_from_speech()
+ elif mode.is_empty() or at_entrance_home:
   close()
  elif mode == "bee_prompt":
   spelling_bee.pause_round()
@@ -344,6 +422,10 @@ func _back() -> void:
   _arcade_game_picker()
  elif mode == "pair_guide":
   _sound_pairs_menu()
+ elif mode == "longer_dictation":
+  _arcade_levels("dictation")
+ elif mode == "story_review":
+  _arcade_levels("story", true)
  elif from_arcade:
   _arcade()
  elif mode == "pairs":
@@ -371,16 +453,27 @@ func _back() -> void:
  else:
   _hub()
 
-func _begin_screen(next_mode: String, subtitle := "", station_home := false) -> void:
+func _begin_screen(next_mode: String, subtitle := "", station_home := false, keep_speech_takes := false) -> void:
+ if next_mode != "voice_baseline_training":
+  baseline_review.cancel_training()
+ speech_return = Callable()
+ speech_reading_task = {}
+ speech_reading_mode = ""
+ _reset_sentence_prompt()
+ if next_mode != "speech":
+  voice_baseline = VoiceBaseline.new()
  mode = next_mode
  at_entrance_home = station_home and mode == entrance_station
  if mode not in ARCADE_GAMES and mode != "syllables":
   from_arcade = false
  if mode not in Journal.STUDY_ACTIVITIES:
   from_study_focus = false
- _reset_analysis()
+ _reset_analysis(keep_speech_takes and microphone.recording != null)
  _stop_paired_playback()
- microphone.clear()
+ microphone.clear(keep_speech_takes)
+ if not keep_speech_takes:
+  speech_report.clear()
+  speech_backend = ""
  audio_reference.stop_reference()
  listen = null
  sound_boxes = null
@@ -1149,11 +1242,15 @@ func _arcade_levels(kind: String, in_panel := false) -> void:
   topics = curriculum.stories
  elif kind == "sort":
   topics = curriculum.sort_sets
+ elif kind == "word_workshop":
+  topics = curriculum.workshop_sets
+ elif kind == "word_choices":
+  topics = curriculum.word_choice_sets
  for index in topics.size():
   var topic: Dictionary = topics[index]
   var level: String = topic.get("unit", "Vowel teams")
   if kind == "story":
-   level = "Vowel team stories" if "Long " in topic.focus else ("Silent E stories" if "Silent E" in topic.focus else "Short vowel and consonant stories")
+   level = topic.get("unit", "Vowel team stories" if "Long " in topic.focus else ("Silent E stories" if "Silent E" in topic.focus else "Short vowel and consonant stories"))
   elif kind == "sort" and topic.has("sentences"):
    level = "Vowel teams in sentences"
   elif kind == "decode":
@@ -1164,10 +1261,18 @@ func _arcade_levels(kind: String, in_panel := false) -> void:
  if kind == "decode":
   for index in curriculum.syllable_sets.size():
    var topic: Dictionary = curriculum.syllable_sets[index]
-   var level := "Three syllables" if int(topic.get("syllable_count", 2)) == 3 else "Two syllables"
+   var level := "Longer-word strategies"
+   if not topic.has("course_lesson"):
+    level = "Three syllables" if int(topic.get("syllable_count", 2)) == 3 else "Two syllables"
    if not groups.has(level):
     groups[level] = []
    groups[level].append({"kind":"syllables", "index":index, "title":topic.title})
+ elif kind == "dictation":
+  for topic in curriculum.longer_spelling_topics():
+   var unit: String = topic.unit
+   if not groups.has(unit):
+    groups[unit] = []
+   groups[unit].append({"kind":"longer_dictation", "index":topic.index, "title":topic.title})
  var first: Button
  for level: String in groups:
   _label(body, level, 21, GOLD)
@@ -1212,7 +1317,12 @@ func _play_arcade(kind: String, index := -1, in_panel := false) -> void:
    "sort":
     index = _next_arcade_topic(curriculum.sort_sets, kind)
    "story":
-    index = _next_arcade_topic(curriculum.stories, kind)
+    var stories := curriculum.stories.filter(func(story: Dictionary) -> bool: return not story.has("follow_up_for"))
+    index = Journal.lesson_index(curriculum.stories, stories[_next_arcade_topic(stories, kind)].id)
+   "word_workshop":
+    index = _next_arcade_topic(curriculum.workshop_sets, kind)
+   "word_choices":
+    index = _next_arcade_topic(curriculum.word_choice_sets, kind)
    "decode":
     _play_next_decode()
     return
@@ -1287,10 +1397,15 @@ func _toggle_guide_pair(pair: Dictionary) -> void:
  _play_reference_pair(listen, first, second, first, second)
 
 func _read_story(index: int) -> void:
+ selected = index
  var story: Dictionary = curriculum.stories[index]
  story_audio_used = false
  _begin_screen("story", "Story Trail  /  " + str(story.title))
  _label(body, "Read aloud at your own pace.", 24)
+ if story.has("unit"):
+  _label(body, story.focus, 19, MINT)
+ if story.has("meaning_term"):
+  _label(body, "Work out the term from the report, then choose the line that supports your meaning.", 18)
  _story_passage(story)
  listen = _button(body, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(body, "Answer questions", _start_round.bind("story", index)).grab_focus()
@@ -1306,13 +1421,16 @@ func _story_passage(story: Dictionary) -> void:
  lines.add_theme_constant_override("separation", 0 if longer else 2)
  card.add_child(lines)
  var font_size := 20 if longer else 25
- for sentence: String in story.sentences:
+ for index in story.sentences.size():
+  var sentence: String = story.sentences[index]
+  if story.has("meaning_term"):
+   sentence = "%s · %s" % [Curriculum.story_line_label(index), sentence]
   story_lines.append(_label(lines, sentence, font_size))
  _record_course_print(" ".join(story.sentences))
 
 func _play_story(story: Dictionary) -> void:
  _stop_paired_playback()
- if _speak_reference(" ".join(story.sentences), story.id):
+ if _speak_reference(Curriculum.story_speech(story), story.id):
   story_audio_used = true
   assisted = true
 
@@ -1333,6 +1451,18 @@ func _start_round(kind: String, index: int, resume := false, study_focus := fals
  pair_review_indices.clear()
  _begin_round(kind, curriculum.questions(kind, index), resume)
 
+func review_report(story_id: String, steps: Array[String]) -> void:
+ var index := Journal.lesson_index(curriculum.stories, story_id)
+ if index < 0:
+  return
+ var questions := curriculum.questions("story", index)
+ var review := questions.filter(func(task: Dictionary) -> bool: return task.get("report_step", "") in steps)
+ if review.is_empty():
+  return
+ selected = index
+ story_audio_used = false
+ _begin_round("story_review", review)
+
 func _start_pair_position(position: String) -> void:
  selected = Curriculum.MIXED_SOUND_PAIRS
  pair_practice_position = position
@@ -1343,9 +1473,16 @@ func _start_pair_review(indices: Array[int]) -> void:
  pair_review_indices = indices.duplicate()
  _begin_round("pairs", curriculum.sound_pair_questions(pair_review_indices))
 
-func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -> void:
+func _start_dictation_retry(questions: Array[Dictionary]) -> void:
+ _begin_round("longer_dictation", questions, false, true)
+
+func _begin_round(kind: String, questions: Array[Dictionary], resume := false, retry_dictation := false,
+  keep_speech_takes := false) -> void:
  round_questions = questions
+ is_dictation_retry = retry_dictation
+ dictation_to_retry.clear()
  pairs_to_review.clear()
+ report_review_steps.clear()
  if round_questions.is_empty():
   _hub()
   return
@@ -1362,14 +1499,20 @@ func _begin_round(kind: String, questions: Array[Dictionary], resume := false) -
   correct = clampi(int(journal.checkpoint.get("correct", 0)), 0, cursor)
   independent = clampi(int(journal.checkpoint.get("independent", 0)), 0, correct)
   assisted = bool(journal.checkpoint.get("assisted", false))
- _question(kind)
+ _question(kind, DecodeDisplay.WORD, -1, keep_speech_takes)
 
-func _question(kind: String) -> void:
+func _question(kind: String, decode_display := DecodeDisplay.WORD, review_part := -1, keep_takes := false) -> void:
  var task := round_questions[cursor]
  var subtitle: String = TITLES[kind]
  if kind == "syllables":
   subtitle += "  /  " + str(curriculum.syllable_sets[selected].title)
- elif kind == "story":
+ elif kind == "longer_dictation":
+  subtitle = _longer_dictation_title()
+ elif kind == "word_workshop":
+  subtitle += "  /  " + str(curriculum.workshop_sets[selected].title)
+ elif kind == "word_choices":
+  subtitle += "  /  " + str(curriculum.word_choice_sets[selected].title)
+ elif kind in ["story", "story_review"]:
   subtitle += "  /  " + str(curriculum.stories[selected].title)
  elif kind == "sort":
   subtitle += "  /  " + str(curriculum.sort_sets[selected].title)
@@ -1384,7 +1527,7 @@ func _question(kind: String) -> void:
    subtitle += "  /  %s sound" % str(task.position).capitalize()
  elif kind not in ["placement", "sound_check", "spelling_check"]:
   subtitle += "  /  " + str(curriculum.lessons[task.lesson].title)
- _begin_screen(kind, subtitle)
+ _begin_screen(kind, subtitle, false, keep_takes)
  if kind in ["sound_check", "spelling_check"]:
   back_button.text = "Checks"
  revealed = false
@@ -1394,9 +1537,11 @@ func _question(kind: String) -> void:
  else:
   _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
  if task.kind == "decode":
-  _decode_question(task)
+  _decode_question(task, decode_display, review_part)
   return
  if task.kind == "story":
+  if kind == "story_review":
+   _label(body, "Review a report you already read. Take your time and look for a clue in the text.", 19, MINT)
   _story_question(task)
   return
  if task.kind == "speak":
@@ -1407,8 +1552,12 @@ func _question(kind: String) -> void:
   prompt = "Build the word you hear."
  elif task.kind == "segment":
   prompt = "Listen, then add one box per sound."
+ elif kind == "word_workshop":
+  prompt = "Join the parts to make a word that fits the sentence."
+ elif kind == "word_choices":
+  prompt = "Choose the related word that fits the sentence."
  elif task.kind == "dictation":
-  prompt = "Listen, say the word, then spell it."
+  prompt = "Listen to the word. Think about its parts, then spell it." if kind == "longer_dictation" else "Listen, say the word, then spell it."
  elif task.kind == "pairs":
   prompt = "Listen to the word, then choose its spelling."
  elif task.kind == "sort":
@@ -1419,11 +1568,24 @@ func _question(kind: String) -> void:
   instruction.name = "SoundPairPrompt"
  var replay_label := "Listen  ·  F6 / Y" if task.kind == "dictation" else "Listen  ·  L / Y"
  var printed := PackedStringArray()
+ if kind == "word_workshop":
+  _label(body, task.part_prompt, 36, GOLD)
+  printed.append(task.part_prompt)
  if task.has("sentence"):
   sort_sentence = _label(body, task.sentence, 26, GOLD)
-  replay_label = "Hear the missing word  ·  L / Y"
+  if kind == "longer_dictation":
+   replay_label = "Hear word and sentence  ·  F6 / Y"
+  elif kind == "word_workshop":
+   replay_label = "Hear the prompt  ·  F6 / Y"
+  elif kind == "word_choices":
+   replay_label = "Hear the sentence and choices  ·  L / Y"
+  else:
+   replay_label = "Hear the missing word  ·  L / Y"
   printed.append(task.sentence)
- listen = _button(body, replay_label, _play.bind(task.get("audio", task.word), task.word))
+ var replay := _play.bind(task.get("audio", task.word), task.get("speech", task.word))
+ if kind == "word_choices":
+  replay = _hear_word_choices.bind(task.speech)
+ listen = _button(body, replay_label, replay)
  listen.grab_focus()
  if task.kind == "build":
   built_word = _label(body, "□ ".repeat(task.tiles.size()).strip_edges(), 34, GOLD)
@@ -1454,8 +1616,10 @@ func _question(kind: String) -> void:
    printed.append(word)
    var pick := _button(choices, word, _answer.bind(word))
    pick.size_flags_horizontal = SIZE_EXPAND_FILL
-   pick.add_theme_font_size_override("font_size", 30)
+   pick.add_theme_font_size_override("font_size", 25 if kind == "word_choices" else 30)
    pick.custom_minimum_size.y = 70
+   if kind == "word_choices" and choices.get_child_count() == 1:
+    pick.grab_focus()
    if kind == "crossing":
     pick.add_theme_stylebox_override("normal", _surface("#2b5141", "#78a384", 2, 15))
     pick.add_theme_stylebox_override("hover", _surface("#396d4a", "#a8e1c0", 2, 15))
@@ -1467,6 +1631,8 @@ func _question(kind: String) -> void:
    clue = task.get("hint", "Say the word slowly. Do you hear any sounds after %s?" % curriculum.sort_sets[selected].vowel)
   elif kind == "pairs":
    clue = "Listen for the %s sound." % task.position
+  elif kind in ["longer_dictation", "word_workshop", "word_choices"]:
+   clue = task.hint
   else:
    clue = task.get("hint", curriculum.lessons[task.lesson].rule)
   _button(question_controls, "Hint", _hint.bind(clue))
@@ -1480,12 +1646,15 @@ func _question(kind: String) -> void:
 
 func _speaking_question(task: Dictionary) -> void:
  var focus: PackedInt32Array = task.focus
- var instruction := "Say the gold sound, then say the whole word."
+ var has_parts: bool = not task.spelling.is_empty()
+ var instruction := "Say the gold sound, then say the whole word." if has_parts else "Say the whole word."
  if focus.size() > 1:
   instruction = "Say the gold sounds together, then say the whole word."
  _label(body, instruction, 27)
  var spelling := _row(body)
  spelling.name = "SpokenWord"
+ if not has_parts:
+  _label(spelling, task.word, 38, GOLD)
  for index in task.spelling.size():
   var target: bool = index in focus
   _add_sound_visual(spelling, task.spelling[index], task.phones[index] if target else "",
@@ -1497,6 +1666,11 @@ func _speaking_question(task: Dictionary) -> void:
  _label(body, task.cue, 21, MINT)
  listen = _button(body, "Listen to %s · L / Y" % task.word, _play.bind(task.word))
  listen.grab_focus()
+ _show_speech_recap()
+ var resume := func() -> void:
+  var keep_take := microphone.recording != null and analysis_target == str(task.word)
+  _question("speak", DecodeDisplay.WORD, -1, keep_take)
+ _speech_take_actions(_speech.bind(selected, task.word, resume), _question.bind("speak"))
  _button(body, "Finish practice" if cursor + 1 == round_questions.size() else "Next word", _advance)
  _record_course_print(task.word)
 
@@ -1515,7 +1689,10 @@ func _story_question(task: Dictionary) -> void:
  var actions := _row(body)
  _button(actions, "Hint", func() -> void:
   _hint(task.hint)
-  _mark_story_clues(task.evidence)
+  if task.has("report_step"):
+   _record_course_print(task.hint)
+  else:
+   _mark_story_clues(task.evidence)
  )
  listen = _button(actions, "Hear story  ·  L / Y", _play_story.bind(story))
  _button(actions, "Skip", _skip)
@@ -1525,7 +1702,7 @@ func _mark_story_clues(evidence: PackedInt32Array) -> void:
  for index in evidence:
   story_lines[index].add_theme_color_override("font_color", GOLD)
 
-func _decode_question(task: Dictionary) -> void:
+func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int) -> void:
  var syllables := task.has("syllables")
  var prompt := "Read the word aloud. Look for parts you can sound out." if syllables else "Sound out this made-up word. Then say it as one word."
  var instruction := _label(body, prompt, 24)
@@ -1534,40 +1711,86 @@ func _decode_question(task: Dictionary) -> void:
  _record_course_print(task.word)
  var groups := _row(body)
  groups.alignment = BoxContainer.ALIGNMENT_CENTER
+ if review_part >= 0:
+  var review := _label(body, _decode_review_prompt(task, review_part), 22, MINT)
+  review.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  var actions := _row(body)
+ var cue: String = task.get("cue", "")
  var hint_label := "Show syllables" if syllables else "Show letter groups"
- _button(actions, hint_label, func() -> void:
-  _decode_groups(groups, task, false)
-  instruction.text = "Read each syllable. Then join them into a word." if syllables else "Say the sounds from left to right. Then blend them."
+ var show_parts := func() -> void:
+  _decode_groups(groups, task, false, review_part)
+  if not cue.is_empty():
+   instruction.text = cue
+  else:
+   instruction.text = "Read each syllable. Then join them into a word." if syllables else "Say the sounds from left to right. Then blend them."
   listen.grab_focus()
- )
+ _button(actions, hint_label, show_parts)
+ var continue_reading: Button
+ if not cue.is_empty():
+  continue_reading = _button(actions, "Read it · Continue", _advance)
  _button(actions, "Skip", _skip)
+ var show_reference := func() -> void:
+  _decode_groups(groups, task, true, review_part)
+  instruction.text = "Compare with the reference. Try saying the word again."
+  actions.hide()
+  _button(body, "Next word", _advance).grab_focus()
+ var has_lab: bool = mode == "syllables" and curriculum.syllable_sets[selected].has("course_lesson")
  listen = _button(body, "Hear and compare  ·  L / Y", func() -> void:
-  _play(task.word)
-  if not revealed:
+  var played := _play(task.word)
+  if not revealed and (not has_lab or (played and not AudioServer.is_bus_mute(0))):
    revealed = true
    decode_compared += 1
-   _decode_groups(groups, task, true)
-   instruction.text = "Compare with the reference. Try saying the word again."
-   actions.hide()
-   _button(body, "Next word", _advance).grab_focus()
+   show_reference.call()
  )
- listen.grab_focus()
+ if has_lab:
+  _show_speech_recap()
+  var open_lab := func() -> void:
+   var had_take: bool = microphone.recording != null
+   var resume := _resume_decode.bind(review_part, had_take, groups.get_child_count() > 0, from_arcade, from_study_focus)
+   _speech(-1, task.word, resume, task, review_part)
+  var clear_takes := func() -> void:
+   _question("syllables", _decode_display_for(groups.get_child_count() > 0), review_part)
+  _speech_take_actions(open_lab, clear_takes)
+ if display == DecodeDisplay.REFERENCE:
+  revealed = true
+  show_reference.call()
+ elif display == DecodeDisplay.PARTS:
+  show_parts.call()
+ elif continue_reading == null:
+  listen.grab_focus()
+ else:
+  continue_reading.grab_focus()
 
-func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool) -> void:
+func _decode_review_prompt(task: Dictionary, part: int) -> String:
+ return "Practice “%s”, then say the whole word." % task.syllables[part].word
+
+func _decode_display_for(parts_open: bool) -> DecodeDisplay:
+ return DecodeDisplay.REFERENCE if revealed else (DecodeDisplay.PARTS if parts_open else DecodeDisplay.WORD)
+
+func _resume_decode(suggested_part: int, review_requested: bool, previous_part: int, had_take: bool,
+  parts_open: bool, was_arcade: bool, was_study_focus: bool) -> void:
+ var review_part := suggested_part if suggested_part >= 0 else previous_part
+ var guide := body.get_node("SpeechSoundGuide") as Control
+ var show_parts := parts_open or guide.visible or review_part >= 0
+ from_arcade = was_arcade
+ from_study_focus = was_study_focus
+ _question("syllables", _decode_display_for(show_parts), review_part, review_requested or had_take)
+
+func _decode_groups(row: HBoxContainer, task: Dictionary, with_phones: bool, review_part := -1) -> void:
  if not task.has("syllables"):
   _spellings_for(row, task, with_phones)
   return
  _clear_sound_visuals(row)
  row.add_theme_constant_override("separation", 22)
- for syllable: Dictionary in task.syllables:
+ for part in task.syllables.size():
+  var syllable: Dictionary = task.syllables[part]
   var column := VBoxContainer.new()
   row.add_child(column)
   if syllable.has("role"):
    var role := _label(column, syllable.role, 17, MINT)
    role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
    role.autowrap_mode = TextServer.AUTOWRAP_OFF
-  var heading := _label(column, syllable.word, 30, GOLD)
+  var heading := _label(column, syllable.word, 30, MINT if part == review_part else GOLD)
   heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   heading.autowrap_mode = TextServer.AUTOWRAP_OFF
   if with_phones:
@@ -1650,9 +1873,14 @@ func _spellings_for(row: HBoxContainer, task: Dictionary, with_phones := true) -
   silent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   silent.autowrap_mode = TextServer.AUTOWRAP_OFF
 
-func _play(word: String, spoken_text := "") -> void:
+func _play(word: String, spoken_text := "") -> bool:
  _stop_paired_playback()
- _speak_reference(word if spoken_text.is_empty() else spoken_text, word, mode == "decode")
+ return _speak_reference(word if spoken_text.is_empty() else spoken_text, word, mode == "decode")
+
+func _hear_word_choices(spoken: String) -> void:
+ _stop_paired_playback()
+ if _speak_reference(spoken, "") and not revealed:
+  assisted = true
 
 func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
  microphone.stop_playback()
@@ -1663,7 +1891,11 @@ func _speak_reference(text: String, fallback_word: String, exact := false) -> bo
 
 func _play_pair_item(item: Variant) -> bool:
  if item is String:
-  return _speak_reference(item, item)
+  var started := _speak_reference(item, item)
+  if started and not AudioServer.is_bus_mute(0) and mode == "speech" and speech_reading_mode == "syllables" and not revealed and speech_reading_task.get("word") == item:
+   revealed = true
+   decode_compared += 1
+  return started
  if not item is AudioStream:
   return false
  microphone.stop_playback()
@@ -1721,6 +1953,9 @@ func _hint(rule: String) -> void:
  if not revealed:
   feedback.text = rule
   assisted = true
+  _remember_report_step()
+  if mode in ["longer_dictation", "word_workshop", "word_choices"]:
+   _record_course_print(rule)
   _checkpoint()
 
 func _answer(word: String) -> void:
@@ -1740,14 +1975,24 @@ func _grade(is_correct: bool) -> void:
  var task := round_questions[cursor]
  if task.kind == "dictation":
   if not is_correct:
-   feedback.text = "Listen again, then check one sound at a time."
+   if mode == "word_workshop":
+    feedback.text = "Check how the base and affix meet. Keep the parts that stay the same."
+   elif mode == "longer_dictation":
+    feedback.text = "Listen again. Check the spelling of each part, then try the whole word."
+   else:
+    feedback.text = "Listen again, then check one sound at a time."
    assisted = true
    reveal_spelling.show()
    dictation_input.focus_for_retry()
    return
  if not is_correct:
   if task.kind == "story":
-   _hint("Look back at the story and try again.")
+   _hint(task.hint if task.has("report_step") else "Look back at the story and try again.")
+   if task.has("report_step"):
+    _record_course_print(task.hint)
+   return
+  if task.kind == "word_choices":
+   _hint(task.hint)
    return
   var retry := "Listen again. Try another spelling."
   if task.kind == "segment":
@@ -1771,11 +2016,23 @@ func _grade(is_correct: bool) -> void:
   _show_sound_mapping(task)
   feedback.text = "Listen again and say each sound in order."
  elif task.kind == "story":
-  _mark_story_clues(task.evidence)
-  if task.evidence.size() > 1:
-   feedback.text = "Say how the highlighted clues support your answer."
+  if task.get("report_step") == "meaning":
+   feedback.text = ("That meaning fits. Say what in the report helped you work it out." if mode == "story_review"
+    else "That meaning fits. Now find the line that supports it.")
   else:
-   feedback.text = "You found it. " + str(task.evidence_text)
+   _mark_story_clues(task.evidence)
+   if task.get("report_step") == "clue":
+    feedback.text = task.evidence_text
+    _record_course_print(task.evidence_text)
+   elif task.evidence.size() > 1:
+    feedback.text = "Say how the highlighted clues support your answer."
+   else:
+    feedback.text = "You found it. " + str(task.evidence_text)
+ elif task.kind == "word_choices":
+  sort_sentence.text = task.sentence.replace("___", task.word)
+  feedback.text = task.explain
+  question_controls.hide()
+  _record_course_print(task.explain)
  elif task.kind == "sort":
   var course: Dictionary = curriculum.sort_sets[selected]
   if sort_sentence != null:
@@ -1835,19 +2092,60 @@ func _show_pair(task: Dictionary) -> void:
 func _finish_dictation(solved: bool) -> void:
  if revealed:
   return
+ assisted = assisted or not solved
  revealed = true
  var task := round_questions[cursor]
  var wording := "That's right. The word is %s." if solved else "The word is %s."
- feedback.text = wording % task.word
+ var result := wording % task.word
  var draft := dictation_input.entry.text.strip_edges()
  if not solved and not draft.is_empty():
-  feedback.text += "\nYou typed %s." % draft
+  result += "\nYou typed %s." % draft
+ if mode == "longer_dictation":
+  _longer_dictation_result(result)
+  _record_course_print(task.explain)
+  _record_course_print(task.word)
+  return
+ feedback.text = result
  dictation_input.hide()
  dictation_input = null
  question_controls.hide()
- _spellings_for(_row(body), task)
+ if mode == "word_workshop":
+  sort_sentence.text = task.sentence.replace("___", task.word)
+  _label(body, task.explain, 20, MINT)
+  _record_course_print(task.explain)
+ else:
+  _spellings_for(_row(body), task)
  _button(body, "Continue", _advance).grab_focus()
  _record_course_print(task.word)
+
+func _longer_dictation_title() -> String:
+ var heading: String = "Spelling retry" if is_dictation_retry else TITLES.longer_dictation
+ return "%s  /  %s" % [heading, curriculum.longer_spelling_sets[selected].title]
+
+func _longer_dictation_result(result: String, keep_takes := false) -> void:
+ var task := round_questions[cursor]
+ _begin_screen("longer_dictation", _longer_dictation_title(), false, keep_takes)
+ revealed = true
+ _label(body, "Exercise %d of %d" % [cursor + 1, round_questions.size()], 17, MINT)
+ sort_sentence = _label(body, task.sentence.replace("___", task.word), 26, GOLD)
+ listen = _button(body, "Hear word and sentence  ·  F6 / Y", _play.bind(task.word, task.speech))
+ feedback = _label(body, result, 20, MINT)
+ _decode_groups(_row(body), task, false)
+ _label(body, task.explain, 18, MINT)
+ _show_speech_recap()
+ if not task.phones.is_empty():
+  _speech_take_actions(_record_dictation_word.bind(result), _longer_dictation_result.bind(result))
+ _button(body, "Continue", _advance).grab_focus()
+
+func _record_dictation_word(result: String) -> void:
+ var task := round_questions[cursor]
+ var was_arcade := from_arcade
+ var was_study_focus := from_study_focus
+ var resume := func() -> void:
+  from_arcade = was_arcade
+  from_study_focus = was_study_focus
+  _longer_dictation_result(result, true)
+ _speech(-1, task.word, resume, task)
 
 func _skip() -> void:
  if mode == "spelling_check":
@@ -1885,12 +2183,23 @@ func _placement_answer(outcome: String) -> void:
    cursor = next
  _advance()
 
+func _remember_report_step() -> void:
+ if mode != "story":
+  return
+ var step: String = round_questions[cursor].get("report_step", "")
+ if not step.is_empty() and step not in report_review_steps:
+  report_review_steps.append(step)
+
 func _advance() -> void:
  var kind := mode
+ if not revealed:
+  _remember_report_step()
  if kind == "pairs" and (assisted or not revealed):
   var pair_index: int = round_questions[cursor].pair_index
   if pair_index not in pairs_to_review:
    pairs_to_review.append(pair_index)
+ if kind == "longer_dictation" and (assisted or not revealed):
+  dictation_to_retry.append(round_questions[cursor])
  cursor += 1
  assisted = false
  if cursor < round_questions.size():
@@ -1906,7 +2215,53 @@ func _checkpoint() -> void:
   }
   _save_progress()
 
+func _story_result_navigation(preferred: Button = null) -> void:
+ var story: Dictionary = curriculum.stories[selected]
+ var story_id: String = story.id
+ var follow_up := curriculum.stories.find_custom(func(candidate: Dictionary) -> bool:
+  return candidate.get("follow_up_for", "") == story_id)
+ if follow_up >= 0:
+  var practice := _button(body, "Try a new report · " + str(curriculum.stories[follow_up].title),
+   _play_arcade.bind("story", follow_up, true))
+  if preferred == null:
+   preferred = practice
+ if story.has("meaning_term"):
+  var spelling := curriculum.longer_spelling_sets.find_custom(func(course: Dictionary) -> bool:
+   return course.get("course_lesson", "") == story.course_lesson)
+  if spelling >= 0:
+   _button(body, "Spell related words", _play_arcade.bind("longer_dictation", spelling))
+ var next_story := _button(body, "Read next story", _play_arcade.bind("story", -1, true))
+ _button(body, "Choose another story", _arcade_levels.bind("story", true))
+ (preferred if preferred != null else next_story).grab_focus()
+
+func _dictation_result_navigation() -> void:
+ var retry: Button
+ if not dictation_to_retry.is_empty():
+  var count := dictation_to_retry.size()
+  var caption := "Retry 1 word" if count == 1 else "Retry %d words" % count
+  retry = _button(body, caption, _start_dictation_retry.bind(dictation_to_retry.duplicate()))
+ var course: Dictionary = curriculum.longer_spelling_sets[selected]
+ if course.has("course_lesson"):
+  var report := curriculum.stories.find_custom(func(story: Dictionary) -> bool:
+   return story.has("meaning_term") and not story.has("follow_up_for") and story.course_lesson == course.course_lesson)
+  if report >= 0:
+   _button(body, "Read a related report", _play_arcade.bind("story", report, true))
+ var other_sets := _button(body, "Choose another spelling set", _arcade_levels.bind("dictation"))
+ (retry if retry != null else other_sets).grab_focus()
+
 func _finish(kind: String) -> void:
+ if kind == "longer_dictation" and is_dictation_retry:
+  _begin_screen(kind, "Spelling retry  /  " + str(curriculum.longer_spelling_sets[selected].title))
+  _label(body, "Retry complete", 30, GOLD)
+  _label(body, "%d of %d spelled on the first try without hints" % [independent, round_questions.size()])
+  _dictation_result_navigation()
+  _button(body, "Try the full set", _start_round.bind(kind, selected))
+  return
+ if kind == "story_review":
+  _begin_screen(kind)
+  _label(body, "Report review complete", 29, GOLD)
+  _story_result_navigation()
+  return
  if kind == "spelling_check":
   journal.finish_spelling_check(spelling_check_rows)
   _spelling_check_summary()
@@ -1938,6 +2293,12 @@ func _finish(kind: String) -> void:
   journal.record_decoding(course.id, decode_compared, round_questions.size(), _now())
   _label(body, "Trail complete", 29, GOLD)
   _label(body, "References opened for %d of %d words." % [decode_compared, round_questions.size()])
+  var field_report := Journal.lesson_index(curriculum.stories, course.get("application_story", ""))
+  if field_report >= 0:
+   _button(body, "Read field report · " + str(curriculum.stories[field_report].title),
+    _play_arcade.bind("story", field_report, true))
+  if kind == "syllables" and not course.get("dictation", []).is_empty():
+   _button(body, "Spell different words with this pattern", _play_arcade.bind("longer_dictation", selected))
   if from_study_focus:
    _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
   else:
@@ -1950,8 +2311,13 @@ func _finish(kind: String) -> void:
   journal.finish(story.id, kind, correct, independent, total, _now())
   _label(body, "Story complete", 29, GOLD)
   _label(body, "%d of %d answered  ·  %d on the first try without help" % [correct, total, independent])
-  _button(body, "Read next story", _play_arcade.bind("story", -1, true)).grab_focus()
-  _button(body, "Choose another story", _arcade_levels.bind("story", true))
+  var review: Button
+  if not report_review_steps.is_empty():
+   var label := "Review the meaning" if report_review_steps.front() == "meaning" else "Review the evidence"
+   if report_review_steps.size() > 1:
+    label = "Review meaning and evidence"
+   review = _button(body, label, review_report.bind(story.id, report_review_steps.duplicate()))
+  _story_result_navigation(review)
   _button(body, "Read it again", _read_story.bind(selected))
  elif kind == "sort":
   var total := round_questions.size()
@@ -1967,7 +2333,18 @@ func _finish(kind: String) -> void:
    journal.checkpoint.clear()
   var total := round_questions.size()
   var goal_before := int(journal.practice_goal.get("completed", 0))
-  var reward := journal.finish(curriculum.lessons[selected].id, kind, correct, independent, total, _now())
+  var topic_id: String
+  var activity := kind
+  if kind == "longer_dictation":
+   topic_id = curriculum.longer_spelling_id(selected)
+   activity = "dictation"
+  elif kind == "word_workshop":
+   topic_id = curriculum.workshop_sets[selected].id
+  elif kind == "word_choices":
+   topic_id = curriculum.word_choice_sets[selected].id
+  else:
+   topic_id = curriculum.lessons[selected].id
+  var reward := journal.finish(topic_id, activity, correct, independent, total, _now())
   balance.text = "%d fireflies" % journal.fireflies
   _label(body, "Round complete", 30, GOLD)
   _label(body, "%d of %d solved  ·  %d on the first try without hints" % [correct, total, independent])
@@ -1977,7 +2354,14 @@ func _finish(kind: String) -> void:
    _label(body, _goal_status(), 20, MINT)
   if correct < total:
    _label(body, "You can revisit the pattern and try again.")
-  if from_study_focus:
+  if kind == "longer_dictation":
+   _dictation_result_navigation()
+  elif kind in ["word_workshop", "word_choices"]:
+   _button(body, "Continue " + str(TITLES[kind]), _play_arcade.bind(kind)).grab_focus()
+   _button(body, "Choose another word set", _arcade_levels.bind(kind))
+   if kind == "word_choices":
+    _button(body, "Try a subject field report", _play_subject_report)
+  elif from_study_focus:
    _button(body, "Back to Word Study Focus", _study_focus).grab_focus()
   elif kind == "review":
    _button(body, "Review schedule", _review_schedule).grab_focus()
@@ -1994,6 +2378,14 @@ func _finish(kind: String) -> void:
   _label(body, "North footbridge restored · Lantern Lookout Cup earned!", 20, GOLD)
   _label(body, "Follow the path north and cross the bridge for fireworks.")
  practice_completed.emit()
+
+func _play_subject_report() -> void:
+ var reports := curriculum.stories.filter(func(story: Dictionary) -> bool:
+  return story.has("meaning_term") and not story.has("follow_up_for"))
+ if not reports.is_empty():
+  var next := _next_arcade_topic(reports, "story")
+  var index := Journal.lesson_index(curriculum.stories, reports[next].id)
+  _play_arcade("story", index, true)
 
 func _finish_sound_pairs() -> void:
  _begin_screen("pairs")
@@ -2021,7 +2413,7 @@ func _finish_sound_pairs() -> void:
  _button(body, "Back to Practice Arcade" if from_arcade else back_label, _back)
 
 func lit_crystals() -> Array[String]:
- return journal.lit_crystals(curriculum.lessons, curriculum.stories)
+ return journal.lit_crystals(curriculum.lessons + curriculum.longer_spelling_topics(), curriculum.stories)
 
 func _crystal_garden() -> void:
  _begin_screen("crystals")
@@ -2077,6 +2469,15 @@ func _progress_screen() -> void:
    _label(body, "%s · %s · %d of %d first try" % [TITLES.sort, course.title, sort.independent, sort.total], 17, MINT)
  for course: Dictionary in curriculum.syllable_sets:
   _decode_progress(course.title, journal.record(course.id))
+ for topic in curriculum.longer_spelling_topics():
+  var recorded := journal.record(topic.id)
+  if int(recorded.get("dictation_total", 0)) > 0:
+   _label(body, "%s · %d of %d spellings first try" % [topic.title, recorded.dictation_independent,
+    recorded.dictation_total], 17, MINT)
+ for topic: Dictionary in curriculum.workshop_sets + curriculum.word_choice_sets:
+  var recorded := journal.record(topic.id)
+  if int(recorded.get("total", 0)) > 0:
+   _label(body, "%s · %d of %d first try" % [topic.title, recorded.independent, recorded.total], 17, MINT)
  for story: Dictionary in curriculum.stories:
   var practice := journal.record(story.id)
   if int(practice.get("total", 0)) > 0:
@@ -2250,29 +2651,179 @@ func _buy(id: String) -> void:
   _shop()
   _save_progress()
 
-func _speech(index := -1) -> void:
- _begin_screen("speech", "", true)
+func _voice_baseline_menu(summary := "") -> void:
+ var was_arcade := from_arcade
+ _begin_screen("voice_baseline")
+ from_arcade = was_arcade
+ back_button.text = "Speech Laboratory"
+ if not summary.is_empty():
+  _label(body, summary, 20, GOLD)
+ _label(body, "Record familiar words in your usual voice. Use Set A for your first visit and Set B in a separate visit to compare the recognizers on different words.", 18)
+ if not save_recordings:
+  _label(body, "To save samples for this player, enable Speech recordings under Game menu → More actions.", 17, MINT)
+ var choices := _row(body)
+ var first := _button(choices, "Set A · 12 words", _start_voice_baseline.bind("a"))
+ var second := _button(choices, "Set B · 12 words", _start_voice_baseline.bind("b"))
+ first.disabled = not save_recordings
+ second.disabled = not save_recordings
+ var sentence_sets := VoiceBaseline.sentence_sets()
+ _label(body, "Hear and repeat each sentence in your usual voice. Use the separate sentence check for comparison.", 17, MINT)
+ var reading_choices := VBoxContainer.new()
+ body.add_child(reading_choices)
+ var enroll := _button(reading_choices, "Sentence enrollment · %d prompts" % sentence_sets.get("sentence-enrollment", []).size(),
+  _start_voice_baseline.bind("sentence-enrollment"))
+ var compare := _button(reading_choices, "Sentence check · %d prompts" % sentence_sets.get("sentence-check", []).size(),
+  _start_voice_baseline.bind("sentence-check"))
+ enroll.disabled = not save_recordings or sentence_sets.get("sentence-enrollment", []).is_empty()
+ compare.disabled = not save_recordings or sentence_sets.get("sentence-check", []).is_empty()
+ var review := _button(body, "Review saved samples", baseline_review.open)
+ _button(body, "Train my voice", baseline_review.train_menu)
+ (review if first.disabled else enroll).grab_focus()
+
+func _start_voice_baseline(id: String) -> void:
+ if not save_recordings:
+  return
+ if not voice_baseline.begin(id, curriculum):
+  _voice_baseline_menu("Couldn’t open this voice sample set.")
+  return
+ _speech()
+
+func _advance_voice_baseline() -> void:
+ if not voice_baseline.active() or sentence_prompt_pending or not microphone.operation.is_empty():
+  return
+ var noun := "sentences" if voice_baseline.is_sentence() else "words"
+ voice_baseline.advance()
+ if voice_baseline.active():
+  _speech()
+ else:
+  _voice_baseline_menu("%s complete. Saved %d of %d %s to Recordings." % [
+   VoiceBaseline.set_title(voice_baseline.set_id), voice_baseline.saved_prompts, voice_baseline.prompts.size(), noun])
+
+func _update_voice_baseline_controls() -> void:
+ var busy: bool = sentence_prompt_pending or not microphone.operation.is_empty()
+ baseline_next.disabled = busy or not voice_baseline.saved_current
+ baseline_skip.disabled = busy or voice_baseline.saved_current
+
+func _reset_sentence_prompt() -> void:
+ sentence_prompt_pending = false
+ sentence_prompt_token += 1
+
+func _toggle_sentence_prompt() -> void:
+ if not visible or mode != "speech" or not voice_baseline.is_sentence() or not microphone.operation.is_empty():
+  return
+ if sentence_prompt_pending:
+  _reset_sentence_prompt()
+  audio_reference.stop_reference()
+  microphone.report.call("Prompt stopped. Choose Hear and record to start again.", "", microphone.recording != null)
+  return
+ sentence_prompt_pending = true
+ sentence_prompt_token += 1
+ var prompt := voice_baseline.current()
+ if not AudioServer.is_bus_mute(0) and _speak_reference(prompt.word, prompt.voice_key):
+  microphone.report.call("Listen to the sentence. Recording starts after the voice stops.", "", microphone.recording != null)
+ else:
+  _sentence_prompt_ended(false)
+
+func _autoplay_sentence_prompt(token: int) -> void:
+ if token == sentence_prompt_token and not sentence_prompt_pending:
+  _toggle_sentence_prompt()
+
+func _sentence_prompt_ended(success: bool) -> void:
+ if not sentence_prompt_pending or not visible or mode != "speech" or not voice_baseline.is_sentence():
+  return
+ if not success or AudioServer.is_bus_mute(0):
+  _reset_sentence_prompt()
+  microphone.report.call("Couldn’t play the sentence. Check the game audio and try again.", "", microphone.recording != null)
+  return
+ var token := sentence_prompt_token
+ await get_tree().create_timer(0.35).timeout
+ if token != sentence_prompt_token or not sentence_prompt_pending or not visible or mode != "speech":
+  return
+ _reset_sentence_prompt()
+ voice_baseline.heard_example = true
+ _start_sentence_capture()
+
+func _start_sentence_capture() -> void:
+ _toggle_microphone(true)
+
+func _speech(index := -1, target_word := "", resume_speaking := Callable(), reading_task := {}, review_part := -1) -> void:
+ var collecting := voice_baseline.active()
+ var collecting_sentence := voice_baseline.is_sentence()
+ var reading := not reading_task.is_empty()
+ var reading_mode := mode if reading else ""
+ var spelling_review := reading_mode == "longer_dictation"
+ var sentence: String = reading_task.sentence.replace("___", reading_task.word) if spelling_review else ""
+ var return_title := str(TITLES.get(reading_mode, "Speaking practice"))
+ var keep_takes := reading or (mode == "speak" and resume_speaking.is_valid() and target_word == analysis_target)
+ _begin_screen("speech", "", not resume_speaking.is_valid(), keep_takes)
+ speech_return = resume_speaking
+ speech_reading_task = reading_task
+ speech_reading_mode = reading_mode
+ if speech_return.is_valid():
+  back_button.text = return_title
  var heading := _row(body)
- _label(heading, "Echo Chamber", 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
- _button(heading, "Sound guide", _toggle_sound_guide)
- selected = _arcade_pattern("speech") if index < 0 else index
+ var heading_text := "Voice Baseline" if collecting else ("Record and compare" if reading else "Echo Chamber")
+ _label(heading, heading_text, 27, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
+ var guide_title := "Show spelling parts" if spelling_review else ("Show syllables" if reading else "Sound guide")
+ _button(heading, guide_title, _toggle_sound_guide).visible = not collecting
  var choose_level := _button(body, "Choose a level", _arcade_levels.bind("speech"))
- var guide := _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
+ choose_level.visible = not reading and not collecting
+ if collecting:
+  back_button.text = "Voice Baseline"
+  _label(body, "%s · %s %d of %d" % [VoiceBaseline.set_title(voice_baseline.set_id),
+   "Sentence" if collecting_sentence else "Word", voice_baseline.turn + 1, voice_baseline.prompts.size()], 18, MINT)
+ elif not reading and not speech_return.is_valid():
+  var baseline_button := _button(body, "Voice Baseline", _voice_baseline_menu)
+  baseline_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ var guide: Control
+ if reading:
+  guide = VBoxContainer.new()
+  body.add_child(guide)
+  var cue: String = reading_task.explain if spelling_review else reading_task.cue
+  if review_part >= 0:
+   cue = _decode_review_prompt(reading_task, review_part)
+  _label(guide, cue, 17, MINT)
+  _decode_groups(_row(guide), reading_task, false, review_part)
+  if spelling_review:
+   _label(guide, sentence, 18)
+ else:
+  selected = _arcade_pattern("speech") if index < 0 else index
+  guide = _label(body, str(curriculum.lessons[selected].rule), 17, MINT)
  guide.name = "SpeechSoundGuide"
- guide.hide()
+ guide.visible = review_part >= 0
  var word_row := _row(body)
  var word := _label(word_row, "", 38, GOLD)
  word.name = "SpeechWord"
  word.size_flags_horizontal = SIZE_EXPAND_FILL
- listen = _button(word_row, "Hear example", func() -> void: _play(word.text))
+ if collecting_sentence:
+  listen = _button(body, "Hear and record", _toggle_sentence_prompt)
+  listen.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ else:
+  listen = _button(word_row, "Hear example", func() -> void:
+   _stop_paired_playback()
+   if _play_pair_item(word.text) and collecting and not AudioServer.is_bus_mute(0):
+    voice_baseline.heard_example = true
+  )
  hear_both = _button(word_row, "Hear both", _toggle_paired_playback)
  hear_both.disabled = true
- hear_both_takes = _button(word_row, "Hear both takes", _toggle_paired_playback.bind(true))
- hear_both_takes.hide()
- word.text = str(curriculum.lessons[selected].example)
+ hear_both.visible = not collecting
+ if collecting:
+  word.text = voice_baseline.current().word
+  if collecting_sentence:
+   word.add_theme_font_size_override("font_size", 30)
+ elif reading:
+  word.text = reading_task.word
+ else:
+  word.text = target_word if target_word in curriculum.speech_words(selected) else str(curriculum.lessons[selected].example)
  var next_word := _button(word_row, "Next word", func() -> void:
   _set_speech_word(word, curriculum.speech_words(selected), 1)
  )
+ next_word.visible = not reading and not collecting
+ var hear_sentence: Button
+ if spelling_review:
+  hear_sentence = _button(body, "Hear sentence", _play.bind("", sentence))
+  hear_sentence.name = "SpeechSentenceReplay"
+  hear_sentence.size_flags_horizontal = SIZE_SHRINK_BEGIN
  body.add_child(HSeparator.new())
 
  var device_row := _row(body)
@@ -2287,8 +2838,8 @@ func _speech(index := -1) -> void:
  device_row.add_child(input)
  input.item_selected.connect(func(index: int) -> void:
   microphone.preferred_device = str(input.get_item_metadata(index))
-  _clear_analysis(word.text)
   microphone.clear_recording()
+  _clear_analysis(word.text)
  )
  var status := _label(body, "Check your input or record the word, then listen back.", 17, MINT)
  status.name = "MicrophoneStatus"
@@ -2314,43 +2865,89 @@ func _speech(index := -1) -> void:
  var row := _row(body)
  var check := _button(row, "Check mic", _toggle_microphone.bind(false))
  var record := _button(row, "Record", _toggle_microphone.bind(true))
- var playback := _button(row, "Play my recording", func() -> void:
-  _stop_paired_playback()
-  audio_reference.stop_reference()
-  microphone.play_recording()
- )
+ var playback := _button(row, "Play my recording", _play_latest_take)
  playback.disabled = true
+ var analysis_row := _row(body)
+ analysis_row.visible = not collecting
  analysis_engines = OptionButton.new()
  analysis_engines.name = "PronunciationBackend"
  analysis_engines.fit_to_longest_item = false
  analysis_engines.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
  analysis_engines.size_flags_horizontal = SIZE_EXPAND_FILL
- for backend in pronunciation.engines():
+ var engines := PackedStringArray() if collecting else pronunciation.engines()
+ openpronounce_index = engines.find("openpronounce")
+ pasketti_available = "pasketti" in engines
+ if speech_backend not in engines:
+  pronunciation.cancel()
+ for backend in engines:
   analysis_engines.add_item(Pronunciation.backend_label(backend))
   analysis_engines.set_item_metadata(analysis_engines.item_count - 1, backend)
- if analysis_engines.item_count > 0:
-  analysis_engines.select(0)
+ if not engines.is_empty():
+  var engine_index := engines.find(speech_backend)
+  if engine_index < 0:
+   engine_index = maxi(0, openpronounce_index)
+  analysis_engines.select(engine_index)
+  speech_backend = engines[engine_index]
  else:
+  speech_backend = ""
   analysis_engines.hide()
  analysis_engines.disabled = analysis_engines.item_count < 2
- analysis_engines.item_selected.connect(func(_index: int) -> void: _clear_analysis(word.text))
- row.add_child(analysis_engines)
- analysis_button = _button(row, "Analyze", _analyze)
- analysis_button.disabled = true
+ analysis_engines.item_selected.connect(func(engine_index: int) -> void:
+  var backend := str(analysis_engines.get_item_metadata(engine_index))
+  if speech_backend == backend:
+   return
+  speech_backend = backend
+  pronunciation.cancel()
+  _clear_analysis(word.text)
+ )
+ analysis_row.add_child(analysis_engines)
+ analysis_button = _button(analysis_row, "Analyze", _analyze)
+ record_and_analyze = _button(analysis_row, "Record and analyze", _toggle_microphone.bind(true, true))
  take_analysis_button = _button(body, "Analyze both takes", _analyze_takes)
  take_analysis_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
  analysis_summary = _label(body, "", 17, MINT)
  analysis_summary.name = "PronunciationResult"
- _clear_analysis(word.text)
- _label(body, "Recordings are cleared when you leave this screen.", 15, MINT)
+ analysis_summary.visible = not collecting
+ use_openpronounce = _button(body, "Use OpenPronounce result", _use_openpronounce_result)
+ use_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ retry_openpronounce = _button(body, "Try OpenPronounce", _retry_with_openpronounce)
+ retry_openpronounce.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ check_pasketti = _button(body, "Check with Pasketti", _check_with_pasketti)
+ check_pasketti.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ hear_both_takes = _button(body, "Hear both takes", _toggle_paired_playback.bind(true))
+ hear_both_takes.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ hear_both_takes.hide()
+ analysis_practice = _button(body, "Return to " + return_title if reading else "Practice this sound", _practice_speech_feedback)
+ analysis_practice.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ listening_pair_button = _button(body, "Try a listening pair", _toggle_speech_listening)
+ listening_pair_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ listening_pair_button.visible = not collecting
+ listening_card = VBoxContainer.new()
+ listening_card.add_theme_constant_override("separation", 10)
+ body.add_child(listening_card)
+ _reset_speech_listening(word.text)
+ _clear_analysis(word.text, keep_takes)
+ if keep_takes and not speech_report.is_empty():
+  analysis_summary.text = speech_report.summary
+  _restore_speech_report_action()
+ var notice := "Accepted takes and their context are saved to Recordings." if save_recordings else (
+  "Recordings stay in memory while you practice this word.")
+ recording_notice = _label(body, notice, 15, MINT)
+ recording_notice.name = "SpeechRecordingNotice"
+ if collecting:
+  var actions := _row(body)
+  baseline_next = _button(actions, "Finish set" if voice_baseline.turn + 1 == voice_baseline.prompts.size()
+   else "Next sample", _advance_voice_baseline)
+  baseline_skip = _button(actions, "Skip sentence" if collecting_sentence else "Skip word", _advance_voice_baseline)
+  _update_voice_baseline_controls()
 
  microphone.report = func(message: String, operation: String, can_play: bool) -> void:
-  var busy := not operation.is_empty()
-  status.text = message
+  var busy := not operation.is_empty() or sentence_prompt_pending
+  status.text = "Recording. Repeat the sentence." if collecting_sentence and operation == "recording" else message
   check.text = "Stop check" if operation == "checking" else "Check mic"
   record.text = "Stop recording" if operation == "recording" else "Record"
-  check.disabled = operation == "recording"
-  record.disabled = operation == "checking"
+  check.disabled = sentence_prompt_pending or operation == "recording"
+  record.disabled = sentence_prompt_pending or operation == "checking" or (operation == "recording" and analyze_after_capture)
   playback.disabled = busy or not can_play
   hear_both.disabled = busy or not can_play
   hear_both_takes.visible = microphone.previous_recording != null
@@ -2358,14 +2955,114 @@ func _speech(index := -1) -> void:
   if hear_both.disabled:
    _stop_paired_playback()
   analysis_engines.disabled = busy or analysis_engines.item_count < 2
-  analysis_button.disabled = busy or not can_play or not pronunciation.available()
-  _update_take_analysis_button()
-  listen.disabled = busy
+  _update_analysis_controls()
+  if busy and listening_card.visible:
+   _reset_speech_listening(word.text)
+  listening_pair_button.disabled = busy
+  listen.disabled = not operation.is_empty()
+  if collecting_sentence:
+   listen.text = "Stop prompt" if sentence_prompt_pending else "Hear and record"
+  if hear_sentence != null:
+   hear_sentence.disabled = busy
   next_word.disabled = busy
   choose_level.disabled = busy
   input.disabled = busy
   refresh.disabled = busy
- listen.grab_focus()
+  if collecting:
+   _update_voice_baseline_controls()
+ if microphone.recording != null:
+  microphone.report.call("Your previous recording is ready to play. Record another take to compare.", "", true)
+ (record if collecting and not collecting_sentence else listen).grab_focus()
+ if collecting_sentence:
+  _autoplay_sentence_prompt.call_deferred(sentence_prompt_token)
+
+func _show_speech_recap() -> void:
+ if not speech_report.is_empty():
+  var recap := _label(body, "Last speech feedback\n" + str(speech_report.cue), 18, MINT)
+  recap.name = "SpeechFeedbackRecap"
+
+func _speech_take_actions(open_lab: Callable, clear_takes: Callable) -> void:
+ var can_replay: bool = microphone.recording != null
+ if can_replay:
+  _button(body, "Play my last take", _play_latest_take)
+ _button(body, "Record another take" if can_replay else "Record this word", open_lab)
+ if can_replay:
+  _button(body, "Clear recordings", clear_takes)
+
+func _play_latest_take() -> void:
+ _stop_paired_playback()
+ audio_reference.stop_reference()
+ microphone.play_recording()
+
+func _reset_speech_listening(word: String) -> void:
+ listening_card.hide()
+ for child in listening_card.get_children():
+  listening_card.remove_child(child)
+  child.queue_free()
+ listening_target = ""
+ listening_order.clear()
+ listening_words = curriculum.listening_contrast(selected, word) if speech_reading_task.is_empty() else PackedStringArray()
+ listening_pair_button.text = "Try a listening pair"
+ listening_pair_button.visible = listening_words.size() == 2
+
+func _toggle_speech_listening() -> void:
+ if not microphone.operation.is_empty():
+  return
+ if listening_card.visible:
+  audio_reference.stop_reference()
+  _reset_speech_listening(analysis_target)
+  return
+ listening_pair_button.text = "Close listening pair"
+ var examples := _row(listening_card)
+ for word: String in listening_words:
+  _button(examples, "Hear " + word, _hear_listening_example.bind(word))
+ listening_play = _button(examples, "Hear a mystery word · L / Y", _hear_listening_target)
+ listening_choices = _row(listening_card)
+ for word: String in listening_words:
+  _button(listening_choices, word, _choose_listening_word.bind(word))
+ listening_choices.hide()
+ listening_feedback = _label(listening_card, "", 19, MINT)
+ listening_card.show()
+ _record_course_print(" ".join(listening_words))
+ listening_play.grab_focus()
+ _scroll_to_listening_pair.call_deferred()
+
+func _scroll_to_listening_pair() -> void:
+ if mode == "speech" and visible and is_instance_valid(listening_card) and listening_card.is_visible_in_tree():
+  var scroll := body.get_parent() as ScrollContainer
+  scroll.ensure_control_visible(listening_card)
+
+func _hear_listening_example(word: String) -> void:
+ listening_choices.hide()
+ listening_feedback.text = ""
+ _play(word)
+
+func _hear_listening_target() -> void:
+ if listening_target.is_empty():
+  if listening_order.is_empty():
+   listening_order.assign(listening_words)
+   listening_order.shuffle()
+  listening_target = listening_order.pop_back()
+ _stop_paired_playback()
+ var muted := AudioServer.is_bus_mute(0)
+ var started := not muted and _play_pair_item(listening_target)
+ listening_choices.visible = started
+ if started:
+  listening_feedback.text = "Which word did you hear?"
+  (listening_choices.get_child(0) as Button).grab_focus()
+ else:
+  listening_feedback.text = "Game audio is muted." if muted else "Could not play the mystery word."
+
+func _choose_listening_word(word: String) -> void:
+ if not listening_choices.visible or listening_target.is_empty():
+  return
+ listening_choices.hide()
+ if word == listening_target:
+  listening_feedback.text = "You heard %s. Hear another mystery word." % word
+  listening_target = ""
+ else:
+  listening_feedback.text = "Listen again for the sound that changes."
+ listening_play.grab_focus()
 
 func _toggle_paired_playback(compare_takes := false) -> void:
  var button := hear_both_takes if compare_takes else hear_both
@@ -2412,15 +3109,16 @@ func _stop_paired_playback() -> void:
  audio_reference.stream = null
 
 func _toggle_sound_guide() -> void:
- var guide := body.get_node("SpeechSoundGuide") as Label
+ var guide := body.get_node("SpeechSoundGuide") as Control
  guide.visible = not guide.visible
 
 func _set_speech_word(word: Label, words: Array[String], step: int) -> void:
  _stop_paired_playback()
  audio_reference.stop_reference()
  word.text = words[0 if step == 0 else posmod(words.find(word.text) + step, words.size())]
- _clear_analysis(word.text)
+ _reset_speech_listening(word.text)
  microphone.clear_recording()
+ _clear_analysis(word.text)
 
 func _refresh_devices(input: OptionButton, status: Label) -> void:
  input.clear()
@@ -2431,9 +3129,9 @@ func _refresh_devices(input: OptionButton, status: Label) -> void:
   input.set_item_metadata(input.item_count - 1, device)
  if index < 0:
   microphone.preferred_device = Microphone.DEFAULT_DEVICE
+  microphone.clear_recording()
   if is_instance_valid(analysis_summary) and analysis_summary.is_inside_tree():
    _clear_analysis(analysis_target)
-  microphone.clear_recording()
   status.text = "The previous microphone is unavailable. Choose an input."
  input.select(maxi(0, index))
 
@@ -2443,67 +3141,205 @@ func _show_input_level(db: float) -> void:
  speech_meter.value = db
  speech_level.text = "Input  ·  %s" % ("%d dBFS" % roundi(db) if db > Microphone.METER_FLOOR_DB else "—")
 
-func _toggle_microphone(take_recording: bool) -> void:
+func _toggle_microphone(take_recording: bool, run_analysis := false) -> void:
+ if sentence_prompt_pending:
+  return
  _stop_paired_playback()
  audio_reference.stop_reference()
  if microphone.operation.is_empty():
-  _clear_analysis(analysis_target)
- microphone.toggle(take_recording)
+  if pronunciation.busy():
+   _analyze()
+  analyze_after_capture = run_analysis
+ microphone.toggle(take_recording, 15.0 if voice_baseline.is_sentence() else Microphone.RECORD_SECONDS)
+ if microphone.operation.is_empty():
+  analyze_after_capture = false
 
-func _reset_analysis() -> void:
- pronunciation.cancel()
- analysis_preview.clear()
+func _speech_recording_finished(accepted: bool) -> void:
+ var run_analysis := analyze_after_capture
+ analyze_after_capture = false
+ if mode != "speech" or not visible:
+  return
+ if accepted:
+  _clear_analysis(analysis_target)
+  if save_recordings:
+   var error := Recordings.save_take(microphone.recording, recording_slot, _recording_context(run_analysis))
+   recording_notice.text = ("Saved the take and its context to Recordings." if error == OK else
+    "Couldn’t save this take to Recordings. Your take is still available to replay.")
+   if voice_baseline.active():
+    voice_baseline.saved_current = voice_baseline.saved_current or error == OK
+    _update_voice_baseline_controls()
+    if error == OK and voice_baseline.is_sentence():
+     baseline_next.grab_focus()
+  if run_analysis:
+   _analyze()
+
+func _recording_context(automatic_analysis: bool) -> Dictionary:
+ var activity := "voice_baseline" if voice_baseline.active() else speech_reading_mode
+ if activity.is_empty():
+  activity = "speak" if speech_return.is_valid() else "speech"
+ var phones := _speech_phones()
+ var context := {
+  "location":"echo_valley", "activity":activity, "activity_title":TITLES[activity],
+  "prompt_word":analysis_target, "expected_ipa":" ".join(phones), "expected_phones":Array(phones),
+  "selected_recognizer":speech_backend, "analyze_after_recording":automatic_analysis,
+ }
+ if activity == "voice_baseline":
+  context.voice_baseline = voice_baseline.context()
+  if voice_baseline.is_sentence():
+   context.prompt_sentence = analysis_target
+   context.erase("prompt_word")
+ elif activity == "longer_dictation":
+  var lesson_set: Dictionary = curriculum.longer_spelling_sets[selected]
+  context.lesson_id = lesson_set.get("course_lesson", lesson_set.get("id", ""))
+  context.lesson_title = lesson_set.title
+  context.prompt_sentence = str(speech_reading_task.sentence).replace("___", analysis_target)
+ elif activity == "syllables":
+  var lesson_set: Dictionary = curriculum.syllable_sets[selected]
+  context.lesson_id = lesson_set.get("course_lesson", lesson_set.get("id", ""))
+  context.lesson_title = lesson_set.title
+  context.syllables = speech_reading_task.syllables.map(func(part: Dictionary) -> String: return part.word)
+ else:
+  var lesson: Dictionary = curriculum.lessons[selected]
+  context.lesson_id = lesson.id
+  context.lesson_title = lesson.title
+ return context
+
+func _save_recording_analysis(result: Dictionary, request: String) -> void:
+ if not save_recordings:
+  return
+ var latest := result
+ var role := ""
+ var failed := false
+ if result.get("takes", []).size() == 2:
+  failed = Recordings.save_analysis(microphone.previous_recording, result.takes[0], request, "earlier") != OK
+  latest = result.takes[1]
+  role = "latest"
+ elif result.has("error") and not analysis_preview.is_empty():
+  latest = result.merged({"partial":analysis_preview})
+ var error := Recordings.save_analysis(microphone.recording, latest, request, role)
+ if failed or error != OK:
+  recording_notice.text = "Couldn’t save this analysis to Recordings. Your take is still available."
+
+func _reset_analysis(keep_worker := false) -> void:
+ speech_review_part = -1
+ analyze_after_capture = false
+ pronunciation.cancel(keep_worker)
+ openpronounce_retry = OpenPronounceRetry.NONE
+ analysis_preview = {}
+ pasketti_check_source = {}
+ checking_with_pasketti = false
  take_analysis_backend = ""
  earlier_take_result = ""
 
-func _clear_analysis(word: String) -> void:
- _reset_analysis()
+func _clear_analysis(word: String, keep_speech_report := false) -> void:
+ _reset_analysis(true)
+ if not keep_speech_report or microphone.recording == null:
+  speech_report.clear()
  analysis_target = word
- analysis_button.text = "Analyze"
- _update_take_analysis_button()
+ analysis_practice.hide()
+ _update_analysis_controls()
  var expected := _expected_sounds()
- var help := "Record one word, then compare with the local model." if pronunciation.available() else "Local model setup is optional. See the Echo Valley guide."
- analysis_summary.text = expected + "\n" + help
+ var help := pronunciation.setup_status()
+ if analysis_engines.selected >= 0:
+  help = "Choose Record and analyze. Speak the word, then stop the recording."
+  if microphone.recording != null:
+   help = "Play your take back or choose Analyze."
+ analysis_summary.text = expected + "\n" + help if speech_reading_task.is_empty() else help
+
+func _speech_phones() -> PackedStringArray:
+ if voice_baseline.active():
+  return voice_baseline.current().phones
+ if speech_reading_task.is_empty():
+  return curriculum.sounds(analysis_target)
+ if speech_reading_mode == "longer_dictation":
+  return speech_reading_task.phones
+ var phones := PackedStringArray()
+ for part: Dictionary in speech_reading_task.syllables:
+  phones.append_array(part.phones)
+ return phones
 
 func _expected_sounds() -> String:
- var phones := " ".join(curriculum.sounds(analysis_target))
+ var phones := " ".join(_speech_phones())
  return "Expected  /%s/" % phones if not phones.is_empty() else "Expected sounds unavailable"
 
-func _update_take_analysis_button() -> void:
- take_analysis_button.visible = microphone.previous_recording != null and analysis_engines.selected >= 0
+func _update_analysis_controls() -> void:
+ if voice_baseline.active():
+  for control in [use_openpronounce, retry_openpronounce, check_pasketti, take_analysis_button]:
+   control.hide()
+  return
+ var configured := analysis_engines.selected >= 0
+ var analyzing := pronunciation.busy()
+ var capturing: bool = not microphone.operation.is_empty()
+ var auto_recording: bool = microphone.operation == "recording" and analyze_after_capture
+ analysis_button.text = "Cancel analysis" if analyzing else "Analyze"
+ analysis_button.disabled = capturing or (not analyzing and (not configured or microphone.recording == null))
+ record_and_analyze.visible = configured
+ record_and_analyze.text = "Stop and analyze" if auto_recording else "Record and analyze"
+ record_and_analyze.disabled = analyzing or (capturing and not auto_recording)
+ use_openpronounce.visible = _can_use_openpronounce()
+ retry_openpronounce.visible = (openpronounce_index >= 0 and microphone.recording != null
+  and openpronounce_retry != OpenPronounceRetry.NONE)
+ retry_openpronounce.disabled = analyzing or capturing
+ retry_openpronounce.text = ("Analyze both with OpenPronounce" if openpronounce_retry == OpenPronounceRetry.PAIR
+  else "Try OpenPronounce")
+ check_pasketti.visible = (pasketti_available and microphone.recording != null
+  and not pasketti_check_source.is_empty())
+ check_pasketti.disabled = analyzing or capturing
+ var backend := _take_recognizer()
+ take_analysis_button.visible = microphone.previous_recording != null and not backend.is_empty()
  if not take_analysis_button.visible:
   return
+ var compare: bool = analysis_engines.get_selected_metadata() == "compare"
+ take_analysis_button.text = "Analyze both with OpenPronounce" if compare else "Analyze both takes"
+ take_analysis_button.disabled = analyzing or capturing
+ take_analysis_button.tooltip_text = "Use %s on the two recordings of this word." % Pronunciation.backend_label(backend)
+
+func _take_recognizer() -> String:
+ if analysis_engines.selected < 0:
+  return ""
  var backend := str(analysis_engines.get_selected_metadata())
- take_analysis_button.disabled = backend == "compare" or pronunciation.busy() or not microphone.operation.is_empty()
- take_analysis_button.tooltip_text = ("Choose one recognizer to analyze both takes." if backend == "compare"
-  else "Use %s on the two recordings of this word." % Pronunciation.backend_label(backend))
+ if backend == "compare":
+  return "openpronounce" if openpronounce_index >= 0 else ""
+ return backend
 
 func _analyze_takes() -> void:
  if not take_analysis_button.visible or take_analysis_button.disabled:
   return
- take_analysis_backend = str(analysis_engines.get_selected_metadata())
+ openpronounce_retry = OpenPronounceRetry.NONE
+ pasketti_check_source = {}
+ take_analysis_backend = _take_recognizer()
  earlier_take_result = ""
- if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording):
-  analysis_button.text = "Cancel analysis"
+ if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording,
+  baseline_review.active_profile(recording_slot)):
+  analysis_practice.hide()
+  _update_analysis_controls()
   analysis_button.grab_focus()
-  _update_take_analysis_button()
-  _show_take_analysis("Listening to the earlier take…")
+  _show_take_analysis("Starting the local analyzer…")
  else:
   _finish_take_analysis("Could not start the local analyzer.")
 
-func _show_take_analysis(status: String) -> void:
- var lines := PackedStringArray([_expected_sounds(), Pronunciation.backend_label(take_analysis_backend)])
+func _show_take_analysis(status: String, observation := "", include_previous := false) -> void:
+ var lines := PackedStringArray()
+ if not observation.is_empty():
+  lines.append(observation)
+  lines.append("")
+ lines.append(_expected_sounds())
+ lines.append(Pronunciation.backend_label(take_analysis_backend))
  if not earlier_take_result.is_empty():
   lines.append(earlier_take_result)
  lines.append(status)
+ if include_previous:
+  _append_previous_speech_feedback(lines)
  _show_analysis(lines)
 
-func _finish_take_analysis(status: String) -> void:
- _show_take_analysis(status)
+func _finish_take_analysis(status: String, observation := "", has_feedback := false) -> void:
+ if not has_feedback:
+  speech_review_part = -1
+  analysis_practice.hide()
+ _show_take_analysis(status, observation, not has_feedback)
  take_analysis_backend = ""
  earlier_take_result = ""
- analysis_button.text = "Analyze"
- _update_take_analysis_button()
+ _update_analysis_controls()
 
 func _analyze() -> void:
  if pronunciation.busy():
@@ -2515,20 +3351,107 @@ func _analyze() -> void:
   return
  if analysis_engines.selected < 0:
   return
+ openpronounce_retry = OpenPronounceRetry.NONE
+ pasketti_check_source = {}
  var backend := str(analysis_engines.get_selected_metadata())
- if pronunciation.start(microphone.recording, backend):
-  analysis_button.text = "Cancel analysis"
-  _update_take_analysis_button()
-  var status := "Listening with OpenPronounce first…" if backend == "compare" else "Listening with %s…" % Pronunciation.backend_label(backend)
-  analysis_summary.text = _expected_sounds() + "\n" + status
+ if pronunciation.start(microphone.recording, backend, null, baseline_review.active_profile(recording_slot)):
+  analysis_practice.hide()
+  _update_analysis_controls()
+  analysis_summary.text = _expected_sounds() + "\nStarting the local analyzer…"
  else:
-  analysis_summary.text = _expected_sounds() + "\nCould not start the local analyzer."
+  _analysis_finished({"error":"Could not start the local analyzer."})
+
+func _can_use_openpronounce() -> bool:
+ return (pronunciation.busy() and microphone.recording != null and microphone.operation.is_empty()
+  and take_analysis_backend.is_empty() and analysis_preview.get("backend", "") == "openpronounce"
+  and Pronunciation.has_usable_result(analysis_preview))
+
+func _use_openpronounce_result() -> void:
+ if not _can_use_openpronounce():
+  return
+ var estimate := analysis_preview
+ var had_focus := use_openpronounce.has_focus()
+ pronunciation.cancel()
+ analysis_preview = {}
+ _update_analysis_controls()
+ var cue := _analysis_feedback([estimate], false)
+ var lines := PackedStringArray([_expected_sounds(), _comparison_line(estimate), "Using OpenPronounce for this take."])
+ if not cue.is_empty():
+  lines.append(cue)
+ _show_analysis(lines)
+ _remember_speech_report(cue)
+ _save_recording_analysis(estimate, "use_openpronounce_result")
+ if had_focus:
+  (analysis_practice if analysis_practice.visible else analysis_button).grab_focus()
+
+func _retry_with_openpronounce() -> void:
+ if not retry_openpronounce.visible or retry_openpronounce.disabled:
+  return
+ var paired := openpronounce_retry == OpenPronounceRetry.PAIR
+ var had_focus := retry_openpronounce.has_focus()
+ pronunciation.cancel()
+ analysis_engines.select(openpronounce_index)
+ speech_backend = "openpronounce"
+ openpronounce_retry = OpenPronounceRetry.NONE
+ _update_analysis_controls()
+ if paired:
+  _analyze_takes()
+ else:
+  _analyze()
+  if had_focus:
+   analysis_button.grab_focus()
+
+func _check_with_pasketti() -> void:
+ if not check_pasketti.visible or check_pasketti.disabled:
+  return
+ if not pronunciation.start(microphone.recording, "pasketti", null, baseline_review.active_profile(recording_slot)):
+  _show_analysis(PackedStringArray([_expected_sounds(), _comparison_line(pasketti_check_source),
+   "Could not start Pasketti Phonetic. You can try again with this take."]))
+  return
+ var had_focus := check_pasketti.has_focus()
+ analysis_preview = pasketti_check_source
+ pasketti_check_source = {}
+ checking_with_pasketti = true
+ analysis_practice.hide()
+ _update_analysis_controls()
+ _show_comparison_progress("Starting Pasketti Phonetic…")
+ if had_focus:
+  analysis_button.grab_focus()
+
+func _analysis_progress(phase: String, backend: String) -> void:
+ if mode != "speech" or not visible:
+  return
+ var engine := Pronunciation.backend_label(backend)
+ var status := "Preparing the recording…"
+ if phase == "loading":
+  status = "Loading %s…" % engine
+ elif phase == "decoding":
+  if take_analysis_backend.is_empty():
+   status = "Listening with %s…" % engine
+  else:
+   status = "Listening to the earlier take…" if earlier_take_result.is_empty() else "Listening to the latest take…"
+ if not take_analysis_backend.is_empty():
+  _show_take_analysis(status)
+ else:
+  _show_comparison_progress(status)
+
+func _show_comparison_progress(status: String) -> void:
+ var lines := PackedStringArray([_expected_sounds()])
+ if not analysis_preview.is_empty():
+  lines.append(_comparison_line(analysis_preview))
+ lines.append(status)
+ if _can_use_openpronounce():
+  var cue := _analysis_feedback([analysis_preview], false)
+  if not cue.is_empty():
+   lines.append(cue)
+ _show_analysis(lines)
 
 func _analysis_partial(result: Dictionary) -> void:
  if mode == "speech" and visible:
   if take_analysis_backend.is_empty():
    analysis_preview = result
-   analysis_summary.text = "%s\n%s\nWaiting for Pasketti Phonetic…" % [_expected_sounds(), _comparison_line(result)]
+   _update_analysis_controls()
+   _show_comparison_progress("Waiting for Pasketti Phonetic…")
   else:
    earlier_take_result = _heard_line("Earlier take heard", result)
    _show_take_analysis("Listening to the latest take…")
@@ -2536,35 +3459,163 @@ func _analysis_partial(result: Dictionary) -> void:
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
+ var request := take_analysis_backend if not take_analysis_backend.is_empty() else (
+  "pasketti_second_opinion" if checking_with_pasketti else speech_backend)
+ pasketti_check_source = {}
+ if checking_with_pasketti:
+  checking_with_pasketti = false
+  if result.has("error"):
+   pasketti_check_source = analysis_preview
+  result = {"results":[analysis_preview, result.merged({"backend":"pasketti"})]}
+ elif result.get("backend") == "openpronounce" and Pronunciation.can_check_estimate(_speech_phones(), result):
+  pasketti_check_source = result
+ _save_recording_analysis(result, request)
+ openpronounce_retry = OpenPronounceRetry.NONE
+ if speech_backend == "pasketti":
+  var responses: Array = result.get("takes", [result])
+  if responses.any(func(item: Dictionary) -> bool: return item.get("backend") == "pasketti" and item.get("model_error", false)):
+   openpronounce_retry = OpenPronounceRetry.TAKE if take_analysis_backend.is_empty() else OpenPronounceRetry.PAIR
  if not take_analysis_backend.is_empty():
   if result.get("takes", []).size() == 2:
-   earlier_take_result = _heard_line("Earlier take heard", result.takes[0])
-   _finish_take_analysis(_heard_line("Latest take heard", result.takes[1])
-    + "\nCompare by listening back. The model can miss sounds.")
+   _report_take_comparison(result.takes[0], result.takes[1])
   else:
    _finish_take_analysis(str(result.get("error", "Could not analyze both takes.")))
   return
- analysis_button.text = "Analyze"
- _update_take_analysis_button()
+ _update_analysis_controls()
  var lines := PackedStringArray([_expected_sounds()])
+ var estimates: Array = []
  if result.has("results"):
-  for item: Dictionary in result.results:
+  estimates = result.results
+  for item: Dictionary in estimates:
    lines.append(_comparison_line(item))
-  lines.append("Compare by listening back. The models can disagree.")
  elif result.has("error"):
   if not analysis_preview.is_empty():
    lines.append(_comparison_line(analysis_preview))
+   estimates.append(analysis_preview)
   lines.append(str(result.error))
  else:
   lines.append(_heard_line("Model heard", result))
-  lines.append("Compare by listening back. The model can miss sounds.")
- analysis_preview.clear()
+  estimates.append(result)
+ var usable := estimates.filter(Pronunciation.has_usable_result)
+ var complete := not result.has("error") and not usable.is_empty() and usable.size() == estimates.size()
+ var cue := _analysis_feedback(usable, complete)
+ if not cue.is_empty():
+  lines.append(cue)
+ elif estimates.any(func(item: Dictionary) -> bool: return not item.has("error")):
+  lines.append("The recognizer did not identify clear sounds. Play your take or try again.")
+ analysis_preview = {}
+ var preserve_report := not complete and not speech_report.is_empty()
+ if preserve_report:
+  _append_previous_speech_feedback(lines)
  _show_analysis(lines)
+ if not preserve_report:
+  _remember_speech_report(cue)
+
+func _report_take_comparison(earlier: Dictionary, latest: Dictionary) -> void:
+ earlier_take_result = _heard_line("Earlier take heard", earlier)
+ var comparison := Pronunciation.compare_takes(_speech_phones(), earlier, latest)
+ var compared := comparison != Pronunciation.TakeComparison.UNAVAILABLE
+ var cue := _analysis_feedback([latest]) if compared else ""
+ if not compared and speech_report.is_empty() and Pronunciation.has_usable_result(latest):
+  var latest_cue := _analysis_feedback([latest], false)
+  if not latest_cue.is_empty():
+   cue = "Use the latest take for this practice. " + latest_cue
+ var has_feedback := compared or not cue.is_empty()
+ if cue.is_empty() or comparison in [Pronunciation.TakeComparison.BOTH_EXAMPLE, Pronunciation.TakeComparison.LATEST_EXAMPLE]:
+  cue = "Play both takes and compare them with the example."
+ if comparison == Pronunciation.TakeComparison.LATEST_EXAMPLE and speech_reading_mode == "syllables":
+  var earlier_part := Pronunciation.syllable_to_review(speech_reading_task.syllables, [earlier])
+  if earlier_part >= 0:
+   cue = "Play both takes and listen for “%s” in each." % speech_reading_task.syllables[earlier_part].word
+ var observation: String = TAKE_COMPARISON_TEXT[comparison]
+ var recap := "%s\n%s" % [observation, cue]
+ _finish_take_analysis(_heard_line("Latest take heard", latest), recap, has_feedback)
+ if has_feedback:
+  _remember_speech_report(recap)
+ if analysis_button.has_focus() and hear_both_takes.is_visible_in_tree() and not hear_both_takes.disabled:
+  hear_both_takes.grab_focus()
+
+func _remember_speech_report(cue: String) -> void:
+ if microphone.recording == null or cue.is_empty():
+  return
+ speech_report = {
+  "cue": cue, "summary": analysis_summary.text,
+  "review_part": speech_review_part, "action": analysis_practice.text,
+  "action_visible": analysis_practice.visible,
+ }
+
+func _append_previous_speech_feedback(lines: PackedStringArray) -> void:
+ if speech_report.is_empty():
+  return
+ lines.append("")
+ lines.append("Previous feedback for this take")
+ lines.append(speech_report.summary)
+ _restore_speech_report_action()
+
+func _restore_speech_report_action() -> void:
+ speech_review_part = speech_report.review_part
+ analysis_practice.text = speech_report.action
+ analysis_practice.visible = speech_report.action_visible
+
+func _analysis_feedback(estimates: Array, allow_targeted := true) -> String:
+ if not speech_reading_task.is_empty():
+  speech_review_part = -1
+  if allow_targeted and speech_reading_mode == "syllables":
+   speech_review_part = Pronunciation.syllable_to_review(speech_reading_task.syllables, estimates)
+  if speech_review_part >= 0:
+   var part: String = speech_reading_task.syllables[speech_review_part].word
+   analysis_practice.text = "Review “%s” in Decode Trail" % part
+   analysis_practice.show()
+   return "Try listening for “%s” in the example, then say the whole word." % part
+  var reading_cue := Pronunciation.practice_cue(_speech_phones(), estimates, PackedInt32Array(), false)
+  analysis_practice.text = "Return to " + str(TITLES[speech_reading_mode])
+  analysis_practice.visible = not reading_cue.is_empty()
+  return reading_cue
+ var focus := curriculum.speaking_focus(selected, analysis_target)
+ var cue := Pronunciation.practice_cue(_speech_phones(), estimates, focus, allow_targeted)
+ analysis_practice.visible = not cue.is_empty()
+ return cue
+
+func _return_from_speech(review_part := -1, review_requested := false) -> void:
+ if speech_reading_mode == "syllables":
+  speech_return.call(review_part, review_requested)
+ else:
+  speech_return.call()
+
+func _practice_speech_feedback() -> void:
+ if _can_use_openpronounce():
+  _use_openpronounce_result()
+ if speech_return.is_valid() and (not speech_reading_task.is_empty() or analysis_target == round_questions[cursor].word):
+  _return_from_speech(speech_review_part, true)
+  return
+ var questions := curriculum.questions("speak", selected)
+ var index := questions.find_custom(func(task: Dictionary) -> bool: return task.word == analysis_target)
+ if index >= 0:
+  questions = questions.slice(index)
+ else:
+  # A lab example may have authored sounds without a guided spelling row.
+  questions = [{"kind":"speak", "lesson":selected, "word":analysis_target, "spelling":[],
+   "phones":_speech_phones(), "focus":PackedInt32Array(), "silent":"",
+   "cue":"Listen to the example, then say the whole word."}]
+ _begin_round("speak", questions, false, false, microphone.recording != null)
 
 func _show_analysis(lines: PackedStringArray) -> void:
  analysis_summary.text = "\n".join(lines)
- var scroll := body.get_parent() as ScrollContainer
- scroll.ensure_control_visible.call_deferred(analysis_summary)
+ _scroll_to_analysis.call_deferred()
+
+func _scroll_to_analysis() -> void:
+ if mode == "speech" and visible and is_instance_valid(analysis_summary) and analysis_summary.is_inside_tree():
+  var scroll := body.get_parent() as ScrollContainer
+  var target: Control = analysis_summary
+  if retry_openpronounce.visible:
+   target = retry_openpronounce
+  elif check_pasketti.visible:
+   target = check_pasketti
+  elif analysis_practice.visible:
+   target = analysis_practice
+  elif use_openpronounce.visible:
+   target = use_openpronounce
+  scroll.ensure_control_visible(target)
 
 func _comparison_line(result: Dictionary) -> String:
  var label := Pronunciation.backend_label(str(result.get("backend", "")))
@@ -2573,4 +3624,9 @@ func _comparison_line(result: Dictionary) -> String:
 func _heard_line(label: String, result: Dictionary) -> String:
  if result.has("error"):
   return "%s  ·  %s" % [label.trim_suffix(" heard"), str(result.error)]
- return "%s  /%s/  ·  %.1f s" % [label, result.heard, float(result.get("seconds", 0))]
+ var heard := str(result.get("heard", "")).strip_edges()
+ if heard.is_empty():
+  return "%s  ·  No speech sounds detected." % label.trim_suffix(" heard")
+ var uncertainty := "  ·  ? marks an unclear sound" if "?" in heard else ""
+ var voice_note := "  ·  Trained voice" if result.get("personalized", false) else ""
+ return "%s  /%s/  ·  %.1f s%s%s" % [label, heard, float(result.get("seconds", 0)), voice_note, uncertainty]

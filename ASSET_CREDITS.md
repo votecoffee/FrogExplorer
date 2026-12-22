@@ -639,7 +639,7 @@ asset-tool dependencies retain their original licenses as well.
 
 ## Echo Valley pronunciation audio
 
-The synthesized U.S. English word clips in `game/assets/audio/echo_valley/`
+The synthesized U.S. English word clips and Voice Baseline sentence prompts in `game/assets/audio/echo_valley/`
 were generated for FrogExplorer with [Piper's LJ Speech medium voice](https://huggingface.co/rhasspy/piper-voices/blob/bae641d/en/en_US/ljspeech/medium/MODEL_CARD).
 The underlying [LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/)
 is in the public domain. Decode Trail uses the same voice with the phoneme
