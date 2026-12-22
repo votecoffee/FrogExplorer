@@ -22,6 +22,8 @@ instance uniform vec3 wood_size = vec3(1.0, 0.15, 0.10);
 instance uniform vec2 moss_profile = vec2(0.0);
 instance uniform bool cut_ends = false;
 instance uniform float wood_decay : hint_range(0.0, 1.0) = 0.0;
+// Floodwater height measured upward from the trunk's base.
+instance uniform float flood_height = -1.0;
 
 varying vec3 wood_position;
 varying float cap_face;
@@ -140,9 +142,16 @@ void fragment() {
    float worn = 0.5 + 0.20 * sin(TAU * bark_uv.x * 1.0 + bark_uv.y * 5.1)
     + 0.17 * sin(TAU * bark_uv.x * 3.0 - bark_uv.y * 7.7)
     + 0.14 * cos(TAU * bark_uv.x * 5.0 + 0.9 * sin(bark_uv.y * 17.0));
-   stripped = smoothstep(0.92 - 0.54 * wood_decay, 1.035 - 0.49 * wood_decay, worn);
    float fibers = 0.84 + 0.12 * sin(TAU * bark_uv.x * 47.0 + 0.29 * sin(bark_uv.y * 18.0));
    vec3 sapwood = mix(vec3(0.39, 0.28, 0.168), vec3(0.36, 0.35, 0.29), wood_decay);
+   if (flood_height >= 0.0) {
+    float fragments = wrapped_bark_noise(vec2(UV.x * 51.0, bark_uv.y * 9.9), 51.0);
+    float fibers_along_split = wrapped_bark_noise(vec2(UV.x * 113.0, bark_uv.y * 2.3), 113.0);
+    worn += 0.23 * (fragments - 0.57);
+    fibers = 0.69 + 0.23 * fibers_along_split + 0.19 * fragments;
+    sapwood *= vec3(1.15, 1.07, 0.94);
+   }
+   stripped = smoothstep(0.92 - 0.54 * wood_decay, 1.035 - 0.49 * wood_decay, worn);
    bark = mix(bark * (1.0 - wood_decay * 0.09), sapwood * fibers, stripped);
   }
   float root_height = wood_position.y + wood_size.x * 0.5;
@@ -482,8 +491,16 @@ void fragment() {
    NORMAL_MAP = bumps;
    NORMAL_MAP_DEPTH = mix(mix(0.67, 0.25, stripped), 0.24, moss);
   }
+  float flooded = 0.0;
+  if (flood_height >= 0.0) {
+   float waviness = wrapped_bark_noise(vec2(UV.x * 19.0, root_height * 8.0), 19.0) - 0.5;
+   float above_water = root_height - flood_height + 0.19 * waviness;
+   float stain = 1.0 - smoothstep(0.07, 0.26, above_water);
+   flooded = 1.0 - smoothstep(-0.07, 0.072, above_water);
+   bark *= mix(vec3(1.0), vec3(0.46, 0.53, 0.48), 0.76 * stain + 0.24 * flooded);
+  }
   ALBEDO = bark;
-  ROUGHNESS = mix(0.87, 0.94, moss);
+  ROUGHNESS = mix(mix(0.87, 0.94, moss), 0.67, flooded * 0.79);
  }
  SPECULAR = 0.27;
 }

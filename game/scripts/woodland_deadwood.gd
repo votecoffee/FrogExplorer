@@ -4,6 +4,11 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
 const WET_ORGANIC_SHADER = preload("res://shaders/woodland_wet_organic.gdshader")
 const SECTIONS := [0.0,.047,.22,.46,.71,.946,1.0]
+const SNAG_SECTIONS := [0.0,.056,.18,.33,.46,.65,.86,1.0]
+const CAVITY_ROW := 4
+const CAVITY_FIRST := 8
+const CAVITY_LAST := 12
+const SNAG_SIDES := 20
 
 const HOLLOW_TRUNK := "user://woodland/hollow-tree-trunk.glb"
 
@@ -98,7 +103,6 @@ static func configure(piece: GeometryInstance3D, length: float, base: float, tip
 
 static func mesh(length: float, base: float, tip: float, seed: int, decay: float,
  contact_sides: int = 0) -> ArrayMesh:
- var surface := Forms.start()
  var sides := contact_sides*4 if contact_sides>0 else 20
  var rings: Array[PackedVector3Array] = []
  var shift := float(seed)*.71
@@ -108,18 +112,100 @@ static func mesh(length: float, base: float, tip: float, seed: int, decay: float
   for side in sides:
    rim.append(_rim_point(profile,shift,t,float(side)*TAU/sides,contact_sides))
   rings.append(rim)
+ return _shell(rings,SECTIONS,profile,shift,false)
+
+static func snag_mesh(profile: Vector4, seed: int, cavity: bool) -> ArrayMesh:
+ var shift := float(seed)*.71
+ var rings: Array[PackedVector3Array] = []
+ var split_height := minf(profile.x*.27,.46)
+ for t: float in SNAG_SECTIONS:
+  var rim := PackedVector3Array()
+  for side in SNAG_SIDES:
+   var angle := side*TAU/SNAG_SIDES
+   var at := _rim_point(profile,shift,t,angle,0)
+   var spreading := (1.0-smoothstep(0.0,.18,t))*(.16+.27*pow(absf(sin(angle*2.5+shift)),4.0))
+   at.x *= 1.0+spreading
+   at.z *= 1.0+spreading
+   if t==1.0:
+    var tooth := pow(.5+.5*sin(angle*3.0+shift),3.0)
+    tooth *= .35+.65*pow(.5+.5*cos(angle*9.0-shift),2.0)
+    at.y += split_height*(tooth-.41)
+   rim.append(at)
+  rings.append(rim)
+ return _shell(rings,SNAG_SECTIONS,profile,shift,cavity)
+
+static func _shell(rings: Array[PackedVector3Array], sections: Array, profile: Vector4,
+ shift: float, cavity: bool) -> ArrayMesh:
+ var surface := Forms.start()
+ var sides := rings[0].size()
  for row in range(1,rings.size()):
   for edge in sides:
+   if cavity and row==CAVITY_ROW and edge>=CAVITY_FIRST and edge<CAVITY_LAST:
+    continue
    for coord: Vector2i in [Vector2i(row-1,edge),Vector2i(row,edge),Vector2i(row-1,edge+1),
     Vector2i(row-1,edge+1),Vector2i(row,edge),Vector2i(row,edge+1)]:
     var angle := float(coord.y)*TAU/sides
     var tint := Color.WHITE.darkened(.10+.078*sin(angle*4.0+coord.x*.19+shift))
     surface.set_color(tint)
-    surface.set_uv(Vector2(float(coord.y)/sides,SECTIONS[coord.x]))
+    surface.set_uv(Vector2(float(coord.y)/sides,sections[coord.x]))
     surface.add_vertex(rings[coord.x][coord.y%sides])
- _broken_face(surface,rings.front(),base,-1.0,shift,decay)
- _broken_face(surface,rings.back(),tip,1.0,shift+4.1,decay)
+ if cavity:
+  _cavity(surface,rings[CAVITY_ROW-1],rings[CAVITY_ROW],sections,profile.y,shift)
+ _broken_face(surface,rings.front(),profile.y,-1.0,shift,profile.w)
+ _broken_face(surface,rings.back(),profile.z,1.0,shift+4.1,profile.w)
  return Forms.finish(surface,null,true)
+
+static func _cavity(surface: SurfaceTool, lower: PackedVector3Array, upper: PackedVector3Array,
+ sections: Array, radius: float, shift: float) -> void:
+ # Retessellate one panel around an oval opening and build its walls inward.
+ var surround := PackedVector2Array()
+ for rise: float in [0.0,.25,.50,.75]:
+  surround.append(Vector2(CAVITY_FIRST,rise))
+ for column in range(CAVITY_FIRST,CAVITY_LAST+1):
+  surround.append(Vector2(column,1))
+ for rise: float in [.75,.50,.25]:
+  surround.append(Vector2(CAVITY_LAST,rise))
+ for column in range(CAVITY_LAST,CAVITY_FIRST,-1):
+  surround.append(Vector2(column,0))
+ var mouth := PackedVector2Array()
+ var lip := PackedVector3Array()
+ var inside := PackedVector3Array()
+ var half_span := (CAVITY_LAST-CAVITY_FIRST)*.5
+ var center := Vector2(CAVITY_FIRST+half_span,.52)
+ var middle := _panel_point(lower,upper,center)
+ var inward := -Vector3(middle.x,0,middle.z).normalized()
+ for sample in surround:
+  var offset := (sample-Vector2(center.x,.5))/Vector2(half_span,.50)
+  var angle := offset.angle()
+  var rough := 1.0+.093*sin(angle*5.0+shift)+.064*cos(angle*3.0-shift)
+  var oval := center+offset.normalized()*Vector2(half_span*.71,.30)*rough
+  oval.y -= .04*offset.x
+  var edge := _panel_point(lower,upper,oval)
+  var recess := .52+.08*sin(angle*3.0+shift)
+  mouth.append(oval)
+  lip.append(edge)
+  inside.append(middle.lerp(edge,.75)+inward*radius*recess-Vector3.UP*.033)
+ for i in surround.size():
+  var j := (i+1)%surround.size()
+  surface.set_color(Color(.83,.83,.81))
+  for coord in [surround[i],surround[j],mouth[i],surround[j],mouth[j],mouth[i]]:
+   surface.set_uv(Vector2(coord.x/lower.size(),
+    lerpf(sections[CAVITY_ROW-1],sections[CAVITY_ROW],coord.y)))
+   surface.add_vertex(_panel_point(lower,upper,coord))
+  var flake := 1.0+.23*sin(float(i)*3.31+shift)
+  _cap_triangle(surface,lip[i],lip[j],inside[i],radius,Color(.64,.58,.52)*flake,1.0)
+  _cap_triangle(surface,lip[j],inside[j],inside[i],radius,Color(.48,.40,.33)*flake,1.0)
+  var back := middle+inward*radius*.79-Vector3.UP*.033
+  _cap_triangle(surface,inside[i],inside[j],back,radius,Color(.135,.116,.102),1.0)
+  surface.set_uv2(Vector2(-1,-1))
+
+static func _panel_point(lower: PackedVector3Array, upper: PackedVector3Array, point: Vector2) -> Vector3:
+ var next := ceili(point.x)
+ var column := floori(point.x)
+ var horizontal := point.x-column
+ var a := lower[column].lerp(lower[next],horizontal)
+ var b := upper[column].lerp(upper[next],horizontal)
+ return a.lerp(b,point.y)
 
 static func _rim_point(profile: Vector4, shift: float, t: float, angle: float, contact_sides: int) -> Vector3:
  var radius := lerpf(profile.y,profile.z,t)

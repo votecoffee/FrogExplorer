@@ -4030,6 +4030,43 @@ func _wetland_scenery(map: WoodlandWorld) -> void:
   and log!=null and log.has_node(^"DeadfallMoss") and log.get_child_count()>=2,
   "Sphagnum Bog has low exposed peat banks and a moss-covered log on the wooded margin")
 
+func _swamp_snags(map: WoodlandWorld) -> void:
+ const Logs = WoodlandWorld.WoodlandExpansion.Deadwood
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var group := expansion.get_node_or_null(^"WoodlandWetlands/MapleSwamp/StandingDeadwood")
+ var snags_fit := group!=null
+ for label: String in ["CavitySnag","WeatheredSnag","BrokenStump"]:
+  var bole := group.get_node_or_null(NodePath(label)) as MeshInstance3D if group else null
+  if bole==null:
+   snags_fit = false
+   continue
+  var size: Vector3 = bole.get_instance_shader_parameter("wood_size")
+  var foot := bole.to_global(Vector3.DOWN*size.x*.5)
+  var point := Vector2(foot.x,foot.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var water := map.water_level_at(point.x,point.y)
+  snags_fit = snags_fit and map.wildlife_habitats.region_at(point)==&"maple_swamp"
+  snags_fit = snags_fit and is_finite(water) and water-bed.origin.y>.08
+  snags_fit = snags_fit and bed.origin.y-foot.y>.04 and Trails.cover(point)<.1
+  snags_fit = snags_fit and is_equal_approx(bole.get_instance_shader_parameter("flood_height"),water-foot.y)
+  snags_fit = snags_fit and bole.mesh.get_aabb().size.y>size.x and bole.get_child_count()==1
+ _check(snags_fit,"Standing snags and a low stump are embedded in the flooded hollows clear of trails")
+ var cavity := group.get_node_or_null(^"CavitySnag") as MeshInstance3D if group else null
+ var cuts: Array[float] = []
+ if cavity:
+  var size: Vector3 = cavity.get_instance_shader_parameter("wood_size")
+  var row := Logs.CAVITY_ROW
+  var height := (lerpf(Logs.SNAG_SECTIONS[row-1],Logs.SNAG_SECTIONS[row],.52)-.5)*size.x
+  for offset: float in [-.31,0.0,.31]:
+   var first := cavity.to_global(Vector3(size.y*.46,height+offset,-size.y*3.0))
+   var last := cavity.to_global(Vector3(size.y*.46,height+offset,size.y*.40))
+   var ray := PhysicsRayQueryParameters3D.create(first,last,1)
+   var hit := map.get_world_3d().direct_space_state.intersect_ray(ray)
+   if not hit.is_empty() and hit.collider.get_parent()==cavity:
+    cuts.append(cavity.to_local(hit.position).z)
+ _check(cuts.size()==3 and cuts[1]>maxf(cuts[0],cuts[2])+.034,
+  "The maple snag cavity recesses into the collidable trunk")
+
 func _wetland_boardwalk(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var walk := expansion.get_node_or_null(^"NorthernWoodland/WetlandBoardwalk")
@@ -5494,6 +5531,7 @@ func _run() -> void:
  _fen_stonewort(game.woodland)
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
+ _swamp_snags(game.woodland)
  _wetland_boardwalk(game.woodland)
  _wetland_water_detail(game.woodland)
  _fen_flowers(game.woodland)

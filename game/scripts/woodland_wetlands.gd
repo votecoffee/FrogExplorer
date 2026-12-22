@@ -45,6 +45,9 @@ const ROOT_MOUNDS := [
  Vector4(6.0,-45.2,1.26,.59),Vector4(9.5,-46.2,1.11,.57)
 ]
 const FLOODED_WILLOWS := [Vector2(21.65,-28.82),Vector2(26.47,-30.65)]
+const SNAG_SITES := [
+ Vector2(13.38,-34.66),Vector2(12.02,-31.76),Vector2(15.96,-33.74)
+]
 
 var terrain_at: Callable
 var batch_at: Callable
@@ -168,6 +171,7 @@ func _ready() -> void:
  _wetland_trees(woods,root_sites)
  _wetland_trees(meadow,FLOODED_WILLOWS,true)
  _swamp_deadwood(woods)
+ _swamp_snags(woods)
  _swamp_litter(woods)
  _swamp_wrack(woods)
  var open_bog := func(point: Vector2) -> bool:
@@ -529,6 +533,44 @@ func _swamp_deadwood(woods: Node3D) -> void:
   if soil.origin.y>.043:
    var seedling := Plants.planting_pose(soil,.81+index*2.4,.88,.009)
    _vine_batch(woods,"AlleghenyRosette_%02d"%index,Vines.rosette(vine_leaves,seed),seedling)
+
+func _swamp_snags(woods: Node3D) -> void:
+ var group := Node3D.new()
+ group.name = "StandingDeadwood"
+ woods.add_child(group)
+ var sizes := [Vector3(3.52,.267,.181),Vector3(4.83,.211,.102),Vector3(.91,.223,.194)]
+ var fracture := [.70,.83,.66]
+ var lean := [Vector2(.16,.11),Vector2(-.28,-.15),Vector2(.064,.028)]
+ var bearings := [-.24,.37,-.68]
+ for index in SNAG_SITES.size():
+  var point: Vector2 = SNAG_SITES[index]
+  var bed: Transform3D = terrain_at.call(point)
+  var base := bed.origin-Vector3.UP*.084
+  var drift: Vector2 = lean[index]
+  var spec: Vector3 = sizes[index]
+  var axis := Vector3(drift.x,spec.x,drift.y).normalized()
+  var profile := Vector4(spec.x,spec.y,spec.z,fracture[index])
+  var seed := 5091+index*886
+  var snag := MeshInstance3D.new()
+  snag.name = ["CavitySnag","WeatheredSnag","BrokenStump"][index]
+  snag.mesh = Deadwood.snag_mesh(profile,seed,index==0)
+  snag.material_override = deadwood_bark
+  snag.position = base+axis*(profile.x*.50)
+  snag.basis = Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,bearings[index])
+  snag.layers |= REFLECTION_SOURCES
+  Deadwood.configure(snag,profile.x,profile.y,profile.z,profile.w,.18)
+  snag.set_instance_shader_parameter("flood_height",-base.y)
+  group.add_child(snag)
+  snag.create_trimesh_collision()
+  if index==2:
+   continue
+  for arm in 2:
+   var angle := arm*PI+.42+index*1.44
+   var push := Vector3(cos(angle),0,sin(angle))
+   var foot := base+axis*(profile.x*(.54+.23*arm))+push*.057
+   var broken := foot+push*(.45+.19*(1-arm))+Vector3.UP*(.24+.14*arm)
+   var branch := Vector4(foot.distance_to(broken),spec.y*.42,spec.y*.25,.79)
+   Deadwood.add_piece(group,"BrokenLimb",foot,broken,branch,seed+arm*743,.04,deadwood_bark,REFLECTION_SOURCES)
 
 func _swamp_litter(woods: Node3D) -> void:
  var random := RandomNumberGenerator.new()

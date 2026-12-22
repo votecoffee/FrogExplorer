@@ -43,11 +43,11 @@
     "tip": "The legend aims at the dry overlook facing the reeds."
   },
   "maple_swamp": {
-    "description": "Shaded water fills the hollows between root mounds and fallen logs. Maple leaves raft together in sheltered pockets beside the exposed roots of fallen trees.",
+    "description": "Shaded water fills the hollows between root mounds, fallen logs and standing dead trunks. Maple leaves raft together in sheltered pockets beside the exposed roots of fallen trees.",
     "reference": "Western New York’s wooded wetlands, with the Oak Orchard floodplain as a regional reference.",
     "plants": "Red maple, black willow, cinnamon fern, sensitive fern, skunk cabbage, jewelweed and Allegheny vine.",
     "insects": "Water striders in the shallow western backwater.",
-    "tip": "Look for the rust-brown spore stalks of cinnamon fern on raised banks and Allegheny vine climbing fallen limbs."
+    "tip": "Look for the recessed hole in a broken standing trunk and the rust-brown spore stalks of cinnamon fern on raised banks."
   },
   "sphagnum_bog": {
     "description": "Sphagnum forms raised hummocks around quiet, tea-brown pools. Small breaks in the moss show dark peat at the waterline, and a moss-covered log rests along the wooded margin.",
