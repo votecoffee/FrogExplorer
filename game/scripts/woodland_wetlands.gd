@@ -4,6 +4,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const Fungi = preload("res://scripts/woodland_fungi.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const Vines = preload("res://scripts/woodland_vines.gd")
 const Bog = preload("res://scripts/woodland_bog.gd")
@@ -55,6 +56,7 @@ var trail_cover: Callable
 var water_material: ShaderMaterial
 var canopy_material: Material
 var deadwood_bark: Material
+var fungi: Fungi
 var bark_color: Texture2D
 var bark_normal: Texture2D
 var bark_moss: Texture2D
@@ -518,6 +520,12 @@ func _swamp_deadwood(woods: Node3D) -> void:
   var log := Deadwood.add_piece(woods,"SwampDeadfall_%02d"%index,base,end,profile,seed,.64,
    deadwood_bark,REFLECTION_SOURCES)
   log.create_convex_collision()
+  if fungi:
+   var waterline := global_position.y
+   if index==0:
+    fungi.mount(log,profile,seed,Fungi.TURKEY_TAIL,.44,2.10,0,waterline)
+   else:
+    fungi.mount(log,profile,seed,Fungi.OYSTER,.36,-.14,0,waterline)
   if index==0:
    var root_plate := MeshInstance3D.new()
    root_plate.name = "UprootedMapleRootPlate"
@@ -562,6 +570,9 @@ func _swamp_snags(woods: Node3D) -> void:
   snag.set_instance_shader_parameter("flood_height",-base.y)
   group.add_child(snag)
   snag.create_trimesh_collision()
+  if fungi and index!=2:
+   var species := Fungi.TURKEY_TAIL if index==0 else Fungi.OYSTER
+   fungi.mount(snag,profile,seed,species,.23,3.11,0,global_position.y,true)
   if index==2:
    continue
   for arm in 2:

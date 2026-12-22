@@ -4067,6 +4067,45 @@ func _swamp_snags(map: WoodlandWorld) -> void:
  _check(cuts.size()==3 and cuts[1]>maxf(cuts[0],cuts[2])+.034,
   "The maple snag cavity recesses into the collidable trunk")
 
+func _swamp_fungi(map: WoodlandWorld) -> void:
+ const Fungi = WoodlandWorld.WoodlandFungi
+ var hosts := {
+  &"SwampDeadfall_00":Fungi.TURKEY_TAIL,
+  &"SwampDeadfall_01":Fungi.OYSTER,
+  &"CavitySnag":Fungi.TURKEY_TAIL,
+  &"WeatheredSnag":Fungi.OYSTER,
+ }
+ var counts := {}
+ var matched := {}
+ var rooted := true
+ var visible := true
+ for colony in map.fungi.colonies:
+  var species: StringName = colony.species
+  var start: int = counts.get(species,0)
+  var stop: int = start+colony.count
+  counts[species] = stop
+  var log: MeshInstance3D = colony.log
+  if not hosts.has(log.name):
+   continue
+  matched[log.name] = species
+  var at: Transform3D = log.global_transform*colony.bark
+  var point := map.to_local(at.origin)
+  var ray := PhysicsRayQueryParameters3D.create(at.origin+at.basis.y*.12,at.origin-at.basis.y*.05,1)
+  var hit := map.get_world_3d().direct_space_state.intersect_ray(ray)
+  rooted = rooted and species==hosts[log.name] and colony.count>=4
+  rooted = rooted and map.wildlife_habitats.region_at(Vector2(point.x,point.z))==&"maple_swamp"
+  rooted = rooted and not hit.is_empty() and hit.collider.get_parent()==log
+  for index in range(start,stop):
+   var pose: Transform3D = map.fungi.placements[species][index]
+   rooted = rooted and map.fungi.to_global(pose.origin).y>map.global_position.y+.025
+  var name: String = WoodlandWorld.FieldGuide.FUNGUS_NAMES[species]
+  visible = visible and name in map.field_guide.nearby(colony.position,map.global_position,.09)
+ for species: StringName in counts:
+  var batch := map.fungi.get_node_or_null(NodePath(species)) as MultiMeshInstance3D
+  visible = visible and batch!=null and batch.multimesh.instance_count==counts[species]
+ _check(rooted and matched.size()==hosts.size(),"Both swamp fungi grow on exposed bark above the waterline")
+ _check(visible and matched.size()==hosts.size(),"The new swamp colonies are instanced and discoverable in the Field Guide")
+
 func _wetland_boardwalk(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var walk := expansion.get_node_or_null(^"NorthernWoodland/WetlandBoardwalk")
@@ -5532,6 +5571,7 @@ func _run() -> void:
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
  _swamp_snags(game.woodland)
+ _swamp_fungi(game.woodland)
  _wetland_boardwalk(game.woodland)
  _wetland_water_detail(game.woodland)
  _fen_flowers(game.woodland)

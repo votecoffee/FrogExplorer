@@ -5360,16 +5360,25 @@
         {
           "type": "photo",
           "file": "oyster-mushroom-portrait.jpg",
-          "credit": "voir ci-dessous / see below",
-          "license": "CC BY 3.0",
+          "credit": "Jean-Pol GRANDMONT",
+          "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_JPG7.jpg",
-          "text": "Oyster mushroom.",
+          "text": "Overlapping oyster mushroom caps form shelves on a hardwood trunk.",
           "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "oyster-mushroom-gills.jpg",
+          "credit": "Rosser1954",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_(Oyster_Mushroom),_gills_from_below._Sycamore_tree_host.jpg",
+          "text": "From below, the pale gills converge on the short lateral attachment. Shorter gills fill the spaces nearer the rim.",
+          "detail": "gills"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Dead or dying deciduous wood in shaded woods and other damp places."
+          "text": "Dead or dying deciduous wood in shaded woods and other damp places. In Maple Swamp, look on exposed surfaces of the snags and fallen trunks."
         },
         {
           "type": "text",
@@ -7722,13 +7731,22 @@
           "credit": "Jerzy Opioła",
           "license": "CC BY-SA 3.0",
           "url": "https://commons.wikimedia.org/wiki/File:Trametes_versicolor_G4_(1).JPG",
-          "text": "Turkey tail.",
+          "text": "Thin fans overlap in layers and carry concentric bands in several colors.",
           "detail": "portrait"
+        },
+        {
+          "type": "photo",
+          "file": "turkey-tail-pores.jpg",
+          "credit": "T.Voekler",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Turkey_tail_-_Trametes_versicolor.png",
+          "text": "The inset shows the tiny pores of the pale underside. The bracket tops have velvety bands and a light outer margin.",
+          "detail": "pores"
         },
         {
           "type": "text",
           "title": "Habitat",
-          "text": "Dead hardwood logs, stumps, and fallen branches in wooded places."
+          "text": "Dead hardwood logs, stumps, and fallen branches in wooded places. Look above the waterline on Maple Swamp snags and deadfalls."
         },
         {
           "type": "text",

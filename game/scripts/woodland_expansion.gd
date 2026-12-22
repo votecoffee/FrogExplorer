@@ -2179,6 +2179,7 @@ func _wetlands() -> void:
  wetlands.trail_cover = Trails.cover
  wetlands.canopy_material = canopy_material
  wetlands.deadwood_bark = deadwood_bark
+ wetlands.fungi = fungi
  wetlands.bark_color = bark_color
  wetlands.bark_normal = bark_normal
  wetlands.bark_moss = bark_moss

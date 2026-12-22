@@ -7,32 +7,38 @@ const TURKEY_TAIL := &"TurkeyTail"
 const OYSTER := &"OysterMushroom"
 const PUFFBALL := &"PearShapedPuffball"
 const TAIL_BANDS := [
- Color("#a88c68"),Color("#725a42"),Color("#86766b"),Color("#b49a71"),
- Color("#624e46"),Color("#9a856b"),Color("#d4c4a0"),Color("#8b7863"),Color("#d9caac")
+ Color("#907959"),Color("#685643"),Color("#766b65"),Color("#998469"),
+ Color("#bba689"),Color("#61514b"),Color("#857770"),Color("#a28a71"),
+ Color("#b29a79"),Color("#89817a"),Color("#b6a585"),Color("#d6c9af")
 ]
+const OYSTER_FAN_WIDTH := 2.09
+const OYSTER_GILLS := 62
+const TAIL_RINGS := [0.0,.13,.265,.358,.437,.489,.575,.672,.785,.874,.928,.958,1.0]
 
 var field_guide: FieldGuide
 var colonies: Array[Dictionary] = []
 var placements := {TURKEY_TAIL:[],OYSTER:[],PUFFBALL:[]}
 
 func mount(log: MeshInstance3D, profile: Vector4, seed: int, species: StringName,
- axial: float, angle: float, contact_sides: int = 0) -> void:
+ axial: float, angle: float, contact_sides: int = 0, waterline := -INF, snag := false) -> void:
  var rng := RandomNumberGenerator.new()
  rng.seed = seed*31+roundi(axial*317.0)
  var upright := species==PUFFBALL
  var count := 10 if upright else (8 if species==TURKEY_TAIL else 5)
- var bark := Deadwood.bark_contact(profile,seed,axial,angle,contact_sides)
- var at := log.global_transform*bark
- var pose := to_local(at.origin)
- field_guide.add_fungus(species,pose,.09,.14)
- colonies.append({"species":species,"log":log,"position":pose,"count":count,"bark":bark})
+ var start: int = placements[species].size()
+ var center := Transform3D.IDENTITY
  for index in count:
   var phase := index*2.39996
   var radius := sqrt(float(index)/count)
-  var spread := .14 if upright else (.17 if species==TURKEY_TAIL else .23)
+  var spread := .14 if upright else (.114 if species==TURKEY_TAIL else .18)
   var t := axial+cos(phase)*radius*spread/profile.x
-  var wrap := angle+sin(phase)*radius*(.68 if species==TURKEY_TAIL else .37)
-  var contact := log.global_transform*Deadwood.bark_contact(profile,seed,t,wrap,contact_sides)
+  var wrap := angle+sin(phase)*radius*(.46 if species==TURKEY_TAIL else .31)
+  var bark := Deadwood.bark_contact(profile,seed,t,wrap,contact_sides,snag)
+  var contact := log.global_transform*bark
+  if contact.origin.y<waterline+.033:
+   continue
+  if placements[species].size()==start:
+   center = bark
   var normal := contact.basis.y
   var forward := Vector3(normal.x,0,normal.z).normalized()
   if upright:
@@ -43,7 +49,16 @@ func mount(log: MeshInstance3D, profile: Vector4, seed: int, species: StringName
   var size := rng.randf_range(.61,1.28)
   var embed := .003 if upright else .005
   var origin := contact.origin-normal*embed
-  placements[species].append(Transform3D(basis.scaled_local(Vector3.ONE*size),to_local(origin)))
+  var shape := Vector3.ONE
+  if not upright:
+   shape = Vector3(1.0+.15*sin(phase),1.0,.96+.14*cos(phase))
+   basis = basis.rotated(across,.071*cos(phase*1.9)).rotated(Vector3.UP,.16*sin(phase))
+  placements[species].append(Transform3D(basis.scaled_local(shape*size),to_local(origin)))
+ var mounted: int = placements[species].size()-start
+ if mounted>0:
+  var pose := to_local(log.to_global(center.origin))
+  field_guide.add_fungus(species,pose,.09,.14)
+  colonies.append({"species":species,"log":log,"position":pose,"count":mounted,"bark":center})
 
 func bake() -> void:
  var cap := ShaderMaterial.new()
@@ -66,29 +81,36 @@ func bake() -> void:
   add_child(batch)
 
 static func _fan_point(oyster: bool, angle: float, reach: float, top: bool) -> Vector3:
- var span := .057 if oyster else .045
- var scallop := 1.0+sin(angle*10.0)*.032*reach*reach+.085*cos(angle*3.7)
- var rise := (.011*sin(PI*reach)-.006*reach*reach) if oyster else (.005*sin(PI*reach)+.002*reach*reach)
- var lip := reach*reach*.0027*sin(angle*7.7)
- var thickness := (.006-.0042*reach) if oyster else (.0028-.0018*reach)
- var stem := .026 if oyster else -.003
+ var span := .064 if oyster else .037
+ var lobes := .085*cos(angle*3.7)+.055*sin(angle*6.3)+.025*sin(angle*13.0+.8)
+ var scallop := 1.0+lobes*lerpf(.20,1.0,reach)
+ var rise := (.013*sin(PI*reach)-.009*reach*reach) if oyster else (.0038*sin(PI*reach)+.0024*reach*reach)
+ var lip := pow(reach,2.7)*(.0024*sin(angle*7.7)+.0015*cos(angle*11.3))
+ var thickness := (.008-.0058*reach) if oyster else (.0026-.0016*reach)
+ if oyster and not top:
+  # Build the gills into the underside so each fold meets the flesh above it.
+  var radial := (angle+OYSTER_FAN_WIDTH)/(2.0*OYSTER_FAN_WIDTH)
+  var ridge := pow(.5+.5*cos(TAU*OYSTER_GILLS*radial),1.6)
+  var plate := smoothstep(0.0,.18,reach)*(1.0-smoothstep(.84,1.0,reach))
+  thickness += .0033*plate*ridge*(.87+.13*sin(angle*32.0))
+ var stem := .014+.012*reach if oyster else -.003
  var crown := .020 if oyster else .001
  return Vector3(sin(angle)*span*reach*scallop,crown+rise+lip-(0.0 if top else thickness),
   stem+cos(angle)*reach*span*scallop)
 
 static func _fan(oyster: bool) -> ArrayMesh:
  var surface := Forms.start()
- var sides := 24
- var width := 2.09 if oyster else 1.65
+ var sides := OYSTER_GILLS*2 if oyster else 34
+ var width := OYSTER_FAN_WIDTH if oyster else 1.73
  var bands := TAIL_BANDS.size() if not oyster else 9
  if oyster:
-  Forms.tube(surface,[Vector3(0,-.006,-.005),Vector3(.002,.006,.010),Vector3(0,.014,.031)],
-   [.0066,.0052,.0036],Color("#d9cdb7"),8)
+  Forms.tube(surface,[Vector3(0,-.006,-.005),Vector3(.002,.006,.010),Vector3(0,.016,.015)],
+   [.0071,.0062,.0054],Color("#d9cdb7"),10)
  for shell_top: bool in [true,false]:
   surface.set_smooth_group(0 if shell_top else 1)
   for row in bands:
-   var inner := float(row)/bands
-   var edge := float(row+1)/bands
+   var inner: float = float(row)/bands if oyster else TAIL_RINGS[row]
+   var edge: float = float(row+1)/bands if oyster else TAIL_RINGS[row+1]
    var center_tone: Color = TAIL_BANDS[row]
    if oyster:
     center_tone = Color("#796d65").lerp(Color("#c5baa4"),smoothstep(.04,1.04,edge))
@@ -101,27 +123,24 @@ static func _fan(oyster: bool) -> ArrayMesh:
     var b := _fan_point(oyster,right,inner,shell_top)
     var c := _fan_point(oyster,left,edge,shell_top)
     var d := _fan_point(oyster,right,edge,shell_top)
-    var color := center_tone.lightened(.043*sin(side*1.64))
+    var color := center_tone.lightened(.053*sin(left*3.7)+.028*cos(left*12.2))
     var surface_id := 0 if oyster else (3 if shell_top else 1)
     _triangle(surface,a,c,d,color,surface_id,not shell_top)
     if row>0:
      _triangle(surface,a,d,b,color,surface_id,not shell_top)
+    if shell_top and (side==0 or side==sides-1):
+     var margin := left if side==0 else right
+     var rim_a := a if side==0 else b
+     var rim_b := c if side==0 else d
+     var under_a := _fan_point(oyster,margin,inner,false)
+     var under_b := _fan_point(oyster,margin,edge,false)
+     _triangle(surface,rim_a,under_a,rim_b,color.lightened(.08),0,side>0)
+     _triangle(surface,rim_b,under_a,under_b,color.lightened(.08),0,side>0)
     if shell_top and row==bands-1:
      var below_left := _fan_point(oyster,left,edge,false)
      var below_right := _fan_point(oyster,right,edge,false)
      _triangle(surface,c,below_left,d,color.lightened(.08),0,true)
      _triangle(surface,d,below_left,below_right,color.lightened(.08),0,true)
- if oyster:
-  surface.set_smooth_group(-1)
-  for rib in 39:
-   var angle := lerpf(-width,width,float(rib)/38.0)
-   var inner := _fan_point(true,angle,.12,false)
-   var bend := _fan_point(true,angle,.61,false)
-   var rim := _fan_point(true,angle,.97,false)
-   var hanging := bend-Vector3.UP*(.0023+.0006*sin(rib*2.73))
-   var gill := Color("#ebdec6").darkened(.05*absf(sin(rib*1.84)))
-   _triangle(surface,inner,bend,hanging,gill,0,true)
-   _triangle(surface,hanging,bend,rim,gill,0,true)
  return Forms.finish(surface)
 
 static func _puffball() -> ArrayMesh:

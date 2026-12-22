@@ -117,20 +117,11 @@ static func mesh(length: float, base: float, tip: float, seed: int, decay: float
 static func snag_mesh(profile: Vector4, seed: int, cavity: bool) -> ArrayMesh:
  var shift := float(seed)*.71
  var rings: Array[PackedVector3Array] = []
- var split_height := minf(profile.x*.27,.46)
  for t: float in SNAG_SECTIONS:
   var rim := PackedVector3Array()
   for side in SNAG_SIDES:
    var angle := side*TAU/SNAG_SIDES
-   var at := _rim_point(profile,shift,t,angle,0)
-   var spreading := (1.0-smoothstep(0.0,.18,t))*(.16+.27*pow(absf(sin(angle*2.5+shift)),4.0))
-   at.x *= 1.0+spreading
-   at.z *= 1.0+spreading
-   if t==1.0:
-    var tooth := pow(.5+.5*sin(angle*3.0+shift),3.0)
-    tooth *= .35+.65*pow(.5+.5*cos(angle*9.0-shift),2.0)
-    at.y += split_height*(tooth-.41)
-   rim.append(at)
+   rim.append(_rim_point(profile,shift,t,angle,0,true))
   rings.append(rim)
  return _shell(rings,SNAG_SECTIONS,profile,shift,cavity)
 
@@ -207,7 +198,8 @@ static func _panel_point(lower: PackedVector3Array, upper: PackedVector3Array, p
  var b := upper[column].lerp(upper[next],horizontal)
  return a.lerp(b,point.y)
 
-static func _rim_point(profile: Vector4, shift: float, t: float, angle: float, contact_sides: int) -> Vector3:
+static func _rim_point(profile: Vector4, shift: float, t: float, angle: float,
+ contact_sides: int, snag := false) -> Vector3:
  var radius := lerpf(profile.y,profile.z,t)
  var radial := radius
  var center := Vector3.ZERO
@@ -223,29 +215,39 @@ static func _rim_point(profile: Vector4, shift: float, t: float, angle: float, c
  if t==0.0 or t==1.0:
   var tooth := .5+.5*sin(angle*5.0+shift+2.8*t)
   end_split = (1.0-2.0*t)*radius*(.023+pow(tooth,1.65)*.28)
- return center+Vector3(sin(angle)*radial*flat,(t-.5)*profile.x+end_split,cos(angle)*radial)
+ var at := center+Vector3(sin(angle)*radial*flat,(t-.5)*profile.x+end_split,cos(angle)*radial)
+ if snag:
+  var spreading := (1.0-smoothstep(0.0,.18,t))*(.16+.27*pow(absf(sin(angle*2.5+shift)),4.0))
+  at.x *= 1.0+spreading
+  at.z *= 1.0+spreading
+  if t==1.0:
+   var tooth := pow(.5+.5*sin(angle*3.0+shift),3.0)
+   tooth *= .35+.65*pow(.5+.5*cos(angle*9.0-shift),2.0)
+   at.y += minf(profile.x*.27,.46)*(tooth-.41)
+ return at
 
 static func bark_contact(profile: Vector4, seed: int, along: float, angle: float,
- contact_sides: int = 0) -> Transform3D:
+ contact_sides: int = 0, snag := false) -> Transform3D:
  # Interpolate the same two triangles used for each quad of the visible bark.
+ var sections := SNAG_SECTIONS if snag else SECTIONS
  var upper := 1
- while upper<SECTIONS.size()-1 and along>SECTIONS[upper]:
+ while upper<sections.size()-1 and along>sections[upper]:
   upper += 1
- var sides := contact_sides*4 if contact_sides>0 else 20
+ var sides := contact_sides*4 if contact_sides>0 else SNAG_SIDES
  var column := fposmod(angle,TAU)*sides/TAU
  var lower_column := floorf(column)
  var low_angle := lower_column*TAU/sides
  var high_angle := low_angle+TAU/sides
  var u := column-lower_column
- var v := clampf(inverse_lerp(SECTIONS[upper-1],SECTIONS[upper],along),0.0,1.0)
+ var v := clampf(inverse_lerp(sections[upper-1],sections[upper],along),0.0,1.0)
  var shift := float(seed)*.71
- var a := _rim_point(profile,shift,SECTIONS[upper-1],low_angle,contact_sides)
- var b := _rim_point(profile,shift,SECTIONS[upper-1],high_angle,contact_sides)
- var c := _rim_point(profile,shift,SECTIONS[upper],low_angle,contact_sides)
+ var a := _rim_point(profile,shift,sections[upper-1],low_angle,contact_sides,snag)
+ var b := _rim_point(profile,shift,sections[upper-1],high_angle,contact_sides,snag)
+ var c := _rim_point(profile,shift,sections[upper],low_angle,contact_sides,snag)
  var at := a+(b-a)*u+(c-a)*v
  var normal := (b-a).cross(c-a).normalized()
  if u+v>1.0:
-  var d := _rim_point(profile,shift,SECTIONS[upper],high_angle,contact_sides)
+  var d := _rim_point(profile,shift,sections[upper],high_angle,contact_sides,snag)
   at = d+(c-d)*(1.0-u)+(b-d)*(1.0-v)
   normal = (c-d).cross(b-d).normalized()
  return Transform3D(Basis(Quaternion(Vector3.UP,normal)),at)
