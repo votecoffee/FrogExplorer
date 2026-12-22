@@ -601,6 +601,21 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `57877358`.
 python scripts/frogs/refine_red_eye_muzzle_length.py INPUT_GLB OUTPUT_GLB
 ```
 
+The eye-height pass raises both eyes and their blinking membranes by
+2.9 mm relative to the mouth line. The skin around each socket follows
+the higher eye into the brow. A thin lower lid meets a more gently
+sloping cheek, with the greatest relief immediately around the eye.
+
+[Bernard Gagnon's profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Hans Hillewaert's eye and lower eyelid close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Anthony Baloyes's close profile in Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `44c395c0`.
+
+```text
+python scripts/frogs/refine_red_eye_eye_height.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
