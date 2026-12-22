@@ -865,6 +865,13 @@ func _pose(delta: float) -> void:
       var probe_age := _mink_probe_age(delta)
       mustelid.bank_probe.sample(delta,probe_age,_terrain_hit)
       if probe_age>=0.:activity = &"searching_bank"
+     if mustelid.hunt:
+      var hunt_age := _marten_hunt_age(delta)
+      mustelid.hunt.sample(delta,hunt_age,_support)
+      if hunt_age>=0. and hunt_age<Models.MustelidMotion.MartenHunt.TIME:
+       if hunt_age<.45 or mustelid.hunt.blocked:activity = &"listening"
+       elif hunt_age<1.01:activity = &"pouncing"
+       else:activity = &"sniffing"
      mustelid.pose(delta,travel_step,atan2(forward.x,forward.z),supported and leap_duration<=0.)
      mustelid.footfall()
     if feline:
@@ -1099,6 +1106,18 @@ func _mink_probe_age(delta: float) -> float:
   return age if age<duration else -1.
  if seconds>=mink_next_probe and rest>duration:
   mink_next_probe = seconds+random.randf_range(6.,13.)
+  return 0.
+ return -1.
+
+
+func _marten_hunt_age(delta: float) -> float:
+ if not supported or activity!=&"resting" or reaction_time>0. or not body.is_visible_in_tree() or mammal_voice.playing:
+  return -1.
+ var hunt := mustelid.hunt
+ var duration := Models.MustelidMotion.MartenHunt.TIME
+ if hunt.age>=0.:return hunt.age+delta
+ if seconds>=hunt.next_search and rest>duration:
+  hunt.next_search = seconds+random.randf_range(8.,15.)
   return 0.
  return -1.
 

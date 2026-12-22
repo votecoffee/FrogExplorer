@@ -708,6 +708,31 @@ func _check_mustelid_steps(stage: Node3D, source: String) -> void:
  npc.free()
 
 
+func _check_marten_hunt(stage: Node3D) -> void:
+ var npc := _create(stage,MustelidMotion.MartenHunt.SOURCE)
+ npc.rest = 3.0
+ npc.mustelid.hunt.next_search = 0.
+ npc.mammal_voice.next_call = INF
+ var hunt: MustelidMotion.MartenHunt = npc.mustelid.hunt
+ _advance(npc,6)
+ var at: Vector3 = npc.body.position
+ var listened: bool = npc.activity==&"listening"
+ var struck := false
+ for tick in 31:
+  _advance(npc,1)
+  if hunt.contact==0:
+   var stream := hunt.voice.stream as AudioStreamWAV
+   struck = (npc.activity==&"pouncing" and hunt.voice.playing and stream.data.count(0)<stream.data.size()
+    and hunt.voice.global_position.distance_to(hunt.paw_at(0).lerp(hunt.paw_at(1),.5))<.002)
+ _check(listened and struck and npc.body.position.is_equal_approx(at),
+  "pine marten listens and pounds leaf litter at a normal resident pause")
+ _near(npc)
+ _advance(npc,1)
+ _check(hunt.age<0. and not hunt.voice.playing and npc.activity!=&"pouncing",
+  "pine marten abandons the pounce when disturbed")
+ npc.free()
+
+
 func _check_canid_stride(stage: Node3D, source: String) -> void:
  var npc := _create(stage,source)
  var gait: CanidGait = npc.canid
@@ -819,6 +844,7 @@ func _run() -> void:
   _check(is_instance_valid(npc.mammal_voice),source+" has a positional voice")
   if CanidGait.FITS.has(source):_check_canid_stride(stage,source)
   if source in ["pine-marten","american-mink"]:_check_mustelid_steps(stage,source)
+  if source==MustelidMotion.MartenHunt.SOURCE:_check_marten_hunt(stage)
   if FelineMotion.FITS.has(source):_check_feline_motion(stage,source)
   if is_instance_valid(npc.mammal_voice):
    match source:

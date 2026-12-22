@@ -9999,6 +9999,11 @@
         },
         {
           "type": "text",
+          "title": "Searching the forest floor",
+          "text": "Martens look for voles around holes, fallen logs, and rocks. They can ambush small prey from cover."
+        },
+        {
+          "type": "text",
           "title": "Calls",
           "text": "American martens are usually quiet. Their calls include huffs, chuckles and sharp shouts."
         },

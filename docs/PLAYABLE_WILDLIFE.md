@@ -46,6 +46,11 @@ See [Alaska Fish and Game on marten tracks](https://www.awc.adfg.alaska.gov/inde
 and swimming research on the [mink](https://pubmed.ncbi.nlm.nih.gov/6854200/)
 and [river otter](https://www.researchgate.net/publication/237811649_Association_of_Propulsive_Swimming_Mode_with_Behavior_in_River_Otters_Lutra_canadensis).
 
+Stop the pine marten on land and press **Y / F** to listen and make a
+short forepaw pounce. The hind paws stay planted while the forepaws
+land with a litter thump and step back into place. Residents also pounce
+during quiet pauses. [Idaho Fish and Game on American marten hunting](https://idfg.idaho.gov/sites/default/files/wildlife-express-americanmarten-1221.pdf#page=2)
+
 Stop the American mink on the bank and press **Y / F** to search. It
 braces a forepaw, follows the ground with its nose, and makes two quiet
 sniffs. Resident mink also search during pauses.

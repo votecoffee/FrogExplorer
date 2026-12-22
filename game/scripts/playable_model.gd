@@ -716,8 +716,13 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
    var probe_age := mustelid.bank_probe.player_age(action=="Wildlife_Feed" and left>0.,ready,left)
    var ground := floor_probe.bind(root.get_parent_node_3d().global_basis.y.length()) if floor_probe.is_valid() else Callable()
    mustelid.bank_probe.sample(delta,probe_age,ground)
+  if mustelid.hunt:
+   var planted := grounded and mode=="LAND" and speed<mustelid.mesh_scale*.19
+   var hunt_age := mustelid.hunt.player_age(action=="Wildlife_Feed" and left>0.,planted,left)
+   var ground := floor_probe.bind(root.get_parent_node_3d().global_basis.y.length()) if floor_probe.is_valid() else Callable()
+   mustelid.hunt.sample(delta,hunt_age,ground)
   mustelid.pose(delta,distance,atan2(forward.x,forward.z),grounded or climbing,swim_pose,
-   Vector2(0. if mustelid.bank_probe else feed,0. if source==Models.MustelidMotion.OTTER else display))
+   Vector2(0. if mustelid.bank_probe or mustelid.hunt else feed,0. if source==Models.MustelidMotion.OTTER else display))
   if grounded:
    bounce = 0.
    pitch = 0.

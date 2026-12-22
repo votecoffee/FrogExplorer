@@ -3,6 +3,7 @@ extends RefCounted
 const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
 const MinkBankProbe := preload("res://scripts/woodland_mink_bank_probe.gd")
+const MartenHunt := preload("res://scripts/woodland_marten_hunt.gd")
 const WALK := Vector4(.25,.75,0.,.50)
 const LOPE := Vector4(.0,.075,.52,.58)
 const PADDLE := Vector4(0.,.50,.67,.17)
@@ -15,7 +16,7 @@ const ROLL_SPLASH := preload("res://assets/audio/pond_splash.tres")
 const OTTER_PADS := [Vector3(-.340,-.524,.548),Vector3(.237,-.528,.502),
  Vector3(-.357,-.504,-.075),Vector3(.298,-.510,-.083)]
 const FITS := {
- "pine-marten":{
+ MartenHunt.SOURCE:{
   "kind":1,"front":Vector4(.133,.442,-.312,.21),"hind":Vector4(.150,-.165,-.315,.20),
   "tail":Vector2(-.285,.21),"stride":Vector2(.55,.99),"speed":Vector2(1.42,2.51),
   "clearance":.119,"arch":.088,"waterline":.226,"foot_volume":-38.,"foot_pitch":1.20,
@@ -62,6 +63,7 @@ var roll_requested := false
 var roll_contact := -1
 var roll_tuck := 0.
 var bank_probe: MinkBankProbe
+var hunt: MartenHunt
 
 
 func bind(model: MeshInstance3D, source: String) -> void:
@@ -82,6 +84,9 @@ func bind(model: MeshInstance3D, source: String) -> void:
  voice.max_distance = 4.8
  voice.volume_db = fit.foot_volume
  visual.add_child(voice)
+ if source==MartenHunt.SOURCE:
+  hunt = MartenHunt.new()
+  hunt.bind(model,paw_sound)
  if source==MinkBankProbe.SOURCE:
   bank_probe = MinkBankProbe.new()
   var fore: Vector4 = fit.front
@@ -192,6 +197,7 @@ func pose(delta: float, distance: float, heading: float, planted: bool, water :=
    sample = sample.lerp(draw,roll_tuck)
   if bank_probe and foot==0:
    sample += Vector3(bank_probe.foreleg.x,bank_probe.foreleg.y,-.22*bank_probe.brace)
+  if hunt and front:sample += hunt.paths[foot]
   reach[foot] = sample.x
   lift[foot] = sample.y
   curl[foot] = sample.z
@@ -210,6 +216,13 @@ func pose(delta: float, distance: float, heading: float, planted: bool, water :=
  if fit.kind==1:flex += .10*gesture.y*(1.-swimming)
  trunk = Vector4(shoulders,pelvis,flex,.052*swimming-.210*undulation-.04*gesture.x)
  tail = Vector4(wave,.206*undulation,float(fit.tail.y)*(.34*effort*run-.54*swim_turn),.17*gesture.y)
+ if hunt:
+  trunk += Vector4(hunt.trunk.x,hunt.trunk.y,hunt.trunk.z,0.)
+  if hunt.tail_curl>0.:
+   tail.x = 0.
+   tail.y += hunt.tail_curl
+  coat.set_shader_parameter(&"marten_hunt_head",hunt.head)
+  coat.set_shader_parameter(&"marten_hunt_ears",hunt.ears)
  if fit.kind==3:
   trim.x = swimming*(.29+.15*undulation)
   trim.y = trim.x*.76*(1.-.50*undulation)
@@ -260,6 +273,7 @@ func _roll_angle(z: float) -> float:
 
 
 func footfall() -> void:
+ if hunt:hunt.sound_contact()
  if landed>=0 and visual.is_visible_in_tree():
   voice.global_position = paw_at(landed)
   voice.pitch_scale = float(fit.foot_pitch)*lerpf(.92,1.10,lope)

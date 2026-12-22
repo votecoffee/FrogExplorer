@@ -28,7 +28,7 @@ const LAND := {
  "groundhog":[1.02,"Whistle","Crop grass","Lookout"],
  "north-american-beaver":[.92,"Gnaw","Strip bark","Slap tail"],
  "north-american-porcupine":[.72,"Chatter teeth","Browse","Rattle quills"],
- "pine-marten":[1.69,"Chatter","Sniff","Arch back"],
+ Models.MustelidMotion.MartenHunt.SOURCE:[1.69,"Chatter","Pounce in the litter","Arch back"],
  "american-mink":[1.55,"Chitter","Probe bank","Look around"],
  "river-otter":[1.29,"Chirp","Bite","Roll"],
  "raccoon":[1.07,"Chitter","Probe","Feel with forepaws"],
@@ -161,6 +161,7 @@ static func entries() -> Array:
    if id==InsectFlight.MONARCH:controls.feed_time = 1.13
    if id==CraneMotion.SOURCE:controls.feed_time = CraneMotion.FEED_TIME
    if id==Models.MustelidMotion.MinkBankProbe.SOURCE:controls.feed_time = Models.MustelidMotion.MinkBankProbe.TIME
+   if id==Models.MustelidMotion.MartenHunt.SOURCE:controls.feed_time = Models.MustelidMotion.MartenHunt.TIME
    if id==Fish.Swim.BASS:controls.feed_time = Fish.Swim.BASS_FEED_TIME
    if id==Fish.Swim.PikeStrike.SOURCE:controls.feed_time = Fish.Swim.PikeStrike.TIME
    if id==Fish.Swim.Sturgeon.SOURCE:controls.feed_time = Fish.Swim.Sturgeon.FEED_TIME

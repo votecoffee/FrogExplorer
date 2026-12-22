@@ -190,6 +190,8 @@ uniform float mustelid_tail_root;
 uniform float mustelid_wet;
 uniform vec2 mustelid_trim;
 uniform vec3 mink_probe_head;
+uniform vec4 marten_hunt_head;
+uniform vec2 marten_hunt_ears;
 uniform vec4 otter_roll;
 uniform int feline_kind;
 uniform vec4 feline_front;
@@ -1475,6 +1477,29 @@ void vertex() {
   NORMAL.yz = rotated(NORMAL.yz,mustelid_trim.x);
   TANGENT.yz = rotated(TANGENT.yz,mustelid_trim.x);
   BINORMAL.yz = rotated(BINORMAL.yz,mustelid_trim.x);
+  if (mustelid_kind == 1) {
+   // Turn the source ears above their roots, then carry them with the head.
+   float ear_side = sign(source_position.x);
+   vec2 ear_root = vec2(ear_side*0.148,0.713);
+   float pinna = smoothstep(0.289,0.418,source_position.y)*
+    (1.0-smoothstep(0.047,0.096,length(source_position.xz-ear_root)));
+   float ear_turn = (ear_side<0.0 ? marten_hunt_ears.x : marten_hunt_ears.y)*pinna;
+   VERTEX.xz = rotated(VERTEX.xz-ear_root,ear_turn)+ear_root;
+   vec2 head_pivot = vec2(0.104,0.548);
+   float head_weight = smoothstep(0.405,0.824,source_position.z)*smoothstep(-0.24,0.08,source_position.y);
+   float nod = marten_hunt_head.x*head_weight;
+   float turn = marten_hunt_head.y*head_weight;
+   VERTEX.yz = rotated(VERTEX.yz-head_pivot,nod)+head_pivot;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,head_pivot.y),turn)+vec2(0.0,head_pivot.y);
+   VERTEX.y -= marten_hunt_head.w*head_weight;
+   VERTEX.z += marten_hunt_head.z*smoothstep(0.12,0.62,source_position.z)*(1.0-paw);
+   NORMAL.yz = rotated(NORMAL.yz,nod);
+   TANGENT.yz = rotated(TANGENT.yz,nod);
+   BINORMAL.yz = rotated(BINORMAL.yz,nod);
+   NORMAL.xz = rotated(NORMAL.xz,turn+ear_turn);
+   TANGENT.xz = rotated(TANGENT.xz,turn+ear_turn);
+   BINORMAL.xz = rotated(BINORMAL.xz,turn+ear_turn);
+  }
   if (mustelid_kind == 2) {
    // Blend the rooted shoulders into the flexible neck and preserve the muzzle shape.
    vec2 mink_neck = vec2(0.075,0.430);

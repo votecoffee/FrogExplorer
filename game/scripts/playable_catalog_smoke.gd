@@ -911,8 +911,59 @@ func check_mustelid_motion(avatar: Wildlife, name: String) -> void:
  expect(gait.swimming<.01 and gait.lift.is_zero_approx(),name+" settles its paws after leaving the water")
  if gait.bank_probe:
   check_mink_bank_probe(avatar)
+ if gait.hunt:
+  check_marten_hunt(avatar)
  if gait.fit.kind==3:
   check_otter_roll(avatar)
+
+
+func check_marten_hunt(avatar: Wildlife) -> void:
+ var gait := avatar.imported.mustelid
+ var hunt := gait.hunt
+ var duration: float = avatar.controls.feed_time
+ var floor_y := gait.visual.to_global(Vector3(0.,gait.floor_y,0.)).y
+ var ground := func(at: Vector3, _size: float) -> Dictionary:
+  return {"position":Vector3(at.x,floor_y,at.z),"normal":Vector3.UP}
+ var cues := PackedInt32Array()
+ var audible := true
+ var anchored := true
+ var listening := false
+ var reached := false
+ var clearance := INF
+ for tick in 100:
+  var age := tick*.016
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-age,Vector4.ZERO,Vector3.ZERO,ground)
+  anchored = anchored and is_zero_approx(gait.lift.z) and is_zero_approx(gait.lift.w)
+  listening = listening or (hunt.ears.x>.22 and absf(hunt.head.y)>.25 and gait.lift.is_zero_approx())
+  reached = reached or (gait.lift.x>.09 and gait.lift.y>.09 and gait.reach.x>.15 and gait.reach.y>.15)
+  clearance = minf(clearance,hunt.muzzle_at().y-gait.floor_y)
+  if hunt.contact>=0:
+   cues.append(hunt.contact)
+   var contact := hunt.paw_at(0).lerp(hunt.paw_at(1),.5) if hunt.contact==0 else hunt.paw_at(1)
+   audible = audible and hunt.voice.playing and hunt.voice.global_position.distance_to(contact)<.003
+ expect(cues==PackedInt32Array([0,1]) and audible and listening and reached and anchored and clearance>.048,
+  "the marten listens, strikes with both forepaws, and steps back with positioned sounds")
+ avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",.072)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.056)
+ expect(hunt.age<0. and not hunt.voice.playing,"water interrupts the marten's land pounce")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var void_floor := func(_at: Vector3, _size: float) -> Dictionary:return {}
+ for tick in 66:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-tick*.016,Vector4.ZERO,Vector3.ZERO,void_floor)
+ expect(hunt.blocked and gait.reach.is_zero_approx() and not hunt.voice.playing,
+  "the marten skips the strike when it cannot land on both forepaws")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var unit := gait.visual.global_basis.y.length()
+ var raised := floor_y+.10*unit
+ var shelf := func(at: Vector3, _size: float) -> Dictionary:
+  return {"position":Vector3(at.x,raised,at.z),"normal":Vector3.UP}
+ var landed := false
+ for tick in 51:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",duration-tick*.016,Vector4.ZERO,Vector3.ZERO,shelf)
+  if hunt.contact==0:
+   var muzzle_y := gait.visual.to_global(hunt.muzzle_at()).y
+   landed = absf(hunt.paw_at(0).y-raised)<.003 and absf(hunt.paw_at(1).y-raised)<.003 and muzzle_y>raised+.048*unit
+ expect(landed,"both marten paws land on a raised surface while the muzzle clears it")
 
 
 func check_mink_bank_probe(avatar: Wildlife) -> void:
