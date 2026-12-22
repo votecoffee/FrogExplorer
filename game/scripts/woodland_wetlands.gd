@@ -5,6 +5,7 @@ const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const Fungi = preload("res://scripts/woodland_fungi.gd")
+const FernMoss = preload("res://scripts/woodland_fern_moss.gd")
 const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const Vines = preload("res://scripts/woodland_vines.gd")
 const Bog = preload("res://scripts/woodland_bog.gd")
@@ -44,6 +45,11 @@ const ROOT_MOUNDS := [
  Vector4(9.10,-32.75,1.04,.55),Vector4(6.43,-40.1,1.30,.65),
  Vector4(8.8,-43.2,1.36,.61),Vector4(11.2,-40.1,1.16,.57),
  Vector4(6.0,-45.2,1.26,.59),Vector4(9.5,-46.2,1.11,.57)
+]
+const FERN_MOSS_BANKS := [
+ Vector4(14.94,-34.32,.38,.23),Vector4(13.54,-36.65,.37,.23),
+ Vector4(10.29,-35.00,.32,.25),Vector4(9.29,-33.15,.36,.29),
+ Vector4(16.96,-32.91,.36,.25),Vector4(12.52,-29.77,.36,.22)
 ]
 const FLOODED_WILLOWS := [Vector2(21.65,-28.82),Vector2(26.47,-30.65)]
 const SNAG_SITES := [
@@ -172,7 +178,16 @@ func _ready() -> void:
   root_sites.append(Vector2(mound.x,mound.y))
  _wetland_trees(woods,root_sites)
  _wetland_trees(meadow,FLOODED_WILLOWS,true)
- _swamp_deadwood(woods)
+ var moss_skin := StandardMaterial3D.new()
+ moss_skin.vertex_color_use_as_albedo = true
+ moss_skin.vertex_color_is_srgb = true
+ moss_skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ moss_skin.roughness = .92
+ var moss_mats: Array[ArrayMesh] = []
+ for variant in FernMoss.TONES.size():
+  moss_mats.append(FernMoss.mat(variant,moss_skin))
+ _fern_moss_banks(woods,moss_mats)
+ _swamp_deadwood(woods,moss_mats)
  _swamp_snags(woods)
  _swamp_litter(woods)
  _swamp_wrack(woods)
@@ -499,7 +514,74 @@ func _wetland_trees(habitat: Node3D, sites: Array, flooded := false) -> void:
   roots.layers |= REFLECTION_SOURCES
   trees.add_child(roots)
 
-func _swamp_deadwood(woods: Node3D) -> void:
+func _fern_moss_banks(woods: Node3D, mats: Array[ArrayMesh]) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 57106
+ var batches := [[],[],[]]
+ for site: Vector4 in FERN_MOSS_BANKS:
+  var center := Vector2(site.x,site.y)
+  var occupied := PackedVector2Array()
+  var orientation := rng.randf_range(-.32,.32)
+  for attempt in 86:
+   var ray := Vector2.from_angle(rng.randf_range(0,TAU))*sqrt(rng.randf())
+   var point := center+(ray*Vector2(site.z,site.w)).rotated(orientation)
+   if not habitat_contains(point,&"maple_swamp") or float(trail_cover.call(point))>.13:
+    continue
+   var bed: Transform3D = terrain_at.call(point)
+   if bed.origin.y<.061 or bed.origin.y>.43 or bed.basis.y.y<.69:
+    continue
+   if not _room(point,occupied,.056):
+    continue
+   var variant := rng.randi_range(0,mats.size()-1)
+   var scale := rng.randf_range(.67,1.14)
+   var pose := Plants.planting_pose(bed,rng.randf_range(0,TAU),scale,.0027)
+   batches[variant].append(pose)
+   if occupied.size()==23:
+    break
+ _batch_moss(woods,"FernMossRootMounds",batches,mats)
+
+func _fern_moss_on_log(log: MeshInstance3D, profile: Vector4, seed: int,
+ batches: Array, fungus_site: Vector2) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = seed+8413
+ var up := log.basis.inverse()*Vector3.UP
+ var bearing := atan2(up.x,up.z)
+ var planted := PackedVector2Array()
+ for attempt in 125:
+  var t := rng.randf_range(.085,.59)
+  var angle := bearing+rng.randf_range(-.82,.75)
+  # Leave the mushroom shelves and the ruptured ends exposed.
+  if absf(t-fungus_site.x)<.11 and absf(angle-fungus_site.y)<.48:
+   continue
+  var surface := log.transform*Deadwood.bark_contact(profile,seed,t,angle)
+  if surface.origin.y<.055 or surface.basis.y.y<.45:
+   continue
+  var point := Vector2(surface.origin.x,surface.origin.z)
+  var bed: Transform3D = terrain_at.call(point)
+  if surface.origin.y-bed.origin.y<.035:
+   continue
+  if not _room(Vector2(t*profile.x,angle*profile.y),planted,.064):
+   continue
+  var variant := rng.randi_range(0,batches.size()-1)
+  var scale := rng.randf_range(.66,.96)
+  var turn := Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*scale)
+  batches[variant].append(surface*Transform3D(turn,Vector3.DOWN*.0023))
+  if planted.size()==15:
+   break
+
+func _batch_moss(woods: Node3D, label: String, groups: Array, mats: Array[ArrayMesh]) -> void:
+ var habitat := Node3D.new()
+ habitat.name = label
+ woods.add_child(habitat)
+ for variant in mats.size():
+  if groups[variant].is_empty():
+   continue
+  var batch: MultiMeshInstance3D = batch_at.call(habitat,StringName("%s_%02d"%[FernMoss.SPECIES,variant]),
+   mats[variant],groups[variant],FernMoss.SPECIES)
+  batch.visibility_range_end = 11.5
+  batch.visibility_range_end_margin = 1.2
+
+func _swamp_deadwood(woods: Node3D, moss_mats: Array[ArrayMesh]) -> void:
  var ends := [
   [Vector2(15.28,-33.56),Vector2(12.85,-33.26)],
   [Vector2(9.54,-33.68),Vector2(10.55,-35.46)]
@@ -508,6 +590,7 @@ func _swamp_deadwood(woods: Node3D) -> void:
  vine_leaves.set_shader_parameter("wind_strength",.032)
  var vine_root := [Vector2(14.54,-33.82),Vector2(10.37,-34.36)]
  var young_root := [Vector2(14.88,-33.94),Vector2(10.51,-34.54)]
+ var moss_batches := [[],[],[]]
  for index in ends.size():
   var feet: Transform3D = terrain_at.call(ends[index][0])
   var tip: Transform3D = terrain_at.call(ends[index][1])
@@ -520,12 +603,11 @@ func _swamp_deadwood(woods: Node3D) -> void:
   var log := Deadwood.add_piece(woods,"SwampDeadfall_%02d"%index,base,end,profile,seed,.64,
    deadwood_bark,REFLECTION_SOURCES)
   log.create_convex_collision()
+  var mushroom_site := Vector2(.44,2.10) if index==0 else Vector2(.36,-.14)
+  _fern_moss_on_log(log,profile,seed,moss_batches,mushroom_site)
   if fungi:
-   var waterline := global_position.y
-   if index==0:
-    fungi.mount(log,profile,seed,Fungi.TURKEY_TAIL,.44,2.10,0,waterline)
-   else:
-    fungi.mount(log,profile,seed,Fungi.OYSTER,.36,-.14,0,waterline)
+   var species := Fungi.TURKEY_TAIL if index==0 else Fungi.OYSTER
+   fungi.mount(log,profile,seed,species,mushroom_site.x,mushroom_site.y,0,global_position.y)
   if index==0:
    var root_plate := MeshInstance3D.new()
    root_plate.name = "UprootedMapleRootPlate"
@@ -541,6 +623,7 @@ func _swamp_deadwood(woods: Node3D) -> void:
   if soil.origin.y>.043:
    var seedling := Plants.planting_pose(soil,.81+index*2.4,.88,.009)
    _vine_batch(woods,"AlleghenyRosette_%02d"%index,Vines.rosette(vine_leaves,seed),seedling)
+ _batch_moss(woods,"FernMossOnDeadwood",moss_batches,moss_mats)
 
 func _swamp_snags(woods: Node3D) -> void:
  var group := Node3D.new()

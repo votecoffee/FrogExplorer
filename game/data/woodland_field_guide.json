@@ -7279,6 +7279,49 @@
         }
       ]
     },
+    "Delicate fern moss": {
+      "scientific_name": "Thuidium delicatulum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "fern-moss-habit.jpg",
+          "credit": "Fungus Guy",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Common_fern_moss_(St_Joseph_Twp).JPG",
+          "text": "Flattened, fernlike shoots overlap to form a low mat.",
+          "detail": "habit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A native moss of moist, shaded soil, rock, and rotting wood in eastern forests. In Woodland it grows around maple roots and on exposed fallen logs above Maple Swamp’s pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Spreading stems divide into featherlike sprays, with smaller branchlets along each side branch. Look closely for tiny pointed leaves and, on some mats, curved spore capsules held above the shoots on reddish-brown stalks."
+        },
+        {
+          "type": "photo",
+          "file": "fern-moss-capsule.jpg",
+          "credit": "Hermann Schachner",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Thuidium_delicatulum_(c,_144924-481523)_4197.JPG",
+          "text": "A micrograph shows the curved capsule and the small teeth around its opening.",
+          "detail": "capsule"
+        },
+        {
+          "type": "link",
+          "title": "SUNY Cortland · Bryophytes of Hoxie Gorge",
+          "url": "https://sites.cortland.edu/bryophytes/field-guide/mosses/pleurocarp/thuidium-delicatulum/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of Pennsylvania · Delicate fern moss",
+          "url": "https://www.paenflowered.org/apgii/hypnales/thuidiaceae/thuidium/thuidium-delicatulum"
+        }
+      ]
+    },
     "Sphagnum moss": {
       "scientific_name": "Sphagnum",
       "content": [

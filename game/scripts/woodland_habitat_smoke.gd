@@ -4106,6 +4106,45 @@ func _swamp_fungi(map: WoodlandWorld) -> void:
  _check(rooted and matched.size()==hosts.size(),"Both swamp fungi grow on exposed bark above the waterline")
  _check(visible and matched.size()==hosts.size(),"The new swamp colonies are instanced and discoverable in the Field Guide")
 
+func _swamp_fern_moss(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var woods := expansion.get_node(^"WoodlandWetlands/MapleSwamp")
+ var populations := {}
+ var capsules := false
+ for label: String in ["FernMossRootMounds","FernMossOnDeadwood"]:
+  var group := woods.get_node_or_null(NodePath(label))
+  var count := 0
+  if group:
+   for batch: MultiMeshInstance3D in group.get_children():
+    count += batch.multimesh.instance_count
+    var bounds := batch.multimesh.mesh.get_aabb()
+    capsules = capsules or bounds.end.y>.026
+  populations[label] = count
+ var bank_count: int = populations.FernMossRootMounds
+ var log_count: int = populations.FernMossOnDeadwood
+ var sightings: Array = map.field_guide.fixed_by_species.get("Delicate fern moss",[])
+ var on_support := true
+ for index in sightings.size():
+  var base: Vector3 = sightings[index].base
+  var point := Vector2(base.x,base.z)
+  on_support = on_support and base.y>.033 and Trails.cover(point)<.14
+  on_support = on_support and map.wildlife_habitats.region_at(point)==&"maple_swamp"
+  if index<bank_count:
+   var bed: Transform3D = expansion.terrain_pose(point)
+   on_support = on_support and absf(bed.origin.y-base.y)<.006
+   continue
+  var at := map.to_global(base)
+  var hit := map.ground_hit(at+Vector3.UP*.14,at.y-.061,1)
+  on_support = on_support and not hit.is_empty() and String(hit.collider.get_parent().name).begins_with("SwampDeadfall_")
+ _check(on_support and bank_count>=75 and log_count>=12,
+  "Delicate fern moss hugs raised soil and the bark of both swamp deadfalls")
+ var discoverable := false
+ if not sightings.is_empty():
+  var at: Vector3 = sightings[0].base+Vector3.UP*.013
+  discoverable = "Delicate fern moss" in map.field_guide.nearby(at,map.global_position,.08)
+ _check(capsules and discoverable and sightings.size()==bank_count+log_count,
+  "Delicate fern moss includes fertile shoots and an encounter in the Field Guide")
+
 func _wetland_boardwalk(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var walk := expansion.get_node_or_null(^"NorthernWoodland/WetlandBoardwalk")
@@ -5572,6 +5611,7 @@ func _run() -> void:
  _wetland_scenery(game.woodland)
  _swamp_snags(game.woodland)
  _swamp_fungi(game.woodland)
+ _swamp_fern_moss(game.woodland)
  _wetland_boardwalk(game.woodland)
  _wetland_water_detail(game.woodland)
  _fen_flowers(game.woodland)

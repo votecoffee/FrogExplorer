@@ -6,6 +6,8 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled photo | Photographer and source | License |
 | --- | --- | --- |
+| Delicate fern moss<br>`fern-moss-habit.jpg` | Fungus Guy · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Common_fern_moss_(St_Joseph_Twp).JPG), resized and re-encoded | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Delicate fern moss<br>`fern-moss-capsule.jpg` | Hermann Schachner · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Thuidium_delicatulum_(c,_144924-481523)_4197.JPG) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Bottlebrush grass<br>`bottlebrush-grass-habit.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477620.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Bottlebrush grass<br>`bottlebrush-grass-blade.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477660.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Bottlebrush grass<br>`bottlebrush-grass-spike.jpg` | Alex Abair · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Elymus_hystrix_530477663.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
