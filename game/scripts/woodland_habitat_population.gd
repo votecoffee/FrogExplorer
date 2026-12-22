@@ -1,6 +1,7 @@
 extends Node3D
 ## Woodland sites, plant beds and small patrols follow the actual terrain and water.
 const Plants = preload("res://scripts/woodland_plants.gd")
+const Vegetation = preload("res://scripts/woodland_vegetation.gd")
 const Habitats = preload("res://scripts/woodland_habitats.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Creek = preload("res://scripts/woodland_creek.gd")
@@ -113,6 +114,15 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector2(9.49,-43.2),Vector2(11.32,-39.42),Vector2(6.12,-44.52),Vector2(9.62,-45.52)]:
   _plant_plot([&"maple_swamp",Plants.CINNAMON_FERN,center,
    Vector2(.19,.16),Medium.BANK,Vector2(.06,.34),1],layout)
+ # These tall composites occupy damp swale and bank pockets beyond the tread.
+ for center: Vector2 in [Vector2(-1.496,6.14),Vector2(-.848,6.34),Vector2(-.2,6.34),
+  Vector2(.448,6.54),Vector2(-1.28,5.54),Vector2(-.632,5.54)]:
+  _plant_plot([&"pond_meadow",Plants.SPOTTED_JOE_PYE,center,
+   Vector2(.16,.11),Medium.DRY,Vector2(.021,.35),1],layout)
+ for center: Vector2 in [Vector2(21.2,-24.98),Vector2(19.93,-26.89),Vector2(28.63,-31.37),
+  Vector2(26.0,-35.99)]:
+  _plant_plot([&"woodland_marsh",Plants.SPOTTED_JOE_PYE,center,
+   Vector2(.86,.64),Medium.BANK,Vector2(.045,.32),5],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -300,6 +310,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .117
  elif species==Plants.PAINTED_TRILLIUM:
   separation = .275
+ elif species==Plants.SPOTTED_JOE_PYE:
+  separation = .51
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -325,6 +337,11 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    continue
   if species==Plants.PIPEWORT and cove_rock_footprints.any(func(rock: Rect2) -> bool: return rock.has_point(point)):
    continue
+  if species==Plants.SPOTTED_JOE_PYE:
+   if Trails.connector_distance(point)<.96 or Wetlands.path_distance(point)<.96:
+    continue
+   if region==&"pond_meadow" and Vegetation.swale_weight(point)<.54:
+    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
   var planting_origin := support.origin

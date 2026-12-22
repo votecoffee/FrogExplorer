@@ -17,7 +17,7 @@
   "pond_meadow": {
     "description": "A sunny grass-and-wildflower opening borders the pond. Dry rises grade into a damp swale, giving different plants room to grow.",
     "reference": "Western New York’s sunny old fields and wet-meadow edges.",
-    "plants": "Little bluestem, common milkweed, butterfly weed, New England aster, Virginia mountain mint and white turtlehead.",
+    "plants": "Little bluestem, common milkweed, butterfly weed, New England aster, Virginia mountain mint, white turtlehead and spotted Joe-Pye weed.",
     "insects": "Monarch butterflies, field crickets and common eastern bumble bees.",
     "tip": "Watch the flower heads in the sun and check the damp swale for white turtlehead."
   },
@@ -31,7 +31,7 @@
   "woodland_marsh": {
     "description": "Shallow open water alternates with emergent plants, muddy banks and a dense patch of tall stems. Sun reaches most of the basin.",
     "reference": "Freshwater emergent marshes like those at Iroquois National Wildlife Refuge.",
-    "plants": "Broadleaf cattail, softstem bulrush, marsh marigold, black chokeberry and northern blue flag.",
+    "plants": "Broadleaf cattail, softstem bulrush, marsh marigold, black chokeberry, northern blue flag and spotted Joe-Pye weed.",
     "animals": "Red-winged blackbirds at the reed bed.",
     "tip": "From the dry overlook, look for a singing male on a tall cattail."
   },

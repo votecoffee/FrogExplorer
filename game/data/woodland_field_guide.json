@@ -6663,6 +6663,63 @@
         }
       ]
     },
+    "Spotted Joe-Pye weed": {
+      "scientific_name": "Eutrochium maculatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "spotted-joe-pye-flower.jpg",
+          "text": "Branching clusters lift small groups of pink tubular florets to a broad, nearly flat crown.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Eutrochium_maculatum_var._maculatum_15-p.bot-eupat.macul-4.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "spotted-joe-pye-leaves.jpg",
+          "text": "Several narrow, toothed leaves meet the upright stem at each node.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Eutrochium_maculatum_var._maculatum_15-p.bot-eupat.macul-3.jpg",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "spotted-joe-pye-seed-heads.jpg",
+          "text": "The tall stems carry pale, tufted seed heads by autumn.",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Spotted_Joe-Pye_Weed_(Eutrochium_maculatum)_-_Kitchener,_Ontario_2026-10-07_(02).jpg",
+          "detail": "seed"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look in open wet meadows, marsh margins, and along damp shores. In Woodland it grows around the Pond Meadow swale and just above the water in Woodland Marsh."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for tall green stems with purple speckles and whorls of narrow, sharply toothed leaves. The branches at the top hold clusters of small mauve flower heads at nearly the same height."
+        },
+        {
+          "type": "text",
+          "title": "Flowers and seeds",
+          "text": "Each flower head contains many tiny tubes. Pale forked styles rise above the floret mouths. After flowering, fine bristles on the ripe fruits form downy seed heads."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Spotted Joe-Pye weed",
+          "url": "https://gobotany.nativeplanttrust.org/species/eutrochium/maculatum/"
+        },
+        {
+          "type": "link",
+          "title": "Wild Adirondacks · August bloom guide",
+          "url": "https://wildadirondacks.org/adirondack-bloom-guide-august.html"
+        }
+      ]
+    },
     "Spotted salamander": {
       "scientific_name": "Ambystoma maculatum",
       "content": [

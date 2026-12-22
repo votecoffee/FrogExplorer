@@ -56,6 +56,7 @@ uniform int arcuate_vein_pairs : hint_range(0, 5) = 0;
 uniform float leaf_gloss : hint_range(0.0, 1.0) = 0.0;
 uniform bool pitcher_veins = false;
 uniform int bog_evergreen = 0;
+uniform bool spotted_joe_pye = false;
 
 float water_mesh_wave(vec2 point) {
  // The lake's coarse PlaneMesh displaces its vertices, then interpolates inside each triangle.
@@ -1121,6 +1122,16 @@ void fragment() {
   }
   float rib = 1.0 - smoothstep(0.025, 0.078, abs(UV2.x - 0.5));
   tone = mix(tone, vec3(0.34, 0.19, 0.25), 0.78 * rib);
+ }
+ if (spotted_joe_pye && abs(UV2.y + 1.84) < 0.004) {
+  vec2 grid = UV * vec2(7.0, 66.0);
+  vec2 cell = floor(grid);
+  float seed = fract(sin(dot(cell, vec2(17.13, 69.53))) * 13571.93);
+  vec2 center = 0.5 + 0.16 * vec2(sin(seed * 71.3), cos(seed * 49.7));
+  float spot = length((fract(grid) - center) * vec2(1.20, 0.88));
+  float size = mix(0.12, 0.27, seed);
+  float blotch = 1.0 - smoothstep(size - 0.037, size + min(0.15, fwidth(spot)), spot);
+  tone = mix(tone, vec3(0.34, 0.13, 0.23), blotch * 0.86);
  }
  bool pitcher_water = pitcher_veins && abs(UV2.y + 1.34) < 0.004;
  if (pitcher_water) {

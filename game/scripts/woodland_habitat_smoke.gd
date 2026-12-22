@@ -3100,6 +3100,49 @@ func _cinnamon_fern(map: WoodlandWorld) -> void:
  _check(on_banks and crowns==13 and subjects.size()==crowns and instanced==crowns and forms,
   "Maple Swamp cinnamon fern crowns sit on damp soil and spawn mature and spring forms with guide sightings")
 
+func _spotted_joe_pye(map: WoodlandWorld) -> void:
+ const JoePye = preload("res://scripts/woodland_spotted_joe_pye.gd")
+ const Vegetation = preload("res://scripts/woodland_vegetation.gd")
+ var population := map.habitat_population
+ var planted := {}
+ var rooted := true
+ for bed in population.plant_beds:
+  if bed.species!=Plants.SPOTTED_JOE_PYE:
+   continue
+  var region: StringName = bed.region
+  planted[region] = int(planted.get(region,0))+bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(at,region,bed.medium,bed.band)
+   rooted = rooted and absf(soil.origin.y-pose.origin.y)<.018
+   rooted = rooted and Trails.connector_distance(at)>.95
+   if region==&"pond_meadow":
+    rooted = rooted and Vegetation.swale_weight(at)>=.539
+ var subjects: Array = map.field_guide.fixed_by_species.get("Spotted Joe-Pye weed",[])
+ var instanced := 0
+ var detailed := true
+ for region in ["pond_meadow","woodland_marsh"]:
+  var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds").get_node_or_null(NodePath(region))
+  for variant in 3:
+   var label := String(Plants.SPOTTED_JOE_PYE) if variant==0 else "%s_%d"%[Plants.SPOTTED_JOE_PYE,variant+1]
+   var batch := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D if group else null
+   if not batch:
+    detailed = false
+    continue
+   instanced += batch.multimesh.instance_count
+   var mesh: Mesh = batch.multimesh.mesh
+   var material := mesh.surface_get_material(0) as ShaderMaterial
+   var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+   detailed = detailed and material.get_shader_parameter("spotted_joe_pye")
+   detailed = detailed and tags.has(Vector2(.5,JoePye.STEM_UV))
+   detailed = detailed and tags.has(Vector2(.5,JoePye.BLOOM_UV))==(variant<2)
+   detailed = detailed and tags.has(Vector2(.5,JoePye.SEED_UV))==(variant==2)
+   var size := mesh.get_aabb().size
+   detailed = detailed and size.y>1.06 and maxf(size.x,size.z)>.30
+ _check(rooted and detailed and planted.size()==2 and instanced==subjects.size()
+  and instanced==int(planted.get(&"pond_meadow",0))+int(planted.get(&"woodland_marsh",0)),
+  "Spotted Joe-Pye weed follows damp swale and bank terrain and has discoverable spotted, flowering, and fruiting forms")
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -4678,6 +4721,7 @@ func _run() -> void:
  root.add_child(game)
  await process_frame
  _habitat_population(game.woodland)
+ _spotted_joe_pye(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame
