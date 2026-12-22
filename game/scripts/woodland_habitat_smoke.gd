@@ -3291,6 +3291,55 @@ func _boneset(map: WoodlandWorld) -> void:
   and subjects.size()==rendered,"Common boneset is discoverable in the damp swale and on rooted marsh shelves (%d plants)"%rendered)
  _check(forms,"Boneset has joined leaf collars, white disk flowers, and tufted dry fruits")
 
+func _prairie_dropseed(map: WoodlandWorld) -> void:
+ const Dropseed = preload("res://scripts/woodland_prairie_dropseed.gd")
+ const Population = WoodlandWorld.HabitatPopulation
+ var population := map.habitat_population
+ var planted := 0
+ var beds := 0
+ var rooted := true
+ for bed in population.plant_beds:
+  if bed.species!=Plants.PRAIRIE_DROPSEED:
+   continue
+  beds += 1
+  planted += bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(point,Landforms.OAK_OPENING,Population.Medium.DRY,bed.band)
+   rooted = rooted and bed.region==Landforms.OAK_OPENING and bed.medium==Population.Medium.DRY
+   rooted = rooted and absf(pose.origin.y-soil.origin.y)<.017 and Landforms.trail_cover(point)<=.12
+   rooted = rooted and Trails.connector_distance(point)>=1.10
+ var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds/oak_opening")
+ var subjects: Array = map.field_guide.fixed_by_species.get("Prairie dropseed",[])
+ var rendered := 0
+ var forms := true
+ for variant in 3:
+  var label := String(Plants.PRAIRIE_DROPSEED) if variant==0 else "%s_%d"%[Plants.PRAIRIE_DROPSEED,variant+1]
+  var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   forms = false
+   continue
+  rendered += stand.multimesh.instance_count
+  var mesh := stand.multimesh.mesh
+  var arrays := mesh.surface_get_arrays(0)
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var outside_blades := 0
+  var raised_branches := 0
+  for index in tags.size():
+   var mark := tags[index].y
+   var vertex := vertices[index]
+   if mark>=0.0 and vertex.y<.29 and Vector2(vertex.x,vertex.z).length_squared()>.22*.22:
+    outside_blades += 1
+   elif is_equal_approx(mark,Dropseed.PANICLE_UV) and vertex.y>.44:
+    raised_branches += 1
+  forms = forms and outside_blades>100 and raised_branches>100
+  forms = forms and tags.has(Vector2(.5,Dropseed.SPIKELET_UV))
+  forms = forms and tags.has(Vector2(.5,Dropseed.FRUIT_UV))==(variant==2)
+ _check(rooted and beds==4 and planted==20 and rendered==planted and subjects.size()==planted,
+  "Oak Opening has twenty discoverable prairie dropseed clumps rooted away from the trail")
+ _check(forms,"Prairie dropseed has low arching blades, raised branched panicles, and separate ripe fruits")
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -4873,6 +4922,7 @@ func _run() -> void:
  _buttonbush(game.woodland)
  _wild_bergamot(game.woodland)
  _boneset(game.woodland)
+ _prairie_dropseed(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame

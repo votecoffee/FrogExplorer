@@ -236,9 +236,9 @@
     turn copper-red in fall, and the stems persist into winter.
   - **Bottlebrush grass** (*Elymus hystrix*) is a 1–4 ft cool-season
     bunchgrass with airy seed heads for partly shaded edges and clay or rocky soil.
-  - **Northern prairie dropseed** (*Sporobolus heterolepis*) forms fine
-    1–3 ft clumps on dry sunny ground, with fragrant flower heads and golden
-    fall foliage. [Wisconsin Extension](https://hort.extension.wisc.edu/articles/prairie-dropseed-sporobolus-heterolepis/)
+- [x] Plant northern prairie dropseed (*Sporobolus heterolepis*) in small
+  groups in the sunny Oak Opening. Include fine arching blades, open panicles
+  and golden autumn foliage. [Wisconsin Extension](https://hort.extension.wisc.edu/articles/prairie-dropseed-sporobolus-heterolepis/)
 - [x] Plant wild bergamot (*Monarda fistulosa*) on sunny ground above the
   Pond Meadow swale. The meadow has lavender blooms, dry seed heads, and a
   bumble bee that visits bergamot and New England aster.

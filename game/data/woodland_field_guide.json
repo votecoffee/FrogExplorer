@@ -5745,6 +5745,86 @@
         }
       ]
     },
+    "Prairie dropseed": {
+      "scientific_name": "Sporobolus heterolepis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "prairie-dropseed-habit.jpg",
+          "text": "Rounded fountains of fine blades turning yellow and bronze in an Illinois prairie.",
+          "credit": "cassi saari",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Sporobolus_heterolepis_at_Bell_Bowl_Prairie.jpg",
+          "detail": "habit"
+        },
+        {
+          "type": "photo",
+          "file": "prairie-dropseed-rocky-habit.jpg",
+          "text": "A clump on rocky ground shows the swept-back leaves underneath the open seed stems.",
+          "credit": "Krzysztof Ziarnek, Kenraiz",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Sporobolus_heterolepis_kz3.jpg",
+          "detail": "habitat"
+        },
+        {
+          "type": "photo",
+          "file": "prairie-dropseed-blade.jpg",
+          "text": "Even the relatively broad blades are only a few millimeters across. Look for edges that often roll inward.",
+          "credit": "Joey Santore",
+          "license": "CC BY 4.0 · resized",
+          "url": "https://www.inaturalist.org/photos/96663226",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "prairie-dropseed-panicle.jpg",
+          "text": "The panicle has an open outline, with small spikelets spaced along fine branching stalks.",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://www.inaturalist.org/photos/80116947",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "prairie-dropseed-fruit.jpg",
+          "text": "This close-up shows narrow, unequal glumes and the rounded fruits inside the open spikelets.",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://www.inaturalist.org/photos/80116612",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Prairie dropseed is native to New York and occurs locally in the Finger Lakes region. It grows in open, sunny grasslands and well-drained rocky sites. In Woodland, look for a few groups in the sunny interior of Oak Opening."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The grass grows from a tight, rounded base. Fine leaves arch back toward the ground and turn gold to bronze in autumn. Slender stems carry airy panicles above the leaves in late summer."
+        },
+        {
+          "type": "text",
+          "title": "Seeds",
+          "text": "Each small spikelet contains a single floret. The round, smooth, one-seeded fruits fall from their hulls as they mature and provide food for seed-eating birds."
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Regional native plants",
+          "url": "https://flnps.org/blossom-garden-plant-list-july-2023"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Prairie dropseed identification",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/prairie-dropseed"
+        },
+        {
+          "type": "link",
+          "title": "Wisconsin Extension · Prairie dropseed",
+          "url": "https://hort.extension.wisc.edu/articles/prairie-dropseed-sporobolus-heterolepis/"
+        }
+      ]
+    },
     "Purple pitcher plant": {
       "scientific_name": "Sarracenia purpurea",
       "content": [

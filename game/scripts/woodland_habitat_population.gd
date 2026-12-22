@@ -140,6 +140,11 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  for center: Vector2 in [Vector2(19.80,-25.50),Vector2(28.00,-35.70),Vector2(29.20,-29.10)]:
   _plant_plot([&"woodland_marsh",Plants.BONESET,center,
    Vector2(.73,.66),Medium.BANK,Vector2(.032,.25),4],layout)
+ # Dropseed is scattered across the sunny interior between the mature oaks.
+ for center: Vector2 in [Vector2(-58.9,78.5),Vector2(-62.1,74.9),
+  Vector2(-48.1,78.2),Vector2(-56.9,83.2)]:
+  _plant_plot([Landforms.OAK_OPENING,Plants.PRAIRIE_DROPSEED,center,
+   Vector2(1.28,.87),Medium.DRY,Vector2(.30,5.70),5],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -333,6 +338,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = 1.03
  elif species in [Plants.WILD_BERGAMOT,Plants.BONESET]:
   separation = .39
+ elif species==Plants.PRAIRIE_DROPSEED:
+  separation = .58
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -366,6 +373,9 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   if species==Plants.WILD_BERGAMOT and Vegetation.swale_weight(point)>.32:
    continue
   if species==Plants.BONESET and region==&"pond_meadow" and Vegetation.swale_weight(point)<.43:
+   continue
+  if species==Plants.PRAIRIE_DROPSEED and (Landforms.trail_cover(point)>.12
+   or Trails.connector_distance(point)<1.10):
    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
