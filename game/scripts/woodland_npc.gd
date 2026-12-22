@@ -907,6 +907,12 @@ func _pose(delta: float) -> void:
       warning = Vector2(.64*float(reaction_time>0.0),float(coat.get_shader_parameter(&"call_lift")))
      var lookout_age := _groundhog_lookout_age(delta,can_feed) if forager.lookout else -1.
      if lookout_age>=0.:forage = 0.
+     if forager.bear_stand:
+      var stand_age := _bear_stand_age(delta,can_feed)
+      forager.bear_stand.sample(delta,stand_age)
+      if forager.bear_stand.posture.x>0.:
+       forage = 0.
+       if stand_age>=0.:activity = &"sniffing"
      var quill_warning := mammal_voice.call_age if forager.quills and mammal_voice.playing and activity==&"alert" else -1.
      forager.sample(delta,travel_step,supported,0. if forager.raccoon else forage,forage if forager.raccoon else 0.,
       warning,Vector2(0.,-1.),Vector2.ZERO,lookout_age,-1.,quill_warning)
@@ -1142,6 +1148,16 @@ func _groundhog_lookout_age(delta: float, calm: bool) -> float:
  var forage_left := forage_until-seconds
  if seconds>=groundhog_next_lookout and rest>duration and forage_left>duration:
   groundhog_next_lookout = seconds+random.randf_range(12.,21.)
+  return 0.
+ return -1.
+
+
+func _bear_stand_age(delta: float, calm: bool) -> float:
+ if not calm or not supported or not body.is_visible_in_tree():return -1.
+ var stand := forager.bear_stand
+ if stand.age>=0.:return stand.age+delta
+ if seconds>=stand.next_stand and rest>Models.ForagerMotion.BearStand.TIME:
+  stand.next_stand = seconds+random.randf_range(17.,26.)
   return 0.
  return -1.
 

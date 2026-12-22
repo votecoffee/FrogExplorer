@@ -144,11 +144,12 @@ then shakes the loose dust from its feathers. [Stanford Birds on dust bathing](h
 
 The American black bear rolls its weight over the broad soles of the
 original model, with a soft impact for each paw. **Y / F** lowers its
-muzzle to the berries and plays short chewing sounds. **B / G** lifts the
-nose to sniff. The muzzle accents on **A / V** follow its two audible
-huffs. Resident bears pause to feed and interrupt feeding when disturbed.
+muzzle to the berries and plays short chewing sounds. Stop on land and
+press **B / G** to rise onto the hind feet and take two sniffs before
+setting the forepaws down. The muzzle accents on **A / V** follow its two
+audible huffs. Resident bears can rise to sample the air during pauses.
 See [Maryland DNR on bear feet](https://dnr.maryland.gov/wildlife/documents/bear_curriculum_guide.pdf#page=18)
-and [National Park Service on bear diet and scent](https://www.nps.gov/articles/000/american-black-bear.htm).
+and [Florida Fish and Wildlife on bear behavior](https://myfwc.com/wildlifehabitats/wildlife/bear/facts/behavior/).
 
 The North American beaver uses the paws, incisors and broad tail of its
 original model. **Y / F** holds and rolls a branch against the incisors.

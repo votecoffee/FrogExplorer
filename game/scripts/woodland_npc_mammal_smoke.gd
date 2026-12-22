@@ -444,6 +444,30 @@ func _check_bear(stage: Node3D) -> void:
   "black bear interrupts feeding and huffs from its moving muzzle as it retreats")
 
 
+func _check_bear_stand(stage: Node3D) -> void:
+ var actor := _create(stage,"black-bear")
+ _advance(actor,4)
+ actor.rest = 3.4
+ actor.forage_until = actor.seconds+3.4
+ actor.forager.bear_stand.next_stand = 0.
+ var stay: Vector3 = actor.body.position
+ var stand = actor.forager.bear_stand
+ var stood := false
+ var sniffed := false
+ for tick in 53:
+  _advance(actor,1)
+  stood = stood or (actor.activity==&"sniffing" and stand.posture.x>1.25 and actor.forager.forage<.02)
+  if stand.contact>=0 and stand.contact<2:
+   var nose: Vector3 = actor.forager.bear_muzzle()
+   sniffed = sniffed or (stand.voice.playing and stand.voice.position.distance_to(nose)<.002)
+ _check(stood and sniffed and stay.is_equal_approx(actor.body.position),
+  "black bear rises and sounds its nose during an existing resident pause")
+ _near(actor)
+ _advance(actor,12)
+ _check(stand.age<0. and stand.posture.is_zero_approx() and not stand.voice.playing and actor.activity!=&"sniffing",
+  "black bear comes down from the stance when disturbed")
+
+
 func _check_forager_pause(stage: Node3D, source: String) -> void:
  var actor := _create(stage,source)
  _advance(actor,1)
@@ -871,7 +895,9 @@ func _run() -> void:
      _check_otter(npc)
     _:
      _check_alarm(npc)
-  if source=="black-bear":_check_bear(stage)
+  if source=="black-bear":
+   _check_bear(stage)
+   _check_bear_stand(stage)
   if source=="raccoon":_check_forager_pause(stage,source)
   if source==SkunkGrubbing.SOURCE:_check_skunk_dig(stage,source)
   if source=="raccoon":_check_raccoon_shallows(stage)

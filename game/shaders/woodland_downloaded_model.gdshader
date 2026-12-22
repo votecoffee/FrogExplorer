@@ -229,6 +229,7 @@ uniform vec3 mouse_neck;
 uniform vec2 mouse_arm_root;
 uniform bool bear_fit;
 uniform vec3 bear_pose;
+uniform vec4 bear_stand;
 uniform vec4 forager_front;
 uniform vec4 forager_rear;
 uniform vec4 forager_neck;
@@ -1350,6 +1351,39 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz,glance+sweep);
   TANGENT.xz = rotated(TANGENT.xz,glance+sweep);
   BINORMAL.xz = rotated(BINORMAL.xz,glance+sweep);
+  if (bear_fit && bear_stand.x > 0.0) {
+   // Keep the hind soles on their source contacts while the upper haunch follows the pelvis.
+   vec2 pelvis = vec2(0.050,-0.573);
+   vec2 shoulder = vec2(0.222,0.273);
+   vec2 head_hinge = vec2(0.241,0.497);
+   float rise = bear_stand.x/1.31;
+   vec2 shift = vec2(0.109,-0.038)*rise;
+   float torso = max(smoothstep(-0.547,-0.167,source_position.y),smoothstep(-0.370,-0.020,source_position.z));
+   float arm = (1.0-smoothstep(-0.277,0.222,source_position.y))*
+    smoothstep(-0.045,0.216,source_position.z)*smoothstep(0.10,0.21,abs(source_position.x));
+   // Let the heavy paws hang from the wrists as the forearms fold.
+   float wrist_weight = arm*(1.0-smoothstep(-0.628,-0.492,source_position.y));
+   float wrist_roll = 1.06*rise*wrist_weight;
+   vec2 wrist = vec2(-0.583,0.331);
+   VERTEX.yz = rotated(VERTEX.yz-wrist,wrist_roll)+wrist;
+   float fold_arm = bear_stand.y*arm;
+   VERTEX.yz = rotated(VERTEX.yz-shoulder,fold_arm)+shoulder;
+   VERTEX.x += sign(source_position.x)*0.025*arm*rise;
+   float rear = -bear_stand.x*torso;
+   VERTEX.yz = rotated(VERTEX.yz-pelvis,rear)+pelvis+shift*torso;
+   float skull = smoothstep(0.36,0.67,source_position.z+0.28*(source_position.y-0.28));
+   vec2 raised_hinge = rotated(head_hinge-pelvis,-bear_stand.x)+pelvis+shift;
+   float level = bear_stand.z*skull;
+   float watch = bear_stand.w*skull;
+   VERTEX.yz = rotated(VERTEX.yz-raised_hinge,level)+raised_hinge;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,raised_hinge.y),watch)+vec2(0.0,raised_hinge.y);
+   NORMAL.yz = rotated(NORMAL.yz,wrist_roll+fold_arm+rear+level);
+   TANGENT.yz = rotated(TANGENT.yz,wrist_roll+fold_arm+rear+level);
+   BINORMAL.yz = rotated(BINORMAL.yz,wrist_roll+fold_arm+rear+level);
+   NORMAL.xz = rotated(NORMAL.xz,watch);
+   TANGENT.xz = rotated(TANGENT.xz,watch);
+   BINORMAL.xz = rotated(BINORMAL.xz,watch);
+  }
   if (rodent_form==1 && groundhog_sit>0.0) {
    vec3 upright = CUSTOM0.xyz;
    vec3 up_normal = CUSTOM1.xyz;

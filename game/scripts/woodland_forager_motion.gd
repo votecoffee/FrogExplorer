@@ -6,6 +6,7 @@ const Quills := preload("res://scripts/woodland_porcupine_quills.gd")
 const RaccoonProbe := preload("res://scripts/woodland_raccoon_probe.gd")
 const SkunkGrubbing := preload("res://scripts/woodland_skunk_grubbing.gd")
 const GroundhogLookout := preload("res://scripts/woodland_groundhog_lookout.gd")
+const BearStand := preload("res://scripts/woodland_bear_stand.gd")
 const GROUNDHOG := 1
 const PORCUPINE := 2
 const BEAR := "black-bear"
@@ -73,6 +74,7 @@ var forage := 0.
 var warning := 0.
 var rodent := 0
 var bear := false
+var bear_stand: BearStand
 var bear_pose := Vector3.ZERO
 var sit := 0.
 var quill_power := 0.
@@ -118,6 +120,9 @@ func bind(model: MeshInstance3D, source: String) -> void:
   quills = Quills.new()
   quills.bind(model,fit.tail)
  if leaf_step==null:leaf_step = FootAudio._footfall(false)
+ if bear:
+  bear_stand = BearStand.new()
+  bear_stand.bind(model,Vector3(0.,floor_y,fit.fore.y),leaf_step)
  voice = AudioStreamPlayer3D.new()
  voice.name = "ForagerPawContact"
  voice.stream = leaf_step
@@ -244,15 +249,14 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
   tail = Vector2(.18*quill_power+.30*quills.guard+.052*sway,quills.sweep+.075*sway)
   quills.pose(quill_power,chest,tail)
  if bear:
-  var sniff := gesture*stationary
   var huff := alert.y
   chest.x -= .233*forage+.052*huff
-  chest.x += .035*sniff
-  head = Vector2(.78*forage-.34*sniff+.18*huff-.16*warning-.16*float(swim.y>=0.),
-   .064*sway+.33*sniff*sin(clock*4.7))
+  head = Vector2(.78*forage+.18*huff-.16*warning-.16*float(swim.y>=0.),.064*sway)
   tail = Vector2.ZERO
   bear_pose = Vector3(.043*sway,.272*forage,.72*huff+.48*forage*pow(sin(PI*rhythm),2.))
   coat.set_shader_parameter(&"bear_pose",bear_pose)
+  coat.set_shader_parameter(&"bear_stand",bear_stand.posture)
+  bear_stand.sound_at(bear_muzzle())
  if rodent!=0 or bear:
   var opening := forage*(1.-sit)*pow(sin(PI*rhythm),2.)
   coat.set_shader_parameter(&"forager_chew",opening)
@@ -274,7 +278,8 @@ func bear_muzzle() -> Vector3:
  var hinge := Vector2(landmark.x,landmark.y)
  var plane := (Vector2(nose.y+chest.x,nose.z)-hinge).rotated(head.x)+hinge
  var yaw := Vector2(bear_pose.x,plane.y-hinge.y).rotated(head.y)
- return Vector3(yaw.x,plane.x-bear_pose.y,yaw.y+hinge.y)
+ var point := Vector3(yaw.x,plane.x-bear_pose.y,yaw.y+hinge.y)
+ return bear_stand.muzzle_at(point) if bear_stand else point
 
 
 func paw_at(foot: int) -> Vector3:

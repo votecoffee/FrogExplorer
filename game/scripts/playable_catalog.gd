@@ -35,7 +35,7 @@ const LAND := {
  "striped-skunk":[1.0,"Hiss","Dig for grubs","Stamp forefeet"],
  "bobcat":[1.63,"Growl","Sniff","Stalk"],
  "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
- "black-bear":[1.42,"Huff","Eat berries","Sniff the wind"],
+ "black-bear":[1.42,"Huff","Eat berries","Stand and sniff"],
  "red-fox":[1.72,"Bark","Sniff","Listen for prey"],
  "wild-coyote":[1.81,"Yip","Sniff","Listen"],
  "wolf":[1.86,"Howl","Sniff","Scent the air"],
@@ -153,6 +153,7 @@ static func entries() -> Array:
     controls.gestures[0][1] = Models.ForagerMotion.RaccoonProbe.SEARCH_TIME
    if id=="groundhog":controls.gestures[0][1] = Models.ForagerMotion.GroundhogLookout.TIME
    if id==Models.ForagerMotion.Quills.SOURCE:controls.gestures[0][1] = Models.ForagerMotion.Quills.TIME
+   if id==Models.ForagerMotion.BEAR:controls.gestures[0][1] = Models.ForagerMotion.BearStand.TIME
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
    if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
    if id==Models.GroundBirdMotion.CARDINAL:controls.gestures[0][1] = Models.GroundBirdMotion.CardinalDisplay.TIME

@@ -96,6 +96,7 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.forager:
   var paws := avatar.imported.forager
   result.append_array([paws.reach,paws.lift,paws.tail,paws.head,paws.sit,paws.quill_power,paws.bear_pose])
+  if paws.bear_stand:result.append(paws.bear_stand.posture)
  if avatar.imported and avatar.imported.falcon:
   var falcon := avatar.imported.falcon
   result.append_array([falcon.pose,falcon.body,falcon.foot,falcon.morsel.visible])
@@ -734,11 +735,32 @@ func check_bear_pose(avatar: Wildlife) -> void:
   if gait.chewing:bites+=1
  expect(bites>=2 and gait.chew_sound.playing and gait.lift.is_zero_approx()
    and gait.bear_muzzle().y<gait.floor_y+.165,"bear lowers its muzzle to berries with planted paws and sounds each bite")
- var sweep := 0.
- for tick in 44:
-  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.61)
-  sweep = maxf(sweep,absf(gait.head.y))
- expect(gait.head.x<-.19 and sweep>.22 and gait.bear_muzzle().y>.32,"bear lifts its nose and samples the air")
+ var stand := gait.bear_stand
+ var duration := gait.BearStand.TIME
+ var cues := PackedInt32Array()
+ var peak := -INF
+ var left := 0.
+ var right := 0.
+ var planted := true
+ var positioned := true
+ for tick in 149:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-tick*.016)
+  peak = maxf(peak,gait.bear_muzzle().y)
+  left = minf(left,stand.posture.w)
+  right = maxf(right,stand.posture.w)
+  planted = planted and is_zero_approx(gait.lift.z) and is_zero_approx(gait.lift.w)
+  if stand.contact>=0:
+   cues.append(stand.contact)
+   var where: Vector3 = gait.bear_muzzle() if stand.contact<2 else stand.fore_sole
+   positioned = positioned and stand.voice.playing and stand.voice.position.distance_to(where)<.002
+ expect(cues==PackedInt32Array([0,1,2]) and peak>1.35 and left<-.33 and right>.37 and planted and positioned,
+  "bear rises over its planted hind paws, sniffs to either side and sounds its forepaws returning")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-1.02)
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Display",duration-1.04)
+ for tick in 18:avatar.animate(.016,Vector3.FORWARD,"LAND",false,"",0.)
+ expect(stand.age<0. and stand.posture.is_zero_approx() and not stand.voice.playing,
+  "moving interrupts the bear's scent check and brings its forepaws down")
  var call_time := avatar.imported.sound_duration
  var breaths := PackedFloat32Array()
  for age: float in [.09,.247,.385]:

@@ -775,6 +775,10 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   if forager.lookout:
    var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.14
    lookout_age = forager.lookout.player_age(action=="Wildlife_Display" and left>0.,ready,left)
+  if forager.bear_stand:
+   var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.14
+   var stand_age := forager.bear_stand.player_age(action=="Wildlife_Display" and left>0.,ready,left)
+   forager.bear_stand.sample(delta,stand_age)
   var quill_age := -1.
   if forager.quills:
    var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.19
