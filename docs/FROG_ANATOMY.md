@@ -509,6 +509,20 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `cd9270cf`.
 python scripts/frogs/refine_red_eye_chin.py INPUT_GLB OUTPUT_GLB
 ```
 
+The nostril pass brings the two openings closer to the center of the
+snout. The skin around each opening rises into a clearer rim while the
+center stays recessed. The original pigment follows the moved mesh.
+
+[Marco Anfossi's head-on photograph from Costa Rica](https://www.nationalgeographic.com/photo-of-the-day/photo/costa-rica-tree-frog) ·
+[Matt Brown's elevated front view at Braulio Carrillo](https://www.flickr.com/photos/38376251@N07/54755270400) ·
+[Anthony Baloyes's close profile from Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `2eb83ea6`.
+
+```text
+python scripts/frogs/refine_red_eye_nares.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
