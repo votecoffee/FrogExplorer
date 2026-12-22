@@ -6,7 +6,7 @@ FrogExplorer is a Godot game about exploring ponds, forests, and real-world maps
 
 **[Download for Windows x64](https://github.com/votecoffee/FrogExplorer/releases/latest/download/FrogExplorer-windows-x64.zip)** · [Release notes and checksum](https://github.com/votecoffee/FrogExplorer/releases/latest)
 
-![A red-eyed tree frog on a lily pad in FrogExplorer](docs/images/frogexplorer-windows.jpg)
+![Red-eyed tree frog on the bank of Vernal Pond in FrogExplorer](docs/images/frogexplorer-windows.jpg)
 
 ## Install
 
@@ -46,6 +46,10 @@ Choose activities from **Places**. They stay out of random travel.
 | [Cloudring Course](docs/PLACES.md#cloudring-course) | Fly through eight rings as a bird or with a balloon |
 | [Lily Code Garden](docs/PLACES.md#lily-code-garden) | Program Pondbot in Python to water and harvest |
 | [Echo Valley](docs/PLACES.md#echo-valley) | Phonics, Spelling Bee, stories, and listening practice |
+
+[![Cattails and shallow water in Woodland Marsh](docs/images/woodland-marsh.jpg)](https://github.com/votecoffee/FrogExplorer/raw/refs/heads/main/docs/media/woodland-pond.mp4)
+
+[Watch the 20-second Woodland Pond tour (MP4)](docs/media/woodland-pond.mp4) for views of Vernal Pond, Woodland Marsh, Woodland Lake, and Genesee Gorge.
 
 ### Included cities and landmarks
 
