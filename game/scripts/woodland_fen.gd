@@ -4,6 +4,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const Cinquefoil = preload("res://scripts/woodland_cinquefoil.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -28,6 +29,11 @@ const DEPTH_RANGE := .38
 const SHOWY_SLIPPER_BANK := Vector2(.065,.245)
 const RAMS_HEAD_BANK := Vector2(.095,.355)
 const RAMS_HEAD_TRUNK_CLEARANCE := .36
+const CINQUEFOIL_BANK := Vector2(.075,.315)
+const CINQUEFOIL_SITES := [
+ Vector2(3.03,-23.74),Vector2(2.81,-28.61),Vector2(-.99,-24.11),
+ Vector2(-4.63,-22.51),Vector2(-8.93,-22.95),Vector2(-10.26,-29.64)
+]
 const CEDAR_BLOOM_BEDS := {
  Plants.RAMS_HEAD_SLIPPER:[
   Vector4(1.60,-31.80,.48,3),Vector4(-1.96,-32.67,.59,3),Vector4(-2.27,-35.09,.59,3)
@@ -298,6 +304,7 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
   stand.append(Plants.planting_pose(bed,seed.randf_range(0.0,TAU),size,.012))
  _plant_bloom_beds(groups[0])
  _plant_bloom_beds(groups[1],CEDARS)
+ _cinquefoil(marl,groups[0])
  var leaves := Plants.material()
  for i in groups.size():
   var group: Node3D = marl if i==0 else woods
@@ -311,6 +318,51 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
       turtlehead_leaves.append(PackedVector3Array([pose*host[0],pose*host[1],pose*host[2]]))
      for head in nectar:
       mint_nectar.append(pose*head)
+
+func _cinquefoil(marl: Node3D, floor_plants: Dictionary) -> void:
+ var seed := RandomNumberGenerator.new()
+ seed.seed = 213059
+ var flowers: Array[Vector2] = []
+ for species: StringName in floor_plants:
+  if species in [Plants.SEDGE,Plants.CRAWES_SEDGE]:
+   continue
+  for pose: Transform3D in floor_plants[species]:
+   flowers.append(Vector2(pose.origin.x,pose.origin.z))
+ var rooted: Array[Vector2] = []
+ var forms := [[],[],[]]
+ for site: Vector2 in CINQUEFOIL_SITES:
+  var phase := seed.randf_range(0,TAU)
+  var count := 0
+  for attempt in 94:
+   var spread := Vector2.from_angle(phase+attempt*2.399963)*1.23*sqrt(float(attempt)/94.0)
+   var point := site+spread
+   if not habitat_contains(point,MARL) or trail_cover(point)>.015:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   var above := foot.origin.y-grade(point.y)
+   if above<CINQUEFOIL_BANK.x or above>CINQUEFOIL_BANK.y or foot.basis.y.y<.91:
+    continue
+   if flowers.any(func(other: Vector2) -> bool: return other.distance_squared_to(point)<.44*.44):
+    continue
+   if rooted.any(func(other: Vector2) -> bool: return other.distance_squared_to(point)<.69*.69):
+    continue
+   var size := seed.randf_range(.79,1.22)
+   var pose := Plants.planting_pose(foot,seed.randf_range(0,TAU),size,.008)
+   forms[rooted.size()%forms.size()].append(pose)
+   rooted.append(point)
+   count += 1
+   if count==2:
+    break
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.roughness = .88
+ for variant in forms.size():
+  if forms[variant].is_empty():
+   continue
+  var label := Cinquefoil.SPECIES if variant==0 else StringName("%s_%d"%[Cinquefoil.SPECIES,variant+1])
+  batch_at.call(marl,label,Cinquefoil.shrub(variant,skin),forms[variant],Cinquefoil.SPECIES)
 
 
 func _plant_bloom_beds(floor_plants: Dictionary, habitat: StringName = MARL) -> void:

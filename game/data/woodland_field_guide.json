@@ -6608,6 +6608,86 @@
         }
       ]
     },
+    "Shrubby cinquefoil": {
+      "scientific_name": "Dasiphora fruticosa",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "habitat",
+          "file": "shrubby-cinquefoil-habitat.jpg",
+          "text": "A low wild shrub in flower among grasses. The yellow flowers are scattered along the ends of the branches.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dasiphora_fruticosa_15-p.bot-poten.fruti-17.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "bark",
+          "file": "shrubby-cinquefoil-bark.jpg",
+          "text": "The woody base has several stems. Older bark peels in narrow strips and the newest leafy shoots are much finer.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dasiphora_fruticosa_15-p.bot-poten.fruti-15.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "leaflets",
+          "file": "shrubby-cinquefoil-leaflets.jpg",
+          "text": "Upper and lower surfaces of compound leaves. Each leaf has five smooth-edged leaflets, with pale silky hairs underneath.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dasiphora_fruticosa_15-p.bot-poten.fruti-05.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "shrubby-cinquefoil-flower.jpg",
+          "text": "The underside of a flower shows five rounded yellow petals and two alternating rings of pointed green parts beneath them.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Dasiphora_fruticosa_15-p.bot-poten.fruti-07.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "shrubby-cinquefoil-fruit.jpg",
+          "text": "The persistent brown calyx opens around a head of fine-haired achenes. Each achene is a dry, single-seeded fruit.",
+          "credit": "Wildfeuer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2007-04-07Potentilla_fruticosa07.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Shrubby cinquefoil grows in sunny, lime-rich wetlands, wet rocky shores and seeps. A vegetation survey of Bergen Swamp in Genesee County recorded it in scattered clumps on raised marl. In Woodland, look for it above the Marl Fen seep between open sedge patches."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Several slender woody stems grow from the base. Older stems have reddish-brown bark that shreds in narrow strips. Each compound leaf usually has five narrow, smooth-edged leaflets with paler, silky undersides."
+        },
+        {
+          "type": "text",
+          "title": "Flowers and fruits",
+          "text": "Rounded yellow petals surround a crowded group of stamens. Look beneath a flower for five broad sepals alternating with five narrow bracts. After the petals fall, the brown flower base opens around many tiny hairy fruits called achenes."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Leaves and flowers",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=242316895"
+        },
+        {
+          "type": "link",
+          "title": "Rochester Academy of Science · Vegetation of Bergen Swamp",
+          "url": "https://www.libraryweb.org/~digitized/serials/roch_academy_of_science/v9.pdf#page=108"
+        },
+        {
+          "type": "link",
+          "title": "USGS · Marl fen plant community",
+          "url": "https://data.usgs.gov/usnvc-explorer/unitDetails/689410"
+        }
+      ]
+    },
     "Bog clubmoss": {
       "scientific_name": "Lycopodiella inundata",
       "content": [

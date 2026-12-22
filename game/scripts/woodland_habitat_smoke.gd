@@ -4003,6 +4003,45 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _fen_cinquefoil(map: WoodlandWorld) -> void:
+ const Shrub = Fen.Cinquefoil
+ const TITLE := "Shrubby cinquefoil"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var marl := expansion.get_node(^"WoodlandFen/MarlFen")
+ var shrubs: Array = map.field_guide.fixed_by_species.get(TITLE,[])
+ var open_banks := true
+ var patches := {}
+ for specimen: Dictionary in shrubs:
+  var origin: Vector3 = specimen.base
+  var point := Vector2(origin.x,origin.z)
+  var terrain: Transform3D = expansion.terrain_pose(point)
+  var bank := terrain.origin.y-Fen.grade(point.y)
+  open_banks = open_banks and map.wildlife_habitats.region_at(point)==Fen.MARL
+  open_banks = open_banks and not is_finite(map.water_level_at(point.x,point.y))
+  open_banks = open_banks and bank>=Fen.CINQUEFOIL_BANK.x-.002 and bank<=Fen.CINQUEFOIL_BANK.y+.002
+  open_banks = open_banks and absf(origin.y-terrain.origin.y)<.015 and Trails.connector_distance(point)>.69
+  for site: Vector2 in Fen.CINQUEFOIL_SITES:
+   if point.distance_to(site)<1.24:
+    patches[site] = true
+ var count := 0
+ var morphology := true
+ for variant in 3:
+  var label := String(Shrub.SPECIES) if variant==0 else "%s_%d"%[Shrub.SPECIES,variant+1]
+  var batch := marl.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not batch:
+   morphology = false
+   continue
+  count += batch.multimesh.instance_count
+  var mesh := batch.multimesh.mesh
+  var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  for tag: float in [Shrub.BARK_UV,Shrub.LEAFLET_UV,Shrub.PETAL_UV]:
+   morphology = morphology and tags.has(Vector2(.5,tag))
+  morphology = morphology and tags.has(Vector2(.5,Shrub.ACHENE_UV))==(variant==2)
+  morphology = morphology and mesh.get_aabb().size.y>.30 and mesh.get_aabb().size.y<.53
+ _check(open_banks and count==shrubs.size() and count>=8 and patches.size()>=5,
+  "Shrubby cinquefoil grows in scattered patches of raised marl above the seep (%d shrubs, %d patches)"%[count,patches.size()])
+ _check(morphology,"Shrubby cinquefoil meshes include bark strips, five-leaflet foliage, flowers and achenes")
+
 func _fen_flowers(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var marl := expansion.get_node(^"WoodlandFen/MarlFen")
@@ -5241,6 +5280,7 @@ func _run() -> void:
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _fen_flowers(game.woodland)
+ _fen_cinquefoil(game.woodland)
  _cedar_orchids(game.woodland)
  _fen_checkerspots(game.woodland)
  _cedar_waterthrush(game.woodland)

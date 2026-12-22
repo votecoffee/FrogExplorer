@@ -164,6 +164,8 @@
 - [x] Plant Kalm's lobelia along the Marl Fen seep and small white lady's
   slipper on raised marl. Add flowering and fruiting models and illustrated
   Field Guide cards.
+- [x] Set shrubby cinquefoil in small groups on raised Marl Fen banks.
+  Model the shredding bark, compound leaves, flowers, and dry fruit heads.
 - [x] Plant Crawe's sedge on open marl. Give Baltimore checkerspot caterpillars
   white turtlehead leaves and an adult Virginia mountain mint nectar stops.
   Add Field Guide photos of the sedge spikes and fruit and both insect stages.
