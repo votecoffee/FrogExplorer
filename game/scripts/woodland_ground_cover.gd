@@ -78,7 +78,7 @@ func _leaf_litter() -> void:
  var litter_material := _material(Color.WHITE)
  litter_material.cull_mode = BaseMaterial3D.CULL_DISABLED
  for species: StringName in Trees.SPECIES:
-  _batch(LITTER_NAMES[species],_litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
+  _batch(LITTER_NAMES[species],litter_mesh(species),litter_material,placements[species],PackedColorArray(tints[species]))
 
 func _scatter_litter(sites: Array[Dictionary], placements: Dictionary, tints: Dictionary,
                      random: RandomNumberGenerator) -> void:
@@ -103,7 +103,7 @@ func _scatter_litter(sites: Array[Dictionary], placements: Dictionary, tints: Di
    var damp := 1.0-smoothstep(.048,.55,contact.origin.y)
    tints[species].append(tone.lerp(Color("#594638"),.56*age).darkened(.13*damp))
 
-func _litter_mesh(species: StringName) -> ArrayMesh:
+static func litter_mesh(species: StringName) -> ArrayMesh:
  var surface := Forms.start()
  if species in [Trees.OAK,Trees.MAPLE,Trees.SUGAR_MAPLE,Trees.TULIP,Trees.SYCAMORE,Trees.COTTONWOOD,Trees.BEECH]:
   Trees.lobed_leaf(surface,species,Vector3.ZERO,Vector3(.18,.08,1.02),Vector3(1,0,-.16),Color.WHITE)
@@ -256,7 +256,7 @@ func _vernal_pool_litter(detail: Node3D) -> void:
     placements.append(Transform3D((contact.basis*turn).scaled_local(axes),contact.origin+contact.basis.y*.004))
     var tone := Color("#493a2d").lerp(Color("#8a704c"),leaves.randf())
     tones.append(tone.darkened(.20*(1.0-smoothstep(-.25,.07,contact.origin.y))))
-  _batch(StringName("VernalLitter%s" % species),_litter_mesh(species),material,placements,tones,detail)
+  _batch(StringName("VernalLitter%s" % species),litter_mesh(species),material,placements,tones,detail)
 
 func _creek_wrack(detail: Node3D, mesh: Mesh, material: Material) -> void:
  var deposits: Array[Transform3D] = []

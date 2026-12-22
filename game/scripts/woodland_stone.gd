@@ -101,9 +101,10 @@ static func rock_mesh(kind: int, phase: float, detail := 3, radii := Vector3.ZER
   surface.add_vertex(cached[direction])
  return Forms.finish(surface)
 
-static func ledge_mesh(size: Vector3, phase: float, sections: int, ground_at := Callable()) -> ArrayMesh:
+static func ledge_mesh(size: Vector3, phase: float, sections: int, ground_at := Callable(),
+                        fractured := true) -> ArrayMesh:
  var surface := Forms.start()
- if ground_at.is_valid():
+ if ground_at.is_valid() and fractured:
   var cuts := [0.0,.29+.069*sin(phase),.67+.059*cos(phase*1.67),1.0]
   for slab in 3:
    var gap := (.018+.016*absf(sin(slab*2.1+phase)))/size.x

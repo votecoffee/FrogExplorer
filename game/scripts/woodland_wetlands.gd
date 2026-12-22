@@ -4,6 +4,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const GroundCover = preload("res://scripts/woodland_ground_cover.gd")
 const Vines = preload("res://scripts/woodland_vines.gd")
 const Bog = preload("res://scripts/woodland_bog.gd")
 
@@ -41,6 +42,7 @@ const FLOODED_WILLOWS := [Vector2(21.65,-28.82),Vector2(26.47,-30.65)]
 
 var terrain_at: Callable
 var batch_at: Callable
+var trail_cover: Callable
 var water_material: ShaderMaterial
 var canopy_material: Material
 var deadwood_bark: Material
@@ -160,9 +162,10 @@ func _ready() -> void:
  _wetland_trees(woods,root_sites)
  _wetland_trees(meadow,FLOODED_WILLOWS,true)
  _swamp_deadwood(woods)
+ _swamp_litter(woods)
  var open_bog := func(point: Vector2) -> bool:
   return not habitat_contains(point,&"maple_swamp") and not habitat_contains(point,&"woodland_marsh")
- Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog)
+ Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog,deadwood_bark,trail_cover)
 
 func _water() -> void:
  var extent := AREA.size*.5
@@ -495,25 +498,62 @@ func _swamp_deadwood(woods: Node3D) -> void:
   var length := axis.length()
   var profile := Vector4(length,.181,.102,.68)
   var seed := 1701+index*211
-  var log := _deadwood_piece(woods,"SwampDeadfall_%02d"%index,base,end,profile,seed,.64)
+  var log := Deadwood.add_piece(woods,"SwampDeadfall_%02d"%index,base,end,profile,seed,.64,
+   deadwood_bark,REFLECTION_SOURCES)
   log.create_convex_collision()
+  if index==0:
+   var root_plate := MeshInstance3D.new()
+   root_plate.name = "UprootedMapleRootPlate"
+   root_plate.mesh = Deadwood.root_plate(profile,seed,log.basis.inverse()*Vector3.UP)
+   var skin := ShaderMaterial.new()
+   skin.shader = Deadwood.WET_ORGANIC_SHADER
+   root_plate.material_override = skin
+   root_plate.layers |= REFLECTION_SOURCES
+   log.add_child(root_plate)
+   root_plate.create_trimesh_collision()
   _allegheny_vine(woods,log.transform,profile,seed,index,vine_root[index],vine_leaves)
   var soil: Transform3D = terrain_at.call(young_root[index])
   if soil.origin.y>.043:
    var seedling := Plants.planting_pose(soil,.81+index*2.4,.88,.009)
    _vine_batch(woods,"AlleghenyRosette_%02d"%index,Vines.rosette(vine_leaves,seed),seedling)
 
-func _deadwood_piece(woods: Node3D, label: String, base: Vector3, end: Vector3,
- profile: Vector4, seed: int, moss: float) -> MeshInstance3D:
- var piece := MeshInstance3D.new()
- piece.name = label
- piece.transform = Transform3D(Basis(Quaternion(Vector3.UP,(end-base).normalized())),(base+end)*.5)
- piece.mesh = Deadwood.mesh(profile.x,profile.y,profile.z,seed,profile.w)
- piece.material_override = deadwood_bark
- Deadwood.configure(piece,profile.x,profile.y,profile.z,profile.w,moss)
- piece.layers |= REFLECTION_SOURCES
- woods.add_child(piece)
- return piece
+func _swamp_litter(woods: Node3D) -> void:
+ var random := RandomNumberGenerator.new()
+ random.seed = 682947
+ var poses: Array[Transform3D] = []
+ var colors := PackedColorArray()
+ for mound: Vector4 in ROOT_MOUNDS:
+  var center := Vector2(mound.x,mound.y)
+  for attempt in 92:
+   var spread := Vector2.from_angle(random.randf_range(-PI,PI))*mound.z*random.randf_range(.34,1.32)
+   var point := center+spread
+   if not habitat_contains(point,&"maple_swamp") or float(trail_cover.call(point))>.19:
+    continue
+   var soil: Transform3D = terrain_at.call(point)
+   if soil.origin.y<.014 or soil.origin.y>.36 or soil.basis.y.y<.75:
+    continue
+   var age := random.randf()
+   var radius := random.randf_range(.061,.128)
+   var axes := Vector3(radius*random.randf_range(.82,1.11),radius*.54,radius)
+   var turn := Basis(Vector3.UP,random.randf_range(-PI,PI))
+   poses.append(Transform3D((soil.basis*turn).scaled_local(axes),soil.origin+soil.basis.y*.005))
+   var stain := 1.0-smoothstep(.03,.28,soil.origin.y)
+   var dry := Color("#a1764f").lerp(Color("#774f38"),age)
+   colors.append(dry.lerp(Color("#4e3224"),stain*random.randf_range(.34,.79)))
+ if poses.is_empty():
+  return
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.roughness = .76
+ var leaf := GroundCover.litter_mesh(Trees.MAPLE)
+ leaf.surface_set_material(0,skin)
+ var cover: MultiMeshInstance3D = batch_at.call(woods,&"WaterloggedMapleLitter",leaf,poses,&"",
+  PackedColorArray(),colors)
+ cover.layers |= REFLECTION_SOURCES
+ cover.visibility_range_end = 18.0
+ cover.visibility_range_end_margin = 2.0
 
 func _allegheny_vine(woods: Node3D, log: Transform3D, profile: Vector4, seed: int,
  index: int, root: Vector2, leaves: Material) -> void:
@@ -541,11 +581,13 @@ func _allegheny_vine(woods: Node3D, log: Transform3D, profile: Vector4, seed: in
  var branch_base := branch_origin-Vector3.UP*.036
  var branch_end := branch_base+Vector3.UP*(.67-.08*index)+lateral*.22+log.basis.y*.23
  var twig := Vector4(branch_base.distance_to(branch_end),.035,.012,.61)
- var branch := _deadwood_piece(woods,"VineSnag_%02d"%index,branch_base,branch_end,twig,seed+19,.51)
+ var branch := Deadwood.add_piece(woods,"VineSnag_%02d"%index,branch_base,branch_end,twig,seed+19,.51,
+  deadwood_bark,REFLECTION_SOURCES)
  var fork_base := branch_base.lerp(branch_end,.47)
  var fork_end := fork_base-lateral*.24+Vector3.UP*.23+log.basis.y*.081
  var fork := Vector4(fork_base.distance_to(fork_end),.022,.007,.72)
- var fork_piece := _deadwood_piece(woods,"VineSnagFork_%02d"%index,fork_base,fork_end,fork,seed+23,.47)
+ var fork_piece := Deadwood.add_piece(woods,"VineSnagFork_%02d"%index,fork_base,fork_end,fork,seed+23,.47,
+  deadwood_bark,REFLECTION_SOURCES)
  var branch_pose := branch.transform
  var fork_pose := fork_piece.transform
  branch_pose.origin -= start

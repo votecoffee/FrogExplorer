@@ -3954,6 +3954,37 @@ func _scavenger(map: WoodlandWorld) -> void:
  popup.close()
  pilot.position = start
 
+func _wetland_scenery(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var swamp := expansion.get_node(^"WoodlandWetlands/MapleSwamp")
+ var roots := swamp.get_node_or_null(^"SwampDeadfall_00/UprootedMapleRootPlate") as MeshInstance3D
+ var litter := swamp.get_node_or_null(^"WaterloggedMapleLitter") as MultiMeshInstance3D
+ _check(roots!=null and roots.mesh.get_aabb().size.length()>.65 and roots.get_child_count()>0
+  and litter!=null and litter.multimesh.instance_count>=220 and litter.multimesh.use_colors,
+  "Maple Swamp has a rooted deadfall and tinted ground litter around its dry hummock edges")
+
+ var fen := expansion.get_node(^"WoodlandFen/MarlFen")
+ var gravel := fen.get_node_or_null(^"MarlLimestoneChips") as MultiMeshInstance3D
+ var stone_fit := gravel!=null and gravel.multimesh.instance_count>=110
+ for index in Fen.LIMESTONE_SHELVES.size():
+  var slab := fen.get_node_or_null(NodePath("LimestoneShelf_%02d"%index)) as MeshInstance3D
+  if not slab:
+   stone_fit = false
+   continue
+  var point := Vector2(slab.position.x,slab.position.z)
+  var rock := slab.material_override as ShaderMaterial
+  stone_fit = stone_fit and slab.get_child_count()>0 and rock!=null
+  stone_fit = stone_fit and bool(rock.get_shader_parameter("bedded_outcrop"))
+  stone_fit = stone_fit and map.wildlife_habitats.region_at(point)==Fen.MARL and Trails.cover(point)<.12
+ _check(stone_fit,"Marl Fen has bedded limestone and low gravel drifts clear of the signed route")
+
+ var bog := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ var peat := bog.get_node_or_null(^"FibrousPeatBanks") as MeshInstance3D
+ var log := bog.get_node_or_null(^"BogMarginDeadfall") as MeshInstance3D
+ _check(peat!=null and int(peat.get_meta("shore_patches",0))>=3 and peat.get_child_count()==0
+  and log!=null and log.has_node(^"DeadfallMoss") and log.get_child_count()>=2,
+  "Sphagnum Bog has low exposed peat banks and a moss-covered log on the wooded margin")
+
 func _wetland_hillside(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var grade := 0.0
@@ -5344,6 +5375,7 @@ func _run() -> void:
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _wetland_hillside(game.woodland)
+ _wetland_scenery(game.woodland)
  _fen_flowers(game.woodland)
  _fen_cinquefoil(game.woodland)
  _cedar_orchids(game.woodland)

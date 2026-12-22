@@ -8,6 +8,7 @@ const Shrubs = preload("res://scripts/woodland_bog_shrubs.gd")
 const Tamarack = preload("res://scripts/woodland_tamarack.gd")
 const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
 const Moss = preload("res://scripts/woodland_sphagnum.gd")
+const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(7.8,-54.0,17.2,17.85)
@@ -30,6 +31,9 @@ const CLUBMOSS_BANK := Vector2(.013,.078)
 const MOSS_DETAIL_RANGE := 18.0
 const CLUBMOSS_BEDS := [Vector2(14.80,-39.04),Vector2(18.16,-40.55),
  Vector2(13.88,-42.64),Vector2(15.62,-42.77)]
+const PEAT_EDGES := [Vector2(14.84,-40.02),Vector2(15.47,-39.43),
+ Vector2(17.12,-39.02),Vector2(15.75,-41.63),Vector2(16.97,-41.52)]
+const MARGIN_LOG := [Vector2(16.55,-43.13),Vector2(18.05,-42.86)]
 
 static func basin_radius(point: Vector2) -> float:
  var scale := (point-CENTER).rotated(-TILT)/RADII
@@ -83,7 +87,8 @@ static func pitcher_layout(terrain_at: Callable) -> Array[Transform3D]:
     break
  return poses
 
-static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int, open_bog: Callable) -> void:
+static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int,
+                   open_bog: Callable, bark: Material, trail_cover: Callable) -> void:
  var habitat := Node3D.new()
  habitat.name = "SphagnumBog"
  parent.add_child(habitat)
@@ -113,6 +118,88 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _clubmoss(habitat,terrain_at,batch_at,reflection_layer,open_bog,
   plants+cranberries+leatherleaf+laurels,mat+sundews)
  _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
+ _peat_edges(habitat,terrain_at,trail_cover,reflection_layer)
+ _margin_deadfall(habitat,terrain_at,bark,reflection_layer)
+
+static func _peat_edges(habitat: Node3D, terrain_at: Callable, trail_cover: Callable, layer: int) -> void:
+ var surface := Forms.start()
+ var groups := 0
+ var tones := [Color("#534e36"),Color("#665438"),Color("#4e382a"),Color("#3b2d23")]
+ for index in PEAT_EDGES.size():
+  var center: Vector2 = PEAT_EDGES[index]
+  var support: Transform3D = terrain_at.call(center)
+  var grade := Vector2(-support.basis.y.x,-support.basis.y.z)
+  if grade.length_squared()<.008:
+   continue
+  var uphill := grade.normalized()
+  var along := uphill.orthogonal()
+  var previous := PackedVector3Array()
+  var prior_offset := 0.0
+  var used := false
+  for column in 14:
+   var t := float(column)/13.0
+   var at := center+along*lerpf(-.34,.34,t)+uphill*.044*sin(t*5.17+index)
+   var best := .104
+   var chosen := Vector2.INF
+   var next_offset := prior_offset
+   for check in range(-4,5):
+    var offset := check*.034
+    var point := at+uphill*offset
+    var bed: Transform3D = terrain_at.call(point)
+    var score := absf(bed.origin.y-.048)+.34*absf(offset-prior_offset)
+    if score<best and absf(bed.origin.y-.048)<.068 and contains_surface(point) and float(trail_cover.call(point))<.11:
+     chosen = point
+     best = score
+     next_offset = offset
+   if not chosen.is_finite():
+    previous.clear()
+    continue
+   var row := PackedVector3Array()
+   prior_offset = next_offset
+   var taper := pow(maxf(0.0,sin(PI*t)),.66)
+   for band: float in [.12,.022,-.049,-.13]:
+    var foot: Transform3D = terrain_at.call(chosen+uphill*band)
+    var lip := 1.0-smoothstep(.020,.099,absf(band))
+    row.append(foot.origin+Vector3.UP*(-.012+.035*taper*lip+.002*sin(t*26.3+index)*lip))
+   if not previous.is_empty() and previous[1].distance_to(row[1])<.24:
+    for band in range(1,row.size()):
+     var tint: Color = tones[band]
+     tint = tint.lightened(.11*sin(column*2.17+index+band))
+     Forms.triangle(surface,previous[band-1],row[band-1],previous[band],tint)
+     Forms.triangle(surface,previous[band],row[band-1],row[band],tint)
+    used = true
+   previous = row
+  groups += int(used)
+ if groups==0:
+  return
+ var bank := MeshInstance3D.new()
+ bank.name = "FibrousPeatBanks"
+ bank.mesh = Forms.finish(surface)
+ var skin := ShaderMaterial.new()
+ skin.shader = Deadwood.WET_ORGANIC_SHADER
+ bank.material_override = skin
+ bank.layers |= layer
+ bank.set_meta("shore_patches",groups)
+ habitat.add_child(bank)
+
+static func _margin_deadfall(habitat: Node3D, terrain_at: Callable, bark: Material, layer: int) -> void:
+ var root: Transform3D = terrain_at.call(MARGIN_LOG[0])
+ var tip: Transform3D = terrain_at.call(MARGIN_LOG[1])
+ var base := root.origin+Vector3.UP*.102
+ var end := tip.origin+Vector3.UP*.036
+ var profile := Vector4(base.distance_to(end),.139,.079,.89)
+ const SEED := 50719
+ var log := Deadwood.add_piece(habitat,"BogMarginDeadfall",base,end,profile,SEED,.51,bark,layer)
+ log.create_convex_collision()
+ var up := log.basis.inverse()*Vector3.UP
+ var moss := MeshInstance3D.new()
+ moss.name = "DeadfallMoss"
+ moss.mesh = Deadwood.moss_cushions(profile,SEED,atan2(up.x,up.z))
+ var moss_skin := ShaderMaterial.new()
+ moss_skin.shader = preload("res://shaders/woodland_moss.gdshader")
+ moss.material_override = moss_skin
+ moss.layers |= layer
+ log.add_child(moss)
 
 static func _tamaracks(habitat: Node3D, terrain_at: Callable, batch_at: Callable,
                        reflection_layer: int, open_bog: Callable) -> void:

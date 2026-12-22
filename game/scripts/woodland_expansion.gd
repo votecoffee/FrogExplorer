@@ -2176,6 +2176,7 @@ func _wetlands() -> void:
  wetlands.name = "WoodlandWetlands"
  wetlands.terrain_at = terrain_pose
  wetlands.batch_at = _batch
+ wetlands.trail_cover = Trails.cover
  wetlands.canopy_material = canopy_material
  wetlands.deadwood_bark = deadwood_bark
  wetlands.bark_color = bark_color
@@ -2188,6 +2189,7 @@ func _fen() -> void:
  fen.name = "WoodlandFen"
  fen.terrain_at = terrain_pose
  fen.batch_at = _batch
+ fen.route_cover = Trails.cover
  fen.cedar_bark = Trees.bark_material(Trees.CEDAR,bark_color,bark_normal,bark_moss,true)
  fen.canopy_material = canopy_material
  add_child(fen)

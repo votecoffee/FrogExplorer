@@ -2,6 +2,7 @@ extends RefCounted
 
 const Forms = preload("res://scripts/woodland_forms.gd")
 const BARK_SHADER = preload("res://shaders/woodland_bark.gdshader")
+const WET_ORGANIC_SHADER = preload("res://shaders/woodland_wet_organic.gdshader")
 const SECTIONS := [0.0,.047,.22,.46,.71,.946,1.0]
 
 const HOLLOW_TRUNK := "user://woodland/hollow-tree-trunk.glb"
@@ -31,6 +32,59 @@ static func add_hollow_trunk(parent: Node3D, floor_point: Vector3, yaw: float) -
     bark.normal_scale = .62
     bark.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
   mesh.create_trimesh_collision()
+
+static func add_piece(parent: Node3D, label: String, base: Vector3, end: Vector3,
+                      profile: Vector4, seed: int, moss: float, bark: Material,
+                      reflection_layer: int) -> MeshInstance3D:
+ var piece := MeshInstance3D.new()
+ piece.name = label
+ piece.transform = Transform3D(Basis(Quaternion(Vector3.UP,(end-base).normalized())),(base+end)*.5)
+ piece.mesh = mesh(profile.x,profile.y,profile.z,seed,profile.w)
+ piece.material_override = bark
+ configure(piece,profile.x,profile.y,profile.z,profile.w,moss)
+ piece.layers |= reflection_layer
+ parent.add_child(piece)
+ return piece
+
+static func root_plate(profile: Vector4, seed: int, upward: Vector3) -> ArrayMesh:
+ var surface := Forms.start()
+ var rng := RandomNumberGenerator.new()
+ rng.seed = seed+8831
+ var toe := Vector3.DOWN*profile.x*.475
+ var across := Vector3.UP.cross(upward).normalized()
+ var up := across.cross(Vector3.UP)
+ var soil := Color("#503e30")
+ var wood := Color("#73513b")
+ for lump in 24:
+  var angle := lump*2.399963
+  var ray := up*cos(angle)+across*sin(angle)
+  var scale := rng.randf_range(.49,1.13)
+  var center := toe+ray*rng.randf_range(.084,.35)*scale-Vector3.UP*rng.randf_range(.033,.115)
+  Forms.cluster(surface,center,Vector3(.126,.076,.114)*scale,angle,
+   soil.lightened(rng.randf_range(-.13,.14)),10,5,.30)
+ for index in 9:
+  var angle := index*TAU/9+rng.randf_range(-.19,.19)
+  var ray := up*cos(angle)+across*sin(angle)
+  var tangent := Vector3.UP.cross(ray)
+  var start := toe+ray*.114+Vector3.UP*.060
+  var reach := rng.randf_range(.30,.56)
+  var fork := toe+ray*reach*.55-Vector3.UP*.068
+  var knee := toe+ray*reach*.83+tangent*rng.randf_range(-.11,.10)-Vector3.UP*.122
+  var tip := knee+ray*reach*.22-Vector3.UP*rng.randf_range(.044,.153)
+  var width := rng.randf_range(.023,.053)
+  var tint := wood.lightened(rng.randf_range(-.10,.15))
+  var twist := fork.lerp(knee,.57)+tangent*.016
+  Forms.tube(surface,[start,fork,twist,knee,tip],[width,width*.77,width*.51,width*.34,.004],
+   tint,9,.91,.19)
+  for sign_x: float in [-1.0,1.0]:
+   var side := tangent*sign_x
+   var joint := knee+ray*.045+side*rng.randf_range(.046,.084)
+   var end := joint+side*rng.randf_range(.054,.13)+ray*.066-Vector3.UP*.051
+   Forms.tube(surface,[fork,joint,end],[width*.39,width*.18,.0022],tint.darkened(.13),6,.91,.14)
+   var fibre := joint+side*.040-ray*.028-Vector3.UP*.048
+   Forms.tube(surface,[joint,joint.lerp(fibre,.57)+ray*.014,fibre],
+    [.0041,.0023,.0009],tint.darkened(.25),5)
+ return Forms.finish(surface)
 
 static func configure(piece: GeometryInstance3D, length: float, base: float, tip: float,
  decay: float, moss: float) -> void:
@@ -110,14 +164,14 @@ static func bark_contact(profile: Vector4, seed: int, along: float, angle: float
   normal = (c-d).cross(b-d).normalized()
  return Transform3D(Basis(Quaternion(Vector3.UP,normal)),at)
 
-static func moss_cushions(profile: Vector4, seed: int) -> ArrayMesh:
+static func moss_cushions(profile: Vector4, seed: int, upward_bearing := PI*.5) -> ArrayMesh:
  var surface := Forms.start()
  var rng := RandomNumberGenerator.new()
  rng.seed = seed+5311
  const SIDES := 14
  for patch in 12:
   var t := .13+patch*.066+rng.randf_range(-.028,.025)
-  var bearing := PI*.5+rng.randf_range(-.55,.39)
+  var bearing := upward_bearing+rng.randf_range(-.55,.39)
   var phase := rng.randf_range(0.0,TAU)
   var spread := Vector2(rng.randf_range(.102,.24)/profile.x,rng.randf_range(.16,.34))
   var crest := rng.randf_range(.010,.022)

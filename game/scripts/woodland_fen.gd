@@ -36,6 +36,14 @@ const CINQUEFOIL_SITES := [
  Vector2(3.03,-23.74),Vector2(2.81,-28.61),Vector2(-.99,-24.11),
  Vector2(-4.63,-22.51),Vector2(-8.93,-22.95),Vector2(-10.26,-29.64)
 ]
+const LIMESTONE_SHELVES := [
+ Vector4(-.34,-28.90,.91,.53),Vector4(2.49,-26.08,.68,.94),
+ Vector4(-3.62,-24.09,.86,-.31),Vector4(2.46,-27.81,.57,-.87)
+]
+const MARL_CHIP_BEDS := [
+ Vector2(2.27,-23.53),Vector2(2.48,-26.50),Vector2(-3.68,-24.22),
+ Vector2(-4.93,-29.64),Vector2(-.17,-29.02),Vector2(1.05,-22.17)
+]
 const CEDAR_BLOOM_BEDS := {
  Plants.RAMS_HEAD_SLIPPER:[
   Vector4(1.60,-31.80,.48,3),Vector4(-1.96,-32.67,.59,3),Vector4(-2.27,-35.09,.59,3)
@@ -61,6 +69,7 @@ const BLOOM_BEDS := {
 
 var terrain_at: Callable
 var batch_at: Callable
+var route_cover: Callable
 var cedar_bark: Material
 var canopy_material: Material
 var water_material: ShaderMaterial
@@ -168,6 +177,7 @@ func _ready() -> void:
  add_child(woods)
  _water()
  _limestone_seep()
+ _marl_floor(marsh)
  _cedars(woods)
  _plant_floor(marsh,woods)
 
@@ -232,7 +242,7 @@ func _limestone_seep() -> void:
  var foot: Transform3D = terrain_at.call(site)
  var ledge := MeshInstance3D.new()
  ledge.name = "LimestoneSeep"
- ledge.position = foot.origin-Vector3.UP*.20
+ ledge.position = foot.origin-Vector3.UP*.17
  var origin := ledge.position
  var floor_at := func(point: Vector2) -> float:
   var contact: Transform3D = terrain_at.call(site+point)
@@ -245,6 +255,60 @@ func _limestone_seep() -> void:
  ledge.material_override = stone
  add_child(ledge)
  ledge.create_trimesh_collision()
+
+func _marl_floor(marl: Node3D) -> void:
+ var random := RandomNumberGenerator.new()
+ random.seed = 400741
+ for index in LIMESTONE_SHELVES.size():
+  var site: Vector4 = LIMESTONE_SHELVES[index]
+  var point := Vector2(site.x,site.y)
+  var foot: Transform3D = terrain_at.call(point)
+  var ledge := MeshInstance3D.new()
+  ledge.name = "LimestoneShelf_%02d"%index
+  ledge.position = foot.origin-Vector3.UP*.038
+  ledge.rotation.y = site.w
+  var origin := ledge.position
+  var turn := ledge.basis
+  var contact_at := func(local: Vector2) -> float:
+   var offset := turn*Vector3(local.x,0,local.y)
+   var contact: Transform3D = terrain_at.call(point+Vector2(offset.x,offset.z))
+   return contact.origin.y-origin.y
+  ledge.mesh = Stone.ledge_mesh(Vector3(site.z,.15+site.z*.072,site.z*.52),1.43+index*2.38,9,contact_at,false)
+  var stone := Stone.material(2,.10,foot.origin.y,grade(point.y))
+  stone.set_shader_parameter("base_tone",Color("#aca999").lerp(Color("#c0bbae"),random.randf()))
+  stone.set_shader_parameter("bedded_outcrop",true)
+  stone.set_shader_parameter("bedding_plane",Vector4(.027,1,.015,origin.y))
+  ledge.material_override = stone
+  marl.add_child(ledge)
+  ledge.create_trimesh_collision()
+
+ var chips: Array[Transform3D] = []
+ var colors := PackedColorArray()
+ for center: Vector2 in MARL_CHIP_BEDS:
+  var phase := random.randf_range(-PI,PI)
+  for attempt in 54:
+   var spray := Vector2.from_angle(random.randf_range(-PI,PI))*sqrt(random.randf())
+   var point := center+(spray*Vector2(.73,.31)).rotated(phase)
+   if not habitat_contains(point,MARL) or float(route_cover.call(point))>.10:
+    continue
+   var soil: Transform3D = terrain_at.call(point)
+   var above := soil.origin.y-grade(point.y)
+   if above<-.052 or above>.24 or soil.basis.y.y<.84:
+    continue
+   var size := random.randf_range(.028,.098)
+   var plan := Vector3(size,size*random.randf_range(.27,.58),size*random.randf_range(.54,.86))
+   var spin := Basis(Vector3.UP,random.randf_range(-PI,PI))
+   chips.append(Transform3D((soil.basis*spin).scaled_local(plan),soil.origin+soil.basis.y*.005))
+   colors.append(Color(.38,.34,.26).lerp(Color(.62,.59,.49),random.randf_range(.08,.89)))
+ if chips.is_empty():
+  return
+ var grain := Stone.rock_mesh(2,3.72,1)
+ var skin := Stone.material(2,.04,-100.0,-1.12,true)
+ grain.surface_set_material(0,skin)
+ var gravel: MultiMeshInstance3D = batch_at.call(marl,&"MarlLimestoneChips",grain,chips,&"",
+  PackedColorArray(),colors)
+ gravel.visibility_range_end = 18.0
+ gravel.visibility_range_end_margin = 2.0
 
 func _cedars(woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()
