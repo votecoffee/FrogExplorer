@@ -32,7 +32,7 @@ const LAND := {
  "american-mink":[1.55,"Chitter","Probe bank","Look around"],
  "river-otter":[1.29,"Chirp","Bite","Roll"],
  "raccoon":[1.07,"Chitter","Probe","Feel with forepaws"],
- "striped-skunk":[1.0,"Hiss","Root","Stamp forefeet"],
+ "striped-skunk":[1.0,"Hiss","Dig for grubs","Stamp forefeet"],
  "bobcat":[1.63,"Growl","Sniff","Stalk"],
  "canada-lynx":[1.65,"Yowl","Sniff","Stalk"],
  "black-bear":[1.42,"Huff","Eat berries","Sniff the wind"],
@@ -179,7 +179,9 @@ static func entries() -> Array:
    if source==Models.GroundBirdMotion.JAY:controls.feed_time = Models.GroundBirdMotion.JayCache.TIME
    if Models.WoodpeckerMotion.FITS.has(id):controls.feed_time = Models.WoodpeckerMotion.FEED_TIME
    if Models.CervidMotion.FITS.has(source):controls.feed_time = 2.06
-   if Models.ForagerMotion.FITS.has(source):controls.feed_time = 1.35
+   if Models.ForagerMotion.FITS.has(source):
+    var skunk := Models.ForagerMotion.SkunkGrubbing
+    controls.feed_time = skunk.TIME if source==skunk.SOURCE else 1.35
    var scale_factor := clampf(span,.16,.88)/span
    var size := span*scale_factor
    controls.reach = clampf(size*.40,.076,.44)

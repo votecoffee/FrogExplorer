@@ -631,13 +631,16 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
  if gait.bear:
   check_bear_pose(avatar)
   return
- var paws := {}
- for tick in 86:
-  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.65)
-  if gait.lift.x>.05 and gait.lift.y<.001:paws[0] = true
-  if gait.lift.y>.05 and gait.lift.x<.001:paws[1] = true
- expect(paws.size()==2 and gait.lift.z<.001 and gait.lift.w<.001 and gait.head.x>.42,
-  name+" alternates forepaws while the hind feet stay planted")
+ if gait.skunk_dig:
+  check_skunk_dig(avatar,name)
+ else:
+  var paws := {}
+  for tick in 86:
+   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.65)
+   if gait.lift.x>.05 and gait.lift.y<.001:paws[0] = true
+   if gait.lift.y>.05 and gait.lift.x<.001:paws[1] = true
+  expect(paws.size()==2 and gait.lift.z<.001 and gait.lift.w<.001 and gait.head.x>.42,
+   name+" alternates forepaws while the hind feet stay planted")
  for tick in 42:
   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.83,0.))
  expect(absf(gait.reach.x-gait.reach.y)>.11 and gait.touch<0,name+" paddles without dry stepping sounds")
@@ -659,6 +662,35 @@ func check_forager_pose(avatar: Wildlife, name: String) -> void:
     reached[paw] = reached[paw] or (gait.reach[paw]>.22 and absf(gait.reach[1-paw])<.02)
    planted = planted and is_zero_approx(gait.lift.z) and is_zero_approx(gait.lift.w)
   expect(reached[0] and reached[1] and planted,name+" searches one forepaw at a time with planted hind paws")
+
+
+func check_skunk_dig(avatar: Wildlife, name: String) -> void:
+ var gait := avatar.imported.forager
+ var dig := gait.skunk_dig
+ var time: float = avatar.controls.feed_time
+ for frame in 12:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var floor_y := gait.visual.to_global(Vector3(0.,gait.floor_y,0.)).y
+ var ground := func(at: Vector3, _size: float) -> Dictionary:
+  return {"position":Vector3(at.x,floor_y,at.z),"normal":Vector3.UP}
+ var rakes := PackedInt32Array()
+ var sounded := true
+ var braced := true
+ var inspected := false
+ for frame in 106:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",time-frame*.016,Vector4.ZERO,Vector3.ZERO,ground)
+  braced = braced and absf(gait.lift.z)+absf(gait.lift.w)<.002 and minf(gait.lift.x,gait.lift.y)<.006
+  inspected = inspected or (dig.inspecting>.9 and gait.head.x>.92)
+  if dig.contact>=0:
+   rakes.append(dig.contact%2)
+   var claw := dig.claw_at(dig.contact%2)
+   sounded = (sounded and dig.voice.playing and is_equal_approx(dig.voice.global_position.y,floor_y)
+    and Vector2(dig.voice.global_position.x,dig.voice.global_position.z).distance_to(Vector2(claw.x,claw.z))<.002)
+ expect(rakes==PackedInt32Array([0,1,0]) and sounded and braced and inspected,
+  name+" rakes and inspects (paws %s, sound %s, brace %s, inspect %s)" % [rakes,sounded,braced,inspected])
+ avatar.animate(.016,Vector3.ZERO,"SWIM",false,"Wildlife_Feed",.20)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.18)
+ expect(dig.age<0. and not dig.voice.playing,name+" abandons the scrape when it enters the water")
 
 
 func check_bear_pose(avatar: Wildlife) -> void:

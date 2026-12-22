@@ -4,6 +4,7 @@ const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
 const Quills := preload("res://scripts/woodland_porcupine_quills.gd")
 const RaccoonProbe := preload("res://scripts/woodland_raccoon_probe.gd")
+const SkunkGrubbing := preload("res://scripts/woodland_skunk_grubbing.gd")
 const GroundhogLookout := preload("res://scripts/woodland_groundhog_lookout.gd")
 const GROUNDHOG := 1
 const PORCUPINE := 2
@@ -23,7 +24,7 @@ const FITS := {
   "stride":Vector2(.71,1.05),"clearance":.117,"pace":Vector2(1.29,2.17),
   "fast":Vector4(0.,.50,.50,0.),"tone":1.15,"waterline":.346,"skunk":false,
  },
- "striped-skunk": {
+ SkunkGrubbing.SOURCE: {
   "fore":Vector4(.168,.534,-.585,.399),"hind":Vector4(.184,-.161,-.573,-.203),
   "head":Vector4(-.196,.490,.433,.810),"tail":Vector4(-.268,-.457,-.373,-.554),
   "stride":Vector2(.66,.96),"clearance":.087,"pace":Vector2(1.34,2.27),
@@ -77,6 +78,7 @@ var sit := 0.
 var quill_power := 0.
 var quills: Quills
 var raccoon: RaccoonProbe
+var skunk_dig: SkunkGrubbing
 var lookout: GroundhogLookout
 var chew_sound: AudioStreamPlayer3D
 var chewing := false
@@ -130,6 +132,9 @@ func bind(model: MeshInstance3D, source: String) -> void:
   raccoon = RaccoonProbe.new()
   raccoon.bind(visual,fit.fore,floor_y,voice)
   coat.set_shader_parameter(&"raccoon_fit",true)
+ if source==SkunkGrubbing.SOURCE:
+  skunk_dig = SkunkGrubbing.new()
+  skunk_dig.bind(visual,floor_y,fit.fore.y)
 
 
 func sample(delta: float, distance: float, planted: bool, feeding: float, gesture: float,
@@ -161,17 +166,17 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
   quills.sample(delta,quill_age,quill_warning,stationary>.76 and swim.y<0.)
   var raise := maxf(alert.x,quills.guard) if swim.y<0. else 0.
   quill_power = move_toward(quill_power,raise,delta*8.1)
- forage = move_toward(forage,feeding*stationary,delta*7.)
+ forage = skunk_dig.searching if skunk_dig else move_toward(forage,feeding*stationary,delta*7.)
  warning = move_toward(warning,alert.x,delta*(8.1 if alert.x>warning else 4.2))
  var new_stamp := alert.y*stationary*float(skunk)
  stamp = new_stamp<.02 and previous_stamp>=.02 and stationary>.75 and alert.x>.01
  previous_stamp = new_stamp
- var rhythm_rate := 3.60 if skunk else 2.65
+ var rhythm_rate := 2.65
  if rodent!=0 or bear:rhythm_rate = fit.chew.y
  var rhythm := fposmod(clock*rhythm_rate,1.)
  var target_paw := floori(clock*rhythm_rate)%2
  var dig := sin(PI*rhythm)*forage
- var makes_contact := not bear and stationary>.70 and forage>.33 and previous_rhythm<.90 and rhythm>=.90
+ var makes_contact := not bear and not skunk and stationary>.70 and forage>.33 and previous_rhythm<.90 and rhythm>=.90
  var airborne := sin(PI*clampf((leap.x-.20)/.64,0.,1.))*leap.y
  var load := smoothstep(.0,.20,leap.x) if leap.x<.20 and leap.y==0. else 0.
  touch = -1
@@ -192,9 +197,10 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
    path += Vector3(.147,.195,.71)*new_stamp
   if foot==0:
    path += Vector3(.056,.162,.46)*raised_paw
-  if foot==target_paw and forage>0. and rodent==0 and not bear:
-   var sweep := lerpf(.23,-.12,rhythm) if skunk else lerpf(-.042,.228,rhythm)
+  if foot==target_paw and forage>0. and rodent==0 and not bear and not skunk:
+   var sweep := lerpf(-.042,.228,rhythm)
    path += Vector3(sweep*dig,.115*dig,.62*dig)
+  if front and skunk_dig:path += skunk_dig.paths[foot]
   if front and raccoon:
    path = path.lerp(raccoon.paths[foot],raccoon.strength)
   reach[foot] = path.x
@@ -210,6 +216,12 @@ func sample(delta: float, distance: float, planted: bool, feeding: float, gestur
  head = Vector2(.51*forage-.24*warning-.18*float(swim.y>=0.),.070*sway+.075*dig*(1.-2.*float(target_paw))+.14*raised_paw)
  if skunk:
   tail = Vector2(lerpf(-.63,.13,warning)-.12*forage+.050*sway,.07*sway)
+  var feel := skunk_dig.paths[0].x-skunk_dig.paths[1].x
+  chest.x -= .071*forage
+  head = Vector2(.79*forage+.15*skunk_dig.inspecting-.24*warning-.18*float(swim.y>=0.),
+   .070*sway-.25*feel)
+  tail.y -= .31*feel
+  coat.set_shader_parameter(&"skunk_grub_drop",.093*forage+.054*skunk_dig.inspecting)
  else:
   tail = Vector2(-.048*cos(clock*2.)+.18*airborne+.09*forage,.22*sway*(.37+.63*quick)+.05*sin(clock*2.3))
  if raccoon:
@@ -271,7 +283,8 @@ func paw_at(foot: int) -> Vector3:
  return visual.to_global(Vector3(side*joint.x,floor_y+lift[foot],joint.y+reach[foot]))
 
 
-func footfall() -> void:
+func footfall(dig_ground := Callable()) -> void:
+ if skunk_dig:skunk_dig.play_contact(dig_ground)
  if touch<0 or not visual.is_visible_in_tree():return
  voice.global_position = paw_at(touch)
  voice.pitch_scale = float(fit.tone)*lerpf(.96,1.09,quick)*(.82 if stamp else 1.)

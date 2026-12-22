@@ -10369,6 +10369,11 @@
         },
         {
           "type": "text",
+          "title": "Look for grub holes",
+          "text": "Long, curved claws on the forefeet rake through soil and leaf litter to uncover beetle grubs. Small cone-shaped holes can mark places where a skunk has fed."
+        },
+        {
+          "type": "text",
           "title": "Warning display",
           "text": "A striped skunk can face a disturbance, arch its back, raise its tail and stamp with both forefeet."
         },

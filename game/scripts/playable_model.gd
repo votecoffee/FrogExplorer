@@ -745,6 +745,9 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   var paddle := Vector2(swim.x,pace if swimming else -1.)
   var warning := Vector2.ZERO
   if forager.fit.skunk:
+   var ready := planted and mode=="LAND" and speed<forager.mesh_scale*.21
+   var grubbing := forager.skunk_dig.player_age(action=="Wildlife_Feed" and left>0.,ready,left)
+   forager.skunk_dig.sample(delta,grubbing)
    if action=="Wildlife_Call":
     var call_age := sound_duration-left
     var stamps: Array = Catalog.Mammals.PROFILES[source].syllables
@@ -789,4 +792,6 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
  if mustelid and mode=="LAND":mustelid.footfall()
  if feline and mode=="LAND":feline.footfall()
  if cervid and mode=="LAND":cervid.footfall()
- if forager and mode=="LAND":forager.footfall()
+ if forager and mode=="LAND":
+  var soil := floor_probe.bind(root.get_parent_node_3d().global_basis.y.length()) if forager.skunk_dig and floor_probe.is_valid() else Callable()
+  forager.footfall(soil)

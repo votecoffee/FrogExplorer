@@ -237,6 +237,7 @@ uniform bool raccoon_fit;
 uniform vec4 raccoon_paws;
 uniform vec2 forager_chest;
 uniform vec2 forager_head;
+uniform float skunk_grub_drop;
 uniform vec2 forager_tail_pose;
 uniform int rodent_form;
 uniform float groundhog_sit;
@@ -1280,7 +1281,7 @@ void vertex() {
   float tilt = (forager_head.x-0.17*call_lift*float(rodent_form==1))*muzzle;
   float glance = (forager_head.y+0.39*alert_turn)*muzzle;
   VERTEX.yz = rotated(VERTEX.yz-neck,tilt)+neck;
-  VERTEX.y -= bear_pose.y*muzzle;
+  VERTEX.y -= (bear_pose.y+skunk_grub_drop)*muzzle;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck.y),glance)+vec2(0.0,neck.y);
 
   // Lower the skunk's already-raised source plume at ease. The tail blend

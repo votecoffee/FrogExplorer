@@ -66,13 +66,14 @@ muzzle toward grass or to reach for higher food as the moose. Resident
 animals also feed during pauses and lift their heads when disturbed.
 See [National Park Service research on moose and elk diet](https://www.nps.gov/articles/moose-summer-diet.htm).
 
-The raccoon probes with alternating forepaws, and the striped skunk scrapes
-them back through the litter. Both use modeled paw positions for movement
-and footfalls. The skunk lowers its plume while walking and raises it
-with two audible forepaw stamps on **B / G**. A resident skunk turns
-toward a disturbance before giving its warning.
+The raccoon probes with alternating forepaws. Stop on land as a striped
+skunk and press **Y / F** to lower its nose, rake the litter with three
+alternating claw scrapes, and inspect the spot. Resident skunks also dig
+during their foraging pauses. The skunk raises its plume with two audible
+forepaw stamps on **B / G**, and a resident faces a disturbance before
+giving its warning.
 See [Indiana DNR on raccoon forepaw use](https://www.in.gov/dnr/fish-and-wildlife/wildlife-resources/animals/raccoon/)
-and [Washington Fish and Wildlife on skunk warnings](https://wdfw.wa.gov/species-habitats/living/species-facts/skunks).
+and [SUNY ESF on striped skunk foraging](https://www.esf.edu/aec/adks/mammals/striped_skunk.php).
 
 The groundhog walks on all four fitted feet. Stop on land and press
 **B / G** to see it rise onto its hind feet, sniff to either side, and

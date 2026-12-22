@@ -882,6 +882,9 @@ func _pose(delta: float) -> void:
      var can_feed := activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
      var forage := smoothstep(.25,.88,forage_until-seconds) if can_feed else 0.
      var warning := Vector2.ZERO
+     if forager.skunk_dig:
+      var ready := can_feed and supported and body.is_visible_in_tree() and seconds<forage_until
+      forager.skunk_dig.sample(delta,forager.skunk_dig.resident_age(delta,ready))
      if forager.fit.skunk and reaction_time>0.0 and mammal_voice.call_age<.43:
       warning = Vector2(1.,mammal_voice.stamp_lift())
      elif forager.rodent==Models.ForagerMotion.GROUNDHOG and mammal_voice.playing:
@@ -898,7 +901,8 @@ func _pose(delta: float) -> void:
      if forager.lookout and forager.lookout.age>=0.:activity = &"watching"
      if forager.raccoon:forager.raccoon.contacts(delta,water_at)
      if forager.bear:mammal_voice.global_position = visual.to_global(forager.bear_muzzle())
-     forager.footfall()
+     forager.footfall(_support if forager.skunk_dig else Callable())
+     if forager.skunk_dig and forager.skunk_dig.age>=0.:activity = &"digging_for_grubs"
   Models.HOPPER:
    Models.pose(visual,hop_phase,seconds)
   Models.WINGS,Models.AERIAL:

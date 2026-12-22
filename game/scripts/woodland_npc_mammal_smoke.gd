@@ -3,6 +3,7 @@ extends SceneTree
 const CanidGait := preload("res://scripts/woodland_canid_gait.gd")
 const MustelidMotion := preload("res://scripts/woodland_mustelid_motion.gd")
 const FelineMotion := preload("res://scripts/woodland_feline_motion.gd")
+const SkunkGrubbing := preload("res://scripts/woodland_skunk_grubbing.gd")
 const NPC := preload("res://animals/woodland_npc.tscn")
 const CaribouRig := preload("res://animals/caribou_rig.tscn")
 const Calls := preload("res://scripts/woodland_mammal_calls.gd")
@@ -469,6 +470,34 @@ func _check_forager_pause(stage: Node3D, source: String) -> void:
  _check(strength<.03,source+" interrupts foraging at a disturbance")
 
 
+func _check_skunk_dig(stage: Node3D, source: String) -> void:
+ var actor := _create(stage,source)
+ _advance(actor,1)
+ actor.random.seed = 2
+ for tick in 10:
+  actor._pause(false)
+  if actor.forage_until>actor.seconds:break
+ var at: Vector3 = actor.body.position
+ var dig: SkunkGrubbing = actor.forager.skunk_dig
+ var sounded := true
+ var rakes := PackedInt32Array()
+ for tick in 63:
+  _advance(actor,1)
+  if dig.contact>=0:
+   rakes.append(dig.contact%2)
+   var floor: Dictionary = actor._support(dig.claw_at(dig.contact%2))
+   sounded = sounded and dig.voice.playing and not floor.is_empty() and dig.voice.global_position.distance_to(floor.position)<.002
+ var stream := dig.voice.stream as AudioStreamWAV
+ _check(rakes==PackedInt32Array([0,1,0]) and sounded and stream.data.count(0)<stream.data.size(),
+  "striped skunk plays three distinct ground-positioned claw scrapes with audible PCM")
+ _check(actor.activity==&"digging_for_grubs" and at.is_equal_approx(actor.body.position),
+  "striped skunk digs at an existing foraging pause")
+ _near(actor)
+ _advance(actor,9)
+ _check(dig.age<0. and not dig.voice.playing and actor.forager.forage<.03,
+  "striped skunk interrupts grubbing at a disturbance")
+
+
 func _check_raccoon_shallows(stage: Node3D) -> void:
  var actor := _create(stage,"raccoon")
  actor.water_at = func(_x: float,z: float) -> float: return .040 if z<-.18 else -INF
@@ -817,7 +846,8 @@ func _run() -> void:
     _:
      _check_alarm(npc)
   if source=="black-bear":_check_bear(stage)
-  if source in ["raccoon","striped-skunk"]:_check_forager_pause(stage,source)
+  if source=="raccoon":_check_forager_pause(stage,source)
+  if source==SkunkGrubbing.SOURCE:_check_skunk_dig(stage,source)
   if source=="raccoon":_check_raccoon_shallows(stage)
   if source in ["groundhog","north-american-porcupine"]:_check_cropping(stage,source)
   if source=="groundhog":_check_groundhog_lookout(_create(stage,source))
