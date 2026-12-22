@@ -7,13 +7,37 @@ import json
 import math
 from pathlib import Path
 from random import Random
+import runpy
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+import wave
 
 WORKER = Path(__file__).resolve().parents[1] / "game/scripts/activities/echo_valley_phonetic.py"
 spec = importlib.util.spec_from_file_location("echo_valley_phonetic", WORKER)
 speech = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(speech)
+
+
+class EnrollmentAudioTests(unittest.TestCase):
+    def test_sentence_length_wav_reaches_worker_with_the_same_limit(self):
+        benchmark = runpy.run_path(str(WORKER.parents[3] / "scripts/benchmark_echo_valley_speech.py"))
+        rate = 16000
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sentence.wav"
+            with wave.open(str(path), "wb") as clip:
+                clip.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+                clip.writeframes(bytes(2 * rate * 15))
+            rate, channels, pcm = benchmark["read_pcm"](path)
+            self.assertEqual(speech.recording_format([rate, channels, len(pcm)]), (rate, channels, len(pcm)))
+            self.assertEqual(benchmark["MAX_WAV_SECONDS"], speech.MAX_SECONDS)
+            with wave.open(str(path), "wb") as clip:
+                clip.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+                clip.writeframes(bytes(2 * rate * 16))
+            with self.assertRaises(ValueError):
+                benchmark["read_pcm"](path)
+            with self.assertRaises(speech.RecordingError):
+                speech.recording_format([rate, channels, 2 * rate * 16])
 
 
 class PhoneTokensTests(unittest.TestCase):

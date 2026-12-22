@@ -12,7 +12,8 @@ import time
 import unicodedata
 
 MODEL_RATE = 16_000
-MAX_SECONDS = 8.5
+# Leave room for the 15 second sentence enrollment timer and the final audio mix.
+MAX_SECONDS = 15.5
 RMS_SIGNAL_FLOOR = 0.0025
 RELATIVE_SIGNAL_FLOOR = 0.055
 SIGNAL_WINDOW_SPAN = 5
