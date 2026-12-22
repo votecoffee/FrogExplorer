@@ -633,6 +633,22 @@ The offscreen bake uses Python with NumPy, Pillow, SciPy and ModernGL.
 python scripts/frogs/refine_red_eye_pebbles.py INPUT_GLB OUTPUT_GLB
 ```
 
+The snout-slope pass adds 4.3 mm to the tip and carries the upper
+surface down from the brow through the shallow nostril recesses.
+The cheek draws inward in a narrow strip above the mouth line.
+The upper and lower lip and the oral floor follow the same stretch
+through the existing jaw motion.
+
+[Anthony Baloyes's live side view at Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133) ·
+[Bernard Gagnon's profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Live frog profile from Tortuguero](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_(Agalychnis_callidryas).jpg)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `fe892f43`.
+
+```text
+python scripts/frogs/refine_red_eye_snout_slope.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
