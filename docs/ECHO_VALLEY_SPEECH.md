@@ -38,7 +38,13 @@ In **Voice Baseline → Review saved samples**, choose one visit and replay each
 python scripts/benchmark_echo_valley_speech.py --manifest "path/to/benchmark.json" --output ".local/voice-baseline-results.json" --timeout 180
 ```
 
-Enrollment collects one player's data in a single visit. The Speech Laboratory continues to use its shared recognizers. Fine-tuning a separate Pasketti checkpoint and comparing it against the original on held-out takes is a separate step. [Pasketti phonetic model](https://huggingface.co/drivendata/pasketti-phonetic) · [DrivenData phonetic training reference](https://blog.drivendata.org/blog/child-asr-phonetic-reference-implementation)
+### Train a player's voice
+
+In **Voice Baseline**, choose **Train my voice** after reviewing at least 16 enrollment sentences and six sentences from a separate **Sentence check** visit. The menu shows the newest eligible visit of each kind. Take a moment to listen before choosing **Matches prompt**. If the learner said something different, enter the actual sounds as space-separated IPA or exclude the take.
+
+**Start training** runs a small local calibration on the enrollment samples using the configured OpenPronounce installation. The check visit is held out of training. The new calibration is saved only when it reduces phone-sequence errors on the check against both the shared model and any previous calibration, without substantially worsening an individual check sentence. A canceled or unsuccessful run keeps the existing calibration. The result describes these check recordings only.
+
+FrogExplorer saves the calibration under the active player's `Recordings/slot-N` folder. **Use the shared voice** turns off the calibration for that player, and **Use my trained voice** restores it. OpenPronounce estimates identify when the trained voice was used. Pasketti, spelling scores, and placement continue to use their existing behavior.
 
 ## Longer words in Decode Trail
 

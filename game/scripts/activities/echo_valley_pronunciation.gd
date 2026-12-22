@@ -198,7 +198,7 @@ func _model_path(backend: String) -> String:
 func busy() -> bool:
  return thread != null
 
-func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStreamWAV = null) -> bool:
+func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStreamWAV = null, voice_profile := "") -> bool:
  var available_engines := engines()
  if busy() or backend not in available_engines:
   return false
@@ -220,6 +220,8 @@ func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStream
   "--session", "--backend", session_backend, "--stream-progress"])
  if session_backend == "compare":
   params.append_array(PackedStringArray(["--second-model", _model_path("openpronounce"), "--stream-partial"]))
+ if not voice_profile.is_empty() and "openpronounce" in available_engines:
+  params.append_array(PackedStringArray(["--voice-profile", voice_profile]))
  if not _ensure_worker(params):
   return false
  var header := (JSON.stringify(request) + "\n").to_utf8_buffer()

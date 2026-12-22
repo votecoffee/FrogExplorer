@@ -2,6 +2,7 @@
 
 import argparse
 from functools import partial
+import hashlib
 from itertools import groupby
 import json
 import math
@@ -30,6 +31,9 @@ CTC_MARKERS = {"", "<blank>", "<pad>", "<s>", "</s>", "|"}
 UNCLEAR_PHONE = "?"
 # A close runner-up signals ambiguity in the model output, separate from pronunciation.
 MIN_PHONE_LOGIT_MARGIN = math.log(1.5)
+VOICE_PROFILE_VERSION = 1
+VOICE_SCALE_LIMIT = 0.20
+VOICE_OFFSET_LIMIT = 1.25
 
 
 class RecordingError(Exception):
@@ -192,7 +196,7 @@ def decode_pasketti(processor, model, audio):
     return decode_phone_logits(logits, processor.tokenizer.convert_ids_to_tokens)
 
 
-def load_openpronounce(model_dir):
+def openpronounce_session(model_dir):
     import onnxruntime as ort
 
     options = ort.SessionOptions()
@@ -204,20 +208,63 @@ def load_openpronounce(model_dir):
         providers=["CPUExecutionProvider"],
     )
     vocab = json.loads((model_dir / "vocab.json").read_text(encoding="utf-8"))
-    tokens = {index: phone for phone, index in vocab.items()}
-    return partial(decode_openpronounce, session, tokens)
+    return session, vocab
 
 
-def decode_openpronounce(session, tokens, audio):
+def openpronounce_logits(session, audio):
     import numpy as np
 
     # The published graph takes a normalized 16 kHz waveform and emits CTC phone logits.
     waveform = ((audio - audio.mean()) / np.sqrt(audio.var() + 1e-7)).astype(np.float32)
     logits, = session.run(["logits"], {"input_values": waveform[None, :]})
-    return decode_phone_logits(logits[0], tokens.get)
+    return logits[0]
 
 
-def recognizer(backend, model_dir, progress=None):
+def file_digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def openpronounce_fingerprint(model_dir):
+    return [file_digest(model_dir / name) for name in (OPENPRONOUNCE_WEIGHTS, "vocab.json")]
+
+
+def voice_adjustment(path, model_dir, size):
+    import numpy as np
+
+    try:
+        with path.open("rb") as stream:
+            payload = json.loads(stream.read(65537)) if path.stat().st_size <= 65536 else {}
+        if payload.get("version") != VOICE_PROFILE_VERSION or payload.get("base") != openpronounce_fingerprint(model_dir):
+            return None
+        scale = np.asarray(payload["scale"], dtype=np.float32)
+        offset = np.asarray(payload["offset"], dtype=np.float32)
+        if (scale.shape == (size,) and offset.shape == (size,)
+                and np.isfinite(scale).all() and np.isfinite(offset).all()
+                and (np.abs(scale - 1) <= VOICE_SCALE_LIMIT + 1e-6).all()
+                and (np.abs(offset) <= VOICE_OFFSET_LIMIT + 1e-6).all()):
+            return scale, offset
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        pass
+    return None
+
+
+def load_openpronounce(model_dir, profile=None):
+    session, vocab = openpronounce_session(model_dir)
+    tokens = {index: phone for phone, index in vocab.items()}
+    adjustment = voice_adjustment(profile, model_dir, len(tokens)) if profile is not None else None
+    return partial(decode_openpronounce, session, tokens, adjustment=adjustment)
+
+
+def decode_openpronounce(session, tokens, audio, adjustment=None):
+    logits = openpronounce_logits(session, audio)
+    if adjustment is not None:
+        scale, offset = adjustment
+        logits = logits * scale + offset
+    return decode_phone_logits(logits, tokens.get)
+
+
+def recognizer(backend, model_dir, progress=None, profile=None):
     decoder = None
     reported_error = False
 
@@ -234,7 +281,8 @@ def recognizer(backend, model_dir, progress=None):
                 load_decoder = load_openpronounce if backend == "openpronounce" else load_pasketti
                 if progress is not None:
                     progress("loading", backend)
-                decoder = load_decoder(model_dir)
+                decoder = (load_decoder(model_dir, profile)
+                           if backend == "openpronounce" and profile is not None else load_decoder(model_dir))
             if progress is not None:
                 progress("decoding", backend)
             heard, phones = decoder(audio)
@@ -242,6 +290,8 @@ def recognizer(backend, model_dir, progress=None):
             if not heard:
                 raise RecordingError("No speech sounds detected.")
             response.update(heard=heard, phones=phones, seconds=round(time.perf_counter() - started, 2))
+            if backend == "openpronounce" and isinstance(decoder, partial) and decoder.keywords.get("adjustment") is not None:
+                response["personalized"] = True
         except RecordingError as exc:
             response["error"] = str(exc)
         except Exception as exc:
@@ -361,6 +411,7 @@ def main():
     parser.add_argument("--stream-progress", action="store_true", help="Send status while preparing, loading and decoding")
     parser.add_argument("--latest", type=int, nargs=3, metavar=("RATE", "CHANNELS", "SIZE"), help="Decode a second take with the same recognizer")
     parser.add_argument("--session", action="store_true", help="Read multiple recording requests from the private input pipe")
+    parser.add_argument("--voice-profile", type=Path, help="An optional local OpenPronounce voice adjustment")
     args = parser.parse_args()
     fields = [args.rate, args.channels, args.size]
     if args.backend == "compare" and args.second_model is None:
@@ -376,7 +427,7 @@ def main():
     model_paths = {"openpronounce": args.second_model, "pasketti": args.model} if args.backend == "compare" else {
         args.backend: args.model,
     }
-    recognizers = {backend: recognizer(backend, path, progress) for backend, path in model_paths.items()}
+    recognizers = {backend: recognizer(backend, path, progress, args.voice_profile) for backend, path in model_paths.items()}
     if args.session:
         run_session(args.backend, recognizers, progress, args.stream_partial)
         return

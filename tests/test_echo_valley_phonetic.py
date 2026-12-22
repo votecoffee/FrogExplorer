@@ -40,6 +40,47 @@ class EnrollmentAudioTests(unittest.TestCase):
                 speech.recording_format([rate, channels, 2 * rate * 16])
 
 
+class VoiceTrainingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.training = runpy.run_path(str(WORKER.with_name("echo_valley_voice_training.py")))
+
+    def test_check_requires_a_measurable_gain_without_large_individual_regressions(self):
+        improves = self.training["improves_on_check"]
+        self.assertTrue(improves([4, 3, 2], [2, 2, 2], 100))
+        self.assertFalse(improves([4, 3, 2], [1, 5, 1], 100))
+        self.assertFalse(improves([4, 3, 2], [3, 3, 2], 100))
+        self.assertEqual(self.training["distance"](["k", "æ", "t"], ["k", "ɛ"]), 2)
+
+    def test_reviewed_tokens_use_the_model_vocabulary(self):
+        ids = self.training["target_ids"]
+        vocab = {"<pad>": 0, "ɡ": 1, "ɚ": 2, "tʃ": 3}
+        self.assertEqual(ids("g ɝ t͡ʃ", vocab), [1, 2, 3])
+        with self.assertRaises(self.training["speech"].RecordingError):
+            ids("n ?", vocab)
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "optional local speech dependency")
+    def test_incompatible_or_corrupt_adjustment_falls_back_to_the_shared_model(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "onnx").mkdir()
+            (root / speech.OPENPRONOUNCE_WEIGHTS).write_bytes(b"first model")
+            (root / "vocab.json").write_text("{}", encoding="utf-8")
+            file = root / "voice-profile.json"
+            profile = {
+                "version": speech.VOICE_PROFILE_VERSION, "base": speech.openpronounce_fingerprint(root),
+                "scale": [1.0, 1.15], "offset": [0.0, -0.5],
+            }
+            file.write_text(json.dumps(profile), encoding="utf-8")
+            self.assertIsNotNone(speech.voice_adjustment(file, root, 2))
+            self.assertIsNone(speech.voice_adjustment(file, root, 3))
+            file.write_text(json.dumps(dict(profile, offset=[0.0, 100])), encoding="utf-8")
+            self.assertIsNone(speech.voice_adjustment(file, root, 2))
+            file.write_text(json.dumps(profile), encoding="utf-8")
+            (root / speech.OPENPRONOUNCE_WEIGHTS).write_bytes(b"different model")
+            self.assertIsNone(speech.voice_adjustment(file, root, 2))
+
+
 class PhoneTokensTests(unittest.TestCase):
     def test_ctc_repeats_blank_and_affricates(self):
         tokens = ["<blank>", "k", "æ", "t", "|", "ʧ", "<unk>"]

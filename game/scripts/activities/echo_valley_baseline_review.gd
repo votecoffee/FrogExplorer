@@ -5,6 +5,12 @@ const Recordings = preload("res://scripts/activities/echo_valley_recordings.gd")
 const Baseline = preload("res://scripts/activities/echo_valley_voice_baseline.gd")
 const MAX_IPA_LENGTH := 160
 const MAX_WAV_BYTES := 7 * 1024 * 1024
+const TRAINER := "res://scripts/activities/echo_valley_voice_training.py"
+const PROFILE := "voice-profile.json"
+const PROFILE_PREFERENCE := "voice-profile-preference.json"
+const MIN_ENROLLMENT := 16
+const MIN_CHECK := 6
+const TRAINING_TIMEOUT_MS := 15 * 60 * 1000
 const REVIEW_NAMES := {
  "match":"Matches the prompt", "transcribed":"Heard sounds saved", "excluded":"Excluded",
 }
@@ -13,6 +19,7 @@ var panel: Control
 var visits: Dictionary = {}
 var visit_id := ""
 var take_index := 0
+var training_pid := -1
 
 func open() -> void:
  visits = _read_visits(panel.recording_slot)
@@ -22,7 +29,143 @@ func back() -> void:
  match panel.mode:
   "voice_baseline_take": _show_visit(visit_id)
   "voice_baseline_review_visit": _show_visits()
+  "voice_baseline_training":
+   cancel_training()
+   panel._voice_baseline_menu()
   _: panel._voice_baseline_menu()
+
+static func active_profile(slot: int) -> String:
+ var folder := Recordings.slot_directory(slot)
+ var profile := folder.path_join(PROFILE)
+ if folder.is_empty() or not FileAccess.file_exists(profile) or _read_json(folder.path_join(PROFILE_PREFERENCE)).get("disabled", false):
+  return ""
+ return profile
+
+func _training_visit(set_id: String, minimum: int) -> Dictionary:
+ var ids := visits.keys()
+ ids.sort()
+ ids.reverse()
+ var latest := {}
+ for id: String in ids:
+  var takes: Array = visits[id]
+  if takes[0].voice_baseline["set"] != set_id:
+   continue
+  var rows := _reviewed_rows(takes)
+  var choice := {"id":id, "rows":rows, "captured":str(takes[0].captured_at_utc).replace("T", " ")}
+  if rows.size() >= minimum:
+   return choice
+  if latest.is_empty():
+   latest = choice
+ return latest
+
+func train_menu(message := "") -> void:
+ visits = _read_visits(panel.recording_slot)
+ _screen("voice_baseline_training", "Train my voice", "Voice Baseline")
+ if not message.is_empty():
+  panel._label(panel.body, message, 18, panel.MINT)
+ var folder := Recordings.slot_directory(panel.recording_slot)
+ var has_profile := not folder.is_empty() and FileAccess.file_exists(folder.path_join(PROFILE))
+ if has_profile:
+  var enabled := not active_profile(panel.recording_slot).is_empty()
+  panel._button(panel.body, "Use the shared voice" if enabled else "Use my trained voice", _set_profile_enabled.bind(not enabled))
+ panel._label(panel.body, "OpenPronounce trains locally from reviewed enrollment takes. A separate check decides whether to use the result.", 18)
+ var enrollment := _training_visit("sentence-enrollment", MIN_ENROLLMENT)
+ var check := _training_visit("sentence-check", MIN_CHECK)
+ var counts := [
+  enrollment.get("rows", []).size(), MIN_ENROLLMENT, check.get("rows", []).size(), MIN_CHECK,
+ ]
+ panel._label(panel.body, "%d / %d minimum enrollment samples reviewed\n%d / %d minimum check samples reviewed" % counts, 17)
+ if not enrollment.is_empty():
+  panel._label(panel.body, "Enrollment visit · " + str(enrollment.captured), 15, panel.MINT)
+ if not check.is_empty():
+  panel._label(panel.body, "Check visit · " + str(check.captured), 15, panel.MINT)
+ var configured: bool = "openpronounce" in panel.pronunciation.engines() and FileAccess.file_exists(ProjectSettings.globalize_path(TRAINER))
+ if not configured:
+  panel._label(panel.body, "The local OpenPronounce setup is needed for voice training.", 17, panel.MINT)
+ var start: Button = panel._button(panel.body, "Start training", _start_training.bind(enrollment, check))
+ start.disabled = not configured or counts[0] < MIN_ENROLLMENT or counts[2] < MIN_CHECK
+ var review: Button = panel._button(panel.body, "Review saved samples", open)
+ (review if start.disabled else start).grab_focus()
+
+func _set_profile_enabled(enabled: bool) -> void:
+ var folder := Recordings.slot_directory(panel.recording_slot)
+ if folder.is_empty():
+  return
+ var error := Recordings.write_json(folder.path_join(PROFILE_PREFERENCE), {"disabled":not enabled})
+ var message := "Using your trained voice." if enabled else "Using the shared voice."
+ train_menu(message if error == OK else "Couldn’t save your voice preference.")
+
+func _start_training(enrollment: Dictionary, check: Dictionary) -> void:
+ if training_pid != -1 or panel.mode != "voice_baseline_training" or enrollment.is_empty() or check.is_empty():
+  return
+ var slot: int = panel.recording_slot
+ var root := Recordings.slot_directory(slot)
+ if root.is_empty():
+  return
+ var profile_path := root.path_join(PROFILE)
+ var original_profile := FileAccess.get_sha256(profile_path) if FileAccess.file_exists(profile_path) else ""
+ var directory := root.path_join(".voice-training-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+ var request := directory.path_join("request.json")
+ if DirAccess.make_dir_absolute(directory) != OK or Recordings.write_json(request, {
+  "enrollment_visit":enrollment.id, "check_visit":check.id, "enrollment":enrollment.rows, "check":check.rows,
+ }) != OK:
+  train_menu("Couldn’t save the training request to Recordings.")
+  return
+ var args := PackedStringArray(["-I", "-B", "-u", ProjectSettings.globalize_path(TRAINER),
+  OS.get_environment("FROG_SPEECH_OPENPRONOUNCE_MODEL"), request])
+ var pid := OS.create_process(OS.get_environment("FROG_SPEECH_PYTHON"), args)
+ if pid == -1:
+  train_menu("Couldn’t start the local training process.")
+  return
+ training_pid = pid
+ _screen("voice_baseline_training", "Train my voice", "Cancel training")
+ var status: Label = panel._label(panel.body, "Starting local training…", 18)
+ panel.back_button.grab_focus()
+ var deadline := Time.get_ticks_msec() + TRAINING_TIMEOUT_MS
+ var status_path := directory.path_join("status.json")
+ while training_pid == pid and OS.is_process_running(pid):
+  await panel.get_tree().create_timer(0.4).timeout
+  if training_pid != pid:
+   return
+  if not panel.visible or panel.recording_slot != slot:
+   cancel_training()
+   return
+  var update := _read_json(status_path)
+  if update.has("message"):
+   status.text = str(update.message)
+  if Time.get_ticks_msec() >= deadline:
+   cancel_training()
+   train_menu("Training timed out. Your existing voice settings are still available.")
+   return
+ training_pid = -1
+ if not panel.visible or panel.recording_slot != slot:
+  return
+ var result := _read_json(status_path)
+ var current_profile := FileAccess.get_sha256(profile_path) if FileAccess.file_exists(profile_path) else ""
+ if current_profile != original_profile:
+  train_menu("This player's trained voice changed while the run was open. The latest saved voice is still available.")
+  return
+ _finish_training(root, directory, result)
+
+func cancel_training() -> void:
+ if training_pid != -1 and OS.is_process_running(training_pid):
+  OS.kill(training_pid)
+ training_pid = -1
+
+func _finish_training(root: String, directory: String, result: Dictionary) -> void:
+ match result.get("status"):
+  "approved":
+   var candidate := _read_json(directory.path_join("candidate.json"))
+   if candidate.get("version") != 1 or Recordings.write_json(root.path_join(PROFILE), candidate) != OK:
+    train_menu("The new voice passed the check, but saving it failed.")
+    return
+   var state := "The trained voice is ready." if not active_profile(panel.recording_slot).is_empty() else "Choose Use my trained voice to enable it."
+   train_menu("%s Check errors: %d before and %d after." % [state, result.errors_before, result.errors_after])
+  "no_gain":
+   train_menu("The check found no reliable improvement. Your current voice stays active. Check errors: %d before and %d after." %
+    [result.errors_before, result.errors_after])
+  _:
+   train_menu(str(result.get("message", "Training ended before producing a result. Check the local speech setup.")))
 
 func _screen(mode: String, title: String, back_caption: String) -> void:
  var was_arcade: bool = panel.from_arcade
@@ -125,9 +268,12 @@ func _mark(status: String, heard: String) -> void:
  _show_take(take_index, "Review saved." if result == OK else "Couldn’t save this review.")
 
 func _benchmark_rows(check_audio := false) -> Array[Dictionary]:
+ return _reviewed_rows(visits[visit_id], check_audio)
+
+static func _reviewed_rows(takes: Array, check_audio := false) -> Array[Dictionary]:
  var rows: Array[Dictionary] = []
  var included := {}
- for take: Dictionary in visits[visit_id]:
+ for take: Dictionary in takes:
   var prompt := int(take.voice_baseline.prompt_number)
   if included.has(prompt) or take.review.get("status") not in ["match", "transcribed"]:
    continue

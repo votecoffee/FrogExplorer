@@ -166,6 +166,7 @@ var story_lines: Array[Label] = []
 func _ready() -> void:
  course_view.panel = self
  baseline_review.panel = self
+ tree_exiting.connect(baseline_review.cancel_training)
  spelling_bee.panel = self
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
  theme = Theme.new()
@@ -283,6 +284,7 @@ func open_station(station := "", via_entrance := false) -> void:
 func close() -> void:
  if not visible:
   return
+ baseline_review.cancel_training()
  _reset_sentence_prompt()
  _reset_analysis()
  _stop_paired_playback()
@@ -370,7 +372,7 @@ func _back() -> void:
   _voice_baseline_menu()
  elif mode == "voice_baseline":
   _speech()
- elif mode in ["voice_baseline_reviews", "voice_baseline_review_visit", "voice_baseline_take"]:
+ elif mode in ["voice_baseline_reviews", "voice_baseline_review_visit", "voice_baseline_take", "voice_baseline_training"]:
   baseline_review.back()
  elif mode == "speech" and speech_return.is_valid():
   _return_from_speech()
@@ -452,6 +454,8 @@ func _back() -> void:
   _hub()
 
 func _begin_screen(next_mode: String, subtitle := "", station_home := false, keep_speech_takes := false) -> void:
+ if next_mode != "voice_baseline_training":
+  baseline_review.cancel_training()
  speech_return = Callable()
  speech_reading_task = {}
  speech_reading_mode = ""
@@ -2673,6 +2677,7 @@ func _voice_baseline_menu(summary := "") -> void:
  enroll.disabled = not save_recordings or sentence_sets.get("sentence-enrollment", []).is_empty()
  compare.disabled = not save_recordings or sentence_sets.get("sentence-check", []).is_empty()
  var review := _button(body, "Review saved samples", baseline_review.open)
+ _button(body, "Train my voice", baseline_review.train_menu)
  (review if first.disabled else enroll).grab_focus()
 
 func _start_voice_baseline(id: String) -> void:
@@ -3304,7 +3309,8 @@ func _analyze_takes() -> void:
  pasketti_check_source = {}
  take_analysis_backend = _take_recognizer()
  earlier_take_result = ""
- if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording):
+ if pronunciation.start(microphone.previous_recording, take_analysis_backend, microphone.recording,
+  baseline_review.active_profile(recording_slot)):
   analysis_practice.hide()
   _update_analysis_controls()
   analysis_button.grab_focus()
@@ -3348,7 +3354,7 @@ func _analyze() -> void:
  openpronounce_retry = OpenPronounceRetry.NONE
  pasketti_check_source = {}
  var backend := str(analysis_engines.get_selected_metadata())
- if pronunciation.start(microphone.recording, backend):
+ if pronunciation.start(microphone.recording, backend, null, baseline_review.active_profile(recording_slot)):
   analysis_practice.hide()
   _update_analysis_controls()
   analysis_summary.text = _expected_sounds() + "\nStarting the local analyzer…"
@@ -3398,7 +3404,7 @@ func _retry_with_openpronounce() -> void:
 func _check_with_pasketti() -> void:
  if not check_pasketti.visible or check_pasketti.disabled:
   return
- if not pronunciation.start(microphone.recording, "pasketti"):
+ if not pronunciation.start(microphone.recording, "pasketti", null, baseline_review.active_profile(recording_slot)):
   _show_analysis(PackedStringArray([_expected_sounds(), _comparison_line(pasketti_check_source),
    "Could not start Pasketti Phonetic. You can try again with this take."]))
   return
@@ -3622,4 +3628,5 @@ func _heard_line(label: String, result: Dictionary) -> String:
  if heard.is_empty():
   return "%s  ·  No speech sounds detected." % label.trim_suffix(" heard")
  var uncertainty := "  ·  ? marks an unclear sound" if "?" in heard else ""
- return "%s  /%s/  ·  %.1f s%s" % [label, heard, float(result.get("seconds", 0)), uncertainty]
+ var voice_note := "  ·  Trained voice" if result.get("personalized", false) else ""
+ return "%s  /%s/  ·  %.1f s%s%s" % [label, heard, float(result.get("seconds", 0)), voice_note, uncertainty]
