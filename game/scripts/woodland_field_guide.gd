@@ -13,6 +13,7 @@ const PLANT_NAMES := {
  &"WhiteOak":"White oak", &"EasternWhitePine":"Eastern white pine",
  &"PaperBirch":"Paper birch", &"BlackWillow":"Black willow", &"RedMaple":"Red maple",
  &"EasternHemlock":"Eastern hemlock", &"NorthernWhiteCedar":"Northern white cedar",
+ &"Tamarack":"Tamarack",
  &"BalsamFir":"Balsam fir", &"RedSpruce":"Red spruce", &"AmericanBeachgrass":"American beachgrass",
  &"EasternCottonwood":"Eastern cottonwood",
  &"SugarMaple":"Sugar maple", &"AmericanBeech":"American beech", &"ShagbarkHickory":"Shagbark hickory",

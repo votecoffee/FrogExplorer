@@ -6608,6 +6608,95 @@
         }
       ]
     },
+    "Tamarack": {
+      "scientific_name": "Larix laricina",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "crown",
+          "file": "tamarack-crown.jpg",
+          "text": "An open, tapering crown leaves gaps between tiers of slender branches.",
+          "credit": "Jason Sturner",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Larix_laricina_Volo_Bog_1.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "needles",
+          "file": "tamarack-needles.jpg",
+          "text": "Many soft needles radiate from each short spur. The older cones are pale brown and remain on the branch.",
+          "credit": "S. Rae",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Larix_laricina_(Tamarack)_-_foliage_%26_cones.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "bark",
+          "file": "tamarack-bark.jpg",
+          "text": "The gray-brown trunk breaks into thin, uneven scales with darker seams.",
+          "credit": "Robert H. Mohlenbrock / USDA NRCS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Larix_laricina_bark.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "young-cones",
+          "file": "tamarack-young-cones.jpg",
+          "text": "Small reddish seed cones stand upright among the green needle tufts.",
+          "credit": "Doug McGrady",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Larix_laricina_(American_Larch),_Corea_Heath,_Gouldsboro,_Maine.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "autumn",
+          "file": "tamarack-autumn.jpg",
+          "text": "Needles turn gold in autumn and fall, leaving the fine winter branch structure exposed.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Larix_laricina_15-p.bot-larix.lari-55.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "seed",
+          "file": "tamarack-seed.jpg",
+          "text": "The botanical plate shows the narrow seed wing at right and a broader cone scale beside it.",
+          "credit": "N. L. Britton and A. Brown / USDA NRCS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Larix_laricina_drawing.png"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Tamarack, also called eastern larch, is native to New York and grows in cold swamps, bogs and other peatlands. In Woodland, look for a few slender trees on the raised shoulders of Sphagnum Bog."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a narrow, open crown, small reddish-brown bark scales and bunches of soft green needles on short woody spurs. Needles are attached singly near the tips of new twigs. The small upright cones turn brown and can remain on the tree after releasing their winged seeds."
+        },
+        {
+          "type": "text",
+          "title": "Seasonal changes",
+          "text": "The needles turn gold and fall in autumn. The bare branches and old cones remain visible in winter."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Cooperative Extension · Know Your Trees",
+          "url": "https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/d/5957/files/2020/03/Know-Your-Trees-2014.pdf#page=23"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service · Habitat and life history",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/larlar"
+        },
+        {
+          "type": "link",
+          "title": "Minnesota DNR · Needles, bark and cones",
+          "url": "https://www.dnr.state.mn.us/trees/tamarack.html"
+        }
+      ]
+    },
     "Ram's-head lady's slipper": {
       "scientific_name": "Cypripedium arietinum",
       "content": [

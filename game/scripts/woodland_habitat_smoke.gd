@@ -4310,6 +4310,46 @@ func _bog_sundews(map: WoodlandWorld) -> void:
   close_to_approach = close_to_approach or point.distance_to(Vector2(18.10,-37.62))<2.0
  _check(rooted and close_to_approach,"Round-leaved sundews are rooted in damp moss inside the bog and discoverable near its signed approach")
 
+func _bog_tamaracks(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Tamarack = Bog.Tamarack
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var margin := expansion.get_node(^"WoodlandWetlands/SphagnumBog/TamarackMargin")
+ var stems := margin.find_children("TamarackTrunk_*","StaticBody3D",false,false)
+ var subjects: Array = map.field_guide.fixed_by_species.get("Tamarack",[])
+ var rooted := margin.has_node(^"ShallowRoots") and stems.size()==subjects.size() and stems.size()==4
+ for stem: StaticBody3D in stems:
+  var foot := stem.position
+  var point := Vector2(foot.x,foot.z)
+  var ground: Transform3D = expansion.terrain_pose(point)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+  rooted = rooted and not is_finite(map.water_level_at(point.x,point.y))
+  rooted = rooted and absf(foot.y-ground.origin.y)<.030
+  rooted = rooted and Bog.basin_radius(point)>.85 and Trails.connector_distance(point)>1.22
+  rooted = rooted and stem.get_child(0) is CollisionShape3D
+ _check(rooted,"Tamaracks keep the open bog clear and root on four dry shoulders above the pool")
+
+ var crowns := true
+ for form in 2:
+  var name := Tamarack.SPECIES if form==0 else &"YoungTamarack"
+  var stand := margin.get_node_or_null(NodePath(name)) as MultiMeshInstance3D
+  if not stand:
+   crowns = false
+   continue
+  var tree := stand.multimesh.mesh
+  var extent := tree.get_aabb().size
+  var foliage := tree.surface_get_arrays(1)
+  var needles: PackedVector3Array = foliage[Mesh.ARRAY_VERTEX]
+  var widths: PackedFloat32Array = foliage[Mesh.ARRAY_CUSTOM0]
+  var bark := tree.surface_get_material(0) as ShaderMaterial
+  crowns = crowns and stand.multimesh.instance_count==2 and needles.size()>2000
+  crowns = crowns and widths.size()==needles.size()*3
+  crowns = crowns and tree.get_surface_count()==(3 if form==0 else 2)
+  crowns = crowns and absf(extent.y-.078-Tamarack.HEIGHTS[form])<.12
+  crowns = crowns and maxf(extent.x,extent.z)<extent.y*.73
+  crowns = crowns and bark!=null and bark.shader==Tamarack.BARK
+ _check(crowns,"Tamaracks have narrow crowns with modeled needles, thin bark scales and mature-tree cones")
+
 func _bog_shrubs(map: WoodlandWorld) -> void:
  const Bog = WoodlandWorld.WoodlandWetlands.Bog
  const Shrubs = Bog.Shrubs
@@ -5166,6 +5206,7 @@ func _run() -> void:
  _bog_pitchers(game.woodland)
  _bog_sundews(game.woodland)
  _bog_shrubs(game.woodland)
+ _bog_tamaracks(game.woodland)
  _four_toed_salamanders(game.woodland)
  _ebony_jewelwings(game.woodland)
  _marsh_blackbirds(game.woodland)

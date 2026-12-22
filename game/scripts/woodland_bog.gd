@@ -5,6 +5,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Pitcher = preload("res://scripts/woodland_pitcher.gd")
 const Sundew = preload("res://scripts/woodland_sundew.gd")
 const Shrubs = preload("res://scripts/woodland_bog_shrubs.gd")
+const Tamarack = preload("res://scripts/woodland_tamarack.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(7.8,-54.0,17.2,17.85)
@@ -17,6 +18,11 @@ const HUMMOCKS := [
  Vector4(17.86,-40.57,.99,.31),Vector4(15.81,-39.60,.81,.24),
  Vector4(14.1,-44.6,.86,.28),Vector4(16.5,-45.9,1.02,.33),
  Vector4(12.3,-46.2,.82,.27),Vector4(15.1,-49.0,1.04,.29),Vector4(18.7,-46.3,.92,.26)
+]
+
+const TAMARACK_SITES := [
+ [Vector4(18.5,-43.0,.41,1.0),Vector4(11.5,-48.0,2.93,.92)],
+ [Vector4(14.0,-39.0,1.86,.97),Vector4(18.0,-49.0,4.12,1.08)]
 ]
 
 static func basin_radius(point: Vector2) -> float:
@@ -98,6 +104,53 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.LEATHERLEAF,leatherleaf)
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.BOG_LAUREL,
   _laurels(terrain_at,mat,sundews,plants+cranberries+leatherleaf,open_bog))
+ _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
+
+static func _tamaracks(habitat: Node3D, terrain_at: Callable, batch_at: Callable,
+                       reflection_layer: int, open_bog: Callable) -> void:
+ var group := Node3D.new()
+ group.name = "TamarackMargin"
+ habitat.add_child(group)
+ var roots := Forms.start()
+ var ground := func(x: float,z: float) -> float:
+  var support: Transform3D = terrain_at.call(Vector2(x,z))
+  return support.origin.y
+ for form in TAMARACK_SITES.size():
+  var poses: Array[Transform3D] = []
+  for site: Vector4 in TAMARACK_SITES[form]:
+   var point := Vector2(site.x,site.y)
+   var support: Transform3D = terrain_at.call(point)
+   if not contains_surface(point) or not bool(open_bog.call(point)) or support.origin.y<.137:
+    continue
+   var foot := support.origin-Vector3.UP*.019
+   var pose := Basis(Vector3.UP,site.z).scaled(Vector3.ONE*site.w)
+   poses.append(Transform3D(pose,foot))
+   var girth: float = Tamarack.TRUNK_RADII[form]*site.w
+   Forms.roots(roots,foot,girth,5,int(point.x*173.0-point.y*97.0),ground,
+    Color("#81746b"),Vector3(1.09,.73,1.28))
+   var trunk := StaticBody3D.new()
+   trunk.name = "TamarackTrunk_%d_%d"%[form,poses.size()]
+   trunk.position = foot
+   var cylinder := CylinderShape3D.new()
+   cylinder.radius = girth*.86
+   cylinder.height = Tamarack.HEIGHTS[form]*site.w*.70
+   var contact := CollisionShape3D.new()
+   contact.shape = cylinder
+   contact.position.y = cylinder.height*.5
+   trunk.add_child(contact)
+   group.add_child(trunk)
+  if not poses.is_empty():
+   var label := Tamarack.SPECIES if form==0 else &"YoungTamarack"
+   var stands: MultiMeshInstance3D = batch_at.call(group,label,Tamarack.prototype(form),poses,Tamarack.SPECIES)
+   stands.layers |= reflection_layer
+   stands.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ if group.get_child_count()>0:
+  var base := MeshInstance3D.new()
+  base.name = "ShallowRoots"
+  base.mesh = Forms.finish(roots)
+  base.material_override = Tamarack.bark_material()
+  base.layers |= reflection_layer
+  group.add_child(base)
 
 static func _sundews(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
  pitchers: Array[Transform3D], moss: PackedVector2Array, open_bog: Callable) -> PackedVector2Array:

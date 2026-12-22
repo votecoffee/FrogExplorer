@@ -122,7 +122,7 @@ static func _cone(surface: SurfaceTool, base: Vector3, axis: Vector3, across: Ve
    var root := level+normal*radius*taper*.58
    var shoulder := level+normal*radius*taper*.94+axis*length/rings*.62
    var rim := shoulder+normal*radius*.09+axis*length/rings*.45
-   _rounded_scale(surface,root,shoulder,wing,rim,normal*radius*.079,
+   rounded_scale(surface,root,shoulder,wing,rim,normal*radius*.079,
     wood.lightened(.11*sin(row*2.41+slot*3.12)))
 
 static func _white_cedar_cone(surface: SurfaceTool, anchor: Vector3, forward: Vector3, across: Vector3,
@@ -154,7 +154,7 @@ static func _white_cedar_cone(surface: SurfaceTool, anchor: Vector3, forward: Ve
     Forms.triangle(surface,outline[edge],outline[next],spine+face*radius*.21,color)
     Forms.triangle(surface,outline[next],outline[edge],spine-face*radius*.02,color.darkened(.28))
 
-static func _rounded_scale(surface: SurfaceTool, base: Vector3, shoulder: Vector3, half_width: Vector3,
+static func rounded_scale(surface: SurfaceTool, base: Vector3, shoulder: Vector3, half_width: Vector3,
                            rim: Vector3, ridge: Vector3, tone: Color) -> void:
  var curve := shoulder.lerp(rim,.63)
  var center := shoulder.lerp(rim,.38)+ridge
@@ -320,5 +320,5 @@ static func balsam_fir_cone(surface: SurfaceTool, joint: Vector3, heading: Vecto
    var root := ring+normal*radius*taper*.73
    var shoulder := root+axis*length*.066+normal*radius*.17*taper
    var rim := root+axis*length*.10+normal*radius*.14*taper
-   _rounded_scale(surface,root,shoulder,width,rim,normal*radius*.045,
+   rounded_scale(surface,root,shoulder,width,rim,normal*radius*.045,
     tone.lightened(.10*sin(row*1.45+slot*2.47)))
