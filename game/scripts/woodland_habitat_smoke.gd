@@ -2923,27 +2923,32 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
   and sites[Landforms.RIDGE_MEADOW]==1,
   "Pond Meadow has two mint workers and an aster-and-bergamot worker, Backshore has an aster worker, and Adirondack Meadow has a mixed-aster worker")
  _ridge_pollinators(map)
- _meadow_monarch(map,&"ontario_backshore_meadow")
- _meadow_monarch(map,&"pond_meadow")
+ _meadow_monarch(map,&"ontario_backshore_meadow",[Plants.COMMON_MILKWEED,Plants.ASTER])
+ _meadow_monarch(map,&"pond_meadow",[Plants.COMMON_MILKWEED,Plants.ASTER])
+ _meadow_monarch(map,Landforms.OAK_OPENING,[Plants.COMMON_MILKWEED,Plants.BUTTERFLY_WEED,Plants.SMOOTH_ASTER])
 
-func _meadow_monarch(map: WoodlandWorld, region: StringName) -> void:
+func _meadow_monarch(map: WoodlandWorld, region: StringName, species: Array[StringName]) -> void:
  var flowers: Dictionary = map.small_fauna.habitat_flowers.get(region,{})
  var monarch: Dictionary = {}
  for candidate: Dictionary in map.small_fauna.butterflies:
   var stops: PackedVector3Array = candidate.get("nectar_stops",PackedVector3Array())
-  if stops.size()==2 and flowers.get(Plants.COMMON_MILKWEED,PackedVector3Array()).has(stops[0]) \
-    and flowers.get(Plants.ASTER,PackedVector3Array()).has(stops[1]):
+  if stops.size()!=species.size():
+   continue
+  var matches := true
+  for index in species.size():
+   matches = matches and flowers.get(species[index],PackedVector3Array()).has(stops[index])
+  if matches:
    monarch = candidate
    break
  if monarch.is_empty():
-  _check(false,"A monarch in %s has milkweed and aster nectar stops on real plants" % region)
+  _check(false,"A monarch in %s has nectar stops on all its modeled flowers" % region)
   return
  var nectar: PackedVector3Array = monarch.nectar_stops
  var butterfly: Node3D = monarch.node
  var reached := {}
  var airborne := false
  var stayed := true
- for tick in 80:
+ for tick in (80 if nectar.size()==2 else 120):
   map.small_fauna._process(.125)
   var point := Vector2(butterfly.position.x,butterfly.position.z)
   stayed = stayed and butterfly.is_visible_in_tree() and map.wildlife_habitats.region_at(point)==region \
@@ -2954,8 +2959,8 @@ func _meadow_monarch(map: WoodlandWorld, region: StringName) -> void:
     on_flower = true
     reached[stop] = true
   airborne = airborne or not on_flower
- _check(stayed and reached.size()==2 and airborne,
-  "The monarch in %s lands on milkweed and aster blooms without leaving its dry meadow" % region)
+ _check(stayed and reached.size()==nectar.size() and airborne,
+  "The monarch in %s visits all %d flower stops within its dry habitat" % [region,nectar.size()])
 
 func _wetland_darners(map: WoodlandWorld) -> void:
  var wildlife := map.wildlife
@@ -3339,6 +3344,63 @@ func _prairie_dropseed(map: WoodlandWorld) -> void:
  _check(rooted and beds==4 and planted==20 and rendered==planted and subjects.size()==planted,
   "Oak Opening has twenty discoverable prairie dropseed clumps rooted away from the trail")
  _check(forms,"Prairie dropseed has low arching blades, raised branched panicles, and separate ripe fruits")
+
+func _smooth_blue_aster(map: WoodlandWorld) -> void:
+ const SmoothAster = preload("res://scripts/woodland_smooth_aster.gd")
+ const MeadowHeads = preload("res://scripts/woodland_meadow_heads.gd")
+ const Population = WoodlandWorld.HabitatPopulation
+ const Vegetation = preload("res://scripts/woodland_vegetation.gd")
+ var population := map.habitat_population
+ var crowns := {&"pond_meadow":0,Landforms.OAK_OPENING:0}
+ var rooted := true
+ for bed in population.plant_beds:
+  if bed.species!=Plants.SMOOTH_ASTER:
+   continue
+  var region: StringName = bed.region
+  crowns[region] = int(crowns.get(region,0))+bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(point,region,Population.Medium.DRY,bed.band)
+   rooted = rooted and bed.medium==Population.Medium.DRY and absf(pose.origin.y-soil.origin.y)<.017
+   if region==&"pond_meadow":
+    rooted = rooted and Vegetation.swale_weight(point)<=.30
+ var subjects: Array = map.field_guide.fixed_by_species.get("Smooth blue aster",[])
+ var cover := map.get_node(^"WoodlandExpansion/HabitatPlantBeds")
+ var forms := true
+ var rendered := 0
+ for region: StringName in crowns:
+  var group := cover.get_node(NodePath(region))
+  var count := 0
+  for variant in 3:
+   var label := String(Plants.SMOOTH_ASTER) if variant==0 else "%s_%d"%[Plants.SMOOTH_ASTER,variant+1]
+   var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+   if not stand:
+    forms = false
+    continue
+   count += stand.multimesh.instance_count
+   var mesh := stand.multimesh.mesh
+   var arrays := mesh.surface_get_arrays(0)
+   var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+   var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var open_disks := {}
+   var clasp := false
+   for index in tags.size():
+    if is_equal_approx(tags[index].y,MeadowHeads.ASTER_OPEN_DISK_UV):
+     open_disks[points[index]] = true
+    elif is_equal_approx(tags[index].y,SmoothAster.CLASP_UV):
+     clasp = true
+   var nectar: PackedVector3Array = mesh.get_meta("nectar",PackedVector3Array())
+   forms = forms and clasp and mesh.get_aabb().size.y>.58
+   forms = forms and tags.has(Vector2(.5,MeadowHeads.SMOOTH_ASTER_RAY_UV))==(variant<2)
+   forms = forms and tags.has(Vector2(.51,MeadowHeads.ASTER_PAPPUS_UV))==(variant==2)
+   forms = forms and nectar.is_empty()==(variant==2)
+   for landing in nectar:
+    forms = forms and open_disks.has(landing)
+  rooted = rooted and count==crowns[region]
+  rendered += count
+ _check(rooted and crowns.size()==2 and crowns[&"pond_meadow"]>=4 and crowns[Landforms.OAK_OPENING]>=12
+  and subjects.size()==rendered,"Smooth blue aster occupies sunny meadow and oak-opening soil (%d plants)"%rendered)
+ _check(forms,"Smooth blue aster has clasping leaves, open disks with nectar, and tufted fruit heads")
 
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
@@ -4923,6 +4985,7 @@ func _run() -> void:
  _wild_bergamot(game.woodland)
  _boneset(game.woodland)
  _prairie_dropseed(game.woodland)
+ _smooth_blue_aster(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame

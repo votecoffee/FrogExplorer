@@ -114,7 +114,11 @@ func _ready() -> void:
  var oak_butterfly_weed := _nearest_bloom(oak_flowers,Plants.BUTTERFLY_WEED,oak_home,11.0)
  if oak_milkweed.is_finite() and oak_butterfly_weed.is_finite():
   _add_flier(butterflies,"MonarchButterfly",oak_home,monarch,Color("#302523"),.88)
-  butterflies.back().nectar_stops = PackedVector3Array([oak_milkweed,oak_butterfly_weed])
+  var stops := PackedVector3Array([oak_milkweed,oak_butterfly_weed])
+  var smooth_aster := _nearest_bloom(oak_flowers,Plants.SMOOTH_ASTER,oak_home,4.0)
+  if smooth_aster.is_finite():
+   stops.append(smooth_aster)
+  butterflies.back().nectar_stops = stops
  _fen_checkerspots()
  var bilberry_sites := {Landforms.RIDGE_CONIFERS:Landforms.BILBERRY_SLOPE,Landforms.RIDGE_LEDGE:Landforms.BILBERRY_LEDGE}
  for region: StringName in bilberry_sites:
@@ -420,10 +424,10 @@ static func _nearest_bloom(flowers: Dictionary, species: StringName, home: Vecto
 
 func _visit_flowers(actor: Dictionary, time: float, delta: float) -> void:
  var stops: PackedVector3Array = actor.nectar_stops
- var leg := floori(time/NECTAR_LEG)%2
+ var leg := floori(time/NECTAR_LEG)%stops.size()
  var beat := fposmod(time,NECTAR_LEG)
  var perch := stops[leg]
- var next := stops[1-leg]
+ var next := stops[(leg+1)%stops.size()]
  var direction := Vector2(next.x-perch.x,next.z-perch.z).normalized()
  var travel := smoothstep(NECTAR_STOP,NECTAR_LEG,beat)
  var point := perch.lerp(next,travel)

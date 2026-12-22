@@ -17,7 +17,7 @@
   "pond_meadow": {
     "description": "A sunny grass-and-wildflower opening borders the pond. Dry rises grade into a damp swale, giving different plants room to grow.",
     "reference": "Western New York’s sunny old fields and wet-meadow edges.",
-    "plants": "Little bluestem, common milkweed, butterfly weed, New England aster, wild bergamot, Virginia mountain mint, white turtlehead, spotted Joe-Pye weed and common boneset.",
+    "plants": "Little bluestem, common milkweed, butterfly weed, smooth blue aster, New England aster, wild bergamot, Virginia mountain mint, white turtlehead, spotted Joe-Pye weed and common boneset.",
     "insects": "Monarch butterflies, field crickets and common eastern bumble bees.",
     "tip": "Look for lavender bergamot on the sunny rises and for boneset's paired leaves in the damp swale."
   },
@@ -179,8 +179,8 @@
   "oak_opening": {
     "description": "Scattered white oaks stand above sunlit grasses and wildflowers. The gaps between trees give this oak savanna a different character from the surrounding woods.",
     "reference": "Rush Oak Openings in western New York.",
-    "plants": "White oak, little bluestem, prairie dropseed, milkweed, butterfly weed and New England aster. Bottlebrush grass and lowbush blueberry grow beneath the oaks.",
-    "insects": "Monarch butterflies visit the open flower patches.",
+    "plants": "White oak, little bluestem, prairie dropseed, milkweed, butterfly weed, smooth blue aster and New England aster. Bottlebrush grass and lowbush blueberry grow beneath the oaks.",
+    "insects": "A monarch visits milkweed, butterfly weed and smooth blue aster in the sunny gaps.",
     "tip": "Follow the spur from Pond Meadow and look for low tufts of prairie dropseed in the sunny gaps."
   },
   "adirondack_fire_tower": {

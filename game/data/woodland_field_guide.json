@@ -6889,6 +6889,86 @@
         }
       ]
     },
+    "Smooth blue aster": {
+      "scientific_name": "Symphyotrichum laeve",
+      "content": [
+        {
+          "type": "photo",
+          "file": "smooth-blue-aster-habit.jpg",
+          "text": "Loose sprays of pale flowers rise above smooth, pointed leaves.",
+          "credit": "Kevin Kenny",
+          "license": "CC BY 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Symphyotrichum_laeve_157474865.jpg",
+          "detail": "habit"
+        },
+        {
+          "type": "photo",
+          "file": "smooth-blue-aster-flowers.jpg",
+          "text": "Blue-violet rays surround a yellow disk on fresh heads. The disk becomes reddish as the flowers age.",
+          "credit": "Joshua Mayer",
+          "license": "CC BY-SA 2.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Smooth_blue_aster_Symphyotrichum_laeve_Washington_Island_Wisconsin.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "smooth-blue-aster-leaves.jpg",
+          "text": "At the leaf base, two rounded shoulders wrap partway around the hairless stem.",
+          "credit": "Becky Dill",
+          "license": "CC0 1.0 · resized",
+          "url": "https://www.inaturalist.org/photos/570799002",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "smooth-blue-aster-bracts.jpg",
+          "text": "The pale overlapping bracts hug the underside of the flower head. Each has a darker green tip.",
+          "credit": "Brian Finzel",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://www.inaturalist.org/photos/246600926",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "smooth-blue-aster-fruit.jpg",
+          "text": "Tufts of pale bristles carry the small, one-seeded fruits away, leaving an empty head behind.",
+          "credit": "U.S. Environmental Protection Agency / Great Lakes Image Collection",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:S_laeve_seeds.jpg",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This regional native grows in open woods and meadows, often on dry, well-drained or rocky ground. In Woodland, look above the Pond Meadow swale and in sunny gaps at Oak Opening."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Smooth, slightly waxy leaves alternate along the stem. Their broad bases clasp it. Blue-violet rays form a single ring around the small central disk, and the green-tipped bracts sit close to the head."
+        },
+        {
+          "type": "text",
+          "title": "Food and dispersal",
+          "text": "The late flowers provide nectar and pollen when many summer flowers have faded. A monarch visits the fresh disks in Oak Opening. The fruits develop pale, hairlike bristles that catch the wind."
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Smooth blue aster",
+          "url": "https://flnps.org/plants/symphyotrichum-laeve-var-laeve"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Smooth American-aster",
+          "url": "https://gobotany.nativeplanttrust.org/species/symphyotrichum/laeve/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of Pennsylvania · Smooth blue aster flowers and fruits",
+          "url": "https://www.paenflowered.org/apgii/asterales/asteraceae/symphyotrichum/symphyotrichum-laeve"
+        }
+      ]
+    },
     "Spotted Joe-Pye weed": {
       "scientific_name": "Eutrochium maculatum",
       "content": [

@@ -243,9 +243,10 @@
   Pond Meadow swale. The meadow has lavender blooms, dry seed heads, and a
   bumble bee that visits bergamot and New England aster.
 - [ ] Expand the sunny meadow's butterfly weed and other locally native
-  milkweeds (*Asclepias* spp.) for monarch caterpillars. Add smooth blue aster
-  (*Symphyotrichum laeve*) alongside New England aster (*S. novae-angliae*)
-  for late-season color and nectar.
+  milkweeds (*Asclepias* spp.) for monarch caterpillars.
+- [x] Plant smooth blue aster (*Symphyotrichum laeve*) alongside New England
+  aster (*S. novae-angliae*) on dry, sunny ground. A monarch visits fresh
+  smooth blue aster flower heads in Oak Opening.
 - [ ] Keep clustered mountain mint (*Pycnanthemum muticum*) as a candidate for
   silvery bracts and summer blooms. It has historical regional records.
   Verify current local occurrence before using it as a regular meadow plant.

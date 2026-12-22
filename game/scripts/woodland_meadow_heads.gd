@@ -6,6 +6,7 @@ const ASTER_OPEN_DISK_UV := -1.76
 const ASTER_AGED_DISK_UV := -1.77
 const ASTER_CYPSELA_UV := -1.78
 const ASTER_PAPPUS_UV := -1.79
+const SMOOTH_ASTER_RAY_UV := -2.28
 
 
 static func milkweed_floret(surface: SurfaceTool, flower: Vector3, face: Vector3,
@@ -234,13 +235,14 @@ static func aster_head(surface: SurfaceTool, center: Vector3, size: float, phase
  return perch
 
 static func _aster_ray(surface: SurfaceTool, base: Vector3, ray: Vector3, length: float,
-                       width: float, droop: float, color: Color) -> void:
+                       width: float, droop: float, color: Color, rounded := false) -> void:
  var side := ray.cross(Vector3.UP)
  var prior := PackedVector3Array()
- const ROWS := 4
- for row in ROWS+1:
-  var t := float(row)/ROWS
-  var half_width := width*(.41+.59*sin(PI*t*.89))*(1.0-.94*smoothstep(.82,1.0,t))
+ var rows := 7 if rounded else 4
+ var taper := .57 if rounded else .94
+ for row in rows+1:
+  var t := float(row)/rows
+  var half_width := width*(.41+.59*sin(PI*t*.89))*(1.0-taper*smoothstep(.82,1.0,t))
   var center := base+ray*(length*t)+Vector3.UP*length*(.113*sin(PI*t)-droop*t*t)
   var camber := half_width*.24*sin(PI*t)
   var cap := ray*length*.055*smoothstep(.76,1.0,t)
@@ -320,9 +322,64 @@ static func flat_topped_aster_head(surface: SurfaceTool, center: Vector3, size: 
    perch = tip
  return perch
 
+static func smooth_aster_head(surface: SurfaceTool, center: Vector3, size: float,
+ phase: float, aged: bool) -> Vector3:
+ _smooth_aster_cup(surface,center,size,phase,false)
+ var rays := 20+roundi(3.0*sin(phase*1.77))
+ var violet := Color("#656bb1").lerp(Color("#8b7cbd"),.28+.21*sin(phase))
+ surface.set_uv2(Vector2(.5,SMOOTH_ASTER_RAY_UV))
+ for ray in rays:
+  var turn := phase+TAU*(ray+.105*sin(ray*4.2+phase))/rays
+  var outward := _radial(turn)
+  var heel := center+outward*size*.247
+  var reach := size*(.735+.11*sin(ray*2.81+phase))
+  var tint := violet.lightened(.091*sin(ray*3.67+phase))
+  _aster_ray(surface,heel,outward,reach,size*.062,.106+.065*sin(ray*1.61+phase),tint,true)
+ surface.set_uv2(Vector2(-1,-1))
+ var disk := Color("#ac704a") if aged else Color("#c19935")
+ Forms.cluster(surface,center+Vector3.UP*size*.023,Vector3(.239,.070,.239)*size,phase,disk,9,3,.12)
+ var perch := center
+ var count := 27+roundi(4.0*sin(phase*1.71))
+ for floret in count:
+  var ring := sqrt((floret+.37)/count)
+  var outward := _radial(phase+floret*2.399963)
+  var seat := center+outward*size*.227*ring+Vector3.UP*size*(.029+.044*(1.0-ring*ring))
+  var tint := Color("#e1ae32").lerp(Color("#bd7e34"),ring*.21)
+  if aged:
+   tint = tint.lerp(Color("#9b5265"),smoothstep(.14,.88,ring)*.93)
+  var mark := ASTER_AGED_DISK_UV if aged else ASTER_OPEN_DISK_UV
+  var tip := _aster_disc_floret(surface,seat,outward,size*.96,mark,tint,ring>.43)
+  if tip.y>perch.y:
+   perch = tip
+ return perch
+
+static func _smooth_aster_cup(surface: SurfaceTool, center: Vector3, size: float,
+ phase: float, dry: bool) -> void:
+ var green := Color("#819363").lerp(Color("#8f7857"),.86 if dry else .0)
+ var tip_tint := Color("#506743").lerp(Color("#665036"),.87 if dry else .0)
+ Forms.tube(surface,[center-Vector3.UP*size*.43,center-Vector3.UP*size*.19,center],
+  [size*.086,size*.197,size*.247],green,10,1.0,.028)
+ # The pale phyllaries hug the cup and end in a small green diamond.
+ for tier in 4:
+  var count := 9+tier
+  for bract in count:
+   var ray := _radial(phase+TAU*(bract+.43*tier)/count)
+   var across := ray.cross(Vector3.UP)*size*(.035-.003*tier)
+   var heel := center+(ray*(.104+.034*tier)-Vector3.UP*(.397-.066*tier))*size
+   var shoulder := center+(ray*(.179+.026*tier)-Vector3.UP*(.254-.069*tier))*size
+   var tip := center+(ray*(.189+.023*tier)+Vector3.UP*(-.146+.058*tier))*size
+   var collar := shoulder.lerp(tip,.38)
+   Forms.triangle(surface,heel,shoulder-across,collar,green.lightened(.10))
+   Forms.triangle(surface,heel,collar,shoulder+across,green.lightened(.07))
+   Forms.triangle(surface,shoulder-across,tip,collar,tip_tint)
+   Forms.triangle(surface,collar,tip,shoulder+across,tip_tint.lightened(.05))
+
 static func aster_seed_head(surface: SurfaceTool, center: Vector3, size: float, phase: float,
- seeds := 42) -> void:
- _aster_involucre(surface,center,size,phase,true)
+ seeds := 42, smooth_bracts := false) -> void:
+ if smooth_bracts:
+  _smooth_aster_cup(surface,center,size,phase,true)
+ else:
+  _aster_involucre(surface,center,size,phase,true)
  var disk := center+Vector3.UP*size*.065
  Forms.cluster(surface,disk,Vector3(.278,.151,.278)*size,phase,Color("#806d4a"),11,4,.17)
  for seed in seeds:

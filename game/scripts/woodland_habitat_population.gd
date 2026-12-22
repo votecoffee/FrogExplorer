@@ -145,6 +145,13 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector2(-48.1,78.2),Vector2(-56.9,83.2)]:
   _plant_plot([Landforms.OAK_OPENING,Plants.PRAIRIE_DROPSEED,center,
    Vector2(1.28,.87),Medium.DRY,Vector2(.30,5.70),5],layout)
+ # Late-blooming asters occupy sunny soil above the swale and between the oaks.
+ for center: Vector2 in [Vector2(-4.15,7.78),Vector2(.80,10.25)]:
+  _plant_plot([&"pond_meadow",Plants.SMOOTH_ASTER,center,
+   Vector2(.72,.54),Medium.DRY,Vector2(.10,1.15),4],layout)
+ for center: Vector2 in [Vector2(-53.4,79.0),Vector2(-60.8,80.8),Vector2(-48.6,73.0)]:
+  _plant_plot([Landforms.OAK_OPENING,Plants.SMOOTH_ASTER,center,
+   Vector2(.91,.66),Medium.DRY,Vector2(.30,5.70),5],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -340,7 +347,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .39
  elif species==Plants.PRAIRIE_DROPSEED:
   separation = .58
- if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
+ if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS,Plants.SMOOTH_ASTER]:
   separation = .37
  var floating_depth := 0.0
  if species==Plants.SPATTERDOCK:
@@ -376,6 +383,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
    continue
   if species==Plants.PRAIRIE_DROPSEED and (Landforms.trail_cover(point)>.12
    or Trails.connector_distance(point)<1.10):
+   continue
+  if species==Plants.SMOOTH_ASTER and region==&"pond_meadow" and Vegetation.swale_weight(point)>.30:
    continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
