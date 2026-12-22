@@ -3226,8 +3226,7 @@ func _analysis_finished(result: Dictionary) -> void:
   if result.has("error"):
    pasketti_check_source = analysis_preview
   result = {"results":[analysis_preview, result.merged({"backend":"pasketti"})]}
- elif (result.get("backend") == "openpronounce" and not result.has("error")
-  and "?" in str(result.get("heard", ""))):
+ elif result.get("backend") == "openpronounce" and Pronunciation.can_check_estimate(_speech_phones(), result):
   pasketti_check_source = result
  openpronounce_retry = OpenPronounceRetry.NONE
  if speech_backend == "pasketti":

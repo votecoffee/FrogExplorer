@@ -163,6 +163,13 @@ static func _single_difference(reference: PackedStringArray, heard: PackedString
   difference = index
  return difference
 
+static func can_check_estimate(expected: PackedStringArray, item: Dictionary) -> bool:
+ var heard := "".join(_heard_phones(item))
+ if heard.is_empty():
+  return false
+ var reference := "".join(_plain_phones(expected))
+ return "?" in heard or (not reference.is_empty() and heard != reference)
+
 static func has_usable_result(item: Dictionary) -> bool:
  var phones := _heard_phones(item)
  return not phones.is_empty() and "?" not in "".join(phones)

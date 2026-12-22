@@ -623,6 +623,13 @@ func _check_second_opinion_feedback(panel: ListeningPanel, earlier: AudioStreamW
  panel.pasketti_available = true
  panel._analysis_finished({"backend":"openpronounce", "error":"No speech sounds detected."})
  _check(not panel.check_pasketti.visible, "No speech does not suggest a second recognizer")
+ panel._analysis_finished({"backend":"openpronounce", "heard":"ˈtæ b l ə t", "phones":["ˈtæ","b","l","ə","t"]})
+ _check(not panel.check_pasketti.visible, "Equivalent segmentation and stress marks do not prompt a second opinion")
+ panel._clear_analysis(panel.analysis_target)
+ panel._analysis_finished({"backend":"openpronounce", "heard":"d æ b l ə t", "phones":["d","æ","b","l","ə","t"]})
+ _check(panel.check_pasketti.visible and panel.analysis_practice.visible,
+  "A clear estimate that differs from the example offers practice and a second opinion")
+ panel._clear_analysis(panel.analysis_target)
  panel._analysis_finished(unclear)
  _check(panel.check_pasketti.visible and not panel.check_pasketti.disabled
   and panel.microphone.recording == take and not panel.analysis_practice.visible,
