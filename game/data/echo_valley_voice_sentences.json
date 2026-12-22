@@ -1,0 +1,206 @@
+{
+  "sentence-enrollment": [
+    {
+      "text": "The brown sheep found a coin.",
+      "expected_ipa": "ð ə b ɹ aʊ n ʃ i p f aʊ n d ə k ɔɪ n",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-01"
+    },
+    {
+      "text": "A yellow bird heard the music.",
+      "expected_ipa": "ə j ɛ l oʊ b ɝ d h ɝ d ð ə m j u z ɪ k",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-02"
+    },
+    {
+      "text": "Measure the juice in this jug.",
+      "expected_ipa": "m ɛ ʒ ə ð ə dʒ u s ɪ n ð ɪ s dʒ ʌ ɡ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-03"
+    },
+    {
+      "text": "The red bike crossed a bridge.",
+      "expected_ipa": "ð ə ɹ ɛ d b aɪ k k ɹ ɑ s t ə b ɹ ɪ dʒ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-04"
+    },
+    {
+      "text": "We saw three ducks in mud.",
+      "expected_ipa": "w i s ɔ θ ɹ i d ʌ k s ɪ n m ʌ d",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-05"
+    },
+    {
+      "text": "Please put the book on top.",
+      "expected_ipa": "p l i z p ʊ t ð ə b ʊ k ɑ n t ɑ p",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-06"
+    },
+    {
+      "text": "The fox slipped through the gate.",
+      "expected_ipa": "ð ə f ɑ k s s l ɪ p t θ ɹ u ð ə ɡ eɪ t",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-07"
+    },
+    {
+      "text": "My boots sank into the snow.",
+      "expected_ipa": "m aɪ b u t s s æ ŋ k ɪ n t ʊ ð ə s n oʊ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-08"
+    },
+    {
+      "text": "A dog chased a green ball.",
+      "expected_ipa": "ə d ɑ ɡ tʃ eɪ s t ə ɡ ɹ i n b ɔ l",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-09"
+    },
+    {
+      "text": "The moon shone over the lake.",
+      "expected_ipa": "ð ə m u n ʃ ɑ n oʊ v ə ð ə l eɪ k",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-10"
+    },
+    {
+      "text": "She packed bread for the hike.",
+      "expected_ipa": "ʃ i p æ k t b ɹ ɛ d f ə ð ə h aɪ k",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-11"
+    },
+    {
+      "text": "Read the map by the trail.",
+      "expected_ipa": "ɹ i d ð ə m æ p b aɪ ð ə t ɹ eɪ l",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-12"
+    },
+    {
+      "text": "Two boys threw a long rope.",
+      "expected_ipa": "t u b ɔɪ z θ ɹ u ə l ɑ ŋ ɹ oʊ p",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-13"
+    },
+    {
+      "text": "The soft pillow felt quite warm.",
+      "expected_ipa": "ð ə s ɑ f t p ɪ l oʊ f ɛ l t k w aɪ t w ɔ m",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-14"
+    },
+    {
+      "text": "We picked ripe plums for lunch.",
+      "expected_ipa": "w i p ɪ k t ɹ aɪ p p l ʌ m z f ɔ l ʌ n tʃ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-15"
+    },
+    {
+      "text": "Dad fixed the loose shelf.",
+      "expected_ipa": "d æ d f ɪ k s t ð ə l u s ʃ ɛ l f",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-16"
+    },
+    {
+      "text": "This soup tastes good with thyme.",
+      "expected_ipa": "ð ɪ s s u p t eɪ s t s ɡ ʊ d w ɪ ð t aɪ m",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-17"
+    },
+    {
+      "text": "A gray cat slept till noon.",
+      "expected_ipa": "ə ɡ ɹ eɪ k æ t s l ɛ p t t ɪ l n u n",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-18"
+    },
+    {
+      "text": "The small train left at dusk.",
+      "expected_ipa": "ð ə s m ɔ l t ɹ eɪ n l ɛ f t æ t d ʌ s k",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-19"
+    },
+    {
+      "text": "He brought fresh cheese and pears.",
+      "expected_ipa": "h i b ɹ ɔ t f ɹ ɛ ʃ tʃ i z æ n d p e ə z",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-20"
+    },
+    {
+      "text": "The child rode a white horse.",
+      "expected_ipa": "ð ə tʃ aɪ l d ɹ oʊ d ə w aɪ t h ɔ s",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-21"
+    },
+    {
+      "text": "I heard the bell ring twice.",
+      "expected_ipa": "aɪ h ɝ d ð ə b ɛ l ɹ ɪ ŋ t w aɪ s",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-22"
+    },
+    {
+      "text": "Our guide showed us the path.",
+      "expected_ipa": "aʊ ə ɡ aɪ d ʃ oʊ d ʌ s ð ə p æ θ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-23"
+    },
+    {
+      "text": "The bright stars filled the sky.",
+      "expected_ipa": "ð ə b ɹ aɪ t s t ɑ z f ɪ l d ð ə s k aɪ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-24"
+    },
+    {
+      "text": "Please fold the shirt with care.",
+      "expected_ipa": "p l i z f oʊ l d ð ə ʃ ɝ t w ɪ ð k e ə",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-25"
+    },
+    {
+      "text": "A rabbit hopped past the bush.",
+      "expected_ipa": "ə ɹ æ b ɪ t h ɑ p t p æ s t ð ə b ʊ ʃ",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-26"
+    },
+    {
+      "text": "The old wall kept out wind.",
+      "expected_ipa": "ð ɪ ʲ oʊ l d w ɔ l k ɛ p t aʊ t w ɪ n d",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-27"
+    },
+    {
+      "text": "She hung a beige scarf outside.",
+      "expected_ipa": "ʃ i h ʌ ŋ ə b eɪ ʒ s k ɑ f aʊ t s aɪ d",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-28"
+    },
+    {
+      "text": "We zoomed in on a beetle.",
+      "expected_ipa": "w i z u m d ɪ n ɑ n ə b i t ə l",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-29"
+    },
+    {
+      "text": "The glass vase held pink roses.",
+      "expected_ipa": "ð ə ɡ l æ s v ɑ z h ɛ l d p ɪ ŋ k ɹ oʊ z ɪ z",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-30"
+    },
+    {
+      "text": "A thin branch scratched my jacket.",
+      "expected_ipa": "ə θ ɪ n b ɹ æ n tʃ s k ɹ æ tʃ t m aɪ dʒ æ k ɪ t",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-31"
+    },
+    {
+      "text": "You can reach the high shelf.",
+      "expected_ipa": "j u k æ n ɹ i tʃ ð ə h aɪ ʃ ɛ l f",
+      "voice_key": "voice_baseline_sentences/sentence-enrollment-32"
+    }
+  ],
+  "sentence-check": [
+    {
+      "text": "The black crow took a seed.",
+      "expected_ipa": "ð ə b l æ k k ɹ oʊ t ʊ k ə s i d",
+      "voice_key": "voice_baseline_sentences/sentence-check-01"
+    },
+    {
+      "text": "We found a shell near shore.",
+      "expected_ipa": "w i f aʊ n d ə ʃ ɛ l n i ə ʃ ɔ",
+      "voice_key": "voice_baseline_sentences/sentence-check-02"
+    },
+    {
+      "text": "Put the blue tray by the sink.",
+      "expected_ipa": "p ʊ t ð ə b l u t ɹ eɪ b aɪ ð ə s ɪ ŋ k",
+      "voice_key": "voice_baseline_sentences/sentence-check-03"
+    },
+    {
+      "text": "They watched a fish jump high.",
+      "expected_ipa": "ð eɪ w ɑ tʃ t ə f ɪ ʃ dʒ ʌ m p h aɪ",
+      "voice_key": "voice_baseline_sentences/sentence-check-04"
+    },
+    {
+      "text": "A large moth flew past me.",
+      "expected_ipa": "ə l ɑ dʒ m ɑ θ f l u p æ s t m i",
+      "voice_key": "voice_baseline_sentences/sentence-check-05"
+    },
+    {
+      "text": "Please bring a cup of cold tea.",
+      "expected_ipa": "p l i z b ɹ ɪ ŋ ə k ʌ p ɑ v k oʊ l d t i",
+      "voice_key": "voice_baseline_sentences/sentence-check-06"
+    },
+    {
+      "text": "The young dog slept by the fire.",
+      "expected_ipa": "ð ə j ʌ ŋ d ɑ ɡ s l ɛ p t b aɪ ð ə f aɪ ə",
+      "voice_key": "voice_baseline_sentences/sentence-check-07"
+    },
+    {
+      "text": "She chose the smooth stone first.",
+      "expected_ipa": "ʃ i tʃ oʊ z ð ə s m u ð s t oʊ n f ɝ s t",
+      "voice_key": "voice_baseline_sentences/sentence-check-08"
+    }
+  ]
+}

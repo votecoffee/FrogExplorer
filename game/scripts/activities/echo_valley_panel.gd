@@ -66,6 +66,8 @@ var voice_baseline := VoiceBaseline.new()
 var baseline_review := BaselineReview.new()
 var baseline_next: Button
 var baseline_skip: Button
+var sentence_prompt_pending := false
+var sentence_prompt_token := 0
 var audio_reference: Voice
 var body: VBoxContainer
 var balance: Label
@@ -217,6 +219,7 @@ func _ready() -> void:
  audio_reference = Voice.new()
  add_child(audio_reference)
  audio_reference.finished.connect(_advance_paired_playback)
+ audio_reference.reference_ended.connect(_sentence_prompt_ended)
  microphone = Microphone.new()
  add_child(microphone)
  microphone.level_changed.connect(_show_input_level)
@@ -280,6 +283,7 @@ func open_station(station := "", via_entrance := false) -> void:
 func close() -> void:
  if not visible:
   return
+ _reset_sentence_prompt()
  _reset_analysis()
  _stop_paired_playback()
  microphone.clear()
@@ -451,6 +455,7 @@ func _begin_screen(next_mode: String, subtitle := "", station_home := false, kee
  speech_return = Callable()
  speech_reading_task = {}
  speech_reading_mode = ""
+ _reset_sentence_prompt()
  if next_mode != "speech":
   voice_baseline = VoiceBaseline.new()
  mode = next_mode
@@ -2657,8 +2662,18 @@ func _voice_baseline_menu(summary := "") -> void:
  var second := _button(choices, "Set B · 12 words", _start_voice_baseline.bind("b"))
  first.disabled = not save_recordings
  second.disabled = not save_recordings
+ var sentence_sets := VoiceBaseline.sentence_sets()
+ _label(body, "Hear and repeat each sentence in your usual voice. Use the separate sentence check for comparison.", 17, MINT)
+ var reading_choices := VBoxContainer.new()
+ body.add_child(reading_choices)
+ var enroll := _button(reading_choices, "Sentence enrollment · %d prompts" % sentence_sets.get("sentence-enrollment", []).size(),
+  _start_voice_baseline.bind("sentence-enrollment"))
+ var compare := _button(reading_choices, "Sentence check · %d prompts" % sentence_sets.get("sentence-check", []).size(),
+  _start_voice_baseline.bind("sentence-check"))
+ enroll.disabled = not save_recordings or sentence_sets.get("sentence-enrollment", []).is_empty()
+ compare.disabled = not save_recordings or sentence_sets.get("sentence-check", []).is_empty()
  var review := _button(body, "Review saved samples", baseline_review.open)
- (review if first.disabled else first).grab_focus()
+ (review if first.disabled else enroll).grab_focus()
 
 func _start_voice_baseline(id: String) -> void:
  if not save_recordings:
@@ -2669,22 +2684,66 @@ func _start_voice_baseline(id: String) -> void:
  _speech()
 
 func _advance_voice_baseline() -> void:
- if not voice_baseline.active() or not microphone.operation.is_empty():
+ if not voice_baseline.active() or sentence_prompt_pending or not microphone.operation.is_empty():
   return
+ var noun := "sentences" if voice_baseline.is_sentence() else "words"
  voice_baseline.advance()
  if voice_baseline.active():
   _speech()
  else:
-  _voice_baseline_menu("Set %s complete. Saved %d of %d words to Recordings." % [
-   voice_baseline.set_id.to_upper(), voice_baseline.saved_prompts, voice_baseline.prompts.size()])
+  _voice_baseline_menu("%s complete. Saved %d of %d %s to Recordings." % [
+   VoiceBaseline.set_title(voice_baseline.set_id), voice_baseline.saved_prompts, voice_baseline.prompts.size(), noun])
 
 func _update_voice_baseline_controls() -> void:
- var busy: bool = not microphone.operation.is_empty()
+ var busy: bool = sentence_prompt_pending or not microphone.operation.is_empty()
  baseline_next.disabled = busy or not voice_baseline.saved_current
  baseline_skip.disabled = busy or voice_baseline.saved_current
 
+func _reset_sentence_prompt() -> void:
+ sentence_prompt_pending = false
+ sentence_prompt_token += 1
+
+func _toggle_sentence_prompt() -> void:
+ if not visible or mode != "speech" or not voice_baseline.is_sentence() or not microphone.operation.is_empty():
+  return
+ if sentence_prompt_pending:
+  _reset_sentence_prompt()
+  audio_reference.stop_reference()
+  microphone.report.call("Prompt stopped. Choose Hear and record to start again.", "", microphone.recording != null)
+  return
+ sentence_prompt_pending = true
+ sentence_prompt_token += 1
+ var prompt := voice_baseline.current()
+ if not AudioServer.is_bus_mute(0) and _speak_reference(prompt.word, prompt.voice_key):
+  microphone.report.call("Listen to the sentence. Recording starts after the voice stops.", "", microphone.recording != null)
+ else:
+  _sentence_prompt_ended(false)
+
+func _autoplay_sentence_prompt(token: int) -> void:
+ if token == sentence_prompt_token and not sentence_prompt_pending:
+  _toggle_sentence_prompt()
+
+func _sentence_prompt_ended(success: bool) -> void:
+ if not sentence_prompt_pending or not visible or mode != "speech" or not voice_baseline.is_sentence():
+  return
+ if not success or AudioServer.is_bus_mute(0):
+  _reset_sentence_prompt()
+  microphone.report.call("Couldn’t play the sentence. Check the game audio and try again.", "", microphone.recording != null)
+  return
+ var token := sentence_prompt_token
+ await get_tree().create_timer(0.35).timeout
+ if token != sentence_prompt_token or not sentence_prompt_pending or not visible or mode != "speech":
+  return
+ _reset_sentence_prompt()
+ voice_baseline.heard_example = true
+ _start_sentence_capture()
+
+func _start_sentence_capture() -> void:
+ _toggle_microphone(true)
+
 func _speech(index := -1, target_word := "", resume_speaking := Callable(), reading_task := {}, review_part := -1) -> void:
  var collecting := voice_baseline.active()
+ var collecting_sentence := voice_baseline.is_sentence()
  var reading := not reading_task.is_empty()
  var reading_mode := mode if reading else ""
  var spelling_review := reading_mode == "longer_dictation"
@@ -2706,8 +2765,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  choose_level.visible = not reading and not collecting
  if collecting:
   back_button.text = "Voice Baseline"
-  _label(body, "Set %s · Word %d of %d" % [voice_baseline.set_id.to_upper(),
-   voice_baseline.turn + 1, voice_baseline.prompts.size()], 18, MINT)
+  _label(body, "%s · %s %d of %d" % [VoiceBaseline.set_title(voice_baseline.set_id),
+   "Sentence" if collecting_sentence else "Word", voice_baseline.turn + 1, voice_baseline.prompts.size()], 18, MINT)
  elif not reading and not speech_return.is_valid():
   var baseline_button := _button(body, "Voice Baseline", _voice_baseline_menu)
   baseline_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -2731,16 +2790,22 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  var word := _label(word_row, "", 38, GOLD)
  word.name = "SpeechWord"
  word.size_flags_horizontal = SIZE_EXPAND_FILL
- listen = _button(word_row, "Hear example", func() -> void:
-  _stop_paired_playback()
-  if _play_pair_item(word.text) and collecting and not AudioServer.is_bus_mute(0):
-   voice_baseline.heard_example = true
- )
+ if collecting_sentence:
+  listen = _button(body, "Hear and record", _toggle_sentence_prompt)
+  listen.size_flags_horizontal = SIZE_SHRINK_BEGIN
+ else:
+  listen = _button(word_row, "Hear example", func() -> void:
+   _stop_paired_playback()
+   if _play_pair_item(word.text) and collecting and not AudioServer.is_bus_mute(0):
+    voice_baseline.heard_example = true
+  )
  hear_both = _button(word_row, "Hear both", _toggle_paired_playback)
  hear_both.disabled = true
  hear_both.visible = not collecting
  if collecting:
   word.text = voice_baseline.current().word
+  if collecting_sentence:
+   word.add_theme_font_size_override("font_size", 30)
  elif reading:
   word.text = reading_task.word
  else:
@@ -2868,16 +2933,16 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
   var actions := _row(body)
   baseline_next = _button(actions, "Finish set" if voice_baseline.turn + 1 == voice_baseline.prompts.size()
    else "Next sample", _advance_voice_baseline)
-  baseline_skip = _button(actions, "Skip word", _advance_voice_baseline)
+  baseline_skip = _button(actions, "Skip sentence" if collecting_sentence else "Skip word", _advance_voice_baseline)
   _update_voice_baseline_controls()
 
  microphone.report = func(message: String, operation: String, can_play: bool) -> void:
-  var busy := not operation.is_empty()
-  status.text = message
+  var busy := not operation.is_empty() or sentence_prompt_pending
+  status.text = "Recording. Repeat the sentence." if collecting_sentence and operation == "recording" else message
   check.text = "Stop check" if operation == "checking" else "Check mic"
   record.text = "Stop recording" if operation == "recording" else "Record"
-  check.disabled = operation == "recording"
-  record.disabled = operation == "checking" or (operation == "recording" and analyze_after_capture)
+  check.disabled = sentence_prompt_pending or operation == "recording"
+  record.disabled = sentence_prompt_pending or operation == "checking" or (operation == "recording" and analyze_after_capture)
   playback.disabled = busy or not can_play
   hear_both.disabled = busy or not can_play
   hear_both_takes.visible = microphone.previous_recording != null
@@ -2889,7 +2954,9 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
   if busy and listening_card.visible:
    _reset_speech_listening(word.text)
   listening_pair_button.disabled = busy
-  listen.disabled = busy
+  listen.disabled = not operation.is_empty()
+  if collecting_sentence:
+   listen.text = "Stop prompt" if sentence_prompt_pending else "Hear and record"
   if hear_sentence != null:
    hear_sentence.disabled = busy
   next_word.disabled = busy
@@ -2900,7 +2967,9 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
    _update_voice_baseline_controls()
  if microphone.recording != null:
   microphone.report.call("Your previous recording is ready to play. Record another take to compare.", "", true)
- (record if collecting else listen).grab_focus()
+ (record if collecting and not collecting_sentence else listen).grab_focus()
+ if collecting_sentence:
+  _autoplay_sentence_prompt.call_deferred(sentence_prompt_token)
 
 func _show_speech_recap() -> void:
  if not speech_report.is_empty():
@@ -3068,13 +3137,15 @@ func _show_input_level(db: float) -> void:
  speech_level.text = "Input  ·  %s" % ("%d dBFS" % roundi(db) if db > Microphone.METER_FLOOR_DB else "—")
 
 func _toggle_microphone(take_recording: bool, run_analysis := false) -> void:
+ if sentence_prompt_pending:
+  return
  _stop_paired_playback()
  audio_reference.stop_reference()
  if microphone.operation.is_empty():
   if pronunciation.busy():
    _analyze()
   analyze_after_capture = run_analysis
- microphone.toggle(take_recording)
+ microphone.toggle(take_recording, 15.0 if voice_baseline.is_sentence() else Microphone.RECORD_SECONDS)
  if microphone.operation.is_empty():
   analyze_after_capture = false
 
@@ -3092,6 +3163,8 @@ func _speech_recording_finished(accepted: bool) -> void:
    if voice_baseline.active():
     voice_baseline.saved_current = voice_baseline.saved_current or error == OK
     _update_voice_baseline_controls()
+    if error == OK and voice_baseline.is_sentence():
+     baseline_next.grab_focus()
   if run_analysis:
    _analyze()
 
@@ -3107,6 +3180,9 @@ func _recording_context(automatic_analysis: bool) -> Dictionary:
  }
  if activity == "voice_baseline":
   context.voice_baseline = voice_baseline.context()
+  if voice_baseline.is_sentence():
+   context.prompt_sentence = analysis_target
+   context.erase("prompt_word")
  elif activity == "longer_dictation":
   var lesson_set: Dictionary = curriculum.longer_spelling_sets[selected]
   context.lesson_id = lesson_set.get("course_lesson", lesson_set.get("id", ""))

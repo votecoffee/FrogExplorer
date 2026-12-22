@@ -6,6 +6,7 @@ const SETS := {
  "b":["cap", "pin", "pen", "mud", "log", "shop", "chop", "thick", "drain", "deep", "backpack", "pigpen"],
 }
 const VERSION := 1
+const SENTENCES := "res://data/echo_valley_voice_sentences.json"
 
 var set_id := ""
 var visit_id := ""
@@ -15,7 +16,36 @@ var saved_prompts := 0
 var saved_current := false
 var heard_example := false
 
+static func sentence_sets() -> Dictionary:
+ var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SENTENCES))
+ return data if data is Dictionary else {}
+
+static func set_title(id: String) -> String:
+ return {"sentence-enrollment":"Sentence enrollment", "sentence-check":"Sentence check"}.get(id, "Set " + id.to_upper())
+
 func begin(id: String, curriculum: RefCounted) -> bool:
+ var entries: Array[Dictionary] = []
+ if SETS.has(id):
+  entries = _word_prompts(id, curriculum)
+ else:
+  for row: Dictionary in sentence_sets().get(id, []):
+   var phones := str(row.expected_ipa).split(" ", false)
+   if phones.is_empty():
+    return false
+   entries.append({"word":row.text, "phones":phones, "voice_key":row.voice_key})
+ if entries.is_empty():
+  return false
+ set_id = id
+ visit_id = "%sZ-%d-%d" % [Time.get_datetime_string_from_system(true).replace(":", ""),
+  OS.get_process_id(), Time.get_ticks_usec()]
+ prompts = entries
+ turn = 0
+ saved_prompts = 0
+ saved_current = false
+ heard_example = false
+ return true
+
+func _word_prompts(id: String, curriculum: RefCounted) -> Array[Dictionary]:
  var compounds := {}
  var closed_index: int = curriculum.syllable_sets.find_custom(func(lesson: Dictionary) -> bool: return lesson.id == "decode-closed")
  if closed_index >= 0:
@@ -28,19 +58,12 @@ func begin(id: String, curriculum: RefCounted) -> bool:
  for word: String in SETS.get(id, []):
   var phones: PackedStringArray = compounds.get(word, curriculum.sounds(word))
   if phones.is_empty():
-   return false
+   return []
   entries.append({"word":word, "phones":phones})
- if entries.is_empty():
-  return false
- set_id = id
- visit_id = "%sZ-%d-%d" % [Time.get_datetime_string_from_system(true).replace(":", ""),
-  OS.get_process_id(), Time.get_ticks_usec()]
- prompts = entries
- turn = 0
- saved_prompts = 0
- saved_current = false
- heard_example = false
- return true
+ return entries
+
+func is_sentence() -> bool:
+ return active() and current().has("voice_key")
 
 func active() -> bool:
  return turn < prompts.size()

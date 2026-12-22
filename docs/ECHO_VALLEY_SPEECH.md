@@ -26,17 +26,19 @@ A launched copy saves next to its launcher. A standalone executable saves next t
 
 With recording storage on, open **Speech Laboratory → Voice Baseline**. Start **Set A** for the first visit, then use **Set B** in a separate visit. Each set has 12 different words, including vowel contrasts, blends and two-syllable words. Say each word in your usual voice. Replay or retake a sample before continuing, or skip a word. Samples are saved as they are accepted, so an early exit keeps the takes you already captured.
 
+For a single guided batch, choose **Sentence enrollment**. It displays and reads 32 short sentences. Recording starts after the prompt finishes and a brief pause. Wait for **Recording. Repeat the sentence.**, then speak. Choose **Stop recording** when finished or let the recording stop after 15 seconds. You can replay your take, retake it, or select **Next sample**. Each new sentence plays automatically. **Stop prompt** cancels narration and **Skip sentence** moves on. The system English voice is used when available, with synthesized Piper audio as a fallback. **Sentence check** provides eight different prompts to measure recognition separately from the enrollment samples.
+
 Baseline files use the same `Recordings/slot-N/` folders. Their context also records the set and visit, the prompt number, and whether the example played before the take. Retakes keep the same prompt number and get their own WAVs. This gives a separate set of samples for comparing recognizers without changing lesson progress.
 
 In **Voice Baseline → Review saved samples**, choose one visit and replay each take. Choose **Matches prompt** only if you hear the displayed sounds. For a different pronunciation, enter the sounds actually spoken in IPA and choose **Save heard sounds**. Use **Exclude take** for uncertain audio. The review lives in its own `review.json` beside the WAV. The original prompt and any model estimates stay available in their original files.
 
-**Export benchmark** writes a manifest beside the visit's take folders under `Recordings/slot-N/`. It uses one take per word, picking the earliest reviewed and playable take. Later retakes and excluded or unreviewed samples stay available for future review. Set A and Set B export separately. Pass the exported path to the offline benchmark from the source checkout.
+**Export benchmark** writes a manifest beside the visit's take folders under `Recordings/slot-N/`. It uses one take per prompt, picking the earliest reviewed and playable take. Later retakes and excluded or unreviewed samples stay available for future review. Each visit exports separately. Pass the exported path to the offline benchmark from the source checkout.
 
 ```powershell
 python scripts/benchmark_echo_valley_speech.py --manifest "path/to/benchmark.json" --output ".local/voice-baseline-results.json" --timeout 180
 ```
 
-For one learner, start with a short set of familiar words and sound contrasts, then evaluate both recognizers on a separate recording session. This can reveal which model produces fewer misleading practice cues for that player. If you collect enough reviewed examples, you can experiment with fine-tuning a separate Pasketti checkpoint and compare it against the original on held-out takes. Model training would be a separate, explicit step. [Pasketti phonetic model](https://huggingface.co/drivendata/pasketti-phonetic) · [DrivenData phonetic training reference](https://blog.drivendata.org/blog/child-asr-phonetic-reference-implementation)
+Enrollment collects one player's data in a single visit. The Speech Laboratory continues to use its shared recognizers. Fine-tuning a separate Pasketti checkpoint and comparing it against the original on held-out takes is a separate step. [Pasketti phonetic model](https://huggingface.co/drivendata/pasketti-phonetic) · [DrivenData phonetic training reference](https://blog.drivendata.org/blog/child-asr-phonetic-reference-implementation)
 
 ## Longer words in Decode Trail
 

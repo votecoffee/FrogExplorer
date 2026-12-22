@@ -1,6 +1,8 @@
 extends AudioStreamPlayer
 ## Speaks model text through the system voice and owns its playback lifetime.
 
+signal reference_ended(success: bool)
+
 const Curriculum = preload("res://scripts/activities/echo_valley_lessons.gd")
 const STANDARD_RATE := 0.88
 const SLOW_RATE := 0.68
@@ -11,8 +13,10 @@ static var _owner: WeakRef
 static var _next_utterance := 0
 var _utterance := 0
 var _fallback_word := ""
+var _fallback_playing := false
 
 func _ready() -> void:
+ finished.connect(_finish_fallback)
  set_process(false)
 
 func speak(text: String, fallback_word: String, exact_pronunciation := false) -> bool:
@@ -49,6 +53,7 @@ func _english_voice() -> String:
  return "" if voices.is_empty() else voices[0]
 
 func stop_reference() -> void:
+ _fallback_playing = false
  stop()
  if _utterance != 0:
   _release_speech()
@@ -56,17 +61,26 @@ func stop_reference() -> void:
 
 func _play_fallback(word: String) -> bool:
  var path := Curriculum.audio_path(word)
+ if word.begins_with("voice_baseline_sentences/"):
+  path = Curriculum.AUDIO_DIR.path_join(word + ".tres")
  if word.is_empty() or not ResourceLoader.exists(path, "AudioStream"):
   return false
  stream = load(path) as AudioStream
  if stream == null:
   return false
+ _fallback_playing = true
  play()
  return true
+
+func _finish_fallback() -> void:
+ if _fallback_playing:
+  _fallback_playing = false
+  reference_ended.emit(not AudioServer.is_bus_mute(0))
 
 func _finish_speech(id: int) -> void:
  if id == _utterance and id != 0:
   _release_speech()
+  reference_ended.emit(true)
   finished.emit()
 
 func _recover_speech(id: int) -> void:
@@ -74,6 +88,7 @@ func _recover_speech(id: int) -> void:
   var word := _fallback_word
   _release_speech()
   if not _play_fallback(word):
+   reference_ended.emit(false)
    finished.emit()
 
 func _release_speech() -> void:
@@ -87,6 +102,7 @@ func _release_speech() -> void:
 func _process(_delta: float) -> void:
  if AudioServer.is_bus_mute(0):
   stop_reference()
+  reference_ended.emit(false)
   finished.emit()
 
 func _exit_tree() -> void:

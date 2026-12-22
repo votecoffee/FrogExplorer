@@ -43,8 +43,8 @@ func _show_visits() -> void:
  var preferred: String = visit_id if visits.has(visit_id) else ids[0]
  for id: String in ids:
   var takes: Array = visits[id]
-  var caption := "Set %s · %s · %d %s" % [
-   str(takes[0].voice_baseline["set"]).to_upper(), str(takes[0].captured_at_utc).replace("T", " "),
+  var caption := "%s · %s · %d %s" % [
+   Baseline.set_title(takes[0].voice_baseline["set"]), str(takes[0].captured_at_utc).replace("T", " "),
    takes.size(), "take" if takes.size() == 1 else "takes"]
   var button: Button = panel._button(panel.body, caption, _show_visit.bind(id))
   if id == preferred:
@@ -54,7 +54,7 @@ func _show_visit(id: String, message := "") -> void:
  if visit_id != id:
   take_index = 0
  visit_id = id
- _screen("voice_baseline_review_visit", "Review Set %s" % str(visits[id][0].voice_baseline["set"]).to_upper(), "Saved visits")
+ _screen("voice_baseline_review_visit", "Review " + Baseline.set_title(visits[id][0].voice_baseline["set"]), "Saved visits")
  if not message.is_empty():
   panel._label(panel.body, message, 18, panel.MINT)
  var rows := _benchmark_rows()
@@ -66,8 +66,9 @@ func _show_visit(id: String, message := "") -> void:
   var take: Dictionary = takes[index]
   var prompt := int(take.voice_baseline.prompt_number)
   counts[prompt] = int(counts.get(prompt, 0)) + 1
-  var caption := "%s · Word %d · Take %d · %s" % [
-   take.prompt_word, prompt, counts[prompt], REVIEW_NAMES.get(take.review.get("status", ""), "Unreviewed")]
+  var caption := "%s · %s %d · Take %d · %s" % [
+   take.prompt_text, "Sentence" if take.has("prompt_sentence") else "Word",
+   prompt, counts[prompt], REVIEW_NAMES.get(take.review.get("status", ""), "Unreviewed")]
   var button: Button = panel._button(panel.body, caption, _show_take.bind(index))
   if index == take_index:
    button.grab_focus()
@@ -76,7 +77,7 @@ func _show_take(index: int, message := "") -> void:
  take_index = index
  var take: Dictionary = visits[visit_id][take_index]
  _screen("voice_baseline_take", "Review this take", "Visit")
- panel._label(panel.body, str(take.prompt_word), 34, panel.GOLD)
+ panel._label(panel.body, str(take.prompt_text), 30 if take.has("prompt_sentence") else 34, panel.GOLD)
  var heard_example: bool = take.voice_baseline.get("heard_example", false) == true
  panel._label(panel.body, "Prompt sounds /%s/ · Example %s before recording" % [
   take.expected_ipa, "played" if heard_example else "unplayed"], 17, panel.MINT)
@@ -159,6 +160,7 @@ static func _read_visits(slot: int) -> Dictionary:
  var directory := DirAccess.open(folder)
  if directory == null:
   return result
+ var sentence_sets := Baseline.sentence_sets()
  for name: String in directory.get_directories():
   if name.ends_with(".part") or directory.is_link(name):
    continue
@@ -170,13 +172,19 @@ static func _read_visits(slot: int) -> Dictionary:
   if not context is Dictionary or context.get("version") != Baseline.VERSION:
    continue
   var id := str(context.get("visit_id", ""))
-  var choices: Array = Baseline.SETS.get(str(context.get("set", "")), [])
+  var set_id := str(context.get("set", ""))
+  var sentence := sentence_sets.has(set_id)
+  var choices: Array = sentence_sets[set_id] if sentence else Baseline.SETS.get(set_id, [])
   var number: Variant = context.get("prompt_number")
   if not id.is_valid_filename() or id.length() > 80 or not (number is int or number is float):
    continue
   var prompt := int(number)
-  if number != prompt or prompt < 1 or prompt > choices.size() or data.get("prompt_word") != choices[prompt - 1]:
+  if number != prompt or prompt < 1 or prompt > choices.size():
    continue
+  var text: String = choices[prompt - 1].text if sentence else choices[prompt - 1]
+  if data.get("prompt_sentence" if sentence else "prompt_word") != text:
+   continue
+  data.prompt_text = text
   if not _is_phone_sequence(str(data.get("expected_ipa", ""))) or not data.get("captured_at_utc") is String:
    continue
   data.wav = take_path.path_join("audio.wav")

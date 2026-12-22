@@ -7,6 +7,8 @@ class ListeningPanel extends CoursePanel:
  var simulate_listening := false
  var heard := ""
  var reference_available := true
+ var sentence_fixture: AudioStreamWAV
+ var sentence_capture_count := 0
 
  func _speak_reference(text: String, fallback_word: String, exact := false) -> bool:
   if not simulate_listening:
@@ -14,6 +16,13 @@ class ListeningPanel extends CoursePanel:
   heard = text
   microphone.stop_playback()
   return reference_available
+
+ func _start_sentence_capture() -> void:
+  if sentence_fixture == null:
+   super._start_sentence_capture()
+   return
+  sentence_capture_count += 1
+  microphone._begin(sentence_fixture, true)
 
 var checks := 0
 var failures: Array[String] = []
@@ -117,6 +126,7 @@ func _run() -> void:
   await _check_models(panel)
  await _check_recording_archive(panel)
  await _check_voice_baseline(panel)
+ await _check_sentence_enrollment(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
@@ -353,6 +363,98 @@ func _check_voice_baseline(panel: ListeningPanel) -> void:
  panel.save_recordings = false
  panel.recording_slot = 1
  panel.close()
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
+
+func _check_sentence_enrollment(panel: ListeningPanel) -> void:
+ var sentences := {}
+ for set_id: String in ["sentence-enrollment", "sentence-check"]:
+  var visit := CoursePanel.VoiceBaseline.new()
+  var count := 32 if set_id == "sentence-enrollment" else 8
+  _check(visit.begin(set_id, panel.curriculum) and visit.prompts.size() == count,
+   "The enrollment and comparison each have their own complete prompt set")
+  for prompt: Dictionary in visit.prompts:
+   _check(not sentences.has(prompt.word) and not prompt.phones.is_empty()
+    and ResourceLoader.exists("res://assets/audio/echo_valley/" + prompt.voice_key + ".tres", "AudioStream"),
+    "Each original sentence has a distinct prompt, reference sounds and offline narration")
+   sentences[prompt.word] = true
+ var fixture_root := ProjectSettings.globalize_path("user://").path_join("sentence-enrollment-%d" % OS.get_process_id())
+ DirAccess.make_dir_recursive_absolute(fixture_root)
+ var previous_root := OS.get_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV)
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, fixture_root)
+ var previous_mute := AudioServer.is_bus_mute(0)
+ AudioServer.set_bus_mute(0, false)
+ panel.save_recordings = true
+ panel.recording_slot = 3
+ panel.simulate_listening = false
+ panel.open_station("speech")
+ _press(panel, "Voice Baseline")
+ _press(panel, "Sentence enrollment · 32 prompts")
+ if panel.voice_baseline.is_sentence():
+  var prompt := panel.voice_baseline.current()
+  var visit_id := panel.voice_baseline.visit_id
+  var narration := load("res://assets/audio/echo_valley/" + prompt.voice_key + ".tres") as AudioStreamWAV
+  panel.sentence_fixture = load(CoursePanel.Curriculum.audio_path("cat")) as AudioStreamWAV
+  await process_frame
+  _check(_has_label(panel, prompt.word) and panel.sentence_prompt_pending and panel.audio_reference.playing,
+   "The short sentence is shown and narrated on entry using the bundled voice headlessly")
+  panel._toggle_microphone(true)
+  _check(panel.microphone.operation.is_empty(), "Microphone commands cannot record the narration")
+  if narration != null and panel.sentence_fixture != null:
+   var deadline := Time.get_ticks_msec() + int((narration.get_length() + 3.0) * 1000)
+   while panel.sentence_capture_count == 0 and Time.get_ticks_msec() < deadline:
+    await process_frame
+   _check(panel.sentence_capture_count == 1 and panel.microphone.operation == "recording"
+    and not panel.audio_reference.playing and _has_label(panel, "Recording. Repeat the sentence."),
+    "Narration completion arms the sentence capture after a quiet interval")
+   await create_timer(panel.sentence_fixture.get_length() + 0.16).timeout
+   _press(panel, "Stop recording")
+   if panel.microphone.recording != null:
+    var take: String = panel.microphone.recording.get_meta(CoursePanel.Recordings.TAKE_DIRECTORY_META, "")
+    var context: Variant = JSON.parse_string(FileAccess.get_file_as_string(take.path_join("context.json")))
+    _check(context is Dictionary and context.prompt_sentence == prompt.word and not context.has("prompt_word")
+     and int(context.player_slot) == 3 and context.voice_baseline.heard_example
+     and context.voice_baseline.visit_id == visit_id and not panel.baseline_next.disabled,
+     "The accepted repeatback saves under the active player and the sentence visit")
+    panel.simulate_listening = true
+    _press(panel, "Next sample")
+    await process_frame
+    _check(panel.voice_baseline.turn == 1 and panel.sentence_prompt_pending and panel.heard == panel.analysis_target,
+     "Advancing narrates the next sentence automatically")
+    panel.audio_reference.reference_ended.emit(true)
+    _press(panel, "Stop prompt")
+    await create_timer(0.42).timeout
+    _check(panel.microphone.operation.is_empty() and panel.sentence_capture_count == 1,
+     "A stop during the post-playback interval invalidates the queued recording")
+    panel._back()
+    _press(panel, "Review saved samples")
+    var review = panel.baseline_review
+    _check(review.visits.has(visit_id), "The helper can read the saved sentence enrollment visit")
+    if review.visits.has(visit_id):
+     review._show_visit(visit_id)
+     review._show_take(0)
+     _check(_has_label(panel, prompt.word), "Review shows the whole sentence")
+     # Marking here exercises the protocol only. The injected cat clip is not a matching sentence.
+     _press(panel, "Matches prompt")
+     panel._back()
+     _press(panel, "Export benchmark · 1 reviewed")
+     var slot_path := CoursePanel.Recordings.slot_directory(3)
+     var exports := Array(DirAccess.get_files_at(slot_path)).filter(func(name: String) -> bool:
+      return name.begins_with("benchmark-" + visit_id))
+     _check(exports.size() == 1, "The reviewed visit writes a sentence benchmark manifest")
+     if exports.size() == 1:
+      var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(slot_path.path_join(exports[0])))
+      _check(manifest is Array and manifest.size() == 1 and manifest[0].group == "voice-baseline-sentence-enrollment"
+       and manifest[0].expected == context.expected_ipa, "Reviewed sentences export in their own benchmark group")
+   else:
+    _check(false, "The exercise captured a usable fixture")
+ else:
+  _check(false, "The menu starts sentence enrollment")
+ panel.close()
+ panel.sentence_fixture = null
+ panel.simulate_listening = false
+ panel.save_recordings = false
+ panel.recording_slot = 1
+ AudioServer.set_bus_mute(0, previous_mute)
  OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
 
 func _check_baseline_review(panel: ListeningPanel, visit_a: String, visit_b: String, first_take: String) -> void:

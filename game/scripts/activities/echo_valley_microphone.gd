@@ -58,7 +58,7 @@ func devices() -> PackedStringArray:
    result.append(device)
  return result
 
-func toggle(take_recording: bool) -> void:
+func toggle(take_recording: bool, recording_seconds := RECORD_SECONDS) -> void:
  if not operation.is_empty():
   _finish()
   return
@@ -71,9 +71,9 @@ func toggle(take_recording: bool) -> void:
  previous_device = AudioServer.input_device
  if previous_device != preferred_device:
   AudioServer.input_device = preferred_device
- _begin(AudioStreamMicrophone.new(), take_recording)
+ _begin(AudioStreamMicrophone.new(), take_recording, recording_seconds)
 
-func _begin(source: AudioStream, take_recording: bool) -> void:
+func _begin(source: AudioStream, take_recording: bool, recording_seconds := RECORD_SECONDS) -> void:
  # Effects see the input before the bus fader and mute are applied.
  AudioServer.add_bus()
  var bus := AudioServer.bus_count - 1
@@ -94,7 +94,7 @@ func _begin(source: AudioStream, take_recording: bool) -> void:
  operation = "recording" if take_recording else "checking"
  capture.stream = source
  capture.play()
- deadline.start(RECORD_SECONDS if take_recording else CHECK_SECONDS)
+ deadline.start(recording_seconds if take_recording else CHECK_SECONDS)
  set_process(true)
  _report("Recording. Read the word aloud." if take_recording else "Pause briefly before and after saying the displayed word.")
 
