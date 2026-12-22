@@ -434,15 +434,18 @@ python scripts/frogs/refine_frog_jaws.py HEAD_GLB_DIR JAW_GLB_DIR
 
 ### Red-eyed tree frog face shape
 
-The playable red-eyed tree frog has a lower bridge between the eyes,
-a gently tapered snout, and a rounded leading lip. The snout, lower
-jaw, and palate share the surface deformation. The jaw's open-mouth
-shape uses the same sculpt so it follows the lip during feeding.
+Field photographs of live *Agalychnis callidryas* show the eyes above the
+nasal bridge in profile, rounded cheeks, and a broad snout with a blunt
+leading edge. The face sculpt raises the corneas, sockets, and blinking
+membranes together. It rolls the cheeks down into the snout and rounds
+the leading lip. The jaw, palate, and throat share the lip deformation
+through the resting, feeding, and croaking poses.
 
-[Red-eyed tree frog photographed near Tortuguero](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_(Agalychnis_callidryas).jpg) ·
-[Red-eyed tree frog photographed near Jacó](https://commons.wikimedia.org/wiki/File:Red_eyed_tree_frog.jpg)
+[Roberto Fernández's profile at Estación Biológica Caribe, figure 1](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas) ·
+[Matt Brown's elevated front view at Braulio Carrillo](https://www.flickr.com/photos/38376251@N07/54755270400) ·
+[Geoff Gallice's low three-quarter photograph](https://commons.wikimedia.org/wiki/File:Red-eyed_Tree_Frog_(Agalychnis_callidryas)_1.png)
 
-Start with `game/assets/frogs/red_eye_original.glb` from commit `e388982d`.
+Start with `game/assets/frogs/red_eye_original.glb` from commit `23f1f0d5`.
 
 ```text
 python scripts/frogs/refine_red_eye_face_shape.py INPUT_GLB OUTPUT_GLB
