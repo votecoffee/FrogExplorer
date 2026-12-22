@@ -2,6 +2,7 @@ extends "res://scripts/woodland_animal_rig.gd"
 
 const COAT = preload("res://assets/woodland/golden_retriever.glb")
 const COAT_SURFACE = preload("res://shaders/golden_retriever_coat.gdshader")
+const FaceSeams := preload("res://scripts/retriever_face_seams.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
 const CALL_DURATION := .45
 const BISCUIT_DURATION := .90
@@ -327,6 +328,7 @@ func _build_coat() -> void:
   if original==null:
    original = source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
   var arrays := original.mesh.surface_get_arrays(0)
+  FaceSeams.join_edges(arrays)
   var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
   var bones := PackedInt32Array()
   var weights := PackedFloat32Array()

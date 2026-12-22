@@ -2481,6 +2481,7 @@ func check_retriever(pilot: FrogPilot) -> void:
   and skeleton.get_bone_parent(skeleton.find_bone("LeftHumerus"))==skeleton.find_bone("LeftScapula")
   and skeleton.get_bone_parent(skeleton.find_bone("RightHumerus"))==skeleton.find_bone("RightScapula"),
   "The retriever skin follows articulated shoulder blades, wrists, hocks and pelvis")
+ check_retriever_face_seams(dog)
  var start := pilot.position
  var initial_gait := dog.gait
  var holds_foot := false
@@ -2623,6 +2624,36 @@ func check_retriever(pilot: FrogPilot) -> void:
  await check_retriever_paddle(pilot,dog)
  await check_retriever_drink(pilot,dog)
  await check_retriever_yawn(pilot,dog)
+
+func check_retriever_face_seams(dog: FrogPilot.Wildlife.Retriever) -> void:
+ var source := dog.COAT.instantiate()
+ var model := source as MeshInstance3D
+ if not model:model = source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+ var original := model.mesh.surface_get_arrays(0)
+ var bind := dog.coat.mesh.surface_get_arrays(0)
+ var raw: PackedVector3Array = original[Mesh.ARRAY_VERTEX]
+ var joined: PackedVector3Array = bind[Mesh.ARRAY_VERTEX]
+ var bones: PackedInt32Array = bind[Mesh.ARRAY_BONES]
+ var weights: PackedFloat32Array = bind[Mesh.ARRAY_WEIGHTS]
+ var copies := {}
+ var closed := 0
+ var moves_together := true
+ for index in raw.size():
+  # Leave aside points that were already coincident in the source scan.
+  if raw[index].distance_squared_to(joined[index])<.000015*.000015:continue
+  if raw[index].y<=.50 or raw[index].z>=-.216:continue
+  var point := joined[index]
+  if not copies.has(point):
+   copies[point] = index
+   continue
+  var other: int = copies[point]
+  if raw[index].distance_squared_to(raw[other])<.00003*.00003:continue
+  closed += 1
+  moves_together = moves_together and bones.slice(index*8,index*8+8)==bones.slice(other*8,other*8+8)
+  moves_together = moves_together and weights.slice(index*8,index*8+8)==weights.slice(other*8,other*8+8)
+ source.free()
+ check(closed>300 and moves_together,
+  "The retriever's repaired facial seams share bind positions and follow the same joints (%d pairs)"%closed)
 
 func check_retriever_yawn(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
  pilot.reset_position()
