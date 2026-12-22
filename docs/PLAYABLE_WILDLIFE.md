@@ -325,6 +325,10 @@ It takes two short bursts of sniffs during the sweep. When the player moves,
 the retriever raises its head and resumes walking.
 [Golden retriever scenting in grass](https://www.pexels.com/photo/a-golden-retriever-sniffing-on-a-grass-8023670/).
 
+After sitting quietly, the retriever takes a deep breath and yawns once
+with its paws planted. Moving or barking interrupts the yawn.
+[Golden retriever yawning while seated](https://www.pexels.com/photo/a-golden-retriever-sitting-on-the-floor-while-yawning-14553846/).
+
 After a run, the retriever holds its mouth slightly open and pants. Each
 breath follows the chest and jaw, then slows and softens as the dog recovers.
 Barking, sniffing and feeding briefly interrupt the pant.

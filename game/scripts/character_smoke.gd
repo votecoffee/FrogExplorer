@@ -2622,6 +2622,57 @@ func check_retriever(pilot: FrogPilot) -> void:
  await check_retriever_shore(pilot,dog)
  await check_retriever_paddle(pilot,dog)
  await check_retriever_drink(pilot,dog)
+ await check_retriever_yawn(pilot,dog)
+
+func check_retriever_yawn(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
+ pilot.reset_position()
+ await wait(.24)
+ # Advance to just before the normal idle threshold while the paws settle.
+ dog.idle_seconds = dog.YAWN_DELAY-1.18
+ for tick in 64:await physics_frame
+ var breath := CallPlayback.new(dog.yawn_voice)
+ var pads := PackedVector3Array()
+ for leg in dog.legs:pads.append(leg.paw.global_position)
+ var chest := dog.body.position.y
+ var rise := 0.
+ var drift := 0.
+ var wide := false
+ var seated := true
+ var breath_started := false
+ for tick in 115:
+  await physics_frame
+  rise = maxf(rise,dog.body.position.y-chest)
+  seated = seated and dog.sit_blend>=.98
+  if not breath_started and breath.observed() and dog.yawn_open>.10 and dog.yawn_elapsed<.8:
+   breath_started = breath.played()
+  if dog.yawn_open>.90:
+   var muzzle := (dog.head.to_global(dog.SNIFF_NOSE)-dog.head.global_position).normalized()
+   wide = wide or (dog.jaw.rotation.x<-.40 and muzzle.y<.35)
+  for index in pads.size():drift=maxf(drift,pads[index].distance_to(dog.legs[index].paw.global_position))
+ check(wide and seated and rise>.006 and drift<.008 and dog.yawn_open==0.,
+  "The seated retriever breathes in, opens its jaw and settles again without shifting its paws (%.3f m drift)"%drift)
+ var pcm := (dog.yawn_voice.stream as AudioStreamWAV).data
+ var peak := 0
+ for offset in range(0,pcm.size(),2):peak=maxi(peak,absi(pcm.decode_s16(offset)))
+ check(breath_started and peak>1000 and not dog.yawn_voice.playing,
+  "One audible breath follows the retriever's yawn and ends as the jaw closes")
+ dog.idle_seconds = dog.YAWN_DELAY-.12
+ for tick in 44:await physics_frame
+ var was_open := dog.yawn_open>.65
+ var origin := pilot.global_position
+ key(KEY_W)
+ for tick in 34:await physics_frame
+ key(KEY_W,false)
+ check(was_open and dog.yawn_open==0. and not dog.yawn_voice.playing and pilot.global_position.distance_to(origin)>.025,
+  "Movement cuts short the yawn and takes the retriever straight into its rise and walk")
+ pilot.reset_position()
+ await wait(.24)
+ dog.idle_seconds = dog.YAWN_DELAY-1.18
+ for tick in 115:await physics_frame
+ was_open = dog.yawn_open>.65
+ var barked := await observe_wildlife_call(pilot,func():return dog.jaw.rotation.x<-.20)
+ check(was_open and barked and dog.yawn_elapsed<0. and not dog.yawn_voice.playing and dog.sit_blend>.98,
+  "Barking takes over the jaw and sound during a yawn while the retriever keeps its seat")
 
 
 func check_retriever_sniff(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:

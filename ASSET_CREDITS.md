@@ -238,6 +238,8 @@ Run `python scripts/make_audio.py --retriever-pant` to rebuild the synthesized b
 The ground sniff uses [Mithul Varshan's photograph of a golden retriever scenting in grass](https://www.pexels.com/photo/a-golden-retriever-sniffing-on-a-grass-8023670/)
 and [Craven, Paterson and Settles' measurements of canine sniffing](https://doi.org/10.1098/rsif.2009.0490).
 Run `python scripts/make_audio.py --retriever-sniff` to rebuild the synthesized intake and release.
+The seated yawn follows [this photograph by 左轮](https://www.pexels.com/photo/a-golden-retriever-sitting-on-the-floor-while-yawning-14553846/).
+Run `python scripts/make_audio.py --retriever-yawn` to rebuild its breath.
 The shorter hind strokes, forepaw recovery, and body alignment reference
 [Fish, DiNenno and Trail's underwater gait analysis](https://doi.org/10.1002/ar.24396)
 and this [underwater golden retriever photograph](https://www.veterinaryformula.com/blogs/news/the-17-best-swimming-dog-breeds).

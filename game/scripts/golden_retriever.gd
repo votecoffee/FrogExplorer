@@ -37,6 +37,11 @@ const SHAKE_DURATION := .72
 const SHAKE_THROWS := [.105,.221,.335,.450]
 const SHAKE_SOUND := preload("res://assets/audio/retriever_shake.tres")
 const PANT_SOUND := preload("res://assets/audio/retriever_pant.tres")
+const YAWN_SOUND := preload("res://assets/audio/retriever_yawn.tres")
+const YAWN_DELAY := 11.8
+const YAWN_DURATION := 1.60
+const YAWN_BREATH_AT := .22
+const YAWN_CHEST_RISE := .014
 const PADDLE_WASH := preload("res://assets/audio/retriever_paddle.tres")
 const TREAD_EFFORT := .24
 const TREAD_RATE := 1.03
@@ -124,6 +129,10 @@ var shake_spray: Array[CPUParticles3D] = []
 var exertion := 0.0
 var pant_phase := 1.0
 var pant_voice: AudioStreamPlayer3D
+var yawn_voice: AudioStreamPlayer3D
+var yawn_elapsed := -1.
+var yawn_open := 0.
+var yawn_breath := 0.
 var tail_lift := 0.0
 var biscuit_target := Vector3.INF
 var biscuit_taken := false
@@ -175,6 +184,14 @@ func build_model() -> void:
  pant_voice.unit_size = 1.05
  pant_voice.position = Vector3(0.,-.022,-.141)
  head.add_child(pant_voice)
+ yawn_voice = AudioStreamPlayer3D.new()
+ yawn_voice.name = "RestingYawn"
+ yawn_voice.stream = YAWN_SOUND
+ yawn_voice.position = Vector3(0.,-.027,-.17)
+ yawn_voice.max_distance = 4.8
+ yawn_voice.unit_size = 1.1
+ yawn_voice.volume_db = -9.
+ head.add_child(yawn_voice)
  sniff_voice = AudioStreamPlayer3D.new()
  sniff_voice.name = "GroundSniff"
  sniff_voice.stream = SNIFF_SOUND
@@ -602,6 +619,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   sniff_blend = 0.
   sniff_time = 0.
   sniff_voice.stop()
+  _stop_yawn()
+  yawn_open = 0.
+  yawn_breath = 0.
  if swimming:
   wet = true
  if not swimming and (jump_sample>0.0 or (jumping and afloat<=0.)):
@@ -629,6 +649,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  # releases the pose. The pilot clears idle_seconds on a movement request.
  var seated_call := action=="Wildlife_Call" and idle_seconds>5.5
  var settled := dry_ground and hind_float<=.01 and not swimming and step_speed<.065 and (remaining<=0.0 or seated_call)
+ var prior_idle := idle_seconds
  idle_seconds = idle_seconds+delta if settled else 0.0
  if not settled and shake_remaining>0.:
   _stop_shake()
@@ -741,7 +762,10 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  # The chest rises during the intake and the jaw eases open on the release.
  var breath_allowed := not swimming and head_float<.03 and shake_remaining<=0. and bow<.08 and chin_rest<.78 and (
   remaining<=0. or action in ["Wildlife_Sit","Wildlife_Down"])
- var pant := _update_pant(delta,breath_allowed)
+ var yawn_ready := settled and remaining<=0. and sit_blend>=.98 and shake_remaining<=0. and exertion<.14
+ _update_yawn(delta,yawn_ready,prior_idle)
+ var yawn := yawn_open if remaining<=0. else 0.
+ var pant := _update_pant(delta,breath_allowed and yawn_elapsed<0. and yawn<.01)
  var intake := smoothstep(0.,.41,pant_phase)*(1.-smoothstep(.43,.97,pant_phase))
  var breath := (intake-.33)*pant
  var listen := fposmod(idle_seconds,11.0)
@@ -766,7 +790,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  body.rotation.z = .036*sin(gait)*stride*(1.0-trot_blend)+.018*turn_rate*stride
  # Fold the trunk over the stifles and take the weight on the haunches.
  # The withers stay high while the head leads the return to standing.
- body.position += Vector3(0,-.178*sit+.007*breath,-.055*sit-.026*brace)
+ body.position += Vector3(0,-.178*sit+.007*breath+YAWN_CHEST_RISE*yawn_breath,-.055*sit-.026*brace)
  body.position += Vector3(0,-.019,-.047)*lean
  body.rotation.x += .646*sit-.084*lean
  var scratch_weight := smoothstep(0.,1.,scratch_blend)
@@ -844,6 +868,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  head.rotation.z += .26*scratch_weight
  head.rotation.y -= .24*scratch_weight
  ears[0].rotation.z -= .13*scratch_weight
+ if yawn>0.:_pose_yawn(yawn)
  _pose_ground_sniff(delta,sniff,sniffing,floor_probe)
  if aiming_biscuit:_pose_biscuit(search)
  if reach_water>0. and drink_target.is_finite():
@@ -1079,6 +1104,35 @@ func _update_pant(delta: float, allowed: bool) -> float:
   pant_voice.volume_db = lerpf(-36.,-14.,strength)
   pant_voice.play()
  return strength
+
+func _stop_yawn() -> void:
+ yawn_elapsed = -1.
+ if yawn_voice.playing:yawn_voice.stop()
+
+func _update_yawn(delta: float, ready: bool, prior_idle: float) -> void:
+ var starting := ready and prior_idle<YAWN_DELAY and idle_seconds>=YAWN_DELAY
+ if not ready or (yawn_elapsed<0. and not starting):
+  _stop_yawn()
+  yawn_open = move_toward(yawn_open,0.,delta*7.)
+  yawn_breath = move_toward(yawn_breath,0.,delta*6.)
+  return
+ if starting:yawn_elapsed = 0.
+ var prior := yawn_elapsed
+ yawn_elapsed += delta
+ if prior<YAWN_BREATH_AT and yawn_elapsed>=YAWN_BREATH_AT:
+  yawn_voice.play()
+ yawn_open = smoothstep(.11,.66,yawn_elapsed)*(1.-smoothstep(.81,1.43,yawn_elapsed))
+ yawn_breath = smoothstep(0.,.56,yawn_elapsed)*(1.-smoothstep(.80,1.37,yawn_elapsed))
+ if yawn_elapsed>=YAWN_DURATION:_stop_yawn()
+
+func _pose_yawn(gape: float) -> void:
+ # Lead with the breath, then lower the jaw beneath an almost level muzzle.
+ neck.rotation.x += .047*gape
+ head.rotation.x += .061*gape
+ head.rotation.y *= 1.-.64*gape
+ head.rotation.z += .035*gape
+ jaw.rotation.x -= .455*gape
+ for ear in ears:ear.rotation.x += .15*gape
 
 func _stop_shake() -> void:
  shake_remaining = 0.
@@ -1428,6 +1482,9 @@ func release_footholds() -> void:
  first_step = 0.
  exertion = 0.0
  _stop_pant()
+ _stop_yawn()
+ yawn_open = 0.
+ yawn_breath = 0.
  tail_lift = 0.0
  paddling = 0.0
  fore_float = 0.0
@@ -1505,6 +1562,9 @@ func _pose_leg(leg: Dictionary, target: Vector3, pitch: float, normal: Vector3, 
   blade.position.y -= .017*smoothstep(.10,.23,-reach)*track
   var sit := smoothstep(.04,.98,sit_blend)
   blade.position += Vector3(0,.024+.023*index,.076)*sit
+  # The ribs can lift during a yawn while the shoulder joint holds its load.
+  if yawn_breath>0.:
+   blade.position -= body.basis.inverse()*Vector3.UP*(YAWN_CHEST_RISE*yawn_breath)
   blade.rotation.x -= .14*sit
   # Glide the scapula forward along the rib cage as the elbows fold.
   var bow := smoothstep(.10,1.,bow_phase)
