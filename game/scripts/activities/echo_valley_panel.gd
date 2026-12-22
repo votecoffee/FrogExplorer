@@ -1443,7 +1443,8 @@ func _start_pair_review(indices: Array[int]) -> void:
 func _start_dictation_retry(questions: Array[Dictionary]) -> void:
  _begin_round("longer_dictation", questions, false, true)
 
-func _begin_round(kind: String, questions: Array[Dictionary], resume := false, retry_dictation := false) -> void:
+func _begin_round(kind: String, questions: Array[Dictionary], resume := false, retry_dictation := false,
+  keep_speech_takes := false) -> void:
  round_questions = questions
  is_dictation_retry = retry_dictation
  dictation_to_retry.clear()
@@ -1465,7 +1466,7 @@ func _begin_round(kind: String, questions: Array[Dictionary], resume := false, r
   correct = clampi(int(journal.checkpoint.get("correct", 0)), 0, cursor)
   independent = clampi(int(journal.checkpoint.get("independent", 0)), 0, correct)
   assisted = bool(journal.checkpoint.get("assisted", false))
- _question(kind)
+ _question(kind, DecodeDisplay.WORD, -1, keep_speech_takes)
 
 func _question(kind: String, decode_display := DecodeDisplay.WORD, review_part := -1, keep_takes := false) -> void:
  var task := round_questions[cursor]
@@ -1632,7 +1633,10 @@ func _speaking_question(task: Dictionary) -> void:
  _label(body, task.cue, 21, MINT)
  listen = _button(body, "Listen to %s · L / Y" % task.word, _play.bind(task.word))
  listen.grab_focus()
- _button(body, "Record this word", _speech.bind(selected, task.word, _question.bind("speak")))
+ _show_speech_recap()
+ var resume := func() -> void:
+  _question("speak", DecodeDisplay.WORD, -1, microphone.recording != null)
+ _speech_take_actions(_speech.bind(selected, task.word, resume), _question.bind("speak"))
  _button(body, "Finish practice" if cursor + 1 == round_questions.size() else "Next word", _advance)
  _record_course_print(task.word)
 
@@ -1712,7 +1716,7 @@ func _decode_question(task: Dictionary, display: DecodeDisplay, review_part: int
    _speech(-1, task.word, resume, task, review_part)
   var clear_takes := func() -> void:
    _question("syllables", _decode_display_for(groups.get_child_count() > 0), review_part)
-  _reading_take_actions(open_lab, clear_takes)
+  _speech_take_actions(open_lab, clear_takes)
  if display == DecodeDisplay.REFERENCE:
   revealed = true
   show_reference.call()
@@ -2096,7 +2100,7 @@ func _longer_dictation_result(result: String, keep_takes := false) -> void:
  _label(body, task.explain, 18, MINT)
  _show_speech_recap()
  if not task.phones.is_empty():
-  _reading_take_actions(_record_dictation_word.bind(result), _longer_dictation_result.bind(result))
+  _speech_take_actions(_record_dictation_word.bind(result), _longer_dictation_result.bind(result))
  _button(body, "Continue", _advance).grab_focus()
 
 func _record_dictation_word(result: String) -> void:
@@ -2619,7 +2623,8 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  var spelling_review := reading_mode == "longer_dictation"
  var sentence: String = reading_task.sentence.replace("___", reading_task.word) if spelling_review else ""
  var return_title := str(TITLES.get(reading_mode, "Speaking practice"))
- _begin_screen("speech", "", not resume_speaking.is_valid(), reading)
+ var keep_takes := reading or (mode == "speak" and resume_speaking.is_valid() and target_word == analysis_target)
+ _begin_screen("speech", "", not resume_speaking.is_valid(), keep_takes)
  speech_return = resume_speaking
  speech_reading_task = reading_task
  speech_reading_mode = reading_mode
@@ -2769,13 +2774,11 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  listening_card.add_theme_constant_override("separation", 10)
  body.add_child(listening_card)
  _reset_speech_listening(word.text)
- _clear_analysis(word.text, reading)
- if reading and not speech_report.is_empty():
+ _clear_analysis(word.text, keep_takes)
+ if keep_takes and not speech_report.is_empty():
   analysis_summary.text = speech_report.summary
   _restore_speech_report_action()
- var privacy := ("Recordings stay in memory while you review this word." if reading
-  else "Recordings are cleared when you leave this screen.")
- _label(body, privacy, 15, MINT)
+ _label(body, "Recordings stay in memory while you practice this word.", 15, MINT)
 
  microphone.report = func(message: String, operation: String, can_play: bool) -> void:
   var busy := not operation.is_empty()
@@ -2811,7 +2814,7 @@ func _show_speech_recap() -> void:
   var recap := _label(body, "Last speech feedback\n" + str(speech_report.cue), 18, MINT)
   recap.name = "SpeechFeedbackRecap"
 
-func _reading_take_actions(open_lab: Callable, clear_takes: Callable) -> void:
+func _speech_take_actions(open_lab: Callable, clear_takes: Callable) -> void:
  var can_replay: bool = microphone.recording != null
  if can_replay:
   _button(body, "Play my last take", _play_latest_take)
@@ -3352,12 +3355,13 @@ func _practice_speech_feedback() -> void:
  var questions := curriculum.questions("speak", selected)
  var index := questions.find_custom(func(task: Dictionary) -> bool: return task.word == analysis_target)
  if index >= 0:
-  _begin_round("speak", questions.slice(index))
+  questions = questions.slice(index)
  else:
   # A lab example may have authored sounds without a guided spelling row.
-  var cue := str(speech_report.get("cue", "Listen to the example, then say the whole word."))
-  _begin_round("speak", [{"kind":"speak", "lesson":selected, "word":analysis_target, "spelling":[],
-   "phones":_speech_phones(), "focus":PackedInt32Array(), "silent":"", "cue":cue}])
+  questions = [{"kind":"speak", "lesson":selected, "word":analysis_target, "spelling":[],
+   "phones":_speech_phones(), "focus":PackedInt32Array(), "silent":"",
+   "cue":"Listen to the example, then say the whole word."}]
+ _begin_round("speak", questions, false, false, microphone.recording != null)
 
 func _show_analysis(lines: PackedStringArray) -> void:
  analysis_summary.text = "\n".join(lines)

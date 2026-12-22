@@ -104,6 +104,7 @@ func _run() -> void:
  _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == original_word,
   "Back returns to the same guided word")
 
+ await _check_speaking_feedback_handoff(panel)
  _check_lab_example_practice(panel)
  _check_listening_pair(panel)
  _check_decode_recording(panel)
@@ -119,22 +120,72 @@ func _run() -> void:
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
  quit(0 if failures.is_empty() else 1)
 
+func _check_speaking_feedback_handoff(panel: ListeningPanel) -> void:
+ panel.open_station("lesson")
+ panel._start_round("speak", 0)
+ var word: String = panel.round_questions[panel.cursor].word
+ var clip := load(CoursePanel.Curriculum.audio_path(word)) as AudioStreamWAV
+ _check(clip != null, "The guided speaking word has bundled audio")
+ if clip == null:
+  return
+ _press(panel, "Record this word")
+ await _record_fixture(panel, clip)
+ var earlier: AudioStreamWAV = panel.microphone.recording
+ await _record_fixture(panel, clip)
+ var latest: AudioStreamWAV = panel.microphone.recording
+ var expected: PackedStringArray = panel.round_questions[panel.cursor].phones
+ panel._analysis_finished({"results":[
+  {"backend":"openpronounce", "heard":" ".join(expected), "phones":Array(expected)},
+  {"backend":"pasketti", "heard":"h ɛ d", "phones":["h", "ɛ", "d"]},
+ ]})
+ var summary: String = panel.analysis_summary.text
+ var run: int = panel.pronunciation.run_number
+ _check("heard different sounds" in summary and panel.analysis_practice.visible and panel.speech_review_part == -1,
+  "Disagreeing recognizers offer listening on the whole guided word")
+ _press(panel, "Practice this sound")
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == word and recap != null
+  and "heard different sounds" in recap.text and panel.microphone.recording == latest
+  and panel.microphone.previous_recording == earlier and latest != earlier and earlier != null,
+  "Sound Practice keeps both recordings and the listening cue for the same authored word")
+ _press(panel, "Play my last take")
+ _check(panel.microphone.playback.stream == latest, "Sound Practice can replay the take that was analyzed")
+ _press(panel, "Record another take")
+ _check(panel.analysis_target == word and panel.analysis_summary.text == summary and panel.analysis_practice.visible
+  and panel.microphone.playback.stream == null and panel.pronunciation.run_number == run
+  and not panel.hear_both_takes.disabled, "The lab reopens with the two takes and full report without another analysis")
+ panel._back()
+ _press(panel, "Next word")
+ _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word != word
+  and panel.microphone.recording == null and panel.microphone.previous_recording == null
+  and panel.speech_report.is_empty() and panel.body.get_node_or_null("SpeechFeedbackRecap") == null,
+  "Advancing the speaking round discards the earlier word's recordings and feedback")
+
 func _check_lab_example_practice(panel: ListeningPanel) -> void:
  panel.open_station("speech")
  panel._speech(0, "cat")
  _check(not panel.curriculum.questions("speak", 0).any(func(task: Dictionary) -> bool: return task.word == "cat"),
   "The lab example exercises the route for a word outside guided practice")
+ var take := load(CoursePanel.Curriculum.audio_path("cat")) as AudioStreamWAV
+ panel.microphone.recording = take
  panel._analysis_finished({"backend":"openpronounce", "heard":"f ɛ t", "phones":["f","ɛ","t"]})
  _press(panel, "Practice this sound")
+ var recap := panel.body.get_node_or_null("SpeechFeedbackRecap") as Label
+ _check(take != null and panel.microphone.recording == take and recap != null and "whole word" in recap.text,
+  "Standalone lab feedback travels to the single-word practice turn")
  _check(panel.mode == "speak" and panel.round_questions.size() == 1 and panel.round_questions[0].word == "cat"
   and _has_label(panel, "Say the whole word.") and _has_label(panel, "cat")
   and _has_button(panel, "Listen to cat · L / Y") and _has_button(panel, "Finish practice"),
   "Practice from a lab example keeps the exact word and its playback")
- _press(panel, "Record this word")
- _check(panel.mode == "speech" and panel.analysis_target == "cat", "A retake opens on that same example")
+ _press(panel, "Record another take")
+ _check(panel.mode == "speech" and panel.analysis_target == "cat" and panel.microphone.recording == take,
+  "A retake opens on that same example with the prior audio")
  panel._back()
- _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == "cat",
-  "Returning from the lab keeps the example practice turn")
+ _press(panel, "Clear recordings")
+ _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == "cat"
+  and panel.microphone.recording == null and panel.speech_report.is_empty()
+  and panel.body.get_node_or_null("SpeechFeedbackRecap") == null and _has_button(panel, "Record this word"),
+  "Clearing takes removes the recap and keeps the original single-word practice turn")
 
 func _check_progress_deadlines() -> void:
  var analyzer := Speech.new()
