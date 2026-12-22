@@ -3981,7 +3981,7 @@ func _wetland_water_detail(map: WoodlandWorld) -> void:
   atlas_ok = atlas_ok and swamp.b>.7 and swamp.g<.1 and marsh.g+marsh.b<.1
   atlas_ok = atlas_ok and seep.r>.3 and seep.a>.65 and lime_flat.r>.3 and lime_flat.a<.1
  _check(atlas_ok and bool(wetland.water_material.get_shader_parameter("wetland_optics"))
-  and bool(fen.water_material.get_shader_parameter("wetland_optics")),
+  and bool(fen.water_material.get_shader_parameter("fen_flow")),
   "Wetland water textures distinguish tannic peat pools, shaded swamp water and the active fen seep")
 
  var wrack := wetland.get_node_or_null(^"MapleSwamp/FloatingMapleWrack") as MultiMeshInstance3D
@@ -4257,6 +4257,49 @@ func _marl_fen(map: WoodlandWorld) -> void:
  _check(fen_flowers>0 and rooted and supports.size()>=4 and fen.has_node(^"MarlFen/TussockSedge")
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
+
+func _fen_seep(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var texture: Texture2D = fen.water_material.get_shader_parameter("bed_depth")
+ var field := texture.get_image()
+ var connected := true
+ for step in 49:
+  var z := lerpf(Fen.RILL_START,Fen.RILL_END,float(step)/48.0)
+  var point := Vector2(Fen.rill_axis(z),z)
+  var floor: Transform3D = expansion.terrain_pose(point)
+  var level := map.water_level_at(point.x,z)
+  connected = connected and is_finite(level) and level-floor.origin.y>.033
+  var pixel := _wetland_water_pixel(field,Fen.AREA,point)
+  var heading := Fen.rill_tangent(z)
+  connected = connected and pixel.r>.28 and pixel.a>.042 and absf(pixel.g-.5)<.11
+  # The heading is constant across a row. Match the water shader's linear
+  # sampling between row centers when comparing it with the terrain tangent.
+  var row := (z-Fen.AREA.position.y)/Fen.AREA.size.y*field.get_height()-.5
+  var before := floori(row)
+  var eastward := lerpf(field.get_pixel(0,before).b,field.get_pixel(0,before+1).b,row-before)*2.0-1.0
+  connected = connected and absf(eastward-heading.x)<.075
+ var upstream := _wetland_water_pixel(field,Fen.AREA,Vector2(Fen.rill_axis(-32.8),-32.8))
+ var bend := _wetland_water_pixel(field,Fen.AREA,Vector2(Fen.rill_axis(-31.6),-31.6))
+ _check(connected and absf(bend.b-upstream.b)>.14,
+  "The connected fen seep stays wet to the pool and its current turns with the channel")
+ var root := fen.get_node(^"SeepGravel")
+ var bounds: Array[AABB] = []
+ var gravel := 0
+ var decorative := true
+ for batch: MultiMeshInstance3D in root.get_children():
+  gravel += batch.multimesh.instance_count
+  bounds.append(batch.multimesh.mesh.get_aabb())
+  decorative = decorative and batch.multimesh.use_custom_data and batch.get_child_count()==0
+ var seated := 0
+ for group in fen.seep_gravel_placements(bounds):
+  for pose: Transform3D in group.poses:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var floor: Transform3D = expansion.terrain_pose(point)
+   if floor.origin.y-pose.origin.y<.03 and map.water_level_at(point.x,point.y)-pose.origin.y>.045:
+    seated += 1
+ _check(decorative and gravel>=120 and seated==gravel,
+  "Submerged limestone gravel is seated on the seep floor and leaves the channel traversable")
 
 func _fen_stonewort(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -5637,6 +5680,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _fen_seep(game.woodland)
  _fen_stonewort(game.woodland)
  _fen_starry_moss(game.woodland)
  _wetland_hillside(game.woodland)

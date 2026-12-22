@@ -15,9 +15,10 @@ uniform float absorption_strength = 0.78;
 uniform float surface_opacity_boost = 0.0;
 uniform vec4 creek_inlet = vec4(0.0);
 uniform vec4 sheltered_water = vec4(0.0);
-// Wetland depth textures keep depth in R, with peat, swamp shade and seep flow in GBA.
+// Wetland depth textures use G and B for peat and shade. The fen uses them
+// for lateral position and current heading, with current strength in A.
 uniform bool wetland_optics = false;
-uniform vec2 seep_direction = vec2(0.0, 1.0);
+uniform bool fen_flow = false;
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
@@ -38,10 +39,10 @@ void fragment() {
  }
  float depth = encoded_depth * encoded_depth * depth_range;
  float wet = smoothstep(0.004, 0.034, depth);
- vec3 wetland = wetland_optics ? bed.gba : vec3(0.0);
+ vec2 wetland = wetland_optics && !fen_flow ? bed.gb : vec2(0.0);
  float tannins = wetland.r;
  float swamp = wetland.g;
- float seep = wetland.b;
+ float seep = fen_flow ? bed.a : 0.0;
 
  vec2 p = pond_position * wave_scale;
  vec2 gusts = vec2(sin(dot(p, vec2(0.31, 0.73)) + TIME * 0.28),
@@ -68,13 +69,19 @@ void fragment() {
  slope *= wind * patches * mix(0.62, 0.95, smoothstep(0.03, 0.38, depth)) * (1.0 - sheltered_bank);
  slope *= mix(1.0, 0.16, unresolved);
 
+ float seep_glint = 0.0;
  if (seep > 0.002) {
+  float bank = bed.g * 2.0 - 1.0;
+  float eastward = bed.b * 2.0 - 1.0;
+  vec2 seep_direction = vec2(eastward, sqrt(max(0.0, 1.0 - eastward * eastward)));
   vec2 across_seep = vec2(-seep_direction.y, seep_direction.x);
-  float along = dot(pond_position, seep_direction);
-  float across = dot(pond_position, across_seep);
-  float run = sin(along * 23.0 - TIME * 3.9 + sin(across * 17.0) * 0.48);
-  float slip = cos(along * 10.9 - TIME * 1.9 + across * 8.6);
-  slope += seep * fine_visible * (seep_direction * 0.022 * run + across_seep * 0.008 * slip);
+  float along = pond_position.y;
+  float phase = along * 19.5 - TIME * 3.7 + sin(bank * 11.0 + along * 2.0) * 0.54;
+  float slip = cos(along * 9.8 - TIME * 1.8 + bank * 12.0);
+  float tongues = 0.50 + 0.50 * cos(bank * 14.0 + 0.42 * sin(along * 4.5));
+  float current = seep * fine_visible * (0.64 + 0.36 * tongues);
+  slope += current * (seep_direction * 0.040 * sin(phase) + across_seep * 0.011 * slip);
+  seep_glint = current * smoothstep(0.71, 0.99, cos(phase)) * smoothstep(0.20, 0.87, tongues);
  }
 
  float inlet_silt = 0.0;
@@ -129,7 +136,8 @@ void fragment() {
  vec3 water_color = mix(shallows, depths, absorption);
  water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
- ALBEDO = mix(shallows, water_color * pool, above) + vec3(0.09, 0.108, 0.092) * crest;
+ ALBEDO = mix(shallows, water_color * pool, above) + vec3(0.09, 0.108, 0.092) * crest
+  + vec3(0.045, 0.061, 0.051) * seep_glint * above;
  // Preserve sky and bank highlights and let the bed show through the shallows.
  // Blur the reflection before wave slopes or the grazing-angle reflection become subpixel.
  float normal_variance = length(fwidth(slope));

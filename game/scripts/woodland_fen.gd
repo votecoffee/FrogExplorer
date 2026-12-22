@@ -18,6 +18,13 @@ const MARL_RADII := Vector2(2.4,4.8)
 const CEDAR_CENTER := Vector2(.0,-34.1)
 const CEDAR_RADII := Vector2(2.9,4.4)
 const SEEP := Vector2(-2.0,-33.15)
+const RILL_WIDTH := .71
+const RILL_START := -33.48
+const RILL_END := -27.65
+const SEEP_GRAVEL := [
+ Vector4(-33.07,-.23,.57,.25),Vector4(-32.07,.27,.42,.20),Vector4(-30.98,-.26,.71,.26),
+ Vector4(-29.75,.24,.57,.19),Vector4(-28.32,-.16,.73,.24)
+]
 const MOUNDS := [
  Vector4(-2.01,-35.91,1.19,.47),Vector4(.72,-37.24,1.12,.42),
  Vector4(1.69,-34.75,1.11,.46),Vector4(-1.74,-32.16,1.08,.39),
@@ -60,7 +67,7 @@ const MOSS_BEDS := [
 ]
 const CEDAR_BLOOM_BEDS := {
  Plants.RAMS_HEAD_SLIPPER:[
-  Vector4(1.60,-31.80,.48,3),Vector4(-1.96,-32.67,.59,3),Vector4(-2.27,-35.09,.59,3)
+  Vector4(1.60,-31.80,.48,3),Vector4(-2.65,-32.23,.24,3),Vector4(-2.27,-35.09,.59,3)
  ]
 }
 const BLOOM_BEDS := {
@@ -96,10 +103,16 @@ static func _outline(point: Vector2, center: Vector2, radii: Vector2) -> float:
  var phase := offset.angle()
  return offset.length()/(1.0+.072*sin(3.0*phase-.64)+.05*cos(5.0*phase+.53))
 
+static func rill_axis(z: float) -> float:
+ var t := smoothstep(SEEP.y,-27.05,z)
+ var cedar_bend := 1.0-smoothstep(.08,1.24,absf(z+32.20))
+ return lerpf(SEEP.x,MARL_CENTER.x,t)+.29*sin(t*TAU)+cedar_bend*1.02
+
+static func rill_tangent(z: float) -> Vector2:
+ return Vector2((rill_axis(z+.04)-rill_axis(z-.04))/.08,1.0).normalized()
+
 static func _rill(point: Vector2) -> float:
- var t := smoothstep(-33.15,-27.05,point.y)
- var x := lerpf(SEEP.x,MARL_CENTER.x,t)+.29*sin(t*TAU)
- return Vector2((point.x-x)/.71,(point.y+30.40)/3.85).length()
+ return Vector2((point.x-rill_axis(point.y))/RILL_WIDTH,(point.y+30.40)/3.85).length()
 
 static func _basins(point: Vector2) -> Vector2:
  var marl := minf(_outline(point,MARL_CENTER,MARL_RADII),
@@ -169,6 +182,17 @@ static func terrain_height(point: Vector2, base: float) -> float:
    var join := west*smoothstep(1.10,1.42,edge)*overlap*overlap/(4.0*HILL_JOIN_WIDTH)
    var apron := 1.0-smoothstep(1.0,outer,edge-join)
    height = lerpf(height,bed,apron*smoothstep(0.0,lerpf(.82,3.0,west),rim))
+  if point.y>RILL_START-.85 and point.y<RILL_END+.56:
+   var along := smoothstep(RILL_START-.85,RILL_START,point.y)
+   along *= 1.0-smoothstep(RILL_END,RILL_END+.56,point.y)
+   var bank := absf(point.x-rill_axis(point.y))*rill_tangent(point.y).y
+   # Cut a shallow thread through the low saddles while leaving the adjacent
+   # root mounds intact. Broaden the banks where the bed spills into the pool.
+   var width := .31+.052*sin(point.y*1.64)
+   var rill_bed := grade(point.y)-.128+.013*sin(point.y*4.7)
+   var edge_bed := rill_bed+.285*smoothstep(width,width+.48,bank)
+   var blend := along*(1.0-smoothstep(width+.19,width+.56,bank))
+   height = lerpf(height,minf(height,edge_bed),blend)
  if TRAIL_BOUNDS.has_point(point):
   var profile := _trail_profile(point)
   var reach := 1.0-smoothstep(.24,1.7,profile.x)
@@ -192,6 +216,7 @@ func _ready() -> void:
  add_child(woods)
  _water()
  _limestone_seep()
+ _seep_gravel()
  _marl_floor(marsh)
  _stonewort_beds(marsh)
  _starry_moss_beds(marsh)
@@ -239,23 +264,31 @@ func _water() -> void:
  water_material.set_shader_parameter("shallow_color",Color(.38,.48,.44))
  water_material.set_shader_parameter("deep_color",Color(.18,.28,.25))
  water_material.set_shader_parameter("wetland_optics",true)
- water_material.set_shader_parameter("seep_direction",(MARL_CENTER-SEEP).normalized())
+ water_material.set_shader_parameter("fen_flow",true)
  sheet.material_override = water_material
  add_child(sheet)
 
 func _depth_texture() -> ImageTexture:
- const SIZE := Vector2i(100,230)
+ const SIZE := Vector2i(164,248)
  var depth := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
  for row in SIZE.y:
+  var z := AREA.position.y+(row+.5)/SIZE.y*AREA.size.y
+  var axis := rill_axis(z)
+  var heading := rill_tangent(z)
   for column in SIZE.x:
-   var point := AREA.position+(Vector2(column,row)+Vector2.ONE*.5)/Vector2(SIZE)*AREA.size
-   if _edge(point,_basins(point))>1.04:
-    continue
-   var foot: Transform3D = terrain_at.call(point)
-   var metres := maxf(0.0,grade(point.y)-foot.origin.y)
-   if metres>0.0:
-    var seep := (1.0-smoothstep(.26,.92,_rill(point)))*smoothstep(.018,.085,metres)
-    depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),0.0,0.0,seep))
+   var point := Vector2(AREA.position.x+(column+.5)/SIZE.x*AREA.size.x,z)
+   var side := (point.x-axis)*heading.y/RILL_WIDTH
+   var metres := 0.0
+   var rill := _rill(point)
+   var basins := _basins(point)
+   if minf(rill,minf(basins.x,basins.y))<=1.04:
+    var foot: Transform3D = terrain_at.call(point)
+    metres = maxf(0.0,grade(z)-foot.origin.y)
+   var seep := (1.0-smoothstep(.26,.92,rill))*smoothstep(.018,.085,metres)
+   # Lateral position and heading extend across dry texels so sampling the
+   # edge of a wet texel does not pull the current toward an unrelated angle.
+   depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),
+    clampf(.5+.5*side,0.0,1.0),.5+.5*heading.x,seep))
  return ImageTexture.create_from_image(depth)
 
 func _limestone_seep() -> void:
@@ -276,6 +309,62 @@ func _limestone_seep() -> void:
  ledge.material_override = stone
  add_child(ledge)
  ledge.create_trimesh_collision()
+
+func _seep_gravel() -> void:
+ var skin := Stone.material(2,.04,-100.0,0.0,true)
+ skin.set_shader_parameter("base_tone",Color("#afaa98"))
+ skin.set_shader_parameter("creek_pebbles",true)
+ var beds := Node3D.new()
+ beds.name = "SeepGravel"
+ add_child(beds)
+ var meshes: Array[ArrayMesh] = [
+  Stone.rock_mesh(2,8.63,2),Stone.rock_mesh(2,12.49,2)
+ ]
+ var bounds: Array[AABB] = [meshes[0].get_aabb(),meshes[1].get_aabb()]
+ var layout := seep_gravel_placements(bounds)
+ for index in meshes.size():
+  meshes[index].surface_set_material(0,skin)
+  var batch: MultiMeshInstance3D = batch_at.call(beds,StringName("Limestone_%02d"%index),
+   meshes[index],layout[index].poses,&"",layout[index].wetness)
+  if batch:
+   batch.visibility_range_end = 15.0
+   batch.visibility_range_end_margin = 2.0
+
+func seep_gravel_placements(bounds: Array[AABB]) -> Array[Dictionary]:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 589313
+ var groups: Array[Dictionary] = [
+  {"poses":[],"wetness":PackedColorArray()},
+  {"poses":[],"wetness":PackedColorArray()}
+ ]
+ for site in SEEP_GRAVEL.size():
+  var bed: Vector4 = SEEP_GRAVEL[site]
+  for chip in 54:
+   var spread := Vector2.from_angle(rng.randf_range(0.0,TAU))*sqrt(rng.randf())
+   var z := bed.x+spread.x*bed.z
+   var point := Vector2(rill_axis(z)+bed.y+spread.y*bed.w,z)
+   if _rill(point)>.94:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   var water := grade(z)
+   var depth := water-foot.origin.y
+   if depth<.045 or foot.basis.y.y<.90:
+    continue
+   var size := lerpf(.035,lerpf(.19,.092,float(site)/(SEEP_GRAVEL.size()-1)),
+    pow(rng.randf(),1.45))
+   var angle := atan2(rill_tangent(z).x,rill_tangent(z).y)+rng.randf_range(-1.4,1.4)
+   var shape := Vector3(size*rng.randf_range(.75,1.10),size*rng.randf_range(.38,.60),size*1.23)
+   var basis := (foot.basis*Basis(Vector3.UP,angle)).scaled_local(shape)
+   var origin := foot.origin-Vector3.UP*(size*.088)
+   var pose := Transform3D(basis,origin)
+   var variant := rng.randi_range(0,bounds.size()-1)
+   var rock: AABB = pose*bounds[variant]
+   # Even the downstream edge stays below the sloping water surface.
+   if rock.end.y>grade(rock.end.z)-.008:
+    continue
+   groups[variant].poses.append(pose)
+   groups[variant].wetness.append(Color(water-origin.y,rng.randf_range(.79,1.12),0,0))
+ return groups
 
 func _marl_floor(marl: Node3D) -> void:
  var random := RandomNumberGenerator.new()
