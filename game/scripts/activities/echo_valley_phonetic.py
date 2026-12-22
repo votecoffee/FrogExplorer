@@ -139,8 +139,18 @@ def load_pasketti(model_dir):
     torch.set_num_threads(min(4, os.cpu_count() or 1))
     options = {"local_files_only": True, "trust_remote_code": False}
     processor = Wav2Vec2Processor.from_pretrained(model_dir, **options)
-    model = WavLMForCTC.from_pretrained(model_dir, use_safetensors=True, **options).eval()
-    return partial(decode_pasketti, processor, model)
+    if sys.platform == "win32":
+        from safetensors.torch import load
+        from transformers import WavLMConfig
+
+        # Windows can defer I/O on the mapped checkpoint until the first
+        # forward pass. Read it sequentially during the model-loading phase.
+        config = WavLMConfig.from_pretrained(model_dir, **options)
+        weights = load((model_dir / "model.safetensors").read_bytes())
+        model = WavLMForCTC.from_pretrained(None, config=config, state_dict=weights, **options)
+    else:
+        model = WavLMForCTC.from_pretrained(model_dir, use_safetensors=True, **options)
+    return partial(decode_pasketti, processor, model.eval())
 
 
 def ctc_phones(indices, token_for, margins=None):

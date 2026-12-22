@@ -36,7 +36,7 @@ The five **Longer-word spelling** sets and four **Subject word families** sets i
 
 ## Optional model setup
 
-Use a separate Python environment. Set up the model on a computer with internet access, then point FrogExplorer at the resulting Python executable and model folder. The Windows reference setup uses Python 3.13.
+Use a separate Python environment. Set up the model on a computer with internet access, then point FrogExplorer at the resulting Python executable and model folder. The Windows reference setup uses Python 3.13. On Windows, the Pasketti worker reads the checkpoint sequentially while loading the model. Allow about 1.2 GB of additional temporary memory while the weights are read.
 
 ```powershell
 py -3.13 -m venv .local/speech-python
