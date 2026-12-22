@@ -666,8 +666,10 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
    check(beats>=2,"The opossum chews the berry after picking it up")
   elif dog:
    var opened := false
+   var reach_shape_peak := 0.
    while site.visible and pilot.action_timer>0.:
     opened = opened or dog.jaw.rotation.x<-.12
+    reach_shape_peak = maxf(reach_shape_peak,dog.coat.get_blend_shape_value(0))
     await physics_frame
    var lip := dog.head.to_global(Vector3(-.012,.009,-.247))
    var gap := lip.distance_to(site.to_global(dog.BISCUIT_CENTER))
@@ -688,6 +690,8 @@ func check_foraging(pilot: FrogPilot, seen: Dictionary) -> void:
     was_open=chewing
    check(beats>=2 and dog.head.global_position.y-low>.09,
     "The retriever raises its head and chews after taking the biscuit")
+   check(reach_shape_peak>.85 and dog.coat.get_blend_shape_value(0)<.04,
+    "The retriever eases the neck into its biscuit reach and releases the correction as it raises its head")
   await wait(.88 if kind==&"GoldenRetriever" else float(pilot.animal_avatar.controls.get("feed_time",.44)))
   check(waiting and not site.visible and not forage.eat(diet,index) and pilot.meals.get(kind,0)==1
    and pilot.flies_caught==flies and pilot.food_target()==-1,

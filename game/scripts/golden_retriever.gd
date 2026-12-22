@@ -347,7 +347,9 @@ func _build_coat() -> void:
   arrays[Mesh.ARRAY_CUSTOM0] = _restore_ruff(arrays)
   skinned_coat = ArrayMesh.new()
   var flags := (Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-  skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
+  skinned_coat.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+  skinned_coat.add_blend_shape(&"BiscuitReach")
+  skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[_biscuit_reach_shape(arrays)],{},flags)
   var source_material := original.mesh.surface_get_material(0) as StandardMaterial3D
   var material := ShaderMaterial.new()
   material.shader = COAT_SURFACE
@@ -363,6 +365,26 @@ func _build_coat() -> void:
  add_child(coat)
  coat.skeleton = coat.get_path_to(limb_skeleton)
  coat.skin = limb_skeleton.create_skin_from_rest_transforms()
+
+# The side of the bent neck can pass through the ruff when the muzzle reaches
+# the ground. Open the neck and tuck the ruff where those surfaces meet.
+static func _biscuit_reach_shape(arrays: Array) -> Array:
+ var shape := []
+ shape.resize(Mesh.ARRAY_MAX)
+ var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+ for index in points.size():
+  var point := points[index]
+  var across := point.x+.006
+  var side := 1.-smoothstep(.019,.058,absf(absf(across)-.115))
+  var neck := side*(1.-smoothstep(.030,.071,absf(point.y-.576)))*(
+   1.-smoothstep(.030,.075,absf(point.z+.246)))
+  var ruff := side*(1.-smoothstep(.021,.061,absf(point.y-.468)))*(
+   1.-smoothstep(.032,.083,absf(point.z+.349)))
+  points[index] = point+Vector3(signf(across)*(.035*neck-.020*ruff),.008*neck,-.015*neck)
+ shape[Mesh.ARRAY_VERTEX] = points
+ shape[Mesh.ARRAY_NORMAL] = arrays[Mesh.ARRAY_NORMAL]
+ shape[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
+ return shape
 
 # The scan includes the collar in both the neck surface and the texture.
 # Fit a narrow oblique band in bind space so the rest of the coat is untouched.
@@ -648,6 +670,7 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
   shake_brace = 0.0
   backing = 0.
   var fall_pose := lerpf(.56,.82,smoothstep(0.0,2.5,-movement.y))
+  coat.set_blend_shape_value(0,0.)
   _pose_bound(jump_sample if jump_sample>0.0 else fall_pose,jumping,dry_ground,floor_probe)
   return
  bound_sample = 0.
@@ -885,6 +908,9 @@ func pose(delta: float, movement: Vector3, swimming: bool, jumping: bool,
  if yawn>0.:_pose_yawn(yawn)
  _pose_ground_sniff(delta,sniff,sniffing,floor_probe)
  if aiming_biscuit:_pose_biscuit(search)
+ var reach_shape := bite if aiming_biscuit else 0.
+ if reach_shape!=coat.get_blend_shape_value(0):
+  coat.set_blend_shape_value(0,reach_shape)
  if reach_water>0. and drink_target.is_finite():
   _pose_lap(delta,reach_water,drinking)
  else:
@@ -1468,6 +1494,7 @@ func _apply_paw_pose(leg: Dictionary, target: Vector3, pitch: float, stance: boo
  leg.last_pad = (leg.paw.global_position-origin)/world_scale if delta>0. else Vector3.INF
 
 func release_footholds() -> void:
+ coat.set_blend_shape_value(0,0.)
  biscuit_target = Vector3.INF
  biscuit_taken = false
  sniff_blend = 0.
