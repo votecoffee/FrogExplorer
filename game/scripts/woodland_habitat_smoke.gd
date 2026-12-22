@@ -4305,6 +4305,45 @@ func _bog_pitchers(map: WoodlandWorld) -> void:
  _check(forms_fit,"Pitcher plant rosettes carry upright hoods, with the flower style and seed capsule on distinct tall stalks")
 
 
+func _bog_moss(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Moss = Bog.Moss
+ var habitat := map.get_node(^"WoodlandExpansion/WoodlandWetlands/SphagnumBog")
+ var forms := true
+ var patches := 0
+ var palettes := {}
+ for label in ["SphagnumTufts_0","SphagnumTufts_1","SphagnumTufts_2","SphagnumTufts_Sundew"]:
+  var bed := habitat.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not bed:
+   forms = false
+   continue
+  patches += bed.multimesh.instance_count
+  var mesh := bed.multimesh.mesh
+  var arrays := mesh.surface_get_arrays(0)
+  var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var triangles: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+  var head_top := -INF
+  var pendant_low := INF
+  var tone := Vector3.ZERO
+  var head_vertices := 0
+  for vertex in vertices.size():
+   if is_equal_approx(uv[vertex].y,Moss.CAPITULUM_UV):
+    head_top = maxf(head_top,vertices[vertex].y)
+    tone += Vector3(colors[vertex].r,colors[vertex].g,colors[vertex].b)
+    head_vertices += 1
+   elif is_equal_approx(uv[vertex].y,Moss.PENDENT_UV):
+    pendant_low = minf(pendant_low,vertices[vertex].y)
+  var tint := tone/float(maxi(head_vertices,1))
+  palettes[Vector3i(tint*32)] = true
+  forms = forms and uv.has(Vector2(.5,Moss.SPREADING_UV))
+  forms = forms and pendant_low<.015 and head_top>.020 and head_top<.038
+  forms = forms and head_vertices>Moss.SHOOTS*30 and triangles.size()/3<=3900
+  forms = forms and bed.visibility_range_end==Bog.MOSS_DETAIL_RANGE
+ _check(forms and patches>=400 and palettes.size()==3,
+  "Bog moss has low cushions with clustered heads and trailing branches in three color forms")
+
 func _bog_sundews(map: WoodlandWorld) -> void:
  const Bog = WoodlandWorld.WoodlandWetlands.Bog
  const Sundew = Bog.Sundew
@@ -5286,6 +5325,7 @@ func _run() -> void:
  _cedar_waterthrush(game.woodland)
  _bog_pitchers(game.woodland)
  _bog_sundews(game.woodland)
+ _bog_moss(game.woodland)
  _bog_shrubs(game.woodland)
  _bog_clubmoss(game.woodland)
  _bog_tamaracks(game.woodland)

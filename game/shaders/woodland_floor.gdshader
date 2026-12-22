@@ -272,14 +272,20 @@ void fragment() {
  vec3 floor_color = mix(mix(grass, soil, exposed), moss, moss_cover);
  if (bog_cover > 0.002) {
   float cushion = ground_noise(turn * vec2(6.8, 7.3));
-  float tips = ground_noise(position * vec2(67.0, 58.0));
-  float damp = smoothstep(-0.12, 0.15, floor_height + 0.05 * (cushion - 0.5));
+  float damp = smoothstep(-0.044, 0.098, floor_height + 0.077 * (cushion - 0.5));
   float live = smoothstep(0.18, 0.81, 0.74 * cushion + 0.26 * broad);
   vec3 peat = vec3(0.087, 0.069, 0.038) * (0.71 + 0.54 * cushion);
   vec3 olive = mix(vec3(0.223, 0.236, 0.081), vec3(0.354, 0.311, 0.113), live);
   vec3 rusty = vec3(0.267, 0.156, 0.073) * (0.76 + 0.56 * live);
   vec3 sphagnum = mix(olive, rusty, smoothstep(0.49, 0.76, ground_noise(turn * 2.47)));
-  sphagnum *= 0.88 + 0.27 * tips;
+  // Centimetre-scale heads shade the mat between modeled cushions.
+  float detail_weight = 1.0 - smoothstep(0.004, 0.015, length(fwidth(position)));
+  if (detail_weight > 0.0 && damp > 0.004) {
+   vec2 heads = mineral_grains(position * vec2(84.0, 91.0) + vec2(0.87 * cushion, 0.66 * live));
+   float crown = 1.0 - smoothstep(0.12, 0.69, heads.x);
+   float tips = ground_noise(turn * vec2(166.0, 188.0));
+   sphagnum *= 1.0 + detail_weight * (0.12 * crown + 0.17 * (tips - 0.5) - 0.06);
+  }
   floor_color = mix(floor_color, mix(peat, sphagnum, damp), bog_cover);
  }
  if (fen_masks.x > 0.002) {

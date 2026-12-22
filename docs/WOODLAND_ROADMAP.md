@@ -150,6 +150,9 @@
   crowns, needles on short spurs, bark and seed cones.
 - [x] Plant bog clubmoss in open wet peat beside the Sphagnum Bog pool. Model
   rooting runners and green and mature spore cones.
+- [x] Give the Sphagnum Bog moss cushions rounded growing tips, outward
+  branches and hanging branches. Carry the surface texture between cushions
+  across the live mat, with exposed peat in the wet gaps.
 - [x] Add four-toed salamanders to the bog with a damp-bank route, a moss nest
   above the pool, and Field Guide photos of the belly markings and egg clutch.
 - [x] Use the marl fens of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)

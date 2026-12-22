@@ -7,6 +7,7 @@ const Sundew = preload("res://scripts/woodland_sundew.gd")
 const Shrubs = preload("res://scripts/woodland_bog_shrubs.gd")
 const Tamarack = preload("res://scripts/woodland_tamarack.gd")
 const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
+const Moss = preload("res://scripts/woodland_sphagnum.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(7.8,-54.0,17.2,17.85)
@@ -26,6 +27,7 @@ const TAMARACK_SITES := [
  [Vector4(14.0,-39.0,1.86,.97),Vector4(18.0,-49.0,4.12,1.08)]
 ]
 const CLUBMOSS_BANK := Vector2(.013,.078)
+const MOSS_DETAIL_RANGE := 18.0
 const CLUBMOSS_BEDS := [Vector2(14.80,-39.04),Vector2(18.16,-40.55),
  Vector2(13.88,-42.64),Vector2(15.62,-42.77)]
 
@@ -244,7 +246,7 @@ static func _sundews(habitat: Node3D, terrain_at: Callable, batch_at: Callable, 
    var variant: int = stages[(spots.size()-1)%stages.size()]
    var turn := rng.randf_range(0.0,TAU)
    groups[variant].append(Plants.planting_pose(soil,turn,rng.randf_range(.79,1.09),.0015))
-   cushions.append(Plants.planting_pose(soil,turn+1.1,.50+.09*cos(turn),.0024))
+   cushions.append(_moss_pose(soil,turn+1.1,.50+.09*cos(turn)))
    planted += 1
    if planted>=limit:
     break
@@ -257,8 +259,10 @@ static func _sundews(habitat: Node3D, terrain_at: Callable, batch_at: Callable, 
   stand.layers |= layer
  if not cushions.is_empty():
   var cover: MultiMeshInstance3D = batch_at.call(habitat,&"SphagnumTufts_Sundew",
-   _moss_patch(rng,_moss_material(),0),cushions)
+   Moss.cushion(0,_moss_material()),cushions)
   cover.layers |= layer
+  cover.visibility_range_end = MOSS_DETAIL_RANGE
+  cover.visibility_range_end_margin = 2.0
  return spots
 
 static func _cranberries(terrain_at: Callable, moss: PackedVector2Array, sundews: PackedVector2Array,
@@ -380,15 +384,21 @@ static func _moss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, lay
     continue
    var stain := sin(point.x*2.53+point.y*.69)*cos(point.y*2.87-point.x*.52)
    var variant := 2 if stain>.27 else (1 if soil.origin.y>.15 else 0)
-   patches[variant].append(Plants.planting_pose(soil,rng.randf_range(0.0,TAU),rng.randf_range(.81,1.20),.001))
+   patches[variant].append(_moss_pose(soil,rng.randf_range(0.0,TAU),rng.randf_range(.81,1.20)))
    moss_sites.append(point)
  for variant in patches.size():
   if patches[variant].is_empty():
    continue
   var label := StringName("SphagnumTufts_%d"%variant)
-  var moss: MultiMeshInstance3D = batch_at.call(habitat,label,_moss_patch(rng,material,variant),patches[variant])
+  var moss: MultiMeshInstance3D = batch_at.call(habitat,label,Moss.cushion(variant,material),patches[variant])
   moss.layers |= layer
+  moss.visibility_range_end = MOSS_DETAIL_RANGE
+  moss.visibility_range_end_margin = 2.0
  return moss_sites
+
+static func _moss_pose(soil: Transform3D, yaw: float, size: float) -> Transform3D:
+ var axes := soil.basis*Basis(Vector3.UP,yaw)
+ return Transform3D(axes.scaled_local(Vector3.ONE*size),soil.origin-soil.basis.y*.003)
 
 static func _moss_material() -> StandardMaterial3D:
  var material := StandardMaterial3D.new()
@@ -397,24 +407,3 @@ static func _moss_material() -> StandardMaterial3D:
  material.cull_mode = BaseMaterial3D.CULL_DISABLED
  material.roughness = .88
  return material
-
-static func _moss_patch(rng: RandomNumberGenerator, material: Material, variant: int) -> ArrayMesh:
- var surface := Forms.start()
- var tones := [Color("#677b3e"),Color("#8c7942"),Color("#855240")]
- for shoot in 32:
-  var angle := shoot*2.39996
-  var root := Vector3(cos(angle),0.0,sin(angle))*sqrt(shoot/32.0)*rng.randf_range(.074,.123)
-  var head := root+Vector3.UP*rng.randf_range(.011,.027)
-  var tint: Color = tones[variant].lightened(rng.randf_range(-.15,.08))
-  # Star-shaped heads sit above shorter branches at the sides of the shoot.
-  for ray in 5:
-   var bearing := Vector3.RIGHT.rotated(Vector3.UP,angle+ray*TAU/5)
-   var length := rng.randf_range(.0048,.0105)
-   Forms.leaflet(surface,head,head+bearing*length-Vector3.UP*.002,bearing.cross(Vector3.UP),.0025,.001,tint)
-   if ray%2==0:
-    var stem := head-Vector3.UP*.006
-    Forms.leaflet(surface,stem,stem+bearing*length*.92-Vector3.UP*.005,
-     bearing.cross(Vector3.UP),.0024,.0007,tint.darkened(.20))
- var mesh := Forms.finish(surface)
- mesh.surface_set_material(0,material)
- return mesh

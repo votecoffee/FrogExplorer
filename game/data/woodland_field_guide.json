@@ -7283,14 +7283,51 @@
           "detail": "portrait"
         },
         {
+          "type": "photo",
+          "detail": "habitat",
+          "file": "sphagnum-moss-habitat.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2026-09-24_12_40_04_Small_boggy_inlet_and_sphagnum_moss_mat_along_the_north_shore_of_the_cove_of_Spring_Lake_in_Berlin,_Rensselaer_County,_New_York.jpg",
+          "text": "A peat moss mat with low shrubs and wet channels at Spring Lake in Rensselaer County, New York."
+        },
+        {
+          "type": "photo",
+          "detail": "heads",
+          "file": "sphagnum-moss-heads.jpg",
+          "credit": "OolaEei",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Sphagnum_Capitulum.jpg",
+          "text": "Green and red peat moss shoots at fingertip scale. Crowded branches form a distinct head at the top of each shoot."
+        },
+        {
+          "type": "photo",
+          "detail": "branch-leaves",
+          "file": "sphagnum-moss-branch-leaves.jpg",
+          "credit": "Aleksandr P. Kazakov",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Branches_of_sphagnum_moss.jpg",
+          "text": "Magnified branches show tiny overlapping leaves wrapped around the branch stems."
+        },
+        {
           "type": "text",
           "title": "Habitat",
-          "text": "Acidic bogs and other persistently wet peatlands. Different species favor hummock tops or hollows."
+          "text": "Look for peat moss in acidic bogs and other persistently wet places. Different species occupy raised hummocks or wet hollows. In Woodland, check the green, olive and rusty cushions around the Sphagnum Bog pool and below the sundews."
         },
         {
           "type": "text",
           "title": "Identification",
-          "text": "The shoot tips form compact, starry heads. Water-holding cells help the mat stay damp, and older growth contributes to peat."
+          "text": "At the tip of each upright shoot, short branches crowd into a head called a capitulum. Farther down, some branches reach sideways and others hang along the stem. Tiny overlapping leaves cover both kinds of branches."
+        },
+        {
+          "type": "text",
+          "title": "How the mat grows",
+          "text": "Large cells in the leaves hold water. As the green tips keep growing, older material builds up below them and slowly forms peat."
+        },
+        {
+          "type": "link",
+          "title": "Rutgers University Herbarium · Field guide to moss genera",
+          "url": "https://herbarium.rutgers.edu/documents/Field-Guide-to-the-Moss-Genera-in-New-Jersey.pdf#page=8"
         },
         {
           "type": "link",
