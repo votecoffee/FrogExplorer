@@ -171,6 +171,30 @@ func _flier(npc: Node3D) -> void:
   and npc.body.position.y>float(npc.landing_height)+.012,npc.species+" leaves its perch with a stronger buzz")
 
 
+func _honey_bee_pollen(npc: Node3D) -> void:
+ var pollen: InsectFlight.HoneyPollen = npc.wing_insect.pollen
+ npc.seconds = PI/(float(npc.profile.speed)*.48)
+ var flower := false
+ var buzz := true
+ var stamps: Array[int] = []
+ for tick in 580:
+  _advance(npc,1)
+  if npc.activity==&"visiting_flower":
+   flower = flower or (pollen.loose.length()>0.15 and pollen.load.is_zero_approx())
+  if pollen.stamped>=0:
+   stamps.append(pollen.stamped)
+   buzz = buzz and npc.activity==&"hovering" and npc.insect_voice.playing
+  if stamps.size()==4:break
+ _check(flower and stamps==[0,1,0,1] and buzz and pollen.load.x>.20 and pollen.load.y>.20,
+  "the honey bee collects at its existing flower and packs both loads to the flight buzz")
+ var loaded := pollen.load
+ npc.notice(npc.body.global_position+Vector3(.11,0.,0.))
+ _advance(npc,5)
+ _check(pollen.age<0. and pollen.press.is_zero_approx() and pollen.load==loaded
+  and pollen.pellets[0].visible and pollen.pellets[1].visible,
+  "an escaping honey bee interrupts packing and keeps the pellets on its hind legs")
+
+
 func _wing_contacts(npc: Node3D) -> void:
  npc.seconds = PI/(float(npc.profile.speed)*.48)
  var landed: StringName = &"visiting_flower" if npc.flower_landing else &"perched"
@@ -518,6 +542,7 @@ func _run() -> void:
    _check(wave.loop_mode==AudioStreamWAV.LOOP_FORWARD and wave.loop_end==Sounds.RATE and absi(seam-next)<140,
     label+" has a phase-matched continuous buzz")
    _flier(npc)
+   if source==InsectFlight.BEE:_honey_bee_pollen(_create(stage,source))
   else:
    _check(wave.loop_mode==AudioStreamWAV.LOOP_DISABLED and pcm.decode_s16(0)==0 and pcm.decode_s16(pcm.size()-2)==0,
     label+" call ends at silence")

@@ -157,6 +157,8 @@ static func entries() -> Array:
    if id==Models.FelineMotion.LYNX:
     controls.gestures.append(["Wildlife_Listen",Models.FelineMotion.LISTEN_TIME,"Listen"])
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
+   if id==InsectFlight.BEE:
+    controls.gestures.append([InsectFlight.HoneyPollen.ACTION,InsectFlight.HoneyPollen.TIME,"Pack pollen in flight"])
    if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
    if id==Models.GroundBirdMotion.CARDINAL:controls.gestures[0][1] = Models.GroundBirdMotion.CardinalDisplay.TIME
    if id==Models.GroundBirdMotion.BLUEBIRD:

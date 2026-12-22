@@ -5,6 +5,7 @@ extends RefCounted
 ## Flight references: PMID 16330767, DOI 10.1371/journal.pone.0219861,
 ## DOI 10.1038/nature21727 and DOI 10.1098/rsif.2020.0854.
 const BEE := "honey-bee"
+const HoneyPollen := preload("res://scripts/woodland_honey_bee_pollen.gd")
 const FLY := "common-housefly"
 const FlyGrooming := preload("res://scripts/woodland_fly_grooming.gd")
 const MOSQUITO := "aedes-dengue-mosquito"
@@ -65,6 +66,7 @@ var contact := 0.
 var pose := Vector2.ZERO
 var cecropia: CecropiaMotion
 var monarch: MonarchMotion
+var pollen: HoneyPollen
 var grooming: FlyGrooming
 var warm_phase := 0.
 var warm_tick := false
@@ -79,7 +81,10 @@ func bind(visual: MeshInstance3D, id: String) -> void:
  coat.set_shader_parameter("insect_hinge",fit.hinge)
  coat.set_shader_parameter("insect_wing_span",fit.span)
  coat.set_shader_parameter("insect_wing_tint",fit.tint)
- if source==FLY:
+ if source==BEE:
+  pollen = HoneyPollen.new()
+  pollen.bind(visual)
+ elif source==FLY:
   grooming = FlyGrooming.new()
   grooming.bind(visual)
  elif source==CECROPIA:

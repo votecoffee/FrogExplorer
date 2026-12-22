@@ -1232,6 +1232,9 @@ func _bite_food() -> void:
   var biscuit := woodland.forage.sites[index].to_global(Wildlife.Retriever.BISCUIT_CENTER)
   if animal_avatar.animal.biscuit_mouth_position().distance_to(biscuit)>.035*metrics.factor:return
  if not woodland.forage.eat(diet,index):return
+ if kind==&"honey-bee" and animal_avatar.imported and animal_avatar.imported.insect:
+  var baskets := animal_avatar.imported.insect.pollen
+  if baskets:baskets.gather()
  if kind==&"PaintedTurtle":
   animal_avatar.turtle_swallow = true
   if animal_avatar.turtle_browsing:animal_avatar.sound_turtle_crop()

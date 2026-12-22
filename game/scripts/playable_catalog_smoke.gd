@@ -371,6 +371,7 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
  pilot.reset_position()
  if a.animal is Wildlife.Strider:check_strider_surface(pilot)
  check_meal(pilot)
+ if a.imported and a.imported.insect and a.imported.insect.pollen:check_honey_bee_pollen(pilot)
  pilot.reset_position()
  checked+=1
 
@@ -1581,6 +1582,36 @@ func check_beetle(avatar: Wildlife) -> void:
  for tick in 21:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(is_zero_approx(beetle.cover_open) and not beetle.shoulders[1].visible and not beetle.voice.playing,
   title+" parks the wings without buzzing")
+
+func check_honey_bee_pollen(pilot: FrogPilot) -> void:
+ const Pollen := Wildlife.Catalog.InsectFlight.HoneyPollen
+ var avatar := pilot.animal_avatar
+ var insect := avatar.imported.insect
+ var pollen := insect.pollen
+ expect(pollen.loose.x>.20 and pollen.loose.y>.20 and pollen.load.is_zero_approx(),
+  "a successful honey bee flower visit gives it loose pollen")
+ avatar.gesture_index = 1
+ action(pilot,KEY_G,JOY_BUTTON_B)
+ expect(pilot.action_name==Pollen.ACTION,"the honey bee has a separately mapped pollen-packing gesture")
+ avatar.animate(.025,Vector3.ZERO,"LAND",false,pilot.action_name,pilot.action_timer)
+ expect(pollen.age<0. and pollen.load.is_zero_approx(),"the honey bee starts packing after takeoff")
+ var pressed: Array[int] = []
+ var swept := false
+ for tick in 72:
+  avatar.animate(.016,Vector3.ZERO,"FLY",true,pilot.action_name,Pollen.TIME-.016*tick,Vector4(0.,0.,1.,0.))
+  if pollen.stamped>=0:pressed.append(pollen.stamped)
+  swept = swept or (pollen.press.x>.78 and pollen.press.y>.25) or (pollen.press.y>.78 and pollen.press.x>.25)
+ var left := pollen.pellets[0]
+ var right := pollen.pellets[1]
+ expect(pressed==[0,1,0,1] and swept and pollen.load.is_equal_approx(Vector2.ONE*Pollen.PORTION)
+  and pollen.loose.is_zero_approx() and insect.drive>.94,
+  "the honey bee alternates hind-leg presses as both loads grow in flight")
+ expect(left.visible and right.visible and left.get_parent()==insect.pollen.visual and right.get_parent()==insect.pollen.visual
+  and left.position.x<-.38 and right.position.x>.38,
+  "both pollen loads stay attached to opposite hind legs")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(pollen.press.is_zero_approx() and left.visible and right.visible,"landing ends the presses and leaves the cargo attached")
+
 
 func check_insect_pose(avatar: Wildlife) -> void:
  var insect := avatar.imported.insect

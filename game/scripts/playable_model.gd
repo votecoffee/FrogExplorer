@@ -538,6 +538,9 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
      display_wings = .40*accent
      if grooming:yaw = 0.
     insect.sample(delta,beat,lift,flight.w,turn,feed,display_wings,walk,warm)
+    if insect.pollen:
+     var packing := action==InsectFlight.HoneyPollen.ACTION and left>0.
+     insect.pollen.advance(delta,packing,flying and insect.drive>.52,insect.drive,insect.contact,walk)
     if insect_foley:
      var downstroke := beat>=PI and (prior_beat<PI or beat<prior_beat)
      var audible := root.is_visible_in_tree() and action!="Wildlife_Call"

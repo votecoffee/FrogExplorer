@@ -967,6 +967,13 @@ func _pose(delta: float) -> void:
      var departure := fposmod(seconds*float(profile.speed)*.48,TAU)
      warm = smoothstep(.035,.16,departure)*(1.-smoothstep(.30,.49,departure))
     wing_insect.sample(delta,phase,wing_drive,landing,.42*sin(seconds*2.6)*(1.-landing),inspect,0.,Vector2.ZERO,warm)
+    if wing_insect.pollen:
+     var calm := reaction_time<=0. and body.is_visible_in_tree()
+     var visiting := calm and activity==&"visiting_flower" and wing_drive<.25
+     wing_insect.pollen.visit(delta,visiting)
+     var carrying := calm and wing_drive>.52 and activity in [&"hovering",&"flying"]
+     wing_insect.pollen.advance(delta,carrying,carrying and landing<.43,
+      wing_insect.drive,wing_insect.contact,Vector2.ZERO)
    if is_instance_valid(insect_voice) and insect_voice.event==&"wing":
     var flying := activity in [&"hovering",&"flying",&"darting"] and body.is_visible_in_tree()
     var downstroke := phase>=PI and (previous<PI or phase<previous)

@@ -103,6 +103,8 @@ uniform mat3 fly_thigh_right;
 uniform mat3 fly_shin_left;
 uniform mat3 fly_shin_right;
 uniform vec2 insect_step;
+uniform vec3 bee_hind_knee;
+uniform vec2 bee_pollen_press;
 varying float insect_membrane;
 uniform bool checkerspot_fit = false;
 varying float monarch_hind;
@@ -606,6 +608,21 @@ void vertex() {
    VERTEX.z += legs*insect_step.y*0.097*sin(beat);
    VERTEX.y += legs*insect_step.y*0.073*max(0.0,cos(beat));
    if (insect_profile==1) {
+    // The pollen press flexes the lower hind leg, with the abdomen and other legs still driven by flight.
+    float hind = smoothstep(0.247,0.401,span)*(1.0-smoothstep(-0.126,-0.043,source_position.z)) *
+     (1.0-smoothstep(-0.315,-0.258,source_position.y));
+    float compression = mix(bee_pollen_press.x,bee_pollen_press.y,step(0.0,side))*hind;
+    vec3 knee = vec3(side*bee_hind_knee.x,bee_hind_knee.yz);
+    float pitch = -0.13*compression;
+    float curl = -side*compression;
+    VERTEX.yz = rotated(VERTEX.yz-knee.yz,pitch)+knee.yz;
+    VERTEX.xy = rotated(VERTEX.xy-knee.xy,curl)+knee.xy;
+    NORMAL.yz = rotated(NORMAL.yz,pitch);
+    TANGENT.yz = rotated(TANGENT.yz,pitch);
+    BINORMAL.yz = rotated(BINORMAL.yz,pitch);
+    NORMAL.xy = rotated(NORMAL.xy,curl);
+    TANGENT.xy = rotated(TANGENT.xy,curl);
+    BINORMAL.xy = rotated(BINORMAL.xy,curl);
     float signal = smoothstep(0.39,0.88,-source_position.z) * (1.0-wing);
     VERTEX.x += (1.0-insect_limbs.x)*insect_limbs.w*0.17*signal;
    } else {
