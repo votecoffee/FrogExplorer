@@ -134,13 +134,15 @@ class Model:
             result[node] = weights
         return result
 
-    def surfaces(self, clip, fraction):
+    def surfaces(self, clip, fraction, *, mesh_name=None):
         matrices = self.transforms(clip, fraction)
         morphs = self.morph_weights(clip, fraction)
         for i, node in enumerate(self.doc["nodes"]):
             if "mesh" not in node:
                 continue
             mesh = self.doc["meshes"][node["mesh"]]
+            if mesh_name is not None and mesh.get("name") != mesh_name:
+                continue
             weights = morphs.get(i, node.get("weights", mesh.get("weights", [])))
             for part in mesh["primitives"]:
                 a = {name: self.accessor(n) for name, n in part["attributes"].items()}

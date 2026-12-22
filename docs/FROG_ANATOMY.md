@@ -552,6 +552,25 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `44acf933`.
 python scripts/frogs/refine_red_eye_lower_orbit.py INPUT_GLB OUTPUT_GLB
 ```
 
+The skin bake adds fine surface grain and leaf-green mottling to the
+red-eyed tree frog. The trunk and head grain follows the 3D mesh through
+the snout and cheek UVs. The blue and cream flank bars and orange toes
+carry their own tone variation. Separate normal and roughness maps
+control the fine relief and the way highlights break up under moving light.
+
+[Bernard Gagnon's profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Hans Hillewaert's eye and cheek close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Anthony Baloyes's close profile at Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133) ·
+[Smithsonian Tropical Research Institute species account](https://panamabiota.org/portal/taxa/index.php?clid=0&taxauthid=1&tid=10678)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `2ec78bf3`.
+The offscreen bake uses Python with NumPy, Pillow, SciPy and ModernGL.
+The reference photographs guide the authored texture maps.
+
+```text
+python scripts/frogs/refine_red_eye_skin.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.

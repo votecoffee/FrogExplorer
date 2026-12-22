@@ -54,50 +54,74 @@ def noise3(x, y, z, scale, seed):
 class Atlas:
     """Rasterize reference pose coordinates into the existing UV layout."""
 
-    def __init__(self, ctx):
+    def __init__(self, ctx, *, tangents=False):
         self.ctx = ctx
+        self.tangents = tangents
+        define = "#define BAKE_TANGENTS 1" if tangents else ""
         self.program = ctx.program(
             vertex_shader="""
             #version 330
+            """ + define + """
             in vec2 uv; in vec3 position; in vec3 normal;
             out vec3 p, n;
-            void main(){p=position; n=normal; gl_Position=vec4(uv*2.0-1.0,0,1);}
+            #ifdef BAKE_TANGENTS
+            in vec4 tangent; out vec4 t;
+            #endif
+            void main(){
+                p=position; n=normal; gl_Position=vec4(uv*2.0-1.0,0,1);
+                #ifdef BAKE_TANGENTS
+                t=tangent;
+                #endif
+            }
             """,
             fragment_shader="""
             #version 330
+            """ + define + """
             in vec3 p, n;
             layout(location=0) out vec4 position;
             layout(location=1) out vec4 normal;
-            void main(){position=vec4(p,1); normal=vec4(normalize(n),1);}
+            #ifdef BAKE_TANGENTS
+            in vec4 t;
+            layout(location=2) out vec4 tangent;
+            #endif
+            void main(){
+                position=vec4(p,1); normal=vec4(normalize(n),1);
+                #ifdef BAKE_TANGENTS
+                tangent=t;
+                #endif
+            }
             """,
         )
 
-    def project(self, model, material, size, channel):
-        p_map, n_map = [self.ctx.texture(size, 4, dtype="f4") for _ in range(2)]
-        fbo = self.ctx.framebuffer([p_map, n_map])
+    def project(self, model, material, size, channel, *, mesh_name=None):
+        maps = [self.ctx.texture(size, 4, dtype="f4") for _ in range(2 + self.tangents)]
+        fbo = self.ctx.framebuffer(maps)
         fbo.use()
         fbo.clear(0, 0, 0, 0)
         self.ctx.disable(moderngl.DEPTH_TEST)
-        for p, n, _t, uv0, uv1, indices, mat in model.surfaces("Living_Idle", 0):
+        fields = ("2f 3f 3f", "uv", "position", "normal")
+        if self.tangents:
+            fields = (fields[0] + " 4f", *fields[1:], "tangent")
+        surfaces = model.surfaces("Living_Idle", 0, mesh_name=mesh_name)
+        for p, n, t, uv0, uv1, indices, mat in surfaces:
             if mat != material:
                 continue
             uv = uv1 if channel == 1 else uv0
-            data = self.ctx.buffer(np.column_stack((uv, p, n)).astype("f4").tobytes())
+            attributes = (uv, p, n, t) if self.tangents else (uv, p, n)
+            data = self.ctx.buffer(np.column_stack(attributes).astype("f4").tobytes())
             index = self.ctx.buffer(indices.astype("u4").tobytes())
-            vao = self.ctx.vertex_array(
-                self.program, [(data, "2f 3f 3f", "uv", "position", "normal")], index
-            )
+            vao = self.ctx.vertex_array(self.program, [(data, *fields)], index)
             vao.render()
             vao.release()
             data.release()
             index.release()
         values = [
             np.frombuffer(tex.read(), dtype="f4").reshape(size[1], size[0], 4)
-            for tex in (p_map, n_map)
+            for tex in maps
         ]
         fbo.release()
-        p_map.release()
-        n_map.release()
+        for tex in maps:
+            tex.release()
         return values
 
 
@@ -288,11 +312,16 @@ class Bake:
 
     def texture(self, material, field, edit):
         entry = self.doc["materials"][material]["pbrMetallicRoughness"][field]
-        image = self.doc["textures"][entry["index"]]["source"]
-        view = self.doc["images"][image]["bufferView"]
+        view = self.image_view(entry)
         source = self.model.image(view)
-        rgb = np.asarray(source, dtype="f4") / 255
-        rgb = edit(rgb, entry.get("texCoord", 0))
+        rgb = edit(np.asarray(source, dtype="f4") / 255, entry.get("texCoord", 0))
+        self.write_image(view, rgb)
+
+    def image_view(self, entry):
+        image = self.doc["textures"][entry["index"]]["source"]
+        return self.doc["images"][image]["bufferView"]
+
+    def write_image(self, view, rgb):
         encoded = io.BytesIO()
         Image.fromarray(np.rint(np.clip(rgb, 0, 1) * 255).astype("u1")).save(
             encoded, format="PNG", compress_level=6
