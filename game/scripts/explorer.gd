@@ -119,7 +119,7 @@ func menu_action_available(slot:Node3D, action:String) -> bool:
  if GameMenu.TRAVEL_FILTERS.has(action):return party.can_travel(slot) and not travel.busy
  match action:
   "players":return slot==self and party.records.size()==1 and party.lan.role=="local" and not travel.busy
-  "multiplayer":return slot==self
+  "multiplayer","speech_recordings","speech_recordings_on","speech_recordings_off":return slot==self
   "travel_random","travel_home":return party.can_travel(slot) and not travel.busy
   "travel_cancel":return party.can_travel(slot) and travel.busy
   "next_frog":return not travel.busy
@@ -137,6 +137,12 @@ func _run_menu_action(slot:Node3D, action:String) -> void:
   var mode := action.trim_prefix("species_labels_")
   for record in party.local_records():record.slot.hud.species_labels.set_mode(mode)
   _save_player_settings()
+ elif action in GameMenu.SPEECH_RECORDINGS:
+  var previous: bool = activities.echo.save_recordings
+  activities.echo.save_recordings = action == "speech_recordings_on"
+  if _save_player_settings()!=OK:
+   activities.echo.save_recordings = previous
+   hud.toast("Couldn’t save the speech recording setting.")
  else:slot.controls.pending.append(action)
 
 func _can_open_field_guide() -> bool:
@@ -227,6 +233,7 @@ func _apply_player_settings() -> void:
  hud.debug_enabled=settings.get("diagnostics",false)==true
  hud.coverage_enabled=settings.get("coverage",false)==true
  hud.species_labels.set_mode(str(settings.get("species_labels","timed")))
+ activities.echo.save_recordings = settings.get("speech_recordings",false) == true
  hud.clear_encounter()
  var saved_character := str(settings.get("character",""))
  var index := FrogPilot.character_for_key(saved_character)
@@ -244,7 +251,8 @@ func _current_player_settings() -> Dictionary:
   "camera":camera_rig.view_mode,
   "ride_triggers":rides.enabled, "muted":AudioServer.is_bus_mute(0),
   "random_travel":travel.category, "diagnostics":hud.debug_enabled, "coverage":hud.coverage_enabled,
-  "woodland_hunt":hud.hunt.snapshot(), "species_labels":hud.species_labels.mode
+  "woodland_hunt":hud.hunt.snapshot(), "species_labels":hud.species_labels.mode,
+  "speech_recordings":activities.echo.save_recordings
  }
 
 func _save_player_settings() -> Error:

@@ -160,6 +160,41 @@ func _species_labels() -> void:
  turtle.free()
  world.field_guide = original
 
+func _speech_recording_preference() -> void:
+ var original_root: String = game.player_saves.root
+ var original_persistence: bool = game.travel.persist_history
+ var test_root := "user://recordings-menu-test-%d" % OS.get_process_id()
+ DirAccess.make_dir_recursive_absolute(test_root)
+ game.player_saves.root = test_root
+ game.travel.persist_history = true
+ game._apply_player_settings()
+ _check(not game.activities.echo.save_recordings, "Player settings default speech recordings to off")
+ await _key(KEY_ESCAPE)
+ await _select("more")
+ await _select("speech_recordings")
+ await _select("speech_recordings_on")
+ _check(game.game_menu.screen == "speech_recordings" and game.activities.echo.save_recordings
+  and game.player_saves.read_settings(game.player_slot).get("speech_recordings") == true,
+  "The general menu opts the active slot into recording storage")
+ _check(game.player_saves.create(2, "") == OK and not game.player_saves.read_settings(2).get("speech_recordings", false),
+  "A new player slot remains opted out")
+ game.activities.echo.save_recordings = false
+ game._apply_player_settings()
+ _check(game.activities.echo.save_recordings, "Reapplying the active slot's settings restores its recording choice")
+ await _select("speech_recordings_off")
+ _check(not game.activities.echo.save_recordings and game.player_saves.read_settings(game.player_slot).get("speech_recordings") == false,
+  "The menu can disable archiving and remembers the new choice")
+ await _key(KEY_ESCAPE)
+ _check(game.game_menu.screen == "more", "Back returns from Speech recordings to More actions")
+ game.game_menu.close()
+ DirAccess.remove_absolute(game.player_saves.folder(2))
+ DirAccess.remove_absolute(test_root.path_join(game.PlayerSaves.SLOTS_DIRECTORY))
+ DirAccess.remove_absolute(test_root.path_join(game.PlayerSaves.SETTINGS_FILE))
+ DirAccess.remove_absolute(test_root)
+ game.player_saves.root = original_root
+ game.travel.persist_history = original_persistence
+ game._apply_player_settings()
+
 func _field_guide() -> void:
  var world: WoodlandWorld = game.woodland
  var original = world.field_guide
@@ -296,6 +331,7 @@ func _run() -> void:
  _check(game.hud.menu_button.is_visible_in_tree() and game.hud.menu_button.text == "Menu  ·  Esc",
   "The solo HUD has a visible Menu button labeled with its shortcut")
  await _species_labels()
+ await _speech_recording_preference()
  await _field_guide()
  await _key(KEY_ESCAPE)
  _check(menu.visible and menu.screen == "menu" and game.pilot.paused, "Esc opens the menu and pauses the frog")

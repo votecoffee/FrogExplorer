@@ -11,6 +11,7 @@ const Journal = preload("res://scripts/activities/echo_valley_progress.gd")
 const WordCheck = Journal.WordCheck
 const CourseView = preload("res://scripts/activities/echo_valley_course_view.gd")
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
+const Recordings = preload("res://scripts/activities/echo_valley_recordings.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const Bee = preload("res://scripts/activities/echo_valley_spelling_bee.gd")
@@ -55,6 +56,9 @@ var journal := Journal.new()
 var course_view := CourseView.new()
 var spelling_bee := Bee.new()
 var microphone: Node
+var save_recordings := false
+var recording_slot := 1
+var recording_notice: Label
 var audio_reference: Voice
 var body: VBoxContainer
 var balance: Label
@@ -2779,7 +2783,10 @@ func _speech(index := -1, target_word := "", resume_speaking := Callable(), read
  if keep_takes and not speech_report.is_empty():
   analysis_summary.text = speech_report.summary
   _restore_speech_report_action()
- _label(body, "Recordings stay in memory while you practice this word.", 15, MINT)
+ var notice := "Accepted takes and their context are saved to Recordings." if save_recordings else (
+  "Recordings stay in memory while you practice this word.")
+ recording_notice = _label(body, notice, 15, MINT)
+ recording_notice.name = "SpeechRecordingNotice"
 
  microphone.report = func(message: String, operation: String, can_play: bool) -> void:
   var busy := not operation.is_empty()
@@ -2993,8 +3000,54 @@ func _speech_recording_finished(accepted: bool) -> void:
   return
  if accepted:
   _clear_analysis(analysis_target)
+  if save_recordings:
+   var error := Recordings.save_take(microphone.recording, recording_slot, _recording_context(run_analysis))
+   recording_notice.text = ("Saved the take and its context to Recordings." if error == OK else
+    "Couldn’t save this take to Recordings. You can still listen back and analyze it.")
   if run_analysis:
    _analyze()
+
+func _recording_context(automatic_analysis: bool) -> Dictionary:
+ var activity := speech_reading_mode
+ if activity.is_empty():
+  activity = "speak" if speech_return.is_valid() else "speech"
+ var phones := _speech_phones()
+ var context := {
+  "location":"echo_valley", "activity":activity, "activity_title":TITLES[activity],
+  "prompt_word":analysis_target, "expected_ipa":" ".join(phones), "expected_phones":Array(phones),
+  "selected_recognizer":speech_backend, "analyze_after_recording":automatic_analysis,
+ }
+ if activity == "longer_dictation":
+  var lesson_set: Dictionary = curriculum.longer_spelling_sets[selected]
+  context.lesson_id = lesson_set.get("course_lesson", lesson_set.get("id", ""))
+  context.lesson_title = lesson_set.title
+  context.prompt_sentence = str(speech_reading_task.sentence).replace("___", analysis_target)
+ elif activity == "syllables":
+  var lesson_set: Dictionary = curriculum.syllable_sets[selected]
+  context.lesson_id = lesson_set.get("course_lesson", lesson_set.get("id", ""))
+  context.lesson_title = lesson_set.title
+  context.syllables = speech_reading_task.syllables.map(func(part: Dictionary) -> String: return part.word)
+ else:
+  var lesson: Dictionary = curriculum.lessons[selected]
+  context.lesson_id = lesson.id
+  context.lesson_title = lesson.title
+ return context
+
+func _save_recording_analysis(result: Dictionary, request: String) -> void:
+ if not save_recordings:
+  return
+ var latest := result
+ var role := ""
+ var failed := false
+ if result.get("takes", []).size() == 2:
+  failed = Recordings.save_analysis(microphone.previous_recording, result.takes[0], request, "earlier") != OK
+  latest = result.takes[1]
+  role = "latest"
+ elif result.has("error") and not analysis_preview.is_empty():
+  latest = result.merged({"partial":analysis_preview})
+ var error := Recordings.save_analysis(microphone.recording, latest, request, role)
+ if failed or error != OK:
+  recording_notice.text = "Couldn’t save this analysis to Recordings. Your take is still available."
 
 func _reset_analysis(keep_worker := false) -> void:
  speech_review_part = -1
@@ -3149,6 +3202,7 @@ func _use_openpronounce_result() -> void:
   lines.append(cue)
  _show_analysis(lines)
  _remember_speech_report(cue)
+ _save_recording_analysis(estimate, "use_openpronounce_result")
  if had_focus:
   (analysis_practice if analysis_practice.visible else analysis_button).grab_focus()
 
@@ -3227,6 +3281,8 @@ func _analysis_partial(result: Dictionary) -> void:
 func _analysis_finished(result: Dictionary) -> void:
  if mode != "speech" or not visible:
   return
+ var request := take_analysis_backend if not take_analysis_backend.is_empty() else (
+  "pasketti_second_opinion" if checking_with_pasketti else speech_backend)
  pasketti_check_source = {}
  if checking_with_pasketti:
   checking_with_pasketti = false
@@ -3235,6 +3291,7 @@ func _analysis_finished(result: Dictionary) -> void:
   result = {"results":[analysis_preview, result.merged({"backend":"pasketti"})]}
  elif result.get("backend") == "openpronounce" and Pronunciation.can_check_estimate(_speech_phones(), result):
   pasketti_check_source = result
+ _save_recording_analysis(result, request)
  openpronounce_retry = OpenPronounceRetry.NONE
  if speech_backend == "pasketti":
   var responses: Array = result.get("takes", [result])

@@ -68,6 +68,7 @@ func _ready() -> void:
  garden.dismissed.connect(_close_editor)
  add_child(garden)
  echo = EchoPanel.new()
+ echo.recording_slot = game.player_slot
  echo.dismissed.connect(_close_editor)
  echo.beacon_changed.connect(_set_beacon)
  echo.world_practice_requested.connect(_start_world_practice)

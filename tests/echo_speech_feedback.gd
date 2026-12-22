@@ -115,6 +115,7 @@ func _run() -> void:
  await _check_capture_quality(panel)
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
+ await _check_recording_archive(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
@@ -207,6 +208,73 @@ func _check_lab_example_practice(panel: ListeningPanel) -> void:
   and panel.microphone.recording == null and panel.speech_report.is_empty()
   and panel.body.get_node_or_null("SpeechFeedbackRecap") == null and _has_button(panel, "Record this word"),
   "Clearing takes removes the recap and keeps the original single-word practice turn")
+
+func _check_recording_archive(panel: ListeningPanel) -> void:
+ var previous_root := OS.get_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV)
+ var fixture_root := ProjectSettings.globalize_path("user://").path_join("recording-test-%d" % OS.get_process_id())
+ DirAccess.make_dir_recursive_absolute(fixture_root)
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, fixture_root)
+ panel.open_station("speech")
+ panel._speech(0, "cat")
+ var clip := load(CoursePanel.Curriculum.audio_path("cat")) as AudioStreamWAV
+ var archive_root := fixture_root.path_join("Recordings")
+ _check(clip != null and not panel.save_recordings, "Recording storage defaults to off")
+ if clip == null:
+  OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
+  return
+ await _record_fixture(panel, clip)
+ _check(panel.microphone.recording != null and not DirAccess.dir_exists_absolute(archive_root),
+  "An accepted take stays in memory when archiving is off")
+ panel.save_recordings = true
+ panel.recording_slot = 3
+ panel.microphone._finish_take(null, false)
+ panel.microphone._begin(clip, false)
+ await create_timer(maxf(clip.get_length() + 0.16, 1.1)).timeout
+ _press(panel, "Stop check")
+ _check(not DirAccess.dir_exists_absolute(archive_root), "Rejected takes and mic checks create no archive")
+ await _record_fixture(panel, clip)
+ var slot_path := archive_root.path_join("slot-3")
+ var takes := DirAccess.get_directories_at(slot_path) if DirAccess.dir_exists_absolute(slot_path) else PackedStringArray()
+ _check(takes.size() == 1 and not takes[0].ends_with(".part"), "The accepted take is committed under the active slot")
+ if takes.size() == 1:
+  var take_path := slot_path.path_join(takes[0])
+  var saved := AudioStreamWAV.load_from_file(take_path.path_join("audio.wav"))
+  var context: Variant = JSON.parse_string(FileAccess.get_file_as_string(take_path.path_join("context.json")))
+  _check(saved != null and saved.data == panel.microphone.recording.data, "The archived WAV keeps the full PCM")
+  _check(context is Dictionary and int(context.version) == 1 and int(context.player_slot) == 3
+   and context.prompt_word == "cat" and context.expected_ipa == "k æ t"
+   and context.lesson_id == panel.curriculum.lessons[0].id and context.activity == "speech"
+   and int(context.sample_rate_hz) == panel.microphone.recording.mix_rate and not context.has("heard") and context.captured_at_utc.ends_with("Z"),
+   "The saved context keeps the authored prompt separate from model estimates")
+  panel._analysis_finished({"backend":"openpronounce", "heard":"h æ t", "phones":["h", "æ", "t"]})
+  var files := DirAccess.get_files_at(take_path)
+  var assessments := Array(files).filter(func(file: String) -> bool: return file.begins_with("analysis-"))
+  _check(assessments.size() == 1, "A completed analysis writes one sidecar beside the same take")
+  if assessments.size() == 1:
+   var analysis: Variant = JSON.parse_string(FileAccess.get_file_as_string(take_path.path_join(assessments[0])))
+   _check(analysis is Dictionary and analysis.result.heard == "h æ t" and analysis.result.backend == "openpronounce",
+    "The analysis sidecar preserves the recognizer's actual estimate")
+  await _record_fixture(panel, clip)
+  var latest_dir: String = panel.microphone.recording.get_meta(CoursePanel.Recordings.TAKE_DIRECTORY_META, "")
+  panel.take_analysis_backend = "openpronounce"
+  panel._analysis_finished({"takes":[{"backend":"openpronounce", "heard":"h æ t"},
+   {"backend":"openpronounce", "heard":"k æ t"}]})
+  var latest_files := Array(DirAccess.get_files_at(latest_dir)).filter(func(file: String) -> bool: return file.begins_with("analysis-"))
+  var latest_analysis: Variant = JSON.parse_string(FileAccess.get_file_as_string(latest_dir.path_join(latest_files[0]))) if latest_files.size() == 1 else null
+  _check(latest_analysis is Dictionary and latest_analysis.take_role == "latest" and latest_analysis.result.heard == "k æ t"
+   and DirAccess.get_files_at(take_path).size() == 4, "Comparing two takes associates estimates with the corresponding WAVs")
+ panel.save_recordings = false
+ await _record_fixture(panel, clip)
+ _check(DirAccess.dir_exists_absolute(slot_path) and DirAccess.get_directories_at(slot_path).size() == 2, "Turning archiving off stops saving new takes")
+ panel.save_recordings = true
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, fixture_root.path_join("missing"))
+ await _record_fixture(panel, clip)
+ _check(panel.microphone.recording != null and "Couldn’t save" in panel.recording_notice.text
+  and not DirAccess.dir_exists_absolute(fixture_root.path_join("missing")), "An unwritable program location leaves the take available")
+ panel.save_recordings = false
+ panel.recording_slot = 1
+ panel.close()
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
 
 func _check_progress_deadlines() -> void:
  var analyzer := Speech.new()

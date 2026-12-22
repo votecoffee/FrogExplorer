@@ -11,8 +11,9 @@ const TRAVEL_FILTERS := {
  "travel_activities":ExplorerTravelMenu.BrowseFilter.ACTIVITIES,
 }
 const RIDES := ["ride_balloon", "ride_car", "ride_exit", "toggle_trigger_mode", "reset_size"]
-const MORE := ["species_labels", "reset", "mute", "multiplayer", "debug"]
+const MORE := ["species_labels", "speech_recordings", "reset", "mute", "multiplayer", "debug"]
 const SPECIES_LABELS := ["species_labels_timed", "species_labels_always", "species_labels_off"]
+const SPEECH_RECORDINGS := ["speech_recordings_off", "speech_recordings_on"]
 const ACTIONS := {
  "resume":["Resume", "", ""],
  "controls":["Controls", "F1", ""],
@@ -20,6 +21,7 @@ const ACTIONS := {
  "field_guide":["Field Guide", "O", "Start → Field Guide"],
  "reveal_species":["Reveal nearby species labels", "F6", ""],
  "species_labels":["Species labels", "", ""],
+ "speech_recordings":["Speech recordings", "", ""],
  "place_map":["Current map", "U / Click minimap", "Start → Current map"],
  "next_frog":["Characters", "Tab / Q", "LB"],
  "travel":["Travel", "", ""],
@@ -183,8 +185,13 @@ func _show_screen(next: String, preferred_action := "") -> void:
   back.grab_focus()
  else:
   footer.text = "Arrows / D-pad to move · Enter / A to select · Esc / B to go back"
-  title.text = {"menu":"Game menu", "travel":"Travel", "rides":"Rides & size", "more":"More actions", "species_labels":"Species labels"}[screen]
-  var actions: Array = {"menu":MAIN, "travel":TRAVEL, "rides":RIDES, "more":MORE, "species_labels":SPECIES_LABELS}[screen].duplicate()
+  title.text = {"menu":"Game menu", "travel":"Travel", "rides":"Rides & size", "more":"More actions",
+   "species_labels":"Species labels", "speech_recordings":"Speech recordings"}[screen]
+  var actions: Array = {"menu":MAIN, "travel":TRAVEL, "rides":RIDES, "more":MORE,
+   "species_labels":SPECIES_LABELS, "speech_recordings":SPEECH_RECORDINGS}[screen].duplicate()
+  if screen == "speech_recordings":
+   var help := _label(rows, "For this player, save accepted Echo Valley takes and their lesson context in Recordings in the program folder. Turning this off stops new saves.", 17, MUTED)
+   help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   if screen == "travel" and game.menu_action_available(owner_slot, "travel_cancel"):
    actions.push_front("travel_cancel")
   var first: Button
@@ -199,6 +206,12 @@ func _show_screen(next: String, preferred_action := "") -> void:
  scroll.set_deferred("scroll_vertical", 0)
 
 func _action_entry(action: String) -> Array:
+ if action == "speech_recordings" or action in SPEECH_RECORDINGS:
+  var saving: bool = game.activities.echo.save_recordings
+  if action == "speech_recordings":
+   return ["Speech recordings", "On" if saving else "Off", ""]
+  var enabled := action == "speech_recordings_on"
+  return ["On" if enabled else "Off", "Selected" if enabled == saving else "", ""]
  if action in SPECIES_LABELS:
   var mode := action.trim_prefix("species_labels_")
   var caption: String = ExplorerHUD.SpeciesLabels.MODE_NAMES[ExplorerHUD.SpeciesLabels.MODES.find(mode)]
@@ -292,7 +305,10 @@ func _activate(action: String) -> void:
  if action in SPECIES_LABELS:
   action_chosen.emit(owner_slot, action)
   _show_screen("species_labels", action)
- elif action in ["controls", "travel", "rides", "more", "species_labels"]:
+ elif action in SPEECH_RECORDINGS:
+  action_chosen.emit(owner_slot, action)
+  _show_screen("speech_recordings", action)
+ elif action in ["controls", "travel", "rides", "more", "species_labels", "speech_recordings"]:
   _show_screen(action)
  elif action == "resume":
   close()
@@ -306,6 +322,8 @@ func _back() -> void:
   close()
  elif screen == "species_labels":
   _show_screen("more", "species_labels")
+ elif screen == "speech_recordings":
+  _show_screen("more", "speech_recordings")
  else:
   _show_screen("menu")
 
