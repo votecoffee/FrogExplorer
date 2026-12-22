@@ -1413,9 +1413,9 @@ func _check_pasketti_second_opinion(panel: Control) -> void:
  panel.analysis_engines.item_selected.emit(panel.openpronounce_index)
  panel._analysis_finished({"backend":"openpronounce", "heard":"t ɹ ? n", "phones":["t","ɹ","?","n"]})
  _press(panel, "Check with Pasketti")
- _check(panel.pronunciation.busy() and "pasketti" in panel.pronunciation.worker_args
-  and panel.speech_backend == "openpronounce" and "OpenPronounce heard" in panel.analysis_summary.text,
-  "The button starts only Pasketti, keeps the earlier result and preserves the selected recognizer")
+ _check(panel.pronunciation.busy() and panel.speech_backend == "openpronounce"
+  and "OpenPronounce heard" in panel.analysis_summary.text,
+  "The Pasketti check keeps the earlier result and preserves the selected recognizer")
  if not panel.pronunciation.busy():
   return
  panel.pronunciation._publish_progress(panel.pronunciation.run_number, {"phase":"loading", "backend":"pasketti"})

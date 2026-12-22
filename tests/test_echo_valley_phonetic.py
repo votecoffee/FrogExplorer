@@ -109,8 +109,10 @@ class WorkerProgressTests(unittest.TestCase):
 
 class WorkerSessionTests(unittest.TestCase):
     @staticmethod
-    def _request(payload, latest=None):
+    def _request(payload, latest=None, backend=None):
         request = {"recording": [16000, 1, len(payload)]}
+        if backend is not None:
+            request["backend"] = backend
         if latest is not None:
             request["latest"] = [16000, 1, len(latest)]
         return json.dumps(request).encode("utf-8") + b"\n" + payload + (latest or b"")
@@ -153,6 +155,58 @@ class WorkerSessionTests(unittest.TestCase):
         self.assertEqual(json.loads(responses.getvalue()),
                          {"error": "Recording length is outside the supported range.", "restart": True})
         prepare.assert_not_called()
+
+    def test_session_selects_each_recognizer_without_reloading_for_retakes(self):
+        requests = b"".join([
+            self._request(b"01", backend="openpronounce"),
+            self._request(b"01", backend="pasketti"),
+            self._request(b"01", b"02", backend="openpronounce"),
+            self._request(b"02", backend="pasketti"),
+        ])
+        responses = io.StringIO()
+        decoded = []
+
+        def decode(backend, audio):
+            decoded.append((backend, audio))
+            return "k æ t", ["k", "æ", "t"]
+
+        with (
+            patch("sys.argv", ["worker", "large", "--session", "--backend", "compare",
+                              "--second-model", "small", "--stream-partial", "--stream-progress"]),
+            patch("sys.stdin", io.TextIOWrapper(io.BytesIO(requests))),
+            patch.dict("os.environ", {}),
+            patch.object(Path, "is_file", return_value=True),
+            patch.object(speech, "prepare_audio", side_effect=lambda raw, _rate, _channels: raw),
+            patch.object(speech, "load_openpronounce", return_value=lambda audio: decode("openpronounce", audio)) as small,
+            patch.object(speech, "load_pasketti", return_value=lambda audio: decode("pasketti", audio)) as large,
+            redirect_stdout(responses),
+        ):
+            speech.main()
+        self.assertEqual((small.call_count, large.call_count), (1, 1))
+        self.assertEqual(decoded, [("openpronounce", b"01"), ("pasketti", b"01"),
+                                   ("openpronounce", b"01"), ("openpronounce", b"02"), ("pasketti", b"02")])
+        rows = [json.loads(line) for line in responses.getvalue().splitlines()]
+        self.assertEqual([row["backend"] for row in rows if "heard" in row], ["openpronounce", "pasketti", "pasketti"])
+        self.assertEqual([row["partial"]["backend"] for row in rows if "partial" in row], ["openpronounce"])
+        self.assertEqual([take["backend"] for row in rows for take in row.get("takes", [])],
+                         ["openpronounce", "openpronounce"])
+
+    def test_session_rejects_unconfigured_or_invalid_recognizers(self):
+        for backend in ("pasketti", "compare", ["openpronounce"]):
+            with self.subTest(backend=backend):
+                responses = io.StringIO()
+                requests = self._request(b"ab", backend=backend) + self._request(b"cd")
+                recognize = unittest.mock.Mock()
+                with (
+                    patch("sys.stdin", io.TextIOWrapper(io.BytesIO(requests))) as stream,
+                    redirect_stdout(responses),
+                ):
+                    speech.run_session("openpronounce", {"openpronounce": recognize}, None, False)
+                    self.assertEqual(stream.buffer.read(), b"ab" + self._request(b"cd"))
+                self.assertEqual(json.loads(responses.getvalue()), {
+                    "error": "The requested recognizer is not configured for this session.", "restart": True,
+                })
+                recognize.assert_not_called()
 
     def test_compare_reuses_both_decoders_and_streams_each_compact_result(self):
         responses = io.StringIO()

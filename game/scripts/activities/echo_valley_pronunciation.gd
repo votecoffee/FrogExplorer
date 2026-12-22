@@ -23,6 +23,7 @@ enum TakeComparison { UNAVAILABLE, BOTH_EXAMPLE, EARLIER_EXAMPLE, LATEST_EXAMPLE
 var thread: Thread
 var worker: Dictionary = {}
 var worker_args := PackedStringArray()
+var worker_python := ""
 var expires := 0
 var current_phase := ""
 var current_backend := ""
@@ -198,12 +199,13 @@ func busy() -> bool:
  return thread != null
 
 func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStreamWAV = null) -> bool:
- if busy() or backend not in engines():
+ var available_engines := engines()
+ if busy() or backend not in available_engines:
   return false
  var format := _recording_format(recording)
  if format.is_empty():
   return false
- var request := {"recording": format}
+ var request := {"backend": backend, "recording": format}
  var latest_pcm := PackedByteArray()
  if latest != null:
   var latest_format := _recording_format(latest)
@@ -211,9 +213,12 @@ func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStream
    return false
   request.latest = latest_format
   latest_pcm = latest.data
+ # The worker loads each recognizer only when a request first uses it.
+ var session_backend := "compare" if "compare" in available_engines else backend
  var params := PackedStringArray(["-I", "-B", "-u", ProjectSettings.globalize_path(WORKER),
-  _model_path("pasketti" if backend == "compare" else backend), "--session", "--backend", backend, "--stream-progress"])
- if backend == "compare":
+  _model_path("pasketti" if session_backend == "compare" else session_backend),
+  "--session", "--backend", session_backend, "--stream-progress"])
+ if session_backend == "compare":
   params.append_array(PackedStringArray(["--second-model", _model_path("openpronounce"), "--stream-partial"]))
  if not _ensure_worker(params):
   return false
@@ -232,13 +237,15 @@ func start(recording: AudioStreamWAV, backend := "pasketti", latest: AudioStream
  return true
 
 func _ensure_worker(params: PackedStringArray) -> bool:
- if not worker.is_empty() and worker_args == params and OS.is_process_running(worker.pid):
+ var python := OS.get_environment("FROG_SPEECH_PYTHON")
+ if not worker.is_empty() and worker_python == python and worker_args == params and OS.is_process_running(worker.pid):
   return true
  _terminate()
  set_process(false)
- worker = OS.execute_with_pipe(OS.get_environment("FROG_SPEECH_PYTHON"), params, true)
+ worker = OS.execute_with_pipe(python, params, true)
  if worker.is_empty():
   return false
+ worker_python = python
  worker_args = params
  return true
 
@@ -331,6 +338,7 @@ func _terminate() -> void:
   OS.kill(pid)
  worker = {}
  worker_args = PackedStringArray()
+ worker_python = ""
 
 func cancel(keep_idle := false) -> void:
  if thread == null and keep_idle:

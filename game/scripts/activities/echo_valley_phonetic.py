@@ -321,13 +321,16 @@ def read_session_request(header, backend, recognizers, progress, stream_partial)
         raise RecordingError("The recording transfer was interrupted.") from exc
     if not isinstance(request, dict) or "recording" not in request:
         raise RecordingError("Unsupported recording format.")
+    selected = request.get("backend", backend)
+    if not isinstance(selected, str) or (selected != backend and selected not in recognizers):
+        raise RecordingError("The requested recognizer is not configured for this session.")
     first = recording_format(request["recording"])
     latest = None
     if "latest" in request:
-        if backend == "compare":
+        if selected == "compare":
             raise RecordingError("Choose one recognizer to analyze both takes.")
         latest = recording_format(request["latest"])
-    return analyze_recording(backend, read_recording(*first), read_recording(*latest) if latest else None,
+    return analyze_recording(selected, read_recording(*first), read_recording(*latest) if latest else None,
                              recognizers, progress, stream_partial)
 
 
