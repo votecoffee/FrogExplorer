@@ -250,7 +250,7 @@ static func voice(source: String) -> AudioStream:
  elif source==SquirrelMotion.Fit.FOX:
   cue = Birds.synthesize(SquirrelMotion.FOX_CHATTER,hash(source))
  elif Mammals.PROFILES.has(source):
-  cue = Birds.synthesize(Mammals.PROFILES[source],hash(source))
+  cue = Mammals.call_audio(source)
  elif Insects.PROFILES.has(source):
   cue = Insects._synthesize(source)
  elif Fish.PROFILES.has(source):

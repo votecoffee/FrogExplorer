@@ -745,6 +745,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   var planted := not jumping and is_zero_approx(jump) and mode in ["LAND","WADE"]
   var paddle := Vector2(swim.x,pace if swimming else -1.)
   var paw_age := 1.18-left if cervid.caribou and action=="Wildlife_Display" and left>0. else -1.
+  if cervid.bull_elk:
+   cervid.sample_bugle(delta,sound_duration-left if action=="Wildlife_Call" and left>0. else INF)
   cervid.sample(delta,speed*delta,planted,feed,wave,paddle,Vector2(jump,float(jumping)),paw_age)
   bounce = 0.
   pitch = 0.

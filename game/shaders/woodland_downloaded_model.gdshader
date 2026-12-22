@@ -216,6 +216,8 @@ uniform vec4 cervid_lift;
 uniform vec4 cervid_curl;
 uniform vec4 cervid_load;
 uniform bool caribou_fit;
+uniform bool elk_bugle_fit;
+uniform vec4 elk_bugle_pose;
 uniform vec4 cervid_head;
 uniform vec2 cervid_trunk;
 uniform bool forager_fit;
@@ -1450,18 +1452,35 @@ void vertex() {
   float crown = smoothstep(cervid_neck.w-0.035,cervid_neck.w+0.027,y);
   // The head, ears and antlers follow one rotation above the neck.
   float neck_weight = max(throat,crown);
-  float tip = neck_weight*(cervid_head.x-call_lift*call_pitch);
+  float tip = neck_weight*(cervid_head.x-call_lift*call_pitch*float(!elk_bugle_fit));
   float glance = (0.49*alert_turn+cervid_head.y)*neck_weight;
   float lips = (1.0-smoothstep(0.055,0.171,abs(source_position.z-cervid_muzzle.x)))*
    (1.0-smoothstep(cervid_muzzle.y,cervid_muzzle.y+0.040,y));
   VERTEX.y -= cervid_head.z*lips;
+  float bugle_weight = 0.0;
+  float jaw_angle = 0.0;
+  if (elk_bugle_fit) {
+   // Carry the rack with the skull while the neck extends from the shoulder.
+   float face = smoothstep(0.492,0.639,source_position.z)*smoothstep(0.104,0.166,y);
+   bugle_weight = max(neck_weight,face);
+   tip += elk_bugle_pose.x*bugle_weight;
+   float lower = smoothstep(0.578,0.666,source_position.z)*(1.0-smoothstep(0.166,0.198,y));
+   jaw_angle = elk_bugle_pose.z*lower;
+   vec2 jaw = vec2(0.208,0.553);
+   VERTEX.yz = rotated(VERTEX.yz-jaw,jaw_angle)+jaw;
+   float throat_fur = smoothstep(0.179,0.314,source_position.z)*
+    (1.0-smoothstep(0.487,0.611,source_position.z))*smoothstep(-0.156,-0.035,y)*
+    (1.0-smoothstep(0.251,0.397,y));
+   VERTEX.x *= 1.0+0.28*elk_bugle_pose.w*throat_fur;
+  }
   VERTEX.yz = rotated(VERTEX.yz-neck,tip)+neck;
   VERTEX.yz += vec2(-1.0,0.43)*cervid_head.w*neck_weight*neck_weight;
+  VERTEX.yz += vec2(0.84,0.52)*elk_bugle_pose.y*bugle_weight*bugle_weight;
   vec2 swivel = vec2(0.0,neck.y);
   VERTEX.xz = rotated(VERTEX.xz-swivel,glance)+swivel;
-  NORMAL.yz = rotated(NORMAL.yz,tip+twist);
-  TANGENT.yz = rotated(TANGENT.yz,tip+twist);
-  BINORMAL.yz = rotated(BINORMAL.yz,tip+twist);
+  NORMAL.yz = rotated(NORMAL.yz,tip+twist+jaw_angle);
+  TANGENT.yz = rotated(TANGENT.yz,tip+twist+jaw_angle);
+  BINORMAL.yz = rotated(BINORMAL.yz,tip+twist+jaw_angle);
   NORMAL.xz = rotated(NORMAL.xz,glance);
   TANGENT.xz = rotated(TANGENT.xz,glance);
   BINORMAL.xz = rotated(BINORMAL.xz,glance);
@@ -2177,6 +2196,12 @@ vec2 checkerspot_pattern(vec2 point, bool hind) {
 }
 
 void fragment() {
+ if (elk_bugle_pose.z>0.025 && source_position.z>0.622) {
+  float seam = 0.175+0.057*(source_position.z-0.635);
+  float gape = 0.0068*smoothstep(0.622,0.693,source_position.z)*
+   smoothstep(0.025,0.29,elk_bugle_pose.z);
+  if (abs(source_position.y-seam)<gape)discard;
+ }
  if (goose_warning.z > 0.024 && source_position.z > 0.790) {
   // Open the fitted seam in the source bill only while the lower jaw moves.
   float opening = 0.0064*smoothstep(0.790,0.851,source_position.z) *
@@ -2186,6 +2211,11 @@ void fragment() {
   }
  }
  vec3 coat = texture(color_map, UV).rgb;
+ if (elk_bugle_pose.z>0.025) {
+  float inside = smoothstep(0.607,0.690,source_position.z)*
+   (1.0-smoothstep(0.163,0.194,source_position.y));
+  coat *= 1.0-0.49*inside*smoothstep(0.025,0.26,elk_bugle_pose.z);
+ }
  if (motion == 16 && snake_travel) coat = mix(coat,COLOR.rgb,COLOR.a);
  if (cone_feeder) {
   // Preserve the light belly, eye ring and nose of the source texture.

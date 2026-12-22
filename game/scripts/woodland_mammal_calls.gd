@@ -1,6 +1,7 @@
 extends AudioStreamPlayer3D
 
 const Synthesis := preload("res://scripts/woodland_bird_calls.gd")
+const ElkBugle := preload("res://scripts/woodland_elk_bugle.gd")
 
 # Note start, duration, and opening, peak and closing pitch. Calls and
 # movement sounds are original syntheses. Neck offsets fit each source mesh.
@@ -37,10 +38,9 @@ const PROFILES := {
   "harmonics":Vector4(.21,.19,.13,.08),"roughness":.68,"volume":-22.0,"reach":15.0,
   "neck":Vector3(.11,.30,.53),"muzzle":Vector2(.35,.60),"pitch":.16,
  },
- "elk-bull": {
-  "syllables":[[0.0,1.48,430,2450,1780],[1.60,.133,183,294,147],[1.82,.108,173,246,117]],
-  "harmonics":Vector4(.68,.17,.067,.031),"roughness":.21,"flutter":13.5,"undertone":Vector2(161,.19),
-  "volume":-17.0,"reach":34.0,"pause":2.1,"ambient":true,"interval":Vector2(31.0,70.0),"unit_size":2.25,
+ ElkBugle.SOURCE: {
+  "syllables":ElkBugle.SYLLABLES,
+  "volume":-17.0,"reach":34.0,"pause":ElkBugle.TIME*1.05,"ambient":true,"interval":Vector2(31.0,70.0),"unit_size":2.25,
   "neck":Vector3(.21,.39,.36),"muzzle":Vector2(.19,.36),"pitch":.24,
  },
  "cow-elk": {
@@ -142,9 +142,7 @@ var rng := RandomNumberGenerator.new()
 
 func configure(source: String, seed_value: int) -> void:
  profile = PROFILES[source]
- if not streams.has(source):
-  streams[source] = Synthesis.synthesize(profile,hash(source))
- stream = streams[source]
+ stream = call_audio(source)
  ambient = profile.get("ambient",false)
  event = profile.get("event",&"")
  rng.seed = seed_value
@@ -153,6 +151,12 @@ func configure(source: String, seed_value: int) -> void:
  max_distance = profile.reach
  volume_db = profile.volume
  unit_size = profile.get("unit_size",1.6)
+
+
+static func call_audio(source: String) -> AudioStreamWAV:
+ if not streams.has(source):
+  streams[source] = ElkBugle.sound() if source==ElkBugle.SOURCE else Synthesis.synthesize(PROFILES[source],hash(source))
+ return streams[source]
 
 
 # Alarm calls are limited to one per encounter and have their own spacing.

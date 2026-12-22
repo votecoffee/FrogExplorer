@@ -75,6 +75,11 @@ muzzle toward grass or to reach for higher food as the moose. Resident
 animals also feed during pauses and lift their heads when disturbed.
 See [National Park Service research on moose and elk diet](https://www.nps.gov/articles/moose-summer-diet.htm).
 
+Press **A / V** as the bull elk to bugle. The bull extends its neck and
+tips its antlers back for the rising whistle. The jaw closes in the gap
+and opens again for each finishing grunt. Resident bull elk use the same
+call from their moving muzzles. [National Park Service on elk bugling](https://www.nps.gov/romo/elk_bugles.htm)
+
 The raccoon probes with alternating forepaws. Stop on land as a striped
 skunk and press **Y / F** to lower its nose, rake the litter with three
 alternating claw scrapes, and inspect the spot. Resident skunks also dig

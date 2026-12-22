@@ -2,10 +2,11 @@ extends RefCounted
 ## Source-space landmarks measured on the original GLBs. +Z faces the muzzle.
 const Contact := preload("res://scripts/woodland_canid_gait.gd")
 const FootAudio := preload("res://scripts/playable_grazer.gd")
+const ElkBugle := preload("res://scripts/woodland_elk_bugle.gd")
 # Leg vectors store half the stance width, hoof Z, hock/carpus Y and joint Z.
 # Neck vectors store the YZ pivot and the Y range across the tapered neck.
 const FITS := {
- "elk-bull": {
+ ElkBugle.SOURCE: {
   "fore":Vector4(.080,.161,-.544,.114),"hind":Vector4(.090,-.559,-.528,-.612),
   "neck":Vector4(-.065,.301,-.083,.293),"muzzle":Vector2(.745,.197),
   "stride":Vector2(.91,1.32),"clearance":.123,"graze":1.12,"reach":.240,"tone":1.07,"waterline":.61,
@@ -44,6 +45,8 @@ var coat: ShaderMaterial
 var voice: AudioStreamPlayer3D
 var fit: Dictionary
 var caribou := false
+var bull_elk := false
+var bugle := Vector4.ZERO
 var hoof_load := Vector4.ZERO
 var scraping := false
 var prior_paw := -1.
@@ -70,7 +73,9 @@ func bind(model: MeshInstance3D, source: String, emitter: AudioStreamPlayer3D = 
  coat = model.material_override as ShaderMaterial
  fit = FITS[source]
  caribou = source==CARIBOU
+ bull_elk = source==ElkBugle.SOURCE
  coat.set_shader_parameter(&"caribou_fit",caribou)
+ coat.set_shader_parameter(&"elk_bugle_fit",bull_elk)
  floor_y = model.mesh.get_aabb().position.y
  mesh_scale = model.basis.x.length()
  coat.set_shader_parameter(&"cervid_fit",true)
@@ -167,6 +172,25 @@ func sample(delta: float, distance: float, planted: bool, forage: float, gesture
  coat.set_shader_parameter(&"cervid_curl",curl)
  if caribou:coat.set_shader_parameter(&"cervid_load",hoof_load)
  coat.set_shader_parameter(&"cervid_trunk",Vector2(fore_heave,rear_heave))
+
+
+func sample_bugle(delta: float, time: float) -> void:
+ if time>=0. and time<ElkBugle.TIME:
+  bugle = ElkBugle.posture(time)
+ else:
+  bugle = bugle.lerp(Vector4.ZERO,minf(1.,delta*7.6/maxf(.0001,bugle.length())))
+ coat.set_shader_parameter(&"elk_bugle_pose",bugle)
+
+
+func bugle_muzzle(look := 0.) -> Vector3:
+ var fit_neck: Vector4 = fit.neck
+ var pivot := Vector2(fit_neck.x,fit_neck.y)
+ var tip := ElkBugle.SNOUT
+ var skull := smoothstep(fit_neck.z,fit_neck.w,tip.x)
+ var profile := (tip-pivot).rotated(head.x*skull+bugle.x)+pivot
+ profile += Vector2(-1.,.43)*head.w*skull*skull+Vector2(.84,.52)*bugle.y
+ var turn := Vector2(0.,profile.y-pivot.y).rotated((head.y+.49*look)*skull)
+ return Vector3(turn.x,profile.x,turn.y+pivot.y)
 
 
 func hoof_at(index: int) -> Vector3:

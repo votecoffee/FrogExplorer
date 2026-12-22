@@ -313,13 +313,43 @@ func _check_deer(npc: Node3D) -> void:
  npc.rest = .14
  var initial: Vector3 = npc.body.position
  _advance(npc,7)
- _check(npc.activity==&"resting" and npc.body.position.distance_to(initial)<.002 and npc.rest>.4
-  and npc.mammal_voice.playing and float(npc.coat.get_shader_parameter(&"call_lift"))>.35,
+ var bull: bool = npc.cervid.bull_elk
+ var bar := float(npc.coat.get_shader_parameter(&"call_lift"))
+ if bull:bar = npc.cervid.bugle.y*20.
+ _check(npc.activity==(&"bugling" if bull else &"resting") and npc.body.position.distance_to(initial)<.002 and npc.rest>.4
+  and npc.mammal_voice.playing and bar>.35,
   label+" holds a planted calling pose with a raised muzzle")
  _near(npc)
  _advance(npc,4)
  _check(npc.activity==&"retreating" and _quiet(npc) and npc.body.position.distance_to(initial)>.025,
   label+" breaks off the call and retreats on approach")
+
+
+func _check_elk_bugle(stage: Node3D) -> void:
+ var actor := _create(stage,Calls.ElkBugle.SOURCE)
+ var gait = actor.cervid
+ var emitter: Calls = actor.mammal_voice
+ emitter.next_call = 0.
+ actor.rest = 2.7
+ _advance(actor,4)
+ var at: Vector3 = actor.body.position
+ var strongest := 0.
+ var fixed := true
+ var positioned := true
+ for tick in 34:
+  _advance(actor,1)
+  strongest = maxf(strongest,gait.bugle.w)
+  fixed = fixed and gait.lift.is_zero_approx() and actor.body.position.distance_to(at)<.004
+  if emitter.playing:
+   var muzzle: Vector3 = actor.visual.to_global(gait.bugle_muzzle(actor.alert_turn))
+   positioned = positioned and emitter.global_position.distance_to(muzzle)<.002
+ _check(fixed and positioned and strongest>.74 and emitter.stream==Calls.ElkBugle.sound() and actor.activity==&"bugling",
+  "a resident bull elk holds its stance and sounds the bugle from its stretched muzzle")
+ _near(actor)
+ _advance(actor,9)
+ _check(not emitter.playing and gait.bugle.is_zero_approx() and actor.activity==&"retreating",
+  "a disturbed bull elk drops the bugle posture and retreats")
+ actor.free()
 
 
 func _check_cervid_stride(stage: Node3D, source: String) -> void:
@@ -838,7 +868,7 @@ func _check_stance_curve() -> void:
 
 
 func _check_wav(source: String, signatures: Dictionary) -> void:
- var wav := Calls.Synthesis.synthesize(Calls.PROFILES[source],hash(source))
+ var wav := Calls.call_audio(source)
  var pcm := wav.data
  var peak := 0
  for index in range(0,pcm.size(),2):
@@ -883,6 +913,7 @@ func _run() -> void:
     "elk-bull","cow-elk","bull-moose","cow-moose":
      _check_deer(npc)
      _check_cervid_stride(stage,source)
+     if source==Calls.ElkBugle.SOURCE:_check_elk_bugle(stage)
     "striped-skunk":
      _check_skunk(npc)
     "north-american-porcupine":

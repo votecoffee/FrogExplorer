@@ -86,7 +86,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([stance.reach,stance.lift,stance.trunk])
  if avatar.imported and avatar.imported.cervid:
   var hoof := avatar.imported.cervid
-  result.append_array([hoof.reach,hoof.lift,hoof.head])
+  result.append_array([hoof.reach,hoof.lift,hoof.head,hoof.bugle])
  if avatar.imported and avatar.imported.squirrel:
   var squirrel := avatar.imported.squirrel
   result.append_array([squirrel.walking,squirrel.reach,squirrel.lift,squirrel.tail,squirrel.eyes])
@@ -875,9 +875,52 @@ func check_cervid_pose(avatar: Wildlife, name: String) -> void:
  expect(gait.lift.is_zero_approx() and gait.head.x>(.9 if ground_feed else .20) and
   (gait.head.w>.1 if ground_feed else is_zero_approx(gait.head.w)),name+" feeds over planted hooves")
  if gait.caribou:check_caribou_scrape(avatar)
+ if gait.bull_elk:check_elk_bugle(avatar)
  for tick in 15:
   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.8,0.))
  expect(absf(gait.reach.x-gait.reach.y)>.15 and gait.contact<0,name+" alternates paddling without dry contacts")
+
+
+func check_elk_bugle(avatar: Wildlife) -> void:
+ var gait := avatar.imported.cervid
+ var spec := gait.ElkBugle
+ var clip := Wildlife.call_stream(spec.SOURCE) as AudioStreamWAV
+ expect(clip==spec.sound() and clip.mix_rate==spec.RATE and is_equal_approx(clip.get_length(),spec.TIME),
+  "the bull elk uses the fitted bugle audio")
+ var whistle := _elk_crossings(clip,.61,.09)
+ var grunt := _elk_crossings(clip,1.584,.09)
+ expect(whistle>293 and grunt>16 and grunt<95 and _elk_crossings(clip,1.475,.06)==0,
+  "the bull elk bugle has a high sustained note, a gap, and low closing grunts")
+ for tick in 26:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ var base := gait.bugle_muzzle()
+ var hooves: Array[Vector3] = []
+ for hoof in 4:hooves.append(gait.hoof_at(hoof))
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",spec.TIME-.76)
+ var planted := true
+ for hoof in 4:planted = planted and gait.hoof_at(hoof).distance_to(hooves[hoof])<.003
+ expect(planted and gait.bugle_muzzle().y-base.y>.26 and gait.bugle.x<-.34 and gait.bugle.w>.63,
+  "the bull elk raises the muzzle and expands the throat over planted hooves")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",spec.TIME-1.475)
+ var gap := gait.bugle.z
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",spec.TIME-1.591)
+ var first := gait.bugle.z
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",spec.TIME-1.857)
+ expect(gap<.008 and first>.30 and gait.bugle.z>.26,"the elk jaw opens again on each closing grunt")
+ for tick in 13:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(gait.bugle.is_zero_approx(),"the elk lowers its head after the bugle")
+
+
+func _elk_crossings(clip: AudioStreamWAV, start: float, duration: float) -> int:
+ var first := roundi(start*clip.mix_rate)
+ var count := roundi(duration*clip.mix_rate)
+ var data := clip.data
+ var before := data.decode_s16(2*first)
+ var crossings := 0
+ for tick in range(first+1,first+count):
+  var current := data.decode_s16(2*tick)
+  if (current<0)!=(before<0):crossings += 1
+  before = current
+ return crossings
 
 
 func check_caribou_scrape(avatar: Wildlife) -> void:

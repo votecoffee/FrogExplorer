@@ -888,7 +888,12 @@ func _pose(delta: float) -> void:
      var quiet := not is_instance_valid(mammal_voice) or not mammal_voice.playing
      var can_feed := activity==&"resting" and reaction_time<=0. and quiet
      var browse := smoothstep(.29,1.03,left) if can_feed else 0.
+     if cervid.bull_elk:
+      cervid.sample_bugle(delta,mammal_voice.call_age*mammal_voice.pitch_scale if not quiet else INF)
      cervid.sample(delta,travel_step,supported,browse,.22*alert_turn)
+     if cervid.bull_elk and not quiet:
+      mammal_voice.global_position = visual.to_global(cervid.bugle_muzzle(alert_turn))
+      activity = &"bugling"
      cervid.footfall()
     if forager:
      var can_feed := activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
