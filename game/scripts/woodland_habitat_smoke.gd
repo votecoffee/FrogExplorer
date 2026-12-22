@@ -4068,6 +4068,53 @@ func _fen_flowers(map: WoodlandWorld) -> void:
    and title in near_subjects,
    "%s has distinct bloom and seed forms in the marl fen and can be discovered (%d specimens)" % [title,count])
 
+func _cedar_orchids(map: WoodlandWorld) -> void:
+ const TITLE := "Ram's-head lady's slipper"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var woods := expansion.get_node(^"WoodlandFen/CedarSwamp")
+ var specimens: Array = map.field_guide.fixed_by_species.get(TITLE,[])
+ var rooted := true
+ var patches := {}
+ for specimen: Dictionary in specimens:
+  var at: Vector3 = specimen.base
+  var point := Vector2(at.x,at.z)
+  var support: Transform3D = expansion.terrain_pose(point)
+  var bank := support.origin.y-Fen.grade(point.y)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==Fen.CEDARS
+  rooted = rooted and bank>=Fen.RAMS_HEAD_BANK.x-.001 and bank<=Fen.RAMS_HEAD_BANK.y+.001
+  rooted = rooted and absf(at.y-support.origin.y)<.009 and not is_finite(map.water_level_at(point.x,point.y))
+  rooted = rooted and Trails.connector_distance(point)>.68
+  var clearance := INF
+  for mound: Vector4 in Fen.MOUNDS:
+   clearance = minf(clearance,point.distance_to(Vector2(mound.x,mound.y)))
+  rooted = rooted and clearance>=Fen.RAMS_HEAD_TRUNK_CLEARANCE and clearance<1.18
+  for bed: Vector4 in Fen.CEDAR_BLOOM_BEDS[Plants.RAMS_HEAD_SLIPPER]:
+   if point.distance_to(Vector2(bed.x,bed.y))<=bed.z:
+    patches[Vector2(bed.x,bed.y)] = true
+
+ var count := 0
+ var forms := true
+ const Species := Plants.RAMS_HEAD_SLIPPER
+ const Forms := Plants.FenFlowers
+ for variant in 3:
+  var label := String(Species) if variant==0 else "%s_%d"%[Species,variant+1]
+  var stand := woods.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   forms = false
+   continue
+  count += stand.multimesh.instance_count
+  var mesh := stand.multimesh.mesh
+  var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var pouch := tags.has(Vector2(.5,Forms.RAMS_HEAD_POUCH_UV))
+  var sepals := tags.has(Vector2(.5,Forms.RAMS_HEAD_SEPAL_UV))
+  var petals := tags.has(Vector2(.5,Forms.RAMS_HEAD_PETAL_UV))
+  var capsule := tags.has(Vector2(.5,Forms.RAMS_HEAD_CAPSULE_UV))
+  forms = forms and pouch==(variant<2) and sepals==(variant<2) and petals==(variant<2) and capsule==(variant==2)
+  forms = forms and tags.has(Vector2(.5,1.0)) and mesh.get_aabb().size.y<.35
+ _check(rooted and patches.size()==3 and count>=6 and specimens.size()==count,
+  "Ram's-head lady's slipper occupies three raised cedar shoulders (%d specimens)"%count)
+ _check(forms,"Ram's-head lady's slipper has leafy stems, a pointed open lip and separate capsule forms")
+
 func _fen_checkerspots(map: WoodlandWorld) -> void:
  var fauna = map.small_fauna
  var fen = fauna.fen
@@ -5113,6 +5160,7 @@ func _run() -> void:
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _fen_flowers(game.woodland)
+ _cedar_orchids(game.woodland)
  _fen_checkerspots(game.woodland)
  _cedar_waterthrush(game.woodland)
  _bog_pitchers(game.woodland)

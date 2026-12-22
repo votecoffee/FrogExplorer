@@ -6608,6 +6608,86 @@
         }
       ]
     },
+    "Ram's-head lady's slipper": {
+      "scientific_name": "Cypripedium arietinum",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "rams-head-ladys-slipper-flower.jpg",
+          "text": "The lip narrows into a blunt, downward-pointing tip. Fine white hairs line the opening above the purple-red veins.",
+          "credit": "magnolia1000",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rams_Head_Ladys_Slipper_-_Cypripedium_arietinum_(5797677212).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "profile",
+          "file": "rams-head-ladys-slipper-profile.jpg",
+          "text": "A side view shows the nodding flower, the hoodlike upper sepal, and the very narrow petals.",
+          "credit": "Doug McGrady",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Cypripedium_arietinum_(ram%27s-head_lady%27s-slipper),_Peru,_NY_(33805997594).jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "habitat",
+          "file": "rams-head-ladys-slipper-habitat.jpg",
+          "text": "A colony of short leafy stems growing together on the forest floor.",
+          "credit": "Jay Brasher",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/312740587"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "rams-head-ladys-slipper-foliage.jpg",
+          "text": "The pointed leaves have lengthwise ribs and are spaced along the stem.",
+          "credit": "Elias",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/219213037"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "rams-head-ladys-slipper-fruit.jpg",
+          "text": "The developing green capsule points outward, with a remnant of the flower at its tip.",
+          "credit": "Joseph D Kurtz",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/104929669"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This New York native grows in cool conifer and mixed woods, including northern white cedar swamps. In Woodland, look low on sheltered mounds in Northern White Cedar Swamp, just above the shallow pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for a short stem with three or four narrow leaves and usually one nodding flower. Its brown-green sepals surround a white pouch with a network of reddish-purple veins and a blunt point at the bottom. Two narrow sepals remain separate beneath the flower, and short white hairs fringe the opening."
+        },
+        {
+          "type": "text",
+          "title": "Pollination and growth",
+          "text": "Small sweat bees can carry pollen between flowers. Underground stems can also send up neighboring shoots, forming tight clumps."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Flower shape and measurements",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=242101545"
+        },
+        {
+          "type": "link",
+          "title": "North American Orchid Conservation Center · Habitat and pollination",
+          "url": "https://goorchids.northamericanorchidcenter.org/species/cypripedium/arietinum/"
+        },
+        {
+          "type": "link",
+          "title": "SLELO PRISM · Ram’s-head lady’s slipper in New York",
+          "url": "https://www.sleloinvasives.org/invasives/native-species/rams-head-ladys-slipper/"
+        }
+      ]
+    },
     "Showy lady's slipper": {
       "scientific_name": "Cypripedium reginae",
       "content": [

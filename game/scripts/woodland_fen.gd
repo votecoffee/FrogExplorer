@@ -26,6 +26,13 @@ const TRAIL_HEIGHTS := [.15,.41,.06,-.52,-.93,-.99]
 const TRAIL_BOUNDS := Rect2(1.4,-22.3,9.35,17.0)
 const DEPTH_RANGE := .38
 const SHOWY_SLIPPER_BANK := Vector2(.065,.245)
+const RAMS_HEAD_BANK := Vector2(.095,.355)
+const RAMS_HEAD_TRUNK_CLEARANCE := .36
+const CEDAR_BLOOM_BEDS := {
+ Plants.RAMS_HEAD_SLIPPER:[
+  Vector4(1.60,-31.80,.48,3),Vector4(-1.96,-32.67,.59,3),Vector4(-2.27,-35.09,.59,3)
+ ]
+}
 const BLOOM_BEDS := {
  Plants.VIRGINIA_MOUNTAIN_MINT:[Vector4(2.65,-22.1,.74,4),Vector4(.35,-21.80,.78,3)],
  Plants.KALMS_LOBELIA:[
@@ -290,6 +297,7 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
    size *= 1.34
   stand.append(Plants.planting_pose(bed,seed.randf_range(0.0,TAU),size,.012))
  _plant_bloom_beds(groups[0])
+ _plant_bloom_beds(groups[1],CEDARS)
  var leaves := Plants.material()
  for i in groups.size():
   var group: Node3D = marl if i==0 else woods
@@ -305,14 +313,15 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
       mint_nectar.append(pose*head)
 
 
-func _plant_bloom_beds(floor_plants: Dictionary) -> void:
+func _plant_bloom_beds(floor_plants: Dictionary, habitat: StringName = MARL) -> void:
  var seed := RandomNumberGenerator.new()
- seed.seed = 719153
+ seed.seed = 719153 if habitat==MARL else 719171
  var occupied: Array[Vector2] = []
  for stand: Array in floor_plants.values():
   for pose: Transform3D in stand:
    occupied.append(Vector2(pose.origin.x,pose.origin.z))
- for species: StringName in BLOOM_BEDS:
+ var beds := BLOOM_BEDS if habitat==MARL else CEDAR_BLOOM_BEDS
+ for species: StringName in beds:
   var orchid := species==Plants.SMALL_WHITE_SLIPPER
   var mint := species==Plants.VIRGINIA_MOUNTAIN_MINT
   var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
@@ -325,14 +334,20 @@ func _plant_bloom_beds(floor_plants: Dictionary) -> void:
   elif species==Plants.SHOWY_SLIPPER:
    band = SHOWY_SLIPPER_BANK
    spacing = .34
+  elif species==Plants.RAMS_HEAD_SLIPPER:
+   band = RAMS_HEAD_BANK
+   spacing = .23
   var patch: Array[Transform3D] = []
-  for bed: Vector4 in BLOOM_BEDS[species]:
+  for bed: Vector4 in beds[species]:
    var accepted := 0
    var spin := seed.randf_range(0.0,TAU)
    for index in 60:
     var direction := Vector2.from_angle(spin+index*2.399963)
     var point := Vector2(bed.x,bed.y)+direction*bed.z*sqrt(float(index)/60.0)
-    if not habitat_contains(point,MARL) or trail_cover(point)>.05:
+    if not habitat_contains(point,habitat) or trail_cover(point)>.05:
+     continue
+    if habitat==CEDARS and MOUNDS.any(func(mound: Vector4) -> bool:
+     return point.distance_squared_to(Vector2(mound.x,mound.y))<RAMS_HEAD_TRUNK_CLEARANCE*RAMS_HEAD_TRUNK_CLEARANCE):
      continue
     var foot: Transform3D = terrain_at.call(point)
     var bank := foot.origin.y-grade(point.y)
@@ -340,7 +355,7 @@ func _plant_bloom_beds(floor_plants: Dictionary) -> void:
      continue
     if occupied.any(func(other: Vector2) -> bool: return point.distance_squared_to(other)<spacing*spacing):
      continue
-    if species==Plants.SHOWY_SLIPPER:
+    if species in [Plants.SHOWY_SLIPPER,Plants.RAMS_HEAD_SLIPPER]:
      foot.basis = Basis.IDENTITY
     var pose := Plants.planting_pose(foot,seed.randf_range(0.0,TAU),seed.randf_range(.84,1.16),.0025)
     pose.origin.x = point.x

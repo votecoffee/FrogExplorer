@@ -67,9 +67,9 @@
   "northern_white_cedar_swamp": {
     "description": "Cedar roots spread across raised mounds between shallow shaded pools. This wooded part of the seep sits beside the open Marl Fen.",
     "reference": "Northern white cedar swamps in the Bergen Swamp wetland complex.",
-    "plants": "Northern white cedar and sensitive fern.",
+    "plants": "Northern white cedar, sensitive fern and ram’s-head lady’s slipper.",
     "animals": "A northern waterthrush foraging along muddy pool margins.",
-    "tip": "Check the edge of a pool and the fallen cedar used as a singing perch."
+    "tip": "Look low on sheltered cedar mounds for the orchids. Check the pool edge and fallen cedar for the waterthrush."
   },
   "genesee_gorge": {
     "description": "The river drops through layered rock into a plunge pool. Below the falls, boulder wakes and gravel bars break up the rapids.",

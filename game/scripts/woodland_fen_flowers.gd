@@ -10,6 +10,10 @@ const PARNASSIA_CAPSULE_UV := -1.79
 const SHOWY_POUCH_UV := -1.46
 const SHOWY_SEPAL_UV := -1.47
 const SHOWY_CAPSULE_UV := -1.48
+const RAMS_HEAD_POUCH_UV := -1.39
+const RAMS_HEAD_SEPAL_UV := -1.40
+const RAMS_HEAD_PETAL_UV := -1.41
+const RAMS_HEAD_CAPSULE_UV := -1.42
 
 static func lobelia(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
@@ -157,33 +161,78 @@ static func showy_lady_slipper(surface: SurfaceTool, rng: RandomNumberGenerator,
   var length := lerpf(.257,.136,t)*rng.randf_range(.89,1.08)
   var tip := base+Vector3.UP*length*(.33+.17*t)+ray*length*.90
   var green := stem.lerp(Color("#49683b"),rng.randf_range(.27,.79))
-  _showy_blade(surface,base,tip,ray.cross(Vector3.UP),length*.29,green,true)
+  _orchid_blade(surface,base,tip,ray.cross(Vector3.UP),length*.29,green,true)
 
  for flower in (2 if variant==1 else 1):
   var normal := _ray(phase+flower*1.82)
   var side := normal.cross(Vector3.UP)
   var joint := top-Vector3.UP*.048*flower
   var throat := joint+normal*(.027+.017*flower)+Vector3.UP*.014
-  _showy_blade(surface,joint-Vector3.UP*.014,joint+Vector3.UP*.068-normal*.039,
+  _orchid_blade(surface,joint-Vector3.UP*.014,joint+Vector3.UP*.068-normal*.039,
    side,.020,stem,true)
   var bend := joint.lerp(throat,.43)+Vector3.UP*.011
   Forms.tube(surface,[joint,bend,throat],[.0036,.0038,.0025],stem,8)
   if variant==2:
-   _showy_capsule(surface,throat-normal*.009,(Vector3.UP+normal*.9).normalized(),side)
+   _orchid_capsule(surface,throat-normal*.009,(Vector3.UP+normal*.9).normalized(),side)
    continue
 
   # The dorsal sepal is rounder and wider than the two lateral petals.
-  _showy_blade(surface,throat,throat+Vector3.UP*.039-normal*.007,side,.0175,ORCHID_WHITE,false)
-  _showy_blade(surface,throat-normal*.003,throat-Vector3.UP*.033-normal*.008,side,.015,ORCHID_WHITE,false)
+  _orchid_blade(surface,throat,throat+Vector3.UP*.039-normal*.007,side,.0175,ORCHID_WHITE,false)
+  _orchid_blade(surface,throat-normal*.003,throat-Vector3.UP*.033-normal*.008,side,.015,ORCHID_WHITE,false)
   for sign_x: float in [-1.0,1.0]:
    var petal := throat+side*sign_x*.041-Vector3.UP*.010-normal*.004
-   _showy_blade(surface,throat,petal,Vector3.UP,.0077,ORCHID_WHITE,false)
+   _orchid_blade(surface,throat,petal,Vector3.UP,.0077,ORCHID_WHITE,false)
   _showy_pouch(surface,throat,normal,side,Color("#d867a1") if variant==0 else Color("#c34c83"))
   Forms.cluster(surface,throat+normal*.009-Vector3.UP*.002,Vector3(.0043,.0055,.0025),phase,
    Color("#e3d5a2"),10,5,.10)
 
-static func _showy_blade(surface: SurfaceTool, base: Vector3, tip: Vector3, across: Vector3,
-                         width: float, tone: Color, green: bool) -> void:
+static func rams_head_lady_slipper(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var face := _ray(phase)
+ var side := face.cross(Vector3.UP)
+ var stem := Color("#667d51")
+ var top := Vector3.UP*rng.randf_range(.177,.238)+face*.011
+ var foot := Vector3.DOWN*.006
+ var knee := top*.56-face*.014
+ Forms.tube(surface,[foot,knee,top],[.00188,.00148,.00119],stem,8)
+ for leaf in (4 if variant==1 else 3):
+  var t := .30+.133*leaf
+  var base := foot.lerp(knee,t/.56) if t<.56 else knee.lerp(top,inverse_lerp(.56,1.0,t))
+  var ray := _ray(phase+leaf*2.71+rng.randf_range(-.18,.18))
+  var length := rng.randf_range(.079,.103)*(1.0-.22*leaf/4.0)
+  var tip := base+ray*length*.82+Vector3.UP*length*(.42+.045*leaf)
+  var tone := Color("#58764b").lerp(Color("#6c895d"),rng.randf_range(.10,.67))
+  _orchid_blade(surface,base,tip,ray.cross(Vector3.UP),length*.173,tone,true)
+
+ var throat := top+face*.021-Vector3.UP*.008
+ var curve := PackedVector3Array([top,
+  top.lerp(throat,.23)+Vector3.UP*.0058,top.lerp(throat,.55)+Vector3.UP*.0069,
+  top.lerp(throat,.80)+Vector3.UP*.0040,throat])
+ Forms.tube(surface,curve,[.00121,.00117,.00110,.00101,.00086],stem,8)
+ _orchid_blade(surface,top-Vector3.UP*.010,top+Vector3.UP*.029-face*.014,
+  side,.0057,stem,true)
+ if variant==2:
+  _orchid_capsule(surface,throat,(Vector3.UP*.71+face).normalized(),side,.021,.00335,RAMS_HEAD_CAPSULE_UV)
+  return
+
+ var maroon := Color("#885445") if variant==0 else Color("#746244")
+ _orchid_blade(surface,throat+Vector3.UP*.002,throat+face*.018+Vector3.UP*.005,
+  side,.0049,maroon,false,RAMS_HEAD_SEPAL_UV,.26)
+ for sign_x: float in [-1.0,1.0]:
+  var ray := side*sign_x
+  var sepal := throat-face*.008+ray*.007-Vector3.UP*.016
+  var petal := throat+ray*.014+face*.003-Vector3.UP*.011
+  _orchid_blade(surface,throat-face*.001,sepal,ray.cross(sepal-throat).normalized(),
+   .00175,maroon.darkened(.07),false,RAMS_HEAD_SEPAL_UV,.35*sign_x)
+  _orchid_blade(surface,throat,petal,Vector3.UP,.00096,Color("#776044"),
+   false,RAMS_HEAD_PETAL_UV,1.32*sign_x)
+ _rams_head_pouch(surface,throat,face,side,Color("#a42f67") if variant==0 else Color("#9a435d"))
+ Forms.cluster(surface,throat+face*.003+Vector3.UP*.0009,Vector3(.00130,.0011,.00075),
+  phase,Color("#b0a65c"),8,4,.09)
+
+static func _orchid_blade(surface: SurfaceTool, base: Vector3, tip: Vector3, across: Vector3,
+                         width: float, tone: Color, green: bool, floral_uv := SHOWY_SEPAL_UV,
+                         twist := 0.0) -> void:
  const ROWS := 24
  const COLS := 12
  var direction := (tip-base).normalized()
@@ -194,15 +243,16 @@ static func _showy_blade(surface: SurfaceTool, base: Vector3, tip: Vector3, acro
   var bell := pow(maxf(0.0,sin(PI*pow(t,.82 if green else 1.12))),.73)
   var spread := width*(.007+.993*bell)
   var center := base.lerp(tip,t)+normal*width*(.31*bell-.19*t*t)
+  var rim := across.rotated(direction,twist*t)
   var band := PackedVector3Array()
   for col in COLS+1:
    var u := 2.0*col/COLS-1.0
    var pleat := (.071*cos(4.0*PI*u)-.16*u*u) if green else (.022*cos(3.0*PI*u)-.11*u*u)
    var margin := .041*pow(absf(u),4)*sin(15.0*t+2.2*u)
-   band.append(center+across*spread*(u+margin)+normal*spread*pleat)
+   band.append(center+rim*spread*(u+margin)+normal*spread*pleat)
   if row>0:
-   var lower := float(row-1)/ROWS if green else SHOWY_SEPAL_UV
-   var upper := t if green else SHOWY_SEPAL_UV
+   var lower := float(row-1)/ROWS if green else floral_uv
+   var upper := t if green else floral_uv
    for col in COLS:
     var left := float(col)/COLS
     var right := float(col+1)/COLS
@@ -254,31 +304,89 @@ static func _showy_pouch(surface: SurfaceTool, throat: Vector3, face: Vector3, s
    pigments.append(tint)
   rings.append(ring)
   tones.append(pigments)
- for row in range(1,rings.size()):
+ _orchid_pouch_surface(surface,rings,tones,SHOWY_POUCH_UV)
+
+static func _rams_head_pouch(surface: SurfaceTool, throat: Vector3, face: Vector3, side: Vector3,
+                             wine: Color) -> void:
+ const SIDES := 56
+ const RIM := 7
+ const SUBDIVISIONS := 3
+ # Width, length, drop from the opening, and distance forward of the throat.
+ const RINGS := [Vector4(.0006,.0006,-.0187,.0120),Vector4(.00165,.0016,-.0175,.0115),
+  Vector4(.0027,.0025,-.0150,.0111),Vector4(.00385,.0038,-.0116,.0100),
+  Vector4(.00520,.0051,-.0079,.0085),Vector4(.00570,.0056,-.0047,.0076),
+  Vector4(.00535,.0051,-.0021,.0070),Vector4(.00445,.0043,-.00105,.0067),
+  Vector4(.00360,.00345,-.00135,.0067),Vector4(.00334,.00320,-.00245,.0068),
+  Vector4(.00305,.0030,-.0058,.0075),Vector4(.00218,.0021,-.0090,.0088),
+  Vector4(.00056,.00058,-.0124,.0100)]
+ var rings: Array[PackedVector3Array] = []
+ var tones: Array[PackedColorArray] = []
+ for layer in (RINGS.size()-1)*SUBDIVISIONS+1:
+  var row := float(layer)/SUBDIVISIONS
+  var lo := floori(row)
+  var part: Vector4 = RINGS[lo].lerp(RINGS[mini(lo+1,RINGS.size()-1)],row-lo)
+  var ring := PackedVector3Array()
+  var pigments := PackedColorArray()
   for col in SIDES:
-   var next := (col+1)%SIDES
+   var angle := col*TAU/SIDES
+   var front := sin(angle)
+   var crease := 1.0+.032*cos(4.0*angle+.40*row)
+   ring.append(throat+side*(part.x*cos(angle)*crease)+face*(part.w+part.y*front)
+    +Vector3.UP*(part.z-.49*part.y*front))
+   var lengthwise := pow(.5+.5*cos(12.0*angle+.26*row+.62*sin(5.0*angle)),7.0)
+   var crosswise := pow(.5+.5*cos(2.07*row+1.36*sin(9.0*angle+.30*row)),5.0)
+   var network := maxf(lengthwise,.86*crosswise)
+   var pigment := lerpf(.91,.063,smoothstep(1.0,RIM,row))
+   pigment += .53*network*(1.0-smoothstep(5.5,RIM+1.0,row))
+   var tint := ORCHID_WHITE.lerp(wine,clampf(pigment,0.0,.97))
+   if row<=1:
+    tint = tint.lerp(Color("#816647"),.32)
+   elif row>RIM:
+    tint = tint.lerp(Color("#bda3a2").lerp(wine,.32*network),smoothstep(RIM,RIM+2.0,row))
+   pigments.append(tint)
+  rings.append(ring)
+  tones.append(pigments)
+ _orchid_pouch_surface(surface,rings,tones,RAMS_HEAD_POUCH_UV)
+
+ # Short pale hairs fringe the rolled mouth and lean over the opening.
+ for col in SIDES:
+  var angle := col*TAU/SIDES
+  var inward := (side*cos(angle)+face*sin(angle))*-.00045
+  var foot := rings[RIM*SUBDIVISIONS][col]
+  var rise := .00062+.00027*sin(7.0*angle)
+  var tip := foot+inward+Vector3.UP*rise
+  Forms.tube(surface,[foot,foot.lerp(tip,.55)+Vector3.UP*.00017,tip],
+   [.000085,.00006,.000018],ORCHID_WHITE,4)
+
+static func _orchid_pouch_surface(surface: SurfaceTool, rings: Array[PackedVector3Array],
+                                  tones: Array[PackedColorArray], tag: float) -> void:
+ var sides := rings[0].size()
+ for row in range(1,rings.size()):
+  for col in sides:
+   var next := (col+1)%sides
    for sample: Vector2i in [Vector2i(row-1,col),Vector2i(row,col),Vector2i(row,next),
     Vector2i(row-1,col),Vector2i(row,next),Vector2i(row-1,next)]:
-    surface.set_uv2(Vector2(float(sample.y)/SIDES,SHOWY_POUCH_UV))
+    surface.set_uv2(Vector2(float(sample.y)/sides,tag))
     surface.set_color(tones[sample.x][sample.y])
     surface.add_vertex(rings[sample.x][sample.y])
  surface.set_uv2(Vector2(-1.0,-1.0))
 
-static func _showy_capsule(surface: SurfaceTool, base: Vector3, axis: Vector3, side: Vector3) -> void:
+static func _orchid_capsule(surface: SurfaceTool, base: Vector3, axis: Vector3, side: Vector3,
+                            length := .044, width := .0069, tag := SHOWY_CAPSULE_UV) -> void:
  const SIDES := 36
  const ROWS := 14
  var prior := PackedVector3Array()
  for row in ROWS+1:
   var t := float(row)/ROWS
-  var center := base+axis*.044*t
-  var radius := .0069*(.066+.934*pow(maxf(0.0,sin(PI*pow(t,.76))),.70))
+  var center := base+axis*length*t
+  var radius := width*(.066+.934*pow(maxf(0.0,sin(PI*pow(t,.76))),.70))
   var band := PackedVector3Array()
   for col in SIDES:
    var angle := col*TAU/SIDES
    var rib := pow(.5+.5*cos(6.0*angle),2.25)
    band.append(center+side.rotated(axis,angle)*radius*(.88+.21*rib))
   if row>0:
-   surface.set_uv2(Vector2(.5,SHOWY_CAPSULE_UV))
+   surface.set_uv2(Vector2(.5,tag))
    for col in SIDES:
     var next := (col+1)%SIDES
     var crease := pow(.5+.5*cos((col+.5)*TAU/6.0),3.5)

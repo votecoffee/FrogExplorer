@@ -150,7 +150,8 @@
   above the pool, and Field Guide photos of the belly markings and egg clutch.
 - [x] Use the marl fens of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)
   as a reference for showy lady's slipper on the raised fen margins.
-- [ ] Place ram's-head lady's slipper on cool, shaded cedar ground.
+- [x] Place ram's-head lady's slipper on shaded cedar mounds, with flowering
+  and fruiting models and an illustrated Field Guide card.
 - [x] Survey a candidate fen and cedar-swamp reservation and lay out the
   seep, plant zones, and dry approach in the
   [marl fen and cedar swamp design](WOODLAND_HABITATS.md#marl-fen-and-cedar-swamp-design).
