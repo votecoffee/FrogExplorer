@@ -537,6 +537,21 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `8f05bf17`.
 python scripts/frogs/refine_red_eye_nose_height.py INPUT_GLB OUTPUT_GLB
 ```
 
+The lower-orbit pass rounds the cheek under both eyes and tapers the
+lower eyelid shoulder into it. The cheek has less projection directly
+below the iris, exposing more of its rounded lower edge. The cornea
+and moving eyelid keep their existing positions and animation.
+
+[Bernard Gagnon's profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Hans Hillewaert's live eye detail](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Anthony Baloyes's close profile from Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `44acf933`.
+
+```text
+python scripts/frogs/refine_red_eye_lower_orbit.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
