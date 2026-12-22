@@ -586,6 +586,21 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `116744c0`.
 python scripts/frogs/refine_red_eye_naris_direction.py INPUT_GLB OUTPUT_GLB
 ```
 
+The muzzle-length pass extends the snout, mouth line, and rounded chin
+forward together. The palate, oral floor, and lower-lip morphs follow
+the longer jaw. The smaller rims sit nearly flush with the snout,
+and the shallow openings face slightly downward.
+
+[Bernard Gagnon's side profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Anthony Baloyes's close profile at Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133) ·
+[Marco Anfossi's head-on photograph](https://www.nationalgeographic.com/photo-of-the-day/photo/costa-rica-tree-frog)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `57877358`.
+
+```text
+python scripts/frogs/refine_red_eye_muzzle_length.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
