@@ -616,6 +616,23 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `44c395c0`.
 python scripts/frogs/refine_red_eye_eye_height.py INPUT_GLB OUTPUT_GLB
 ```
 
+The pebbled-skin pass adds closely spaced rounded bumps over the
+snout, cheeks and eyelid skin. The back and limbs carry lower relief.
+The normal and roughness maps make highlights break over the raised
+crowns as the lighting moves. The grain follows the face and the
+curved limbs through their UVs. The supplied macro and full-body
+photographs guided the scale and regional strength of the grain.
+
+[Hans Hillewaert's live eye and cheek detail](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Área de Conservación Guanacaste species field photographs](https://www.acguanacaste.ac.cr/paginas-de-especies/plantas/791-phyllomedusidae/6722-agalychnis-callidryas)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `1609ad1f`.
+The offscreen bake uses Python with NumPy, Pillow, SciPy and ModernGL.
+
+```text
+python scripts/frogs/refine_red_eye_pebbles.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
