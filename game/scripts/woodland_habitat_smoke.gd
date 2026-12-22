@@ -4258,6 +4258,64 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _cedar_windfalls(map: WoodlandWorld) -> void:
+ const Logs = Fen.Deadwood
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var group := fen.get_node(^"CedarSwamp/CedarWindfalls")
+ var grounded := true
+ var straddles := false
+ for site: Dictionary in Fen.CEDAR_WINDFALLS:
+  var log := group.get_node(NodePath(site.label)) as MeshInstance3D
+  var size: Vector3 = log.get_instance_shader_parameter("wood_size")
+  var plane: Vector4 = log.get_instance_shader_parameter("graded_waterline")
+  var up := log.basis.inverse()*Vector3.UP
+  var bearing := atan2(up.x,up.z)
+  var seated_start := false
+  var seated_end := false
+  for step in 15:
+   var along := lerpf(.035,.965,float(step)/14.0)
+   var profile := Vector4(size.x,size.y,size.z,site.decay)
+   var foot := log.to_global(Logs.bark_contact(profile,site.seed,along,bearing+PI).origin)
+   var ridge := log.to_global(Logs.bark_contact(profile,site.seed,along,bearing).origin)
+   var point := Vector2(foot.x,foot.z)
+   var floor: Transform3D = expansion.terrain_pose(point)
+   var water := map.water_level_at(point.x,point.y)
+   var gap := foot.y-floor.origin.y
+   grounded = grounded and (gap<.085 or (is_finite(water) and foot.y<water+.04))
+   grounded = grounded and ridge.y-floor.origin.y>.035
+   grounded = grounded and Fen.habitat_contains(point,Fen.CEDARS) and Trails.cover(point)<.1
+   seated_start = seated_start or (along<.18 and gap<.025)
+   seated_end = seated_end or (along>.82 and gap<.025)
+   if site.label=="PoolCedar" and is_finite(water):
+    straddles = straddles or (foot.y<water-.024 and ridge.y>water+.029)
+    grounded = grounded and absf(plane.x+clampf(point.y-plane.y,0.0,plane.w)*plane.z-water)<.003
+  grounded = grounded and seated_start and seated_end
+  grounded = grounded and log.find_children("*","StaticBody3D",false,false).size()==1
+ _check(grounded and straddles and group.has_node(^"CedarBrokenLimb_00") and group.has_node(^"CedarBrokenLimb_01"),
+  "Cedar windfalls are supported by the pool bed, with a sloping waterline and broken limbs")
+
+ var nurse := group.get_node(^"NurseCedar") as MeshInstance3D
+ var saplings := group.get_node(^"NurseCedarSeedlings") as MultiMeshInstance3D
+ var seats: Array = map.field_guide.fixed_by_species.get("Northern white cedar",[])
+ var size: Vector3 = nurse.get_instance_shader_parameter("wood_size")
+ var site: Dictionary = Fen.CEDAR_WINDFALLS[0]
+ var profile := Vector4(size.x,size.y,size.z,site.decay)
+ var up := nurse.basis.inverse()*Vector3.UP
+ var top := atan2(up.x,up.z)
+ var planted := 0
+ for mark: Vector3 in Fen.CEDAR_SEEDLING_SITES:
+  var on_bark := nurse.to_global(Logs.bark_contact(profile,site.seed,mark.x,top+mark.y).origin)
+  var hit := map.ground_hit(on_bark+Vector3.UP*.10,on_bark.y-.05,1)
+  if hit.is_empty() or hit.collider.get_parent()!=nurse or absf(hit.position.y-on_bark.y)>.006:
+   continue
+  if seats.any(func(note: Dictionary) -> bool:
+   return Vector3(note.base).distance_to(on_bark)<.009 and float(note.height)<.40):
+   planted += 1
+ _check(planted==Fen.CEDAR_SEEDLING_SITES.size() and planted==saplings.multimesh.instance_count
+  and nurse.has_node(^"NurseCedarRoots") and nurse.has_node(^"NurseLogMoss"),
+  "Young cedars are rooted on the collidable nurse log and discoverable in the Field Guide")
+
 func _cedar_swamp_litter(map: WoodlandWorld) -> void:
  const Litter = Fen.CedarLitter
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -5718,6 +5776,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _cedar_windfalls(game.woodland)
  _cedar_swamp_litter(game.woodland)
  _fen_seep(game.woodland)
  _fen_stonewort(game.woodland)

@@ -8,6 +8,9 @@ const Stonewort = preload("res://scripts/woodland_stonewort.gd")
 const Cinquefoil = preload("res://scripts/woodland_cinquefoil.gd")
 const StarryMoss = preload("res://scripts/woodland_starry_moss.gd")
 const CedarLitter = preload("res://scripts/woodland_cedar_litter.gd")
+const CedarSeedling = preload("res://scripts/woodland_cedar_seedling.gd")
+const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const FernMoss = preload("res://scripts/woodland_fern_moss.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -19,6 +22,16 @@ const MARL_RADII := Vector2(2.4,4.8)
 const CEDAR_CENTER := Vector2(.0,-34.1)
 const CEDAR_RADII := Vector2(2.9,4.4)
 const CEDAR_LITTER_BANK := Vector2(.014,.57)
+const CEDAR_WINDFALLS := [
+ {"label":"NurseCedar","start":Vector2(-2.74,-34.09),"end":Vector2(-1.02,-34.62),
+  "radii":Vector2(.195,.112),"decay":.80,"seed":1849},
+ {"label":"PoolCedar","start":Vector2(1.25,-35.65),"end":Vector2(-.60,-34.05),
+  "radii":Vector2(.167,.088),"decay":.57,"seed":3291}
+]
+const CEDAR_SEEDLING_SITES := [Vector3(.24,-.27,.78),Vector3(.45,.16,1.14),Vector3(.64,-.11,.89)]
+const GRADE_SOURCE := Vector2(-35.0,-.52)
+const GRADE_SLOPE := -.075
+const GRADE_LENGTH := 10.0
 const SEEP := Vector2(-2.0,-33.15)
 const RILL_WIDTH := .71
 const RILL_START := -33.48
@@ -127,7 +140,7 @@ static func _edge(point: Vector2, basins: Vector2) -> float:
  return minf(minf(basins.x,basins.y),_rill(point))
 
 static func grade(z: float) -> float:
- return -.52-.075*clampf(z+35.0,0.0,10.0)
+ return GRADE_SOURCE.y+GRADE_SLOPE*clampf(z-GRADE_SOURCE.x,0.0,GRADE_LENGTH)
 
 static func habitat_contains(point: Vector2, id: StringName) -> bool:
  if not AREA.has_point(point):
@@ -236,6 +249,7 @@ func _ready() -> void:
  _starry_moss_beds(marsh)
  _cedars(woods)
  _cedar_litter(woods)
+ _cedar_windfalls(woods)
  _plant_floor(marsh,woods)
 
 func _water() -> void:
@@ -655,6 +669,123 @@ func cedar_litter_placements() -> Array[Array]:
   stands.append(groups)
  return stands
 
+func _cedar_windfalls(woods: Node3D) -> void:
+ var group := Node3D.new()
+ group.name = "CedarWindfalls"
+ woods.add_child(group)
+ var bark := cedar_bark
+ if cedar_bark is ShaderMaterial:
+  var log_bark := cedar_bark.duplicate() as ShaderMaterial
+  log_bark.set_shader_parameter("tube_uv",false)
+  bark = log_bark
+ for site: Dictionary in CEDAR_WINDFALLS:
+  var foot: Transform3D = terrain_at.call(site.start)
+  var tip: Transform3D = terrain_at.call(site.end)
+  var radii: Vector2 = site.radii
+  var base := foot.origin+Vector3.UP*radii.x*.69
+  var end := tip.origin+Vector3.UP*radii.y*.70
+  var profile := Vector4(base.distance_to(end),radii.x,radii.y,site.decay)
+  var log := Deadwood.add_piece(group,site.label,base,end,profile,site.seed,.41,bark,0)
+  _stain_cedar_wood(log)
+  log.create_trimesh_collision()
+  if site.label=="NurseCedar":
+   _nurse_cedar_growth(group,log,profile,site.seed)
+  else:
+   _broken_cedar_limbs(group,log,profile,site.seed)
+
+func _stain_cedar_wood(wood: MeshInstance3D) -> void:
+ if wood.material_override is ShaderMaterial:
+  var origin := global_position
+  wood.set_instance_shader_parameter("graded_waterline",
+   Vector4(origin.y+GRADE_SOURCE.y,origin.z+GRADE_SOURCE.x,GRADE_SLOPE,GRADE_LENGTH))
+
+func _broken_cedar_limbs(group: Node3D, log: MeshInstance3D, profile: Vector4, seed: int) -> void:
+ var forward := log.basis.y
+ var side := Vector3.UP.cross(forward).normalized()
+ var up := log.basis.inverse()*Vector3.UP
+ var top := atan2(up.x,up.z)
+ var limbs := [Vector3(.34,.78,.49),Vector3(.57,-.58,.33)]
+ for index in limbs.size():
+  var mark: Vector3 = limbs[index]
+  var joint := log.transform*Deadwood.bark_contact(profile,seed,mark.x,top+mark.y)
+  var at := joint.origin-joint.basis.y*.022
+  var heading := (forward*.58+side*signf(mark.y)*.67+Vector3.UP*.37).normalized()
+  var end := at+heading*mark.z
+  var limb := Vector4(mark.z,.036,.015,.59)
+  var branch := Deadwood.add_piece(group,"CedarBrokenLimb_%02d"%index,at,end,limb,seed+roundi(mark.x*500),
+   .10,log.material_override,0)
+  _stain_cedar_wood(branch)
+  branch.create_trimesh_collision()
+
+func _nurse_cedar_growth(group: Node3D, log: MeshInstance3D, profile: Vector4, seed: int) -> void:
+ var up := log.basis.inverse()*Vector3.UP
+ var top := atan2(up.x,up.z)
+ _nurse_log_moss(log,profile,seed,top)
+ var young: Array[Transform3D] = []
+ var roots := Forms.start()
+ for mark: Vector3 in CEDAR_SEEDLING_SITES:
+  var angle := top+mark.y
+  var seat := Deadwood.bark_contact(profile,seed,mark.x,angle)
+  var planted := log.transform*seat.origin
+  var twist := Basis(Vector3.UP,mark.x*TAU).scaled_local(Vector3.ONE*mark.z)
+  young.append(Transform3D(twist,planted+Vector3.UP*.004))
+  for flank: float in [-1.0,1.0]:
+   var joint := Deadwood.bark_contact(profile,seed,mark.x+flank*.014,angle+flank*.22)
+   var end := Deadwood.bark_contact(profile,seed,mark.x+flank*.034,angle+flank*.38)
+   Forms.tube(roots,[seat.origin+up*.005,joint.origin+joint.basis.y*.003,end.origin],
+    [.0027,.0012,.00057],Color("#76593c"),5)
+ var root_mesh := MeshInstance3D.new()
+ root_mesh.name = "NurseCedarRoots"
+ root_mesh.mesh = Forms.finish(roots)
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ root_mesh.material_override = skin
+ log.add_child(root_mesh)
+ var seedlings: MultiMeshInstance3D = batch_at.call(group,&"NurseCedarSeedlings",CedarSeedling.mesh(),
+  young,Trees.CEDAR)
+ seedlings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _nurse_log_moss(log: MeshInstance3D, profile: Vector4, seed: int, bearing: float) -> void:
+ var moss := Node3D.new()
+ moss.name = "NurseLogMoss"
+ log.add_child(moss)
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.albedo_color = Color(.78,.78,.69)
+ skin.roughness = .92
+ var random := RandomNumberGenerator.new()
+ random.seed = seed+15311
+ var variants: Array[Array] = [[],[]]
+ for patch in 27:
+  var along := .090+.024*patch
+  var angle := bearing+random.randf_range(-.83,.86)
+  var seat := Deadwood.bark_contact(profile,seed,along,angle)
+  var world_seat := log.transform*seat.origin
+  if world_seat.y<grade(world_seat.z)+.035:
+   continue
+  var bed: Transform3D = terrain_at.call(Vector2(world_seat.x,world_seat.z))
+  if world_seat.y<bed.origin.y+.019:
+   continue
+  var turn := Basis(Vector3.UP,random.randf_range(0.0,TAU))
+  turn = turn.scaled_local(Vector3.ONE*random.randf_range(.59,.95))
+  variants[patch%2].append(seat*Transform3D(turn,Vector3.DOWN*.003))
+ for index in variants.size():
+  var batch: MultiMeshInstance3D = batch_at.call(moss,StringName("MossSprigs_%02d"%index),
+   FernMoss.mat(index,skin),variants[index])
+  if batch:
+   batch.visibility_range_end = 10.0
+   batch.visibility_range_end_margin = 1.0
+
+func _under_cedar_windfall(pose: Transform3D) -> bool:
+ var point := Vector2(pose.origin.x,pose.origin.z)
+ for site: Dictionary in CEDAR_WINDFALLS:
+  var near := Geometry2D.get_closest_point_to_segment(point,site.start,site.end)
+  if near.distance_squared_to(point)<pow(float(site.radii.x)+.065,2.0):
+   return true
+ return false
+
 func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()
  seed.seed = 52971
@@ -690,7 +821,10 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  for i in groups.size():
   var group: Node3D = marl if i==0 else woods
   for species: StringName in groups[i]:
-   for batch in Plants.planting_batches(species,groups[i][species],leaves):
+   var poses: Array = groups[i][species]
+   if species==Plants.SENSITIVE_FERN:
+    poses = poses.filter(func(pose: Transform3D) -> bool: return not _under_cedar_windfall(pose))
+   for batch in Plants.planting_batches(species,poses,leaves):
     batch_at.call(group,batch.label,batch.mesh,batch.poses,species)
     var host: PackedVector3Array = batch.mesh.get_meta("host_leaf",PackedVector3Array())
     var nectar: PackedVector3Array = batch.mesh.get_meta("nectar",PackedVector3Array())

@@ -24,17 +24,21 @@ instance uniform bool cut_ends = false;
 instance uniform float wood_decay : hint_range(0.0, 1.0) = 0.0;
 // Floodwater height measured upward from the trunk's base.
 instance uniform float flood_height = -1.0;
+// Water height at the head of a sloping reach, world Z, slope and span.
+instance uniform vec4 graded_waterline = vec4(0.0);
 
 varying vec3 wood_position;
 varying float cap_face;
 varying float upward;
 varying flat float photo_phase;
+varying vec2 world_yz;
 
 void vertex() {
  wood_position = VERTEX;
  cap_face = abs(NORMAL.y);
  upward = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
  photo_phase = fract(dot(MODEL_MATRIX[3].xz, vec2(0.124, 0.317)));
+ world_yz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).yz;
 }
 
 vec3 end_grain(vec2 face) {
@@ -501,6 +505,14 @@ void fragment() {
   }
   ALBEDO = bark;
   ROUGHNESS = mix(mix(0.87, 0.94, moss), 0.67, flooded * 0.79);
+ }
+ if (graded_waterline.w > 0.0) {
+  float reach = clamp(world_yz.y - graded_waterline.y, 0.0, graded_waterline.w);
+  float level = graded_waterline.x + graded_waterline.z * reach;
+  float rough_edge = 0.024 * (bark_hash(floor(wood_position.xy * vec2(33.0, 19.0))) - 0.5);
+  float saturated = 1.0 - smoothstep(-0.014, 0.045, world_yz.x - level + rough_edge);
+  ALBEDO *= mix(vec3(1.0), vec3(0.48, 0.57, 0.53), saturated * 0.83);
+  ROUGHNESS = mix(ROUGHNESS, 0.59, saturated * 0.68);
  }
  SPECULAR = 0.27;
 }
