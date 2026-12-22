@@ -18,6 +18,7 @@ const WETLAND_LOOP := [CONNECTORS_START,Vector2(4.65,-37.9),Vector2(1,-43.1),
  Vector2(15.4,-49.0),Vector2(21.4,-44.0),Vector2(22.6,-39.7),Vector2(23.15,-36.9)]
 const GRADED_WETLAND_PATH := [CEDAR_APPROACH]+WETLAND_LOOP
 const WETLAND_GRADES := [-1.27,.71,.48,.40,.60,.97,1.18,.67,.55,.44,.27]
+const WETLAND_TREAD_BOUNDS := Rect2(-17.0,-61.0,44.0,32.0)
 
 # Connector endpoints coincide with the main trail, existing trailheads or overlooks.
 const CONNECTORS := {
@@ -109,7 +110,7 @@ static func routes() -> Array:
   Landforms.OAK_OPENING_PATH,Landforms.BEACH_PATH]
 
 static func wetland_tread(point: Vector2, height: float) -> float:
- if not Rect2(-10,-57,37,27).has_point(point):
+ if not WETLAND_TREAD_BOUNDS.has_point(point):
   return height
  var closest := INF
  var grade := height
@@ -122,7 +123,13 @@ static func wetland_tread(point: Vector2, height: float) -> float:
    closest = distance
    grade = lerpf(WETLAND_GRADES[index-1],WETLAND_GRADES[index],a.distance_to(foot)/a.distance_to(b))
  var shoulder := lerpf(1.4,2.5,1.0-smoothstep(-40.0,-37.0,point.y))
- return lerpf(height,grade,1.0-smoothstep(.77,shoulder,closest))
+ var tread := 1.0-smoothstep(.77,shoulder,closest)
+ # Carry the trail cut across the west slope without grading up low wet ground.
+ var west := 1.0-smoothstep(-7.9,-2.3,point.x)
+ var cut := smoothstep(.90,4.5,height-grade)
+ var footslope := 1.0-smoothstep(.77,lerpf(shoulder,9.4,west),closest)
+ var entry := 1.0-smoothstep(CEDAR_APPROACH.y,WETLAND_TREAD_BOUNDS.end.y,point.y)
+ return lerpf(height,grade,entry*lerpf(tread,footslope,cut))
 
 static func connector_distance(point: Vector2) -> float:
  _index_routes()

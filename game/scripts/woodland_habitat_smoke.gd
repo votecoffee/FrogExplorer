@@ -3954,6 +3954,31 @@ func _scavenger(map: WoodlandWorld) -> void:
  popup.close()
  pilot.position = start
 
+func _wetland_hillside(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var grade := 0.0
+ for transect: Vector3 in [Vector3(-33,-11,-32),Vector3(-33,-10,-29.93),Vector3(-21,-7,-45.51)]:
+  var start: Transform3D = expansion.terrain_pose(Vector2(transect.x,transect.z))
+  var previous := start.origin.y
+  for step in range(1,57):
+   var x := lerpf(transect.x,transect.y,float(step)/56.0)
+   var contact: Transform3D = expansion.terrain_pose(Vector2(x,transect.z))
+   grade = maxf(grade,absf(contact.origin.y-previous)*56.0/(transect.y-transect.x))
+   previous = contact.origin.y
+ var crest: Transform3D = expansion.terrain_pose(Vector2(-27.5,-32))
+ var low: Transform3D = expansion.terrain_pose(Vector2(-9.0,-32))
+ _check(grade<1.35 and crest.origin.y-low.origin.y>7.0,
+  "The western hill keeps its rise and meets the fen and loop along graded slopes")
+
+ var seam := true
+ var edge: float = WoodlandWorld.WoodlandWetlands.AREA.position.x
+ for step in 38:
+  var z := -47.4+.30*step
+  var left: float = map.ground_height(edge-.020,z)
+  var right: float = map.ground_height(edge+.020,z)
+  seam = seam and absf(right-left)<.090
+ _check(seam,"The swamp's western ground crosses the water bounds without a height jump")
+
 func _marl_fen(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var fen := expansion.get_node(^"WoodlandFen")
@@ -5318,6 +5343,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _wetland_hillside(game.woodland)
  _fen_flowers(game.woodland)
  _fen_cinquefoil(game.woodland)
  _cedar_orchids(game.woodland)

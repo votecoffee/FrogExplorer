@@ -8,6 +8,7 @@ const Vines = preload("res://scripts/woodland_vines.gd")
 const Bog = preload("res://scripts/woodland_bog.gd")
 
 const AREA := Rect2(3.95,-55.0,30.85,36.1)
+const GRADING_BOUNDS := Rect2(-.8,-60.0,40.6,44.0)
 const MARSH := Vector2(25.0,-27.55)
 const SWAMP := Vector2(13.65,-32.1)
 const SWAMP_BACKWATER := Vector2(7.46,-34.64)
@@ -112,11 +113,11 @@ static func _approach_height(point: Vector2, height: float) -> float:
  return lerpf(height,grade,entry*finish*(1.0-smoothstep(.46,1.55,sqrt(distance))))
 
 static func _basin_height(point: Vector2, height: float) -> float:
- if not AREA.has_point(point):
+ if not GRADING_BOUNDS.has_point(point):
   return height
  var basin := basins(point)
  var near := _nearest(basin)
- if near>1.39:
+ if near>1.68:
   return height
  var marsh_bed := -.63+.92*smoothstep(.27,1.10,basin.x)
  var swamp_bed := -.36+.67*smoothstep(.27,1.10,basin.y)
@@ -127,7 +128,14 @@ static func _basin_height(point: Vector2, height: float) -> float:
   for mound: Vector4 in ROOT_MOUNDS:
    var radius := point.distance_to(Vector2(mound.x,mound.y))/mound.z
    bed += mound.w*(1.0-smoothstep(.13,1.0,radius))
- return lerpf(bed,height,smoothstep(1.09,1.39,near))
+ # End the shallows inside the water bounds and grade the dry bank beyond them.
+ var water_rim := minf(point.x-AREA.position.x,AREA.end.x-point.x)
+ water_rim = minf(water_rim,minf(point.y-AREA.position.y,AREA.end.y-point.y))
+ bed = lerpf(maxf(.085,bed),bed,smoothstep(0.0,.72,water_rim))
+ var rim := minf(point.x-GRADING_BOUNDS.position.x,GRADING_BOUNDS.end.x-point.x)
+ rim = minf(rim,minf(point.y-GRADING_BOUNDS.position.y,GRADING_BOUNDS.end.y-point.y))
+ var apron := 1.0-smoothstep(1.09,1.68,near)
+ return lerpf(height,bed,apron*smoothstep(0.0,2.1,rim))
 
 static func sediment(point: Vector2, elevation: float) -> Vector2:
  if not AREA.has_point(point):

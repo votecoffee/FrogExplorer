@@ -9,6 +9,8 @@ const Cinquefoil = preload("res://scripts/woodland_cinquefoil.gd")
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
 const AREA := Rect2(-19.0,-47.5,22.9,29.5)
+const GRADING_BOUNDS := Rect2(-39.0,-60.5,42.9,48.5)
+const HILL_JOIN_WIDTH := .62
 const MARL_CENTER := Vector2(1.05,-25.5)
 const MARL_RADII := Vector2(2.4,4.8)
 const CEDAR_CENTER := Vector2(.0,-34.1)
@@ -122,19 +124,27 @@ static func trail_cover(point: Vector2) -> float:
 
 static func terrain_height(point: Vector2, base: float) -> float:
  var height := base
- if AREA.has_point(point):
+ if GRADING_BOUNDS.has_point(point):
   var basins := _basins(point)
   var edge := _edge(point,basins)
-  if edge<1.31:
+  # The western hill meets the fen across a broad slope. The east side is a
+  # narrower divide between the fen and swamp, with a separate water grade.
+  var west := 1.0-smoothstep(-6.0,-.5,point.x)
+  var outer := lerpf(1.31,2.75,west)
+  if edge<outer:
    var relief := .031*sin(point.x*2.6+point.y*1.4)+.024*cos(point.x*5.3-point.y*.9)
    var bed := grade(point.y)+lerpf(-.205,.51,smoothstep(.25,1.18,edge))+relief
    for mound: Vector4 in MOUNDS:
     var reach := point.distance_to(Vector2(mound.x,mound.y))/mound.z
     bed += mound.w*(1.0-smoothstep(.12,1.0,reach))
-   # Feather into the existing terrain before reaching the dry divide.
-   var rim := minf(point.x-AREA.position.x,AREA.end.x-point.x)
-   rim = minf(rim,minf(point.y-AREA.position.y,AREA.end.y-point.y))
-   height = lerpf(height,bed,(1.0-smoothstep(1.0,1.31,edge))*smoothstep(0.0,.82,rim))
+   var rim := minf(point.x-GRADING_BOUNDS.position.x,GRADING_BOUNDS.end.x-point.x)
+   rim = minf(rim,minf(point.y-GRADING_BOUNDS.position.y,GRADING_BOUNDS.end.y-point.y))
+   # Blend the two dry slopes where the basin outlines meet. Keep the
+   # sharper separation between the seep and the pools below.
+   var overlap := maxf(0.0,HILL_JOIN_WIDTH-absf(basins.x-basins.y))
+   var join := west*smoothstep(1.10,1.42,edge)*overlap*overlap/(4.0*HILL_JOIN_WIDTH)
+   var apron := 1.0-smoothstep(1.0,outer,edge-join)
+   height = lerpf(height,bed,apron*smoothstep(0.0,lerpf(.82,3.0,west),rim))
  if TRAIL_BOUNDS.has_point(point):
   var profile := _trail_profile(point)
   var reach := 1.0-smoothstep(.24,1.7,profile.x)
