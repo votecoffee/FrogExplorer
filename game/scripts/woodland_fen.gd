@@ -6,6 +6,7 @@ const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
 const Stonewort = preload("res://scripts/woodland_stonewort.gd")
 const Cinquefoil = preload("res://scripts/woodland_cinquefoil.gd")
+const StarryMoss = preload("res://scripts/woodland_starry_moss.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -50,6 +51,13 @@ const MARL_CHIP_BEDS := [
  Vector2(2.27,-23.53),Vector2(2.48,-26.50),Vector2(-3.68,-24.22),
  Vector2(-4.93,-29.64),Vector2(-.17,-29.02),Vector2(1.05,-22.17)
 ]
+const MOSS_BANK := Vector2(.005,.11)
+const MOSS_COVER := Rect2(-11.0,-31.0,15.0,10.0)
+const MOSS_BEDS := [
+ Vector3(1.56,-22.67,.93),Vector3(2.51,-24.88,.80),Vector3(-.33,-26.64,.83),
+ Vector3(1.60,-28.39,.86),Vector3(-3.94,-23.49,1.01),Vector3(-7.60,-23.65,1.14),
+ Vector3(-9.44,-28.94,1.02),Vector3(-4.64,-29.23,1.16)
+]
 const CEDAR_BLOOM_BEDS := {
  Plants.RAMS_HEAD_SLIPPER:[
   Vector4(1.60,-31.80,.48,3),Vector4(-1.96,-32.67,.59,3),Vector4(-2.27,-35.09,.59,3)
@@ -78,6 +86,7 @@ var batch_at: Callable
 var route_cover: Callable
 var cedar_bark: Material
 var canopy_material: Material
+var floor_material: Material
 var water_material: ShaderMaterial
 var turtlehead_leaves: Array[PackedVector3Array] = []
 var mint_nectar := PackedVector3Array()
@@ -185,6 +194,7 @@ func _ready() -> void:
  _limestone_seep()
  _marl_floor(marsh)
  _stonewort_beds(marsh)
+ _starry_moss_beds(marsh)
  _cedars(woods)
  _plant_floor(marsh,woods)
 
@@ -373,6 +383,81 @@ func _stonewort_beds(marl: Node3D) -> void:
   var patch: MultiMeshInstance3D = batch_at.call(marl,label,clumps[variant],groups[variant],Stonewort.SPECIES)
   patch.visibility_range_end = 15.0
   patch.visibility_range_end_margin = 2.0
+
+func _starry_moss_beds(marl: Node3D) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 794119
+ var patches := FastNoiseLite.new()
+ patches.seed = 88431
+ patches.frequency = 3.8
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.roughness = .78
+ var mats: Array[ArrayMesh] = []
+ for variant in StarryMoss.VARIANTS:
+  mats.append(StarryMoss.mat(variant,skin))
+ var carpet: Image
+ if floor_material is ShaderMaterial:
+  carpet = Image.create_empty(1024,704,false,Image.FORMAT_R8)
+ const SPACING := .101
+ for index in MOSS_BEDS.size():
+  var site: Vector3 = MOSS_BEDS[index]
+  var center := Vector2(site.x,site.y)
+  var steps := ceili(site.z/SPACING)
+  var groups: Array[Array] = []
+  for variant in StarryMoss.VARIANTS:
+   groups.append([])
+  for row in range(-steps,steps+1):
+   for col in range(-steps,steps+1):
+    var offset := (Vector2(col,row)+Vector2(rng.randf(),rng.randf())*.56)*SPACING
+    var point := center+offset
+    var margin := 1.0-offset.length()/site.z
+    if margin<=0.0 or patches.get_noise_2dv(point)<.32-.74*margin:
+     continue
+    if not habitat_contains(point,MARL) or float(route_cover.call(point))>.10:
+     continue
+    var foot: Transform3D = terrain_at.call(point)
+    var above := foot.origin.y-grade(point.y)
+    if above<MOSS_BANK.x or above>MOSS_BANK.y or foot.basis.y.y<.89:
+     continue
+    var turn := Basis(Vector3.UP,rng.randf_range(0.0,TAU))
+    var size := Vector3.ONE*rng.randf_range(.85,1.19)
+    var variant := rng.randi_range(0,groups.size()-1)
+    var basis := (foot.basis*turn).scaled_local(size)
+    groups[variant].append(Transform3D(basis,foot.origin))
+    if carpet:
+     _stamp_moss_cover(carpet,point,.108*size.x)
+  for variant in groups.size():
+   if groups[variant].is_empty():
+    continue
+   var label := StringName("%s_%02d_%02d" % [StarryMoss.SPECIES,index,variant])
+   var patch: MultiMeshInstance3D = batch_at.call(marl,label,mats[variant],
+    groups[variant],StarryMoss.SPECIES)
+   patch.visibility_range_end = 9.0
+   patch.visibility_range_end_margin = 1.0
+ if carpet:
+  carpet.generate_mipmaps()
+  floor_material.set_shader_parameter("fen_moss_cover",ImageTexture.create_from_image(carpet))
+  var bounds := MOSS_COVER
+  floor_material.set_shader_parameter("fen_moss_region",
+   Vector4(bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y))
+
+func _stamp_moss_cover(image: Image, point: Vector2, radius: float) -> void:
+ var dimensions := image.get_size()
+ var metres := MOSS_COVER.size/Vector2(dimensions)
+ var center := (point-MOSS_COVER.position)/metres-Vector2.ONE*.5
+ var reach := Vector2.ONE*radius/metres
+ var first := Vector2i((center-reach).floor()).max(Vector2i.ZERO)
+ var last := Vector2i((center+reach).ceil()).min(dimensions-Vector2i.ONE)
+ for row in range(first.y,last.y+1):
+  for column in range(first.x,last.x+1):
+   var radial := ((Vector2(column,row)-center)/reach).length_squared()
+   var amount := .84*(1.0-smoothstep(.08,1.0,radial))
+   if amount>0.0:
+    var prior := image.get_pixel(column,row).r
+    image.set_pixel(column,row,Color(lerpf(prior,1.0,amount),0,0))
 
 func _cedars(woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()

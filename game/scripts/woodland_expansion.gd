@@ -2193,6 +2193,7 @@ func _fen() -> void:
  fen.route_cover = Trails.cover
  fen.cedar_bark = Trees.bark_material(Trees.CEDAR,bark_color,bark_normal,bark_moss,true)
  fen.canopy_material = canopy_material
+ fen.floor_material = floor_material
  add_child(fen)
  _add_sign(Vector2(3.76,-8.45),"Marl Fen & Cedar Swamp\nFollow the low trail")
  _add_sign(Vector2(4.27,-21.49),"Marl Fen\nCedar swamp beyond the seep")

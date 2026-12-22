@@ -7322,6 +7322,49 @@
         }
       ]
     },
+    "Yellow starry feather-moss": {
+      "scientific_name": "Campylium stellatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "starry-feather-moss-habit.jpg",
+          "credit": "Hermann Schachner",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Campylium_stellatum_(a,_144747-474813)_2608.JPG",
+          "text": "The upright shoots have pointed leaves that spread in every direction.",
+          "detail": "habit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look just above the water on damp marl along the seep. This native moss forms mats in limestone-fed wetlands and is one of the characteristic mosses of Bergen Swamp’s marl fens."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look down on a golden-green shoot to see the star formed by its spreading leaves. Each leaf has a broad base and a narrow, channeled tip. Older growth underneath turns brown."
+        },
+        {
+          "type": "photo",
+          "file": "starry-feather-moss-leaf.jpg",
+          "credit": "Hermann Schachner",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Campylium_stellatum_(d,_145612-473018)_1925.JPG",
+          "text": "A microscope view shows a single leaf tapering from a broad base to a long point.",
+          "detail": "leaf"
+        },
+        {
+          "type": "link",
+          "title": "British and Irish Bryological Society · Identification guide",
+          "url": "https://www.bibsbryology.org/learning/species-finder/campylium-stellatum/"
+        },
+        {
+          "type": "link",
+          "title": "Genesee Transportation Council · Bergen Swamp habitats",
+          "url": "https://www.gtcmpo.org/sites/default/files/pdf/2010/westshoretrailstudy_full.pdf#page=15"
+        }
+      ]
+    },
     "Sphagnum moss": {
       "scientific_name": "Sphagnum",
       "content": [

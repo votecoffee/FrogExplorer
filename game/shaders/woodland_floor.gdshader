@@ -18,6 +18,8 @@ uniform vec2 trail[5];
 uniform vec2 wetland_trail[4];
 uniform vec4 wetland_region = vec4(0.0);
 uniform vec4 fen_region = vec4(0.0);
+uniform sampler2D fen_moss_cover : filter_linear_mipmap, repeat_disable;
+uniform vec4 fen_moss_region = vec4(0.0);
 uniform vec4 gorge_region = vec4(0.0);
 uniform vec2 oak_position;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
@@ -316,6 +318,19 @@ void fragment() {
    marl_relief = fen_masks.x * marl_cover * resolved * (0.0011 * specks + 0.0006 * grains);
   }
   floor_color = mix(floor_color, mix(damp_earth, marl, marl_cover), fen_masks.x * (1.0 - path));
+  if (fen_moss_region.z > 0.0) {
+   vec2 moss_uv = (position - fen_moss_region.xy) / fen_moss_region.zw;
+   if (all(greaterThanEqual(moss_uv, vec2(0.0))) && all(lessThanEqual(moss_uv, vec2(1.0)))) {
+    float cover = texture(fen_moss_cover, moss_uv).r * (1.0 - path);
+    if (cover > 0.002) {
+     vec3 moss = texture(moss_texture, turn * 4.7 + vec2(0.43, 0.19)).rgb;
+     vec3 tint = mix(vec3(0.50, 0.47, 0.36), vec3(0.70, 0.78, 0.47), 0.28 + 0.57 * grains);
+     moss *= tint;
+     floor_color = mix(floor_color, moss, cover);
+     marl_relief *= 1.0 - cover;
+    }
+   }
+  }
  }
  float litter_edge = track.y * (1.0 - bare_bank) * smoothstep(0.28, 0.72, 0.62 * detail + 0.38 * debris);
  vec3 duff = mix(scattered_leaves * vec3(0.56, 0.48, 0.36), soil * vec3(0.92, 0.84, 0.75), 0.51);

@@ -4291,6 +4291,37 @@ func _fen_stonewort(map: WoodlandWorld) -> void:
  _check(seen and notes.size()==count and WoodlandWorld.FieldGuide.category("Stonewort")=="Alga",
   "The stonewort field guide entry is discoverable from the submerged beds")
 
+func _fen_starry_moss(map: WoodlandWorld) -> void:
+ const SPECIES := "Yellow starry feather-moss"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen := expansion.get_node(^"WoodlandFen")
+ var marl := fen.get_node(^"MarlFen")
+ var batches := marl.find_children("YellowStarryFeatherMoss*","MultiMeshInstance3D",false,false)
+ var planted := 0
+ for batch: MultiMeshInstance3D in batches:
+  planted += batch.multimesh.instance_count
+ var notes: Array = map.field_guide.fixed_by_species.get(SPECIES,[])
+ var anchored := true
+ var west := 0
+ for note: Dictionary in notes:
+  var base: Vector3 = note.base
+  var point := Vector2(base.x,base.z)
+  var soil: Transform3D = expansion.terrain_pose(point)
+  var above := base.y-Fen.grade(point.y)
+  anchored = anchored and map.wildlife_habitats.region_at(point)==Fen.MARL
+  anchored = anchored and absf(base.y-soil.origin.y)<.004 and is_finite(above)
+  anchored = anchored and above>=Fen.MOSS_BANK.x-.001 and above<=Fen.MOSS_BANK.y+.001
+  anchored = anchored and float(fen.route_cover.call(point))<=.10
+  west += int(point.x<0.0)
+ _check(anchored and west>=40 and planted-west>=40,
+  "Yellow starry feather-moss roots on damp ground above both pools and away from the path")
+ var seen := false
+ if not notes.is_empty():
+  var at: Vector3 = notes.front().base
+  seen = SPECIES in map.field_guide.nearby(at,map.global_position,.075)
+ _check(seen and notes.size()==planted and WoodlandWorld.FieldGuide.category(SPECIES)=="Plant",
+  "Starry feather-moss mats can be identified in the Field Guide")
+
 func _fen_cinquefoil(map: WoodlandWorld) -> void:
  const Shrub = Fen.Cinquefoil
  const TITLE := "Shrubby cinquefoil"
@@ -5607,6 +5638,7 @@ func _run() -> void:
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _fen_stonewort(game.woodland)
+ _fen_starry_moss(game.woodland)
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
  _swamp_snags(game.woodland)
