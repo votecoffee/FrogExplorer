@@ -1,5 +1,8 @@
 shader_type spatial;
 
+// A rough coat scatters light around the cheek and ruff at grazing angles.
+render_mode diffuse_lambert_wrap;
+
 uniform sampler2D coat_map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D coat_normal : hint_normal, filter_linear_mipmap_anisotropic;
 uniform float coat_roughness = 0.84;
