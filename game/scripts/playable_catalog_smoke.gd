@@ -280,6 +280,12 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   expect(pilot.action_name=="Wildlife_Listen" and is_equal_approx(pilot.action_timer,a.controls.gestures[1][1]),
    "Canada lynx alternates between stalking and listening from the gesture input")
   check_lynx_attention(a)
+ if a.imported and a.imported.ground_bird and a.imported.ground_bird.bluebird_preen:
+  action(pilot,KEY_G,JOY_BUTTON_B)
+  const Preen := Wildlife.Catalog.Models.GroundBirdMotion.BluebirdPreen
+  expect(pilot.action_name==Preen.ACTION and is_equal_approx(pilot.action_timer,Preen.TIME),
+   "Eastern bluebird alternates Cock head and Preen shoulder from the gesture input")
+  check_bluebird_preen(a)
  if entry.id==&"Chipmunk":
   var nods := PackedFloat32Array()
   var duration := Wildlife.PlayerRodent.CALL_DURATION
@@ -1599,6 +1605,37 @@ func check_insect_pose(avatar: Wildlife) -> void:
  var parked: Vector4 = insect.coat.get_shader_parameter("insect_left")
  expect(insect.drive<.001 and absf(parked.x-float(insect.fit.rest))<.02
   and absf(parked.z-float(insect.fit.park))<.02,name+" settles into its resting wing pose")
+
+
+func check_bluebird_preen(avatar: Wildlife) -> void:
+ const Preen := Wildlife.Catalog.Models.GroundBirdMotion.BluebirdPreen
+ var bird := avatar.imported.ground_bird
+ var motion := bird.bluebird_preen
+ var brushed := 0
+ var stayed := true
+ for tick in 98:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,Preen.ACTION,Preen.TIME-.016*tick)
+  stayed = stayed and bird.left.is_zero_approx() and bird.right.is_zero_approx()
+  if motion.brushed:
+   brushed += 1
+   var shoulder := Vector3(Preen.SHOULDER.x*motion.side,Preen.SHOULDER.y,Preen.SHOULDER.z)
+   stayed = stayed and bird.bill.distance_to(shoulder)<.034
+   stayed = stayed and motion.voice.playing and motion.voice.position.distance_to(bird.bill)<.001
+ expect(stayed and brushed==2 and is_zero_approx(motion.amount),
+  "Eastern bluebird makes two feather contacts from the original bill while its feet stay planted")
+ var pcm: PackedByteArray = motion.voice.stream.data
+ var peak := 0
+ for i in range(0,pcm.size(),2):peak = maxi(peak,absi(pcm.decode_s16(i)))
+ expect(peak>1000,"Eastern bluebird has an audible feather brush")
+ var first_side: float = motion.side
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,Preen.ACTION,Preen.TIME)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,Preen.ACTION,Preen.TIME-.55)
+ expect(motion.side==-first_side and motion.amount>.95,"Eastern bluebird turns to the other shoulder on the next bout")
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,Preen.ACTION,Preen.TIME-.57)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,Preen.ACTION,Preen.TIME-.96)
+ expect(is_zero_approx(motion.amount) and not motion.voice.playing and not motion.brushed,
+  "movement interrupts the preen and silences the feather brush")
 
 
 func check_catfish_rasp(avatar: Wildlife) -> void:

@@ -655,7 +655,14 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     if ground_bird.cardinal_display:
      var ready := mode=="LAND" and not jumping and speed<span*.33
      cardinal_age = ground_bird.cardinal_display.player_age(action=="Wildlife_Display" and left>0.,ready,left)
-    ground_bird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true,dust_age,cardinal_age)
+    var preen_age := -1.
+    if ground_bird.bluebird_preen:
+     var preen := Models.GroundBirdMotion.BluebirdPreen
+     var limit := ground_bird.bind_pose.basis.x.length()*preen.MAX_SPEED
+     var ready := mode=="LAND" and not jumping and speed<limit
+     preen_age = ground_bird.bluebird_preen.player_age(action==preen.ACTION and left>0.,ready,left)
+    ground_bird.sample(delta,speed*delta,flying,jumping,jump,meal_age,display,accent,0.,true,dust_age,cardinal_age,
+     false,preen_age)
     ground_y = lerpf(-ground_bird.footing().y*root.scale.y,ground_y,airborne)
     bounce = 0.
     hop = ground_bird.heave*visual.basis.x.length()/span

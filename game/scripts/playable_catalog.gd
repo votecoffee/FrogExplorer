@@ -159,6 +159,9 @@ static func entries() -> Array:
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
    if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
    if id==Models.GroundBirdMotion.CARDINAL:controls.gestures[0][1] = Models.GroundBirdMotion.CardinalDisplay.TIME
+   if id==Models.GroundBirdMotion.BLUEBIRD:
+    var preen := Models.GroundBirdMotion.BluebirdPreen
+    controls.gestures.append([preen.ACTION,preen.TIME,"Preen shoulder"])
    if id==CraneMotion.SOURCE:controls.gestures[0][1] = CraneMotion.BOW_TIME
    if id==InsectFlight.MOTH:controls.feed_time = InsectFlight.LUNA_WARM_TIME
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME

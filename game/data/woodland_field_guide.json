@@ -9261,6 +9261,16 @@
           "text": "Listen for a soft, wavering tu-a-wee. A bird alarmed by something on the ground may switch to a string of sharper chits."
         },
         {
+          "type": "text",
+          "title": "Preening",
+          "text": "During a quiet pause, a bluebird may turn back and draw its bill through the feathers of a folded wing."
+        },
+        {
+          "type": "link",
+          "title": "Cornell Lab of Ornithology · Male Eastern bluebird preening",
+          "url": "https://www.youtube.com/watch?v=qWMuU5gsf4c"
+        },
+        {
           "type": "link",
           "title": "Cornell Lab of Ornithology",
           "url": "https://www.allaboutbirds.org/guide/Eastern_Bluebird/sounds"

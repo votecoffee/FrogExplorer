@@ -288,6 +288,8 @@ uniform float ground_bird_ruffle;
 uniform vec4 quail_dust;
 uniform float ground_bird_torso_lean = 1.0;
 uniform vec4 ground_bird_head;
+uniform vec3 bluebird_preen;
+uniform vec3 bluebird_preen_shift;
 uniform vec3 ground_bird_left;
 uniform vec3 ground_bird_right;
 uniform vec4 ground_bird_action;
@@ -1027,6 +1029,22 @@ void vertex() {
   NORMAL.xz = rotated(NORMAL.xz,turn);
   TANGENT.xz = rotated(TANGENT.xz,turn);
   BINORMAL.xz = rotated(BINORMAL.xz,turn);
+  if (ground_bird_kind==4 && bluebird_preen.z>0.0) {
+   // Keep the shoulder in place. The crown and bill follow the neck turn.
+   vec3 hinge = vec3(0.0,0.480,0.507);
+   float face = smoothstep(0.332,0.607,source_position.y) *
+    mix(smoothstep(0.185,0.498,source_position.z),1.0,smoothstep(0.55,0.67,source_position.y));
+   vec2 preen = bluebird_preen.xy*face;
+   VERTEX.yz = rotated(VERTEX.yz-hinge.yz,preen.x)+hinge.yz;
+   VERTEX.xz = rotated(VERTEX.xz-hinge.xz,preen.y)+hinge.xz;
+   VERTEX += bluebird_preen_shift*face;
+   NORMAL.yz = rotated(NORMAL.yz,preen.x);
+   TANGENT.yz = rotated(TANGENT.yz,preen.x);
+   BINORMAL.yz = rotated(BINORMAL.yz,preen.x);
+   NORMAL.xz = rotated(NORMAL.xz,preen.y);
+   TANGENT.xz = rotated(TANGENT.xz,preen.y);
+   BINORMAL.xz = rotated(BINORMAL.xz,preen.y);
+  }
   if (ground_bird_kind==6) {
    // Keep the claws where the stride places them as the rump drops.
    float torso = smoothstep(-0.844,-0.25,source_position.y);

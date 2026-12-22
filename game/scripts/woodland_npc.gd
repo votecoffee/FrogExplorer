@@ -1073,8 +1073,13 @@ func _pose(delta: float) -> void:
     else:
      ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
     var scanning := .50 if robin and activity==&"resting" and not feeding else 0.
+    var preen_age := -1.
+    if ground_bird.bluebird_preen:
+     var quiet := supported and body.is_visible_in_tree() and activity==&"resting" and not feeding and not emitter.playing and reaction_time<=0.
+     preen_age = ground_bird.bluebird_preen.resident_age(delta,quiet,rest)
     ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,scanning,call_lift,alert_turn,
-     false,quail_dust_age,-1.,reaction_time>0.)
+     false,quail_dust_age,-1.,reaction_time>0.,preen_age)
+    if ground_bird.bluebird_preen and ground_bird.bluebird_preen.age>=0.:activity = &"preening"
     if robin and feeding:activity = &"feeding"
     emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)

@@ -78,6 +78,37 @@ func _check_behavior(npc: Node3D) -> void:
  _check(voice.mode==Calls.Mode.QUIET and not voice.playing,label+" goes silent when hidden")
 
 
+func _check_bluebird_preen(npc: Node3D) -> void:
+ var preen = npc.ground_bird.bluebird_preen
+ npc.rest = 1.88
+ npc.forage_until = npc.seconds
+ npc.hopping_bird_voice.next_contact = 100.
+ preen.quiet_wait = 0.
+ npc._physics_process(.025)
+ var anchor: Vector3 = npc.body.global_position
+ var steady := true
+ var brushes := 0
+ for tick in 66:
+  npc._physics_process(.025)
+  if preen.brushed:
+   brushes += 1
+   steady = steady and preen.voice.playing and npc.activity==&"preening"
+   steady = steady and npc.body.global_position.distance_to(anchor)<.001
+   steady = steady and preen.voice.global_position.distance_to(npc.visual.to_global(npc.ground_bird.bill))<.001
+ _check(steady and brushes==2 and npc.activity==&"resting" and is_zero_approx(preen.amount),
+  "a quiet resident bluebird preens in its existing pause and returns to rest")
+ preen.quiet_wait = 0.
+ npc.rest = 1.92
+ for tick in 25:
+  npc._physics_process(.025)
+  if preen.brushed:break
+ _check(npc.activity==&"preening" and preen.voice.playing,"resident bluebird brushes its other shoulder during a later pause")
+ npc.notice(npc.body.global_position+Vector3(.13,0.,0.))
+ npc._physics_process(.025)
+ _check(npc.activity!=&"preening" and is_zero_approx(preen.amount) and not preen.voice.playing,
+  "the bluebird releases its shoulder and stops brushing when approached")
+
+
 func _check_quail_dust(npc: Node3D) -> void:
  npc.rest = 3.
  npc.forage_until = npc.seconds+3.
@@ -285,6 +316,7 @@ func _run() -> void:
   if npc.ground_bird:
    _check_ground_bird(_create(stage,source))
    if npc.ground_bird.cardinal_display:_check_cardinal_crest(_create(stage,source))
+   if npc.ground_bird.bluebird_preen:_check_bluebird_preen(_create(stage,source))
  var quail := _create(stage,"quail")
  if is_instance_valid(quail.visual):
   _check_ground_bird(quail)

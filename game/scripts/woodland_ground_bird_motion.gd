@@ -4,7 +4,8 @@ const CROW := "black-crow"
 const JAY := "blue-jay"
 const CardinalDisplay := preload("res://scripts/woodland_cardinal_display.gd")
 const CARDINAL := CardinalDisplay.SOURCE
-const BLUEBIRD := "eastern-bluebird"
+const BluebirdPreen := preload("res://scripts/woodland_bluebird_preen.gd")
+const BLUEBIRD := BluebirdPreen.SOURCE
 const SPARROW := "house-sparrow"
 const QUAIL := "quail"
 const ROBIN := "robin"
@@ -107,6 +108,7 @@ var gape := 0.
 var jay_cache: JayCache
 var quail_dust: QuailDust
 var cardinal_display: CardinalDisplay
+var bluebird_preen: BluebirdPreen
 
 
 func bind(model: MeshInstance3D, id: String) -> void:
@@ -178,6 +180,9 @@ func bind(model: MeshInstance3D, id: String) -> void:
  if source==CARDINAL:
   cardinal_display = CardinalDisplay.new()
   cardinal_display.bind(model)
+ if source==BLUEBIRD:
+  bluebird_preen = BluebirdPreen.new()
+  bluebird_preen.bind(model)
  if source==QUAIL:
   quail_dust = QuailDust.new()
   quail_dust.bind(model,fit.sole,leaf)
@@ -195,7 +200,7 @@ func footing() -> Vector3:
 
 func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_phase: float,
   meal_age: float, display: float, cue: float, wary := 0., simulated := false, dust_age := -1.,
-  cardinal_age := -1., disturbed := false) -> void:
+  cardinal_age := -1., disturbed := false, preen_age := -1.) -> void:
  clock += delta
  var jay := source==JAY
  var cardinal := source==CARDINAL
@@ -209,6 +214,8 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  var hops := hops_on_ground()
  var unit := bind_pose.basis.x.length()
  var speed := distance/maxf(.001,delta*unit)
+ if bluebird:
+  bluebird_preen.sample(preen_age,delta,not flight and not real_hop and not disturbed and speed<BluebirdPreen.MAX_SPEED)
  var step_size: Vector2 = fit.stride
  var length := lerpf(step_size.x,step_size.y,smoothstep(1.35,3.8,speed))
  var advance := minf(.67,distance/(length*unit)) if not flight and not real_hop else 0.
@@ -297,6 +304,9 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  if cardinal:gape += .18*crack+.13*peck
  if quail:gape += .11*cue+.055*peck
  if bluebird:gape += .12*peck
+ if bluebird and bluebird_preen.amount>0.:
+  head *= 1.-bluebird_preen.amount
+  gape = lerpf(gape,.088*bluebird_preen.comb,bluebird_preen.amount)
  var tail := (.40 if jay else .026)*(1.-air)-.082*spring
  if cardinal or bluebird or sparrow:
   tail += float(fit.tail_rest)*(1.-.52*air)+.12*peck+.105*glance
@@ -316,6 +326,9 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  coat.set_shader_parameter(&"ground_bird_action",Vector4(gape,crest,tail,drop))
  bill = _bill_at(head,drop)
  if cardinal:cardinal_display.sound_from(bill)
+ if bluebird and bluebird_preen.amount>0.:
+  bill = bluebird_preen.bill_position(bill)
+  bluebird_preen.contact_at(bill)
  if source==ROBIN:
   _pose_robin_worm(meal_age,feeding and still>.74 and air<.08)
  elif jay_cache:
