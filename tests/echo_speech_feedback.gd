@@ -104,6 +104,7 @@ func _run() -> void:
  _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == original_word,
   "Back returns to the same guided word")
 
+ _check_lab_example_practice(panel)
  _check_listening_pair(panel)
  _check_decode_recording(panel)
  await _check_decode_retakes(panel)
@@ -117,6 +118,23 @@ func _run() -> void:
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
  quit(0 if failures.is_empty() else 1)
+
+func _check_lab_example_practice(panel: ListeningPanel) -> void:
+ panel.open_station("speech")
+ panel._speech(0, "cat")
+ _check(not panel.curriculum.questions("speak", 0).any(func(task: Dictionary) -> bool: return task.word == "cat"),
+  "The lab example exercises the route for a word outside guided practice")
+ panel._analysis_finished({"backend":"openpronounce", "heard":"f ɛ t", "phones":["f","ɛ","t"]})
+ _press(panel, "Practice this sound")
+ _check(panel.mode == "speak" and panel.round_questions.size() == 1 and panel.round_questions[0].word == "cat"
+  and _has_label(panel, "Say the whole word.") and _has_label(panel, "cat")
+  and _has_button(panel, "Listen to cat · L / Y") and _has_button(panel, "Finish practice"),
+  "Practice from a lab example keeps the exact word and its playback")
+ _press(panel, "Record this word")
+ _check(panel.mode == "speech" and panel.analysis_target == "cat", "A retake opens on that same example")
+ panel._back()
+ _check(panel.mode == "speak" and panel.round_questions[panel.cursor].word == "cat",
+  "Returning from the lab keeps the example practice turn")
 
 func _check_progress_deadlines() -> void:
  var analyzer := Speech.new()

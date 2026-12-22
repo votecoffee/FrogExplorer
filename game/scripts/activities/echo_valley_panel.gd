@@ -1612,12 +1612,15 @@ func _question(kind: String, decode_display := DecodeDisplay.WORD, review_part :
 
 func _speaking_question(task: Dictionary) -> void:
  var focus: PackedInt32Array = task.focus
- var instruction := "Say the gold sound, then say the whole word."
+ var has_parts: bool = not task.spelling.is_empty()
+ var instruction := "Say the gold sound, then say the whole word." if has_parts else "Say the whole word."
  if focus.size() > 1:
   instruction = "Say the gold sounds together, then say the whole word."
  _label(body, instruction, 27)
  var spelling := _row(body)
  spelling.name = "SpokenWord"
+ if not has_parts:
+  _label(spelling, task.word, 38, GOLD)
  for index in task.spelling.size():
   var target: bool = index in focus
   _add_sound_visual(spelling, task.spelling[index], task.phones[index] if target else "",
@@ -3331,7 +3334,7 @@ func _analysis_feedback(estimates: Array, allow_targeted := true) -> String:
   return reading_cue
  var focus := curriculum.speaking_focus(selected, analysis_target)
  var cue := Pronunciation.practice_cue(_speech_phones(), estimates, focus, allow_targeted)
- analysis_practice.visible = not cue.is_empty() and not curriculum.questions("speak", selected).is_empty()
+ analysis_practice.visible = not cue.is_empty()
  return cue
 
 func _return_from_speech(review_part := -1, review_requested := false) -> void:
@@ -3348,7 +3351,13 @@ func _practice_speech_feedback() -> void:
   return
  var questions := curriculum.questions("speak", selected)
  var index := questions.find_custom(func(task: Dictionary) -> bool: return task.word == analysis_target)
- _begin_round("speak", questions.slice(maxi(index, 0)))
+ if index >= 0:
+  _begin_round("speak", questions.slice(index))
+ else:
+  # A lab example may have authored sounds without a guided spelling row.
+  var cue := str(speech_report.get("cue", "Listen to the example, then say the whole word."))
+  _begin_round("speak", [{"kind":"speak", "lesson":selected, "word":analysis_target, "spelling":[],
+   "phones":_speech_phones(), "focus":PackedInt32Array(), "silent":"", "cue":cue}])
 
 func _show_analysis(lines: PackedStringArray) -> void:
  analysis_summary.text = "\n".join(lines)
