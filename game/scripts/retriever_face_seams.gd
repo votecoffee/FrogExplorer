@@ -13,7 +13,7 @@ static func join_edges(arrays: Array) -> int:
   for side in 3:
    var a := indices[offset+side]
    var b := indices[offset+(side+1)%3]
-   if not _face_region(points[a]) or not _face_region(points[b]):continue
+   if not _coat_region(points[a]) or not _coat_region(points[b]):continue
    # Interior edges come in opposing pairs. UV islands can leave two
    # separate copies of the exposed edge after decimation.
    if not rims.erase(Vector2i(b,a)):rims[Vector2i(a,b)] = true
@@ -78,8 +78,9 @@ static func join_edges(arrays: Array) -> int:
  arrays[Mesh.ARRAY_TANGENT] = tangents
  return joined
 
-static func _face_region(point: Vector3) -> bool:
- return point.y>.50 and point.z<-.216
+static func _coat_region(point: Vector3) -> bool:
+ # Keep the lower limbs and the source tail out of the repair.
+ return point.y>.39 and point.z<.275
 
 static func _edge_cell(edge: Vector2i, points: PackedVector3Array) -> Vector3i:
  return Vector3i(((points[edge.x]+points[edge.y])*(.5/JOIN_DISTANCE)).floor())

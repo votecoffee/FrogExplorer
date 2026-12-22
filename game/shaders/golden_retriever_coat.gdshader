@@ -1,7 +1,8 @@
 shader_type spatial;
 
 // A rough coat scatters light around the cheek and ruff at grazing angles.
-render_mode diffuse_lambert_wrap;
+// The scanned coat has a few open borders, so the far side needs to remain visible.
+render_mode diffuse_lambert_wrap, cull_disabled;
 
 uniform sampler2D coat_map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D coat_normal : hint_normal, filter_linear_mipmap_anisotropic;

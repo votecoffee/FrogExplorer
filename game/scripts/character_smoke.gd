@@ -2636,24 +2636,28 @@ func check_retriever_face_seams(dog: FrogPilot.Wildlife.Retriever) -> void:
  var bones: PackedInt32Array = bind[Mesh.ARRAY_BONES]
  var weights: PackedFloat32Array = bind[Mesh.ARRAY_WEIGHTS]
  var copies := {}
- var closed := 0
+ var facial_pairs := 0
+ var coat_pairs := 0
  var moves_together := true
  for index in raw.size():
   # Leave aside points that were already coincident in the source scan.
   if raw[index].distance_squared_to(joined[index])<.000015*.000015:continue
-  if raw[index].y<=.50 or raw[index].z>=-.216:continue
+  if not dog.FaceSeams._coat_region(raw[index]):continue
   var point := joined[index]
   if not copies.has(point):
    copies[point] = index
    continue
   var other: int = copies[point]
   if raw[index].distance_squared_to(raw[other])<.00003*.00003:continue
-  closed += 1
+  if raw[index].y>.50 and raw[index].z<-.216:
+   facial_pairs += 1
+  else:
+   coat_pairs += 1
   moves_together = moves_together and bones.slice(index*8,index*8+8)==bones.slice(other*8,other*8+8)
   moves_together = moves_together and weights.slice(index*8,index*8+8)==weights.slice(other*8,other*8+8)
  source.free()
- check(closed>300 and moves_together,
-  "The retriever's repaired facial seams share bind positions and follow the same joints (%d pairs)"%closed)
+ check(facial_pairs>300 and coat_pairs>400 and moves_together,
+  "The retriever's repaired seams stay joined under skinning (%d face pairs, %d upper coat pairs)"%[facial_pairs,coat_pairs])
 
 func check_retriever_yawn(pilot: FrogPilot, dog: FrogPilot.Wildlife.Retriever) -> void:
  pilot.reset_position()
