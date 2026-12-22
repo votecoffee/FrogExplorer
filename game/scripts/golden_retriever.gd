@@ -344,7 +344,7 @@ func _build_coat() -> void:
   arrays[Mesh.ARRAY_BONES] = bones
   arrays[Mesh.ARRAY_WEIGHTS] = weights
   _feather_coat(arrays)
-  arrays[Mesh.ARRAY_CUSTOM0] = _remove_collar_ridge(arrays)
+  arrays[Mesh.ARRAY_CUSTOM0] = _restore_ruff(arrays)
   skinned_coat = ArrayMesh.new()
   var flags := (Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
   skinned_coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
@@ -372,34 +372,46 @@ static func _collar_band(point: Vector3) -> float:
   1.-smoothstep(-.245,-.221,point.z))*smoothstep(-.180,-.154,point.x)*(
   1.-smoothstep(.681,.709,point.y))*smoothstep(.446,.473,point.y)
 
-static func _remove_collar_ridge(arrays: Array) -> PackedFloat32Array:
+static func _restore_ruff(arrays: Array) -> PackedFloat32Array:
  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
  var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
  var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
  var patch := PackedFloat32Array()
- # Use one continuous transform across the scan's overlapping UV islands.
+ # Fit the old collar in bind space and keep its texture mask on the original scan.
  var axis := Vector3(-.536,1.,-1.403).normalized()
  var across := Vector3.RIGHT.slide(axis).normalized()
  var down := axis.cross(across)
  var center := Vector3(-.028,.6067,-.326)
- # Radius of the adjoining coat at 30-degree intervals around the neck.
  var coat_radius := [.118,.110,.106,.091,.092,.104,.114,.116,.114,.123,.130,.136]
  for index in vertices.size():
   var point := vertices[index]
-  var weight := _collar_band(point)
+  var collar := _collar_band(point)
   # A clean part of the source ruff supplies fur detail where the metal was.
   var uv := Vector2(.592+.34*point.x+.29*(point.z+.33),.466+.43*(point.y-.57)+.29*(point.z+.33))
-  patch.append_array([weight,uv.x,uv.y])
-  if weight<=0.:continue
-  var radial := (point-center).slide(axis)
-  var around := atan2(radial.dot(down),radial.dot(across))
-  var station := fposmod((around+PI)*coat_radius.size()/TAU,coat_radius.size())
-  var sample := floori(station)
-  var radius := lerpf(coat_radius[sample],coat_radius[(sample+1)%coat_radius.size()],station-sample)
-  var direction := radial.normalized()
-  var offset := clampf(radius-radial.length(),-.021,.021)
-  vertices[index] = point+direction*offset*.84*weight
-  var normal := normals[index].lerp(direction,.68*weight).normalized()
+  patch.append_array([collar,uv.x,uv.y])
+  # Ease the crease below the collar into the front of the chest. The
+  # parabolic cross-section rolls into the shoulders and fades before the legs.
+  var width := point.x+.031
+  var chest := .79*(1.-smoothstep(.019,.084,absf(point.y-.411)))*(
+   smoothstep(.285,.338,-point.z)*(1.-smoothstep(.079,.152,absf(width))))
+  if collar<=0. and chest<=0.:continue
+  var normal := normals[index]
+  if chest>0.:
+   var depth := -.392-.69*(point.y-.411)+1.91*width*width
+   point.z += clampf(depth-point.z,-.049,.045)*chest
+   var chest_normal := Vector3(3.82*width,-.69,-1.).normalized()
+   normal = normal.lerp(chest_normal,.72*chest).normalized()
+  if collar>0.:
+   var radial := (point-center).slide(axis)
+   var around := atan2(radial.dot(down),radial.dot(across))
+   var station := fposmod((around+PI)*coat_radius.size()/TAU,coat_radius.size())
+   var sample := floori(station)
+   var radius := lerpf(coat_radius[sample],coat_radius[(sample+1)%coat_radius.size()],station-sample)
+   var direction := radial.normalized()
+   var offset := clampf(radius-radial.length(),-.021,.021)
+   point += direction*offset*.84*collar
+   normal = normal.lerp(direction,.68*collar).normalized()
+  vertices[index] = point
   normals[index] = normal
   var t := index*4
   var tangent := Vector3(tangents[t],tangents[t+1],tangents[t+2]).slide(normal).normalized()
