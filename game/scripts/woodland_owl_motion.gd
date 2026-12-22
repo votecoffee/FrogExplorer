@@ -2,6 +2,9 @@ extends RefCounted
 ## Contact and facial landmarks measured in the original owl meshes.
 const BARN := "barn-owl"
 const SCREECH := "eastern-screech-owl"
+const CONCEAL_ACTION := "Wildlife_Conceal"
+const CONCEAL_TIME := 2.10
+const CONCEAL_SPEED := .16
 const FEED_TIME := 1.45
 const Gait := preload("res://scripts/woodland_canid_gait.gd")
 const Audio := preload("res://scripts/playable_grazer.gd")
@@ -47,6 +50,10 @@ var biting := false
 var feeding := 0.
 var prior_meal := -1.
 var was_flying := false
+var conceal := 0.
+var conceal_side := 1.
+var conceal_requested := false
+var conceal_armed := false
 
 
 func bind(mesh: MeshInstance3D, source: String, resident := false) -> void:
@@ -97,8 +104,14 @@ func footing() -> Vector3:
  return bind_pose*Vector3(0.,toe.y,toe.z)
 
 
+func player_conceal(wants: bool, settled: bool, remaining: float) -> float:
+ conceal_armed = wants and settled and (conceal_armed or not conceal_requested)
+ conceal_requested = wants
+ return smoothstep(0.,.44,remaining) if conceal_armed else 0.
+
+
 func sample(delta: float, distance: float, flight: bool, approach: float, meal: float,
-  look_age: float, call: float, wary: float, resident := false) -> void:
+  look_age: float, call: float, wary: float, resident := false, shelter := 0.) -> void:
  clock += delta
  var barn := species==BARN
  var scale := bind_pose.basis.x.length()
@@ -108,6 +121,12 @@ func sample(delta: float, distance: float, flight: bool, approach: float, meal: 
  phase = fposmod(phase+advance,1.)
  effort = move_toward(effort,smoothstep(.025,.55,speed) if not flight else 0.,delta*7.5)
  ground = move_toward(ground,float(not flight),delta*6.4)
+ if not barn:
+  var still := not flight and speed<CONCEAL_SPEED and ground>.92
+  var target := shelter if still and call<.1 else 0.
+  if conceal<.02 and target>0. and absf(wary)>.065:
+   conceal_side = signf(wary)
+  conceal = move_toward(conceal,target,delta*(4.5 if target>conceal else 6.5)) if still else 0.
  var landing := maxf(approach,1.-ground) if not flight else approach
  banked = move_toward(banked,float(flight)*(1.-approach),delta*7.5)
  var settled := was_flying and not flight
@@ -135,6 +154,12 @@ func sample(delta: float, distance: float, flight: bool, approach: float, meal: 
  torso = Vector4(pose.x*feeding,-pose.z*feeding+.018*effort*cos(TAU*phase),
   float(fit.neck_drop)*feeding,.0 if resident else float(fit.tail_lift)*ground)
  tufts = 0.0 if barn else (-.17-.77*absf(wary)+.28*maxf(left,right))*ground
+ if not barn:
+  head.y = lerpf(head.y,-.12*conceal_side+.11*wary,conceal)
+  head.z *= 1.-conceal
+  tufts = lerpf(tufts,.90,conceal)
+  var squint := smoothstep(.16,.79,conceal)
+  coat.set_shader_parameter(&"owl_conceal",Vector3(conceal,squint,.28*conceal_side*conceal))
  contact = 0 if settled else -1
  for side in 2:
   var offset := .5*side

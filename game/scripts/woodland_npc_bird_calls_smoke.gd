@@ -3,6 +3,7 @@ extends SceneTree
 const NPC := preload("res://animals/woodland_npc.tscn")
 const Calls := preload("res://scripts/woodland_bird_calls.gd")
 const Crane := preload("res://scripts/woodland_crane_motion.gd")
+const Owl := preload("res://scripts/woodland_owl_motion.gd")
 const Guide := preload("res://scripts/woodland_field_guide.gd")
 const MODELS := ["barn-owl","eastern-screech-owl","sandhill-crane","white-swan"]
 const CARDS := ["Barn owl","Barn swallow","Eastern screech owl","Red-tailed hawk","House sparrow",
@@ -59,13 +60,21 @@ func _test_owl(npc: Node3D) -> void:
  _near(npc)
  _advance(npc,4)
  _check(not npc.bird_voice.playing and npc.activity==&"alert" and npc.body.position==original
-  and is_zero_approx(float(npc.owl.head.w)) and absf(npc.owl.head.y)>.20
-  and (label!="eastern-screech-owl" or npc.owl.tufts<tufts-.20),
-  label+" falls quiet, turns toward the approach and lowers any feather tufts")
+  and is_zero_approx(float(npc.owl.head.w)),
+  label+" falls quiet and holds the perch when approached")
+ if label==Owl.SCREECH:
+  _advance(npc,15)
+  var shape: Vector3 = npc.coat.get_shader_parameter(&"owl_conceal")
+  _check(shape.x>.95 and shape.y>.95 and absf(shape.z)>.25 and npc.owl.tufts>tufts+.85
+   and npc.body.position==original and npc.owl.talons==[Vector3.ZERO,Vector3.ZERO] and not npc.bird_voice.playing,
+   "the screech owl holds a silent, narrow stance with raised feather tufts")
+ else:
+  _check(absf(npc.owl.head.y)>.20,"the barn owl turns its head toward the approach")
  npc.bird_voice.next_call = 0.0
  npc.bird_voice.cooldown = 0.0
  _advance(npc,96)
- _check(npc.activity==&"watching" and npc.bird_voice.playing,label+" resumes calling after the approach ends")
+ _check(npc.activity==&"watching" and npc.bird_voice.playing and is_zero_approx(npc.owl.conceal),
+  label+" resumes calling after the approach ends")
  npc.hide()
  _advance(npc,1)
  _check(not npc.bird_voice.playing,label+" falls quiet when hidden")

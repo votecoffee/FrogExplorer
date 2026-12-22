@@ -675,7 +675,12 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
      note = Catalog.Songs.note_accent(notes,sound_duration-left)
     var meal := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
     var look := 1.18-left if action=="Wildlife_Display" and left>0. else -1.
-    owl.sample(delta,speed*delta,flying,flight.w,meal,look,note,flight.x*.23*airborne)
+    var conceal := 0.
+    if source==Catalog.OwlMotion.SCREECH:
+     var limit := owl.bind_pose.basis.x.length()*Catalog.OwlMotion.CONCEAL_SPEED
+     var settled := mode=="LAND" and not jumping and speed<limit and owl.ground>.92
+     conceal = owl.player_conceal(action==Catalog.OwlMotion.CONCEAL_ACTION and left>0.,settled,left)
+    owl.sample(delta,speed*delta,flying,flight.w,meal,look,note,flight.x*.23*airborne,false,conceal)
     ground_y = lerpf(-owl.footing().y*root.scale.y,ground_y,airborne)
     pitch = 0.
     yaw = 0.

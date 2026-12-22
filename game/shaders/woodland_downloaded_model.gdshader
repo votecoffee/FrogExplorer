@@ -35,6 +35,7 @@ uniform vec4 owl_torso;
 uniform vec3 owl_left;
 uniform vec3 owl_right;
 uniform float owl_tufts;
+uniform vec3 owl_conceal;
 uniform bool crane_fit;
 uniform vec2 crane_display_wings;
 uniform vec4 crane_spine;
@@ -925,6 +926,14 @@ void vertex() {
    smoothstep(0.131,0.251,abs(rests.x));
   VERTEX.y += 0.143*owl_tufts*tuft-0.086*owl_head.w*cheek;
   VERTEX.x += sign(rests.x)*0.038*owl_tufts*tuft;
+  if (owl_kind==2 && owl_conceal.y>0.0) {
+   // Fold the surrounding face into a slit, preserving the source iris and feathers.
+   float eye_level = mix(0.478,0.485,step(0.0,rests.x));
+   vec2 eye = vec2((abs(rests.x)-0.145)/0.081,(rests.y-eye_level)/0.083);
+   float lids = (1.0-smoothstep(0.79,1.62,length(eye))) *
+    smoothstep(0.450,0.510,rests.z)*smoothstep(0.039,0.081,abs(rests.x));
+   VERTEX.y -= (0.89*(rests.y-eye_level)+0.013)*lids*owl_conceal.y;
+  }
   vec2 hinge = owl_face.xy;
   VERTEX.yz = rotated(VERTEX.yz-hinge,owl_head.x*mask)+hinge;
   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,hinge.y),owl_head.y*mask)+vec2(0.0,hinge.y);
@@ -948,6 +957,20 @@ void vertex() {
   NORMAL.xy = rotated(NORMAL.xy,owl_head.z*mask);
   TANGENT.xy = rotated(TANGENT.xy,owl_head.z*mask);
   BINORMAL.xy = rotated(BINORMAL.xy,owl_head.z*mask);
+  if (owl_kind==2 && owl_conceal.x>0.0) {
+   // Taper the feathered body above the feet. The talons stay on their contact points.
+   float posture = smoothstep(owl_ankle.x+0.074,-0.338,rests.y)*(1.0-legs)*owl_conceal.x;
+   float crown = smoothstep(0.060,0.49,rests.y);
+   VERTEX.x *= 1.0-posture*mix(0.30,0.13,crown);
+   VERTEX.z = mix(VERTEX.z,0.045+(VERTEX.z-0.045)*0.82,posture*(1.0-0.62*crown));
+   VERTEX.y += mix(0.087,0.179,crown)*posture;
+   float angle = owl_conceal.z*smoothstep(owl_ankle.x+0.075,-0.338,rests.y)*(1.0-legs);
+   vec2 pivot = vec2(0.0,0.045);
+   VERTEX.xz = rotated(VERTEX.xz-pivot,angle)+pivot;
+   NORMAL.xz = rotated(NORMAL.xz,angle);
+   TANGENT.xz = rotated(TANGENT.xz,angle);
+   BINORMAL.xz = rotated(BINORMAL.xz,angle);
+  }
  } else if (ground_bird_kind>0) {
   float side = sign(source_position.x);
   vec3 track = mix(ground_bird_left,ground_bird_right,step(0.0,side));

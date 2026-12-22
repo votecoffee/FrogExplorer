@@ -1084,7 +1084,8 @@ func _pose(delta: float) -> void:
     emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)
    if owl:
-    owl.sample(delta,0.,false,0.,-1.,-1.,bird_call_lift,alert_turn,true)
+    var conceal := float(species==OwlMotion.SCREECH and reaction_time>0. and body.is_visible_in_tree())
+    owl.sample(delta,0.,false,0.,-1.,-1.,bird_call_lift,alert_turn,true,conceal)
     bird_voice.global_position = visual.to_global(owl.mouth)
    elif kingfisher:
     Models.pose(visual,0.)

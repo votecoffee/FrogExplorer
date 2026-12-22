@@ -184,6 +184,8 @@ static func entries() -> Array:
    if id==MouseMotion.SOURCE:controls.feed_time = MouseMotion.FEED_TIME
    if FalconPerch.FITS.has(source):controls.feed_time = FalconPerch.FEED_TIME
    if OwlMotion.FITS.has(source):controls.feed_time = OwlMotion.FEED_TIME
+   if source==OwlMotion.SCREECH:
+    controls.gestures.append([OwlMotion.CONCEAL_ACTION,OwlMotion.CONCEAL_TIME,"Camouflage stance"])
    if Models.GroundBirdMotion.FITS.has(source):controls.feed_time = .92
    if source==Models.GroundBirdMotion.ROBIN:controls.feed_time = Models.GroundBirdMotion.ROBIN_FEED_TIME
    if source==Models.GroundBirdMotion.JAY:controls.feed_time = Models.GroundBirdMotion.JayCache.TIME

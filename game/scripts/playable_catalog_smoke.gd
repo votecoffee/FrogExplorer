@@ -108,6 +108,7 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.owl:
   var owl := avatar.imported.owl
   result.append_array([owl.head,owl.torso,owl.talons.duplicate(),owl.tufts])
+  if owl.species==Wildlife.Catalog.OwlMotion.SCREECH:result.append(owl.conceal)
  if avatar.imported and avatar.imported.crane:
   var crane := avatar.imported.crane
   result.append_array([crane.spine,crane.head,crane.legs.duplicate(),crane.toes,crane.bow_pose])
@@ -286,6 +287,12 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   expect(pilot.action_name==Preen.ACTION and is_equal_approx(pilot.action_timer,Preen.TIME),
    "Eastern bluebird alternates Cock head and Preen shoulder from the gesture input")
   check_bluebird_preen(a)
+ if a.imported and a.imported.owl and a.imported.owl.species==Wildlife.Catalog.OwlMotion.SCREECH:
+  action(pilot,KEY_G,JOY_BUTTON_B)
+  const OwlMotion := Wildlife.Catalog.OwlMotion
+  expect(pilot.action_name==OwlMotion.CONCEAL_ACTION and is_equal_approx(pilot.action_timer,OwlMotion.CONCEAL_TIME),
+   "Eastern screech owl alternates Turn head and Camouflage stance from the gesture input")
+  check_screech_owl_conceal(a)
  if entry.id==&"Chipmunk":
   var nods := PackedFloat32Array()
   var duration := Wildlife.PlayerRodent.CALL_DURATION
@@ -1805,6 +1812,29 @@ func check_soil_pose(avatar: Wildlife) -> void:
  for tick in 45:
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(is_zero_approx(soil.retract) and is_zero_approx(soil.effort),"Soil crawler returns to its settled pose")
+
+
+func check_screech_owl_conceal(avatar: Wildlife) -> void:
+ const OwlMotion := Wildlife.Catalog.OwlMotion
+ var owl := avatar.imported.owl
+ var resting_tufts := owl.tufts
+ var foot := owl.toe_point(0)
+ for tick in 34:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,OwlMotion.CONCEAL_ACTION,OwlMotion.CONCEAL_TIME-.016*tick)
+ var shape: Vector3 = owl.coat.get_shader_parameter(&"owl_conceal")
+ expect(shape.x>.95 and shape.y>.95 and absf(shape.z)>.25 and owl.tufts>resting_tufts+.85
+  and owl.toe_point(0).is_equal_approx(foot) and owl.contact<0,
+  "Eastern screech owl narrows its eyes and raises its feather tufts above a planted stance")
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,OwlMotion.CONCEAL_ACTION,1.52)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,OwlMotion.CONCEAL_ACTION,1.45)
+ expect(is_zero_approx(owl.conceal),"walking interrupts the camouflage stance")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ for tick in 32:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,OwlMotion.CONCEAL_ACTION,OwlMotion.CONCEAL_TIME-.016*tick)
+ avatar.animate(.016,Vector3.ZERO,"FLY",true,OwlMotion.CONCEAL_ACTION,1.55)
+ expect(is_zero_approx(owl.conceal),"takeoff immediately clears the camouflage stance")
+ for tick in 24:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
 
 
 func check_owl_pose(avatar: Wildlife, name: String) -> void:
