@@ -1131,6 +1131,15 @@ func _process(delta: float) -> void:
   var side_step: bool = animal.kind=="bird" and not animal.spacing.is_zero_approx()
   if side_step:
    point = home+_stay_in_water(home,offset+animal.spacing,response.bed_limit)
+  if animal.kind=="bird" and not animal.goose and delta>0.0:
+   var pace := WaterfowlFeeding.mallard_swim_pace(animal.feeding)
+   var current := Vector2(node.position.x,node.position.z)
+   # A deferred retreat may lead the duck's position while it lifts its bill.
+   # Limit the catch-up so the first upright stroke stays continuous.
+   point = current.move_toward(point,delta*2.55*pace)
+   if pace<1.0:
+    var forward := -node.basis.z
+    heading = Vector2(forward.x,forward.z)
   if delta>0.0 and (alert>.02 or not retreat.is_zero_approx() or side_step):
    var displacement := point-Vector2(node.position.x,node.position.z)
    if displacement.length_squared()>.000001:

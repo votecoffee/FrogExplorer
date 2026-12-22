@@ -130,9 +130,17 @@ func advance(delta: float, wet: bool, disturbed: bool, vocal: bool, reachable: b
  drive = smoothstep(0.0,beat.x,local)*(1.0-smoothstep(beat.y,beat.z,local))
 
 
-func pace() -> float:
+func pace(startled := false) -> float:
+ if profile.activity==&"upending":return mallard_swim_pace(drive)
+ if startled:return 1.0
  if grooming():return 1.0-.94*preening.weight
  return lerpf(1.0,.12,drive)
+
+
+static func mallard_swim_pace(dip: float) -> float:
+ # Pause the swim before the tail rises, and wait for the bill to come
+ # back up before translating again, including when the dip is interrupted.
+ return 1.0-smoothstep(.035,.18,dip)
 
 
 func active() -> bool:

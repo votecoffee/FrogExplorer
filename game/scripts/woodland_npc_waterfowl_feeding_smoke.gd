@@ -50,6 +50,8 @@ func _forage(bird: Node3D) -> void:
  var contacts := 0
  var depth := 0.0
  var stable := true
+ var dipped_steps := 0
+ var dipped_travel := 0.0
  var peak_speed := INF
  var normal_speed: float = bird.profile.speed
  action.next_bout = 0.0
@@ -60,6 +62,9 @@ func _forage(bird: Node3D) -> void:
   depth = maxf(depth,SURFACE-bill.y)
   if action.drive>.95:
    peak_speed = minf(peak_speed,bird.body.global_position.distance_to(before)/STEP)
+  if action.drive>.20:
+   dipped_steps += 1
+   dipped_travel += (bird.body.global_position-before).slide(Vector3.UP).length()
   if action.ripple.visible and action.ripple.age<STEP*1.05:
    contacts += 1
    var marked := Vector2(action.ripple.global_position.x,action.ripple.global_position.z)
@@ -71,6 +76,9 @@ func _forage(bird: Node3D) -> void:
  _check(depth>low and depth<high and peak_speed<normal_speed*.27,label+" slows and grazes at its species-specific depth")
  _check(bird.activity==&"swimming" and is_zero_approx(action.drive) and not action.ripple.visible,
   label+" recovers its swimming pose and the contact ring fades")
+ if label==Feeding.MallardPreening.SOURCE:
+  _check(dipped_steps>12 and dipped_travel<.001 and bird.visual.global_basis.y.normalized().dot(Vector3.UP)>.995,
+   "the mallard pauses for the feeding dip and resumes swimming upright")
  action.next_bout = 0.0
  for tick in 90:
   _advance(bird,1)
@@ -246,6 +254,46 @@ func _fallback_goose_warning(stage: Node3D) -> void:
  lake.free()
 
 
+func _lake_mallard_pause(stage: Node3D) -> void:
+ var lake := Lake.new()
+ lake.ground_at = func(_x: float,_z: float) -> float:return -.9
+ lake.shoreline_at = func(angle: float) -> Vector2:return Vector2.from_angle(angle)*13.
+ stage.add_child(lake)
+ lake.set_process(false)
+ var bird := lake.animals[0]
+ var node: Node3D = bird.node
+ bird.next_feed = lake.elapsed
+ lake._process(STEP)
+ _check(not bird.foraging.is_empty(),"a lake mallard starts a feeding trip")
+ if bird.foraging.is_empty():
+  lake.free()
+  return
+ lake.elapsed = bird.foraging.started+bird.foraging.travel+.60
+ for tick in 22:lake._process(STEP)
+ var at := node.global_position
+ lake.track_frogs(PackedVector3Array([at+node.global_basis.x*.32]))
+ var paused := 0
+ var travel_during_dip := 0.0
+ var turned_during_dip := 0.0
+ var largest_step := 0.0
+ for tick in 30:
+  var before := node.global_position
+  var yaw := node.rotation.y
+  var was_dipped: bool = bird.feeding>.20
+  lake._process(STEP)
+  var step := (node.global_position-before).slide(Vector3.UP).length()
+  largest_step = maxf(largest_step,step)
+  if was_dipped:
+   paused += 1
+   travel_during_dip += step
+   turned_during_dip += absf(angle_difference(yaw,node.rotation.y))
+ _check(paused>3 and travel_during_dip<.002 and turned_during_dip<.015,
+  "an interrupted lake mallard lifts its bill before swimming or turning away")
+ _check(bird.feeding<.04 and largest_step<.05 and (node.global_position-at).slide(Vector3.UP).length()>.16,
+  "the lake mallard swims away continuously once it is upright (%.3f m largest step)"%largest_step)
+ lake.free()
+
+
 func _lake_goose_warning(stage: Node3D) -> void:
  var lake := Lake.new()
  lake.ground_at = func(_x: float,_z: float) -> float:return -1.1
@@ -278,6 +326,7 @@ func _run() -> void:
  var stage := Node3D.new()
  root.add_child(stage)
  _lake_fallback(stage)
+ _lake_mallard_pause(stage)
  _fallback_goose_warning(stage)
  _lake_goose_warning(stage)
  for source: String in Feeding.PROFILES:

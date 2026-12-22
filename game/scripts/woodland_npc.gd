@@ -503,8 +503,8 @@ func _route(delta: float) -> void:
   speed *= soil.worm_pace()
  if is_instance_valid(fish):
   speed *= fish.pace()
- if is_instance_valid(waterfowl) and reaction_time<=0.0:
-  speed *= waterfowl.pace()
+ if is_instance_valid(waterfowl):
+  speed *= waterfowl.pace(reaction_time>0.0)
  var escape_hop := profile.has("hop_speed") and reaction_time>0.0
  if beetle:escape_hop = escape_hop and seconds>=next_beetle_escape
  if ground_bird and species in [Models.GroundBirdMotion.CROW,Models.GroundBirdMotion.ROBIN]:
@@ -534,7 +534,8 @@ func _route(delta: float) -> void:
   _pause(aquatic,true)
   return
  _seat(contact)
- _face(Vector3(remaining.x,0,remaining.y),delta,contact.normal)
+ if speed>0.0:
+  _face(Vector3(remaining.x,0,remaining.y),delta,contact.normal)
  activity = &"retreating" if reaction_time>0.0 else (&"swimming" if aquatic else (&"wading" if behavior==Behavior.WADE else &"walking"))
  if feline and activity==&"walking" and feline.crouch>.62:activity = &"stalking"
 
