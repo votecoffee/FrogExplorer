@@ -51,6 +51,7 @@ const PLANT_NAMES := {
  &"KalmsLobelia":"Kalm's lobelia", &"SmallWhiteLadysSlipper":"Small white lady's slipper",
  &"FenGrassOfParnassus":"Fen grass-of-Parnassus",
  &"SpottedJoePyeWeed":"Spotted Joe-Pye weed",
+ &"CommonButtonbush":"Common buttonbush",
  &"CrawesSedge":"Crawe's sedge",
  &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
  &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",

@@ -123,6 +123,11 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector2(26.0,-35.99)]:
   _plant_plot([&"woodland_marsh",Plants.SPOTTED_JOE_PYE,center,
    Vector2(.86,.64),Medium.BANK,Vector2(.045,.32),5],layout)
+ # Buttonbush roots in shallow shelves in the lee of the barrier.
+ for bed: Vector4 in [Vector4(128.75,7.05,.78,1.6),Vector4(139.20,24.08,1.50,.82),
+  Vector4(153.80,24.58,1.76,.73),Vector4(174.02,19.91,1.44,1.03)]:
+  _plant_plot([&"ontario_barrier_bay",Plants.BUTTONBUSH,Vector2(bed.x,bed.y),
+   Vector2(bed.z,bed.w),Medium.WATER,Vector2(.035,.176),3],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -312,6 +317,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .275
  elif species==Plants.SPOTTED_JOE_PYE:
   separation = .51
+ elif species==Plants.BUTTONBUSH:
+  separation = 1.03
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -344,6 +351,9 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
     continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
+  if species==Plants.BUTTONBUSH and (support.basis.y.y<.89 or Landforms.inlet_distance(point)<7.0
+   or Trails.connector_distance(point)<1.50):
+   continue
   var planting_origin := support.origin
   if species==Plants.CELERY or floating_depth>0.0:
    planting_origin.y = habitats.water_at.call(point)

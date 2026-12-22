@@ -3143,6 +3143,44 @@ func _spotted_joe_pye(map: WoodlandWorld) -> void:
   and instanced==int(planted.get(&"pond_meadow",0))+int(planted.get(&"woodland_marsh",0)),
   "Spotted Joe-Pye weed follows damp swale and bank terrain and has discoverable spotted, flowering, and fruiting forms")
 
+func _buttonbush(map: WoodlandWorld) -> void:
+ const Buttonbush = preload("res://scripts/woodland_buttonbush.gd")
+ const Population = WoodlandWorld.HabitatPopulation
+ var population := map.habitat_population
+ var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds/ontario_barrier_bay")
+ var rooted := true
+ var count := 0
+ var beds := 0
+ for bed in population.plant_beds:
+  if bed.species!=Plants.BUTTONBUSH:
+   continue
+  beds += 1
+  count += bed.plants.size()
+  for pose: Transform3D in bed.plants:
+   var at := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(at,&"ontario_barrier_bay",Population.Medium.WATER,Vector2(.035,.176))
+   rooted = rooted and absf(soil.origin.y-pose.origin.y)<.018 and Landforms.inlet_distance(at)>=7.0
+   rooted = rooted and Trails.connector_distance(at)>=1.50
+ var subjects: Array = map.field_guide.fixed_by_species.get("Common buttonbush",[])
+ var rendered := 0
+ var anatomy := true
+ for variant in 3:
+  var label := String(Plants.BUTTONBUSH) if variant==0 else "%s_%d"%[Plants.BUTTONBUSH,variant+1]
+  var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   anatomy = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var uv: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  anatomy = anatomy and uv.has(Vector2(.5,Buttonbush.FLOWER_UV))==(variant<2)
+  anatomy = anatomy and uv.has(Vector2(.5,Buttonbush.FRUIT_UV))==(variant==2)
+  anatomy = anatomy and mesh.get_aabb().size.y>1.15 and mesh.get_aabb().size.x>.74
+  anatomy = anatomy and stand.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+  anatomy = anatomy and (stand.layers & WoodlandWorld.WoodlandExpansion.LAKE_REFLECTION_SOURCES)!=0
+  rendered += stand.multimesh.instance_count
+ _check(rooted and anatomy and beds==4 and count>=9 and count==rendered and count==subjects.size(),
+  "Buttonbush roots in shallow sheltered water and shows distinct flower and fruit globes (%d shrubs)" % count)
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -4722,6 +4760,7 @@ func _run() -> void:
  await process_frame
  _habitat_population(game.woodland)
  _spotted_joe_pye(game.woodland)
+ _buttonbush(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame

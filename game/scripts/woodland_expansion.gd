@@ -2771,7 +2771,10 @@ func add_habitat_plant_beds(layout: Dictionary) -> Dictionary:
    if species==Plants.CELERY:
     material = celery
    for batch in Plants.planting_batches(species,layout[region][species],material):
-    _batch(group,batch.label,batch.mesh,batch.poses,species)
+    var stand := _batch(group,batch.label,batch.mesh,batch.poses,species)
+    if species==Plants.BUTTONBUSH:
+     stand.layers |= LAKE_REFLECTION_SOURCES
+     stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     if forage:
      for pose: Transform3D in batch.poses:
       for anchor: Vector3 in batch.mesh.get_meta("nectar",PackedVector3Array()):

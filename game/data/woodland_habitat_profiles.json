@@ -143,10 +143,10 @@
   "ontario_barrier_bay": {
     "description": "A narrow inlet links this sheltered basin to Lake Ontario. Emergent plants occupy the margins and underwater beds leave room for schools of fish.",
     "reference": "Sodus Bay, a protected Lake Ontario embayment behind a barrier beach.",
-    "plants": "Giant bur-reed, tussock sedge, common waterweed, wild celery and coontail.",
+    "plants": "Common buttonbush, giant bur-reed, tussock sedge, common waterweed, wild celery and coontail.",
     "animals": "Mallards on shallow shelves, muskrats along the margin and yellow perch in deeper water.",
     "insects": "Water striders on sheltered water.",
-    "tip": "Look below the surface beyond the bur-reed for the perch school."
+    "tip": "Look for round buttonbush flowers in the shallows and yellow perch in deeper water beyond the bur-reed."
   },
   "lake_ontario_shore": {
     "description": "Long fetch brings waves to the exposed coast. Rocks offer resting places, and birds feed on both sides of the boundary between shallows and offshore water.",

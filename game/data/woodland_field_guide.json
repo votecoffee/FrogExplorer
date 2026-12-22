@@ -1574,6 +1574,72 @@
         }
       ]
     },
+    "Common buttonbush": {
+      "scientific_name": "Cephalanthus occidentalis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "common-buttonbush-flower.jpg",
+          "text": "A white flower globe with long styles radiating between the tiny tubular florets.",
+          "credit": "Rufino Osorio",
+          "license": "CC BY-SA 2.5 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Cephalanthus_occidentalis.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "common-buttonbush-leaves.jpg",
+          "text": "Glossy, smooth-edged leaves around round buds and open flowers.",
+          "credit": "Sten Porse",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Cephalanthus-occidentalis-flowers.JPG",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "common-buttonbush-fruit.jpg",
+          "text": "The flower globe matures into a firm brown ball made of many small fruits.",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Buttonbush_(Cephalanthus_occidentalis)_-_MacGregor_Point_Provincial_Park_05.jpg",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "common-buttonbush-seeds.jpg",
+          "text": "Individual seed-bearing nutlets beside a millimeter scale.",
+          "credit": "Steve Hurst / USDA Agricultural Research Service",
+          "license": "Public domain · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Cephalanthusoccidentalis.jpg",
+          "detail": "seed"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for this native shrub along freshwater shores, in swamps, and in backwaters where its roots can stand in shallow water. In Woodland, look along the inner margins of Barrier Bay."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Several woody stems usually rise from the base. The glossy, smooth-edged leaves are paired or grouped in threes. Summer flower heads are round, with many narrow cream-colored tubes and styles sticking out."
+        },
+        {
+          "type": "text",
+          "title": "Fruit and seeds",
+          "text": "The flower heads turn into firm, round fruit clusters. Look for the individual nutlets that make up each brown button."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Common buttonbush",
+          "url": "https://gobotany.nativeplanttrust.org/species/cephalanthus/occidentalis/"
+        },
+        {
+          "type": "link",
+          "title": "USDA Forest Service · Common buttonbush",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/cepocc"
+        }
+      ]
+    },
     "Common duckweed": {
       "scientific_name": "Lemna minor",
       "content": [
