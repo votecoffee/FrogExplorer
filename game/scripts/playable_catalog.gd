@@ -56,7 +56,7 @@ const FLIERS := {
  "blue-jay":[.96,"Jay call","Cache an acorn","Cock head",5.9],
  "eastern-bluebird":[.92,"Warble","Peck","Cock head",7.6],
  "house-sparrow":[.97,"Chirp","Peck","Cock head",9.4],
- "red-cardinal":[.96,"Whistle","Crack seed","Cock head",7.3],
+ Models.GroundBirdMotion.CARDINAL:[.96,"Whistle","Crack seed","Raise crest and chip",7.3],
  "pileated-woodpecker":[.91,"Drum","Drive bill","Listen",5.8],
  "red-headed-woodpecker":[.88,"Drum","Drive bill","Listen",7.1],
  "sandhill-crane":[1.29,"Rattle","Probe","Wing bow",2.2],
@@ -155,6 +155,7 @@ static func entries() -> Array:
    if id==Models.ForagerMotion.Quills.SOURCE:controls.gestures[0][1] = Models.ForagerMotion.Quills.TIME
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
    if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
+   if id==Models.GroundBirdMotion.CARDINAL:controls.gestures[0][1] = Models.GroundBirdMotion.CardinalDisplay.TIME
    if id==CraneMotion.SOURCE:controls.gestures[0][1] = CraneMotion.BOW_TIME
    if id==InsectFlight.MOTH:controls.feed_time = InsectFlight.LUNA_WARM_TIME
    if id==InsectFlight.CECROPIA:controls.feed_time = InsectFlight.CecropiaMotion.WARM_TIME

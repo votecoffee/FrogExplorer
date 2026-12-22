@@ -954,7 +954,25 @@ void vertex() {
   float crown = smoothstep(ground_bird_crest.z,ground_bird_crest.w,source_position.y)*
    (1.0-smoothstep(ground_bird_crest.y,ground_bird_crest.y+0.22,source_position.z));
   float crest_lift = ground_bird_action.y*crown;
-  VERTEX.yz = rotated(VERTEX.yz-ground_bird_crest.xy,crest_lift)+ground_bird_crest.xy;
+  if (ground_bird_kind == 3) {
+   // Raise the original feather tips or lay them back against the crown.
+   // The forehead and cheek retain their source silhouette.
+   float tuft = smoothstep(ground_bird_crest.z,ground_bird_crest.w,source_position.y)*
+    (1.0-smoothstep(0.525,0.647,source_position.z))*
+    (1.0-smoothstep(0.043,0.120,abs(source_position.x)));
+   float raised = clamp(ground_bird_action.y,0.0,1.0);
+   float fold = tuft*(1.0-raised);
+   float length_above_root = max(0.0,source_position.y-ground_bird_crest.x);
+   float lift = 0.10*raised*tuft;
+   VERTEX.x *= 1.0-0.12*fold;
+   VERTEX.yz = rotated(VERTEX.yz-ground_bird_crest.xy,lift)+ground_bird_crest.xy;
+   float flat_top = ground_bird_crest.x+0.046+0.185*length_above_root;
+   VERTEX.y = mix(VERTEX.y,min(VERTEX.y,flat_top),fold);
+   VERTEX.z -= (0.59*length_above_root+0.018)*fold;
+   crest_lift = lift-0.62*fold;
+  } else {
+   VERTEX.yz = rotated(VERTEX.yz-ground_bird_crest.xy,crest_lift)+ground_bird_crest.xy;
+  }
   float mandible = (1.0-smoothstep(ground_bird_bill.x,ground_bird_bill.y,source_position.y))*
    smoothstep(ground_bird_bill.z,ground_bird_bill.w-0.09,source_position.z);
   float open = ground_bird_action.x*mandible;

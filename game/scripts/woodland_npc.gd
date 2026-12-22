@@ -1056,7 +1056,7 @@ func _pose(delta: float) -> void:
      ground_bird_meal = fposmod(maxf(0.,ground_bird_meal)+delta,1.18) if feeding else -1.
     var scanning := .50 if robin and activity==&"resting" and not feeding else 0.
     ground_bird.sample(delta,travel_step,false,leap_duration>0.0,hop_phase,ground_bird_meal,scanning,call_lift,alert_turn,
-     false,quail_dust_age)
+     false,quail_dust_age,-1.,reaction_time>0.)
     if robin and feeding:activity = &"feeding"
     emitter.global_position = visual.to_global(ground_bird.bill)
    Models.pose(visual,head)

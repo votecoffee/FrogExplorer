@@ -2,7 +2,8 @@ extends RefCounted
 ## Joint and ground contact positions measured in the original bird meshes.
 const CROW := "black-crow"
 const JAY := "blue-jay"
-const CARDINAL := "red-cardinal"
+const CardinalDisplay := preload("res://scripts/woodland_cardinal_display.gd")
+const CARDINAL := CardinalDisplay.SOURCE
 const BLUEBIRD := "eastern-bluebird"
 const SPARROW := "house-sparrow"
 const QUAIL := "quail"
@@ -36,7 +37,7 @@ const FITS := {
   "kind":3,"sole":Vector3(.148,-.628,.320),"ankle":Vector2(-.509,.245),
   "knee":Vector2(-.420,.139),"hip":Vector2(-.414,.149),
   "neck":Vector4(.349,.465,.117,.454),"bill":Vector4(.465,.490,.682,.849),
-  "tip":Vector3(0.,.468,.846),"crest":Vector4(.68,.396,.688,.926),
+  "tip":Vector3(0.,.468,.846),"crest":CardinalDisplay.CREST,
   "tail":Vector2(-.394,-.345),"stride":Vector2(.77,1.07),"tone":1.35,
   "hop_height":.168,"cadence":5.05,"nod":.34,"lean":1.005,"tail_rest":.60,
  },
@@ -105,6 +106,7 @@ var crest := 0.
 var gape := 0.
 var jay_cache: JayCache
 var quail_dust: QuailDust
+var cardinal_display: CardinalDisplay
 
 
 func bind(model: MeshInstance3D, id: String) -> void:
@@ -173,6 +175,9 @@ func bind(model: MeshInstance3D, id: String) -> void:
    food_ground = Vector3(peak.x,sole.y+.019,peak.z)
   food.hide()
  if source==ROBIN:_mount_robin_worm()
+ if source==CARDINAL:
+  cardinal_display = CardinalDisplay.new()
+  cardinal_display.bind(model)
  if source==QUAIL:
   quail_dust = QuailDust.new()
   quail_dust.bind(model,fit.sole,leaf)
@@ -189,10 +194,14 @@ func footing() -> Vector3:
 
 
 func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_phase: float,
-  meal_age: float, display: float, cue: float, wary := 0., simulated := false, dust_age := -1.) -> void:
+  meal_age: float, display: float, cue: float, wary := 0., simulated := false, dust_age := -1.,
+  cardinal_age := -1., disturbed := false) -> void:
  clock += delta
  var jay := source==JAY
  var cardinal := source==CARDINAL
+ if cardinal:
+  cardinal_display.sample(delta,cardinal_age,disturbed,flight,cue)
+  cue = maxf(cue,cardinal_display.note)
  var bluebird := source==BLUEBIRD
  var sparrow := source==SPARROW
  var quail := source==QUAIL
@@ -273,13 +282,16 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  var nod := float(fit.get("nod",.295))*peck-.182*cue-.44*air+resting_head+.14*glance-.105*swallow
  if caching:nod = .295*peck
  var turn := gaze*(1.-peck)-.15*glance
+ if cardinal:
+  turn += cardinal_display.glance
+  nod += cardinal_display.nod
  if caching:
   var focus := smoothstep(0.,.08,meal_age)*(1.-smoothstep(1.63,JayCache.TIME,meal_age))
   turn = lerpf(turn,cache_pose.y,focus)
  head = Vector4(nod,bob-.03*cue,turn,lean)
  var alert := maxf(display,maxf(.91*absf(wary),.84*cue))
  if caching:alert = maxf(alert,.38*(1.-peck)*smoothstep(.40,.54,meal_age)*(1.-smoothstep(.69,.83,meal_age)))
- crest = lerpf(-.42,.28,alert) if jay else (lerpf(-.18,.31,alert) if cardinal else 0.)
+ crest = lerpf(-.42,.28,alert) if jay else (cardinal_display.height if cardinal else 0.)
  gape = cue*(.255 if jay else .29)+peck*.085-.19*float(jay)*(1.-cue)
  if caching:gape = -.19+cache_pose.z
  if cardinal:gape += .18*crack+.13*peck
@@ -303,6 +315,7 @@ func sample(delta: float, distance: float, flight: bool, real_hop: bool, hop_pha
  var drop := peck*float(fit.get("head_drop",0.))
  coat.set_shader_parameter(&"ground_bird_action",Vector4(gape,crest,tail,drop))
  bill = _bill_at(head,drop)
+ if cardinal:cardinal_display.sound_from(bill)
  if source==ROBIN:
   _pose_robin_worm(meal_age,feeding and still>.74 and air<.08)
  elif jay_cache:

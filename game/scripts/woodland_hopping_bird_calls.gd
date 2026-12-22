@@ -63,14 +63,23 @@ var rng := RandomNumberGenerator.new()
 
 func configure(source: String, seed_value: int) -> void:
  profile = PROFILES[source]
- if not streams.has(source):
-  streams[source] = [_make_stream(source,"contact"),_make_stream(source,"alarm")]
- contact_stream = streams[source][0]
- alarm_stream = streams[source][1]
+ var pair := _sound_pair(source)
+ contact_stream = pair[0]
+ alarm_stream = pair[1]
  rng.seed = seed_value
  next_contact = rng.randf_range(9.0,23.0)
  max_distance = profile.reach
  unit_size = 1.6
+
+
+static func alarm_audio(source: String) -> AudioStreamWAV:
+ return _sound_pair(source)[1]
+
+
+static func _sound_pair(source: String) -> Array:
+ if not streams.has(source):
+  streams[source] = [_make_stream(source,"contact"),_make_stream(source,"alarm")]
+ return streams[source]
 
 
 static func _make_stream(source: String, kind: String) -> AudioStreamWAV:

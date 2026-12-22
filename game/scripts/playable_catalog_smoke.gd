@@ -495,10 +495,43 @@ func check_ground_bird_pose(avatar: Wildlife, name: String) -> void:
    and gait.gape>.16 and gait.seed_voice.playing,name+" lifts the seed and makes an audible crack at the bill")
   avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Feed",.19)
   expect(not gait.food.visible,name+" swallows the seed")
+  check_cardinal_display(avatar)
  for tick in 28:
   avatar.animate(.016,Vector3.FORWARD,"FLY",true,"",0.,Vector4(.26,-.08,.74,0.))
  expect(gait.air>.97 and gait.left.x<-.17 and gait.left.y>.25 and gait.contact<0,
   name+" folds both claws under the body for flight")
+
+
+func check_cardinal_display(avatar: Wildlife) -> void:
+ var bird := avatar.imported.ground_bird
+ var display := bird.cardinal_display
+ var duration := bird.CardinalDisplay.TIME
+ var relaxed := display.tip_at()
+ var first := false
+ var second := false
+ var gap := false
+ var planted := true
+ var emitting := false
+ var peak_y := relaxed.x
+ for frame in 39:
+  var time := float(frame)*.016
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-time)
+  peak_y = maxf(peak_y,display.tip_at().x)
+  planted = planted and bird.left.is_zero_approx() and bird.right.is_zero_approx()
+  if display.note>.65:
+   if time<.34:first = bird.gape>.18 and display.height>.97
+   else:second = bird.gape>.18 and display.height>.97
+   emitting = emitting or (is_instance_valid(display.voice) and display.voice.playing
+    and display.voice.position.distance_to(bird.bill)<.001)
+  if time>.32 and time<.388:gap = gap or (bird.gape<.025 and display.height>.98)
+ expect(peak_y-relaxed.x>.13 and relaxed.y<.36 and planted and first and second and gap and emitting,
+  "the cardinal lifts its crest before both chips and keeps the bill still between notes")
+ avatar.animate(.016,Vector3.ZERO,"FLY",true,"Wildlife_Display",.59)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",.57)
+ expect(display.age<0. and is_instance_valid(display.voice) and not display.voice.playing,
+  "takeoff clears the cardinal's warning gesture")
+ for tick in 27:avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ expect(display.tip_at().distance_to(relaxed)<.008,"the cardinal lays the source crest back against its crown")
 
 
 func check_woodpecker_pose(avatar: Wildlife, name: String) -> void:

@@ -125,6 +125,9 @@ their original models. Both land on paired claws and open their bills with
 each call. **Y / F** lets the cardinal pick up a sunflower seed and crack
 it twice before swallowing. The bluebird scans the ground and makes a
 quick, shallow strike for an insect.
+On land, **B / G** raises the cardinal's crest and gives two alarm chips.
+Resident cardinals lift their crests when disturbed and gradually lay
+them back against the crown as they settle.
 See [Cornell Lab on cardinal diet](https://www.allaboutbirds.org/guide/Northern_Cardinal/lifehistory)
 and [bluebird foraging](https://www.allaboutbirds.org/guide/Eastern_Bluebird/id/).
 

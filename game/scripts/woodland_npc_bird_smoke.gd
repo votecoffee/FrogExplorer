@@ -100,6 +100,34 @@ func _check_quail_dust(npc: Node3D) -> void:
   and not bath.puffs[1].emitting,"the resident quail abandons the dust bath when approached")
 
 
+func _check_cardinal_crest(npc: Node3D) -> void:
+ var display = npc.ground_bird.cardinal_display
+ var voice: Calls = npc.hopping_bird_voice
+ voice.next_contact = INF
+ npc.rest = 1.8
+ for tick in 14:npc._physics_process(.025)
+ var relaxed: Vector2 = display.tip_at()
+ var near: Vector3 = npc.body.to_global(Vector3(0.,0.,-.20))
+ npc.notice(near)
+ var alarmed := _wait_for_alarm(npc)
+ var peak := 0.
+ var closed := false
+ for tick in 27:
+  npc._physics_process(.025)
+  var tip: Vector2 = display.tip_at()
+  peak = maxf(peak,tip.x)
+  if voice.mode==Calls.Mode.QUIET:closed = closed or (display.height>.94 and npc.ground_bird.gape<.04)
+ _check(alarmed and peak>relaxed.x+.13 and closed and display.voice==null,
+  "a frontal disturbance raises the resident cardinal crest through the alarm and the pause after it")
+ npc.reaction_time = 0.
+ npc.rest = 1.0
+ for tick in 3:npc._physics_process(.025)
+ var returning: float = display.height
+ for tick in 21:npc._physics_process(.025)
+ _check(returning>.40 and returning<.90 and display.tip_at().distance_to(relaxed)<.01,
+  "the resident cardinal settles its crest gradually when the approach clears")
+
+
 func _check_ground_bird(npc: Node3D) -> void:
  var bird: RefCounted = npc.ground_bird
  var hops: bool = bird.hops_on_ground()
@@ -256,6 +284,7 @@ func _run() -> void:
    _check_behavior(npc)
   if npc.ground_bird:
    _check_ground_bird(_create(stage,source))
+   if npc.ground_bird.cardinal_display:_check_cardinal_crest(_create(stage,source))
  var quail := _create(stage,"quail")
  if is_instance_valid(quail.visual):
   _check_ground_bird(quail)
