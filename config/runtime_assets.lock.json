@@ -317,8 +317,8 @@
     },
     {
       "path": "assets/frogs/red_eye_original.glb",
-      "size": 16669004,
-      "sha256": "6159092c9b3d80ea2ae1309e09a807e817912177378e9e27fa1f786a5daa94b8"
+      "size": 16669000,
+      "sha256": "ac1fd5aa1c32c3a19a4c174a87efa26555be3f484c44b6e5c34d707760f122e0"
     },
     {
       "path": "assets/frogs/toad.glb",

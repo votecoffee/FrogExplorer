@@ -451,6 +451,21 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `23f1f0d5`.
 python scripts/frogs/refine_red_eye_face_shape.py INPUT_GLB OUTPUT_GLB
 ```
 
+The next pass raises a shallow rim around each nostril and curves the
+lip up into the cheek just behind the eye. It rounds the junction of
+the lower jaw and throat, and tucks the palate farther inside the
+closed mouth. The throat's inner surface stays below the jaw's oral
+floor through its opening and inflation poses.
+
+[Hans Hillewaert's close-up from Las Horquetas](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Field profile from Tortuguero](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_(Agalychnis_callidryas).jpg)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `47ee553b`.
+
+```text
+python scripts/frogs/refine_red_eye_jawline.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.

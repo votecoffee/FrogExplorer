@@ -55,7 +55,7 @@ def facial_sculpt(points, name):
     ))
 
 
-def deform_part(editor, mesh_name, part, frame):
+def deform_part(editor, mesh_name, part, frame, sculpt=facial_sculpt):
     model = editor.original
     attrs = part["attributes"]
     p, n = (model.accessor(attrs[key]) for key in ("POSITION", "NORMAL"))
@@ -70,7 +70,7 @@ def deform_part(editor, mesh_name, part, frame):
             raise ValueError(f"{mesh_name} has an unstable face deformation")
         return moved, normals, tangents
 
-    delta = facial_sculpt(p + frame, mesh_name)
+    delta = sculpt(p + frame, mesh_name)
     if not delta.any():
         return
     moved, normal, tangent = deform(p, n, t, delta)
@@ -88,7 +88,7 @@ def deform_part(editor, mesh_name, part, frame):
         if "TANGENT" in target:
             shape_t[:, :3] += model.accessor(target["TANGENT"])
         target_p, target_n, target_t = deform(
-            shape_p, shape_n, shape_t, facial_sculpt(shape_p + frame, mesh_name),
+            shape_p, shape_n, shape_t, sculpt(shape_p + frame, mesh_name),
         )
         editor.overwrite(target["POSITION"], target_p - moved, bounds=True)
         if "NORMAL" in target:
