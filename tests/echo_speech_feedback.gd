@@ -127,6 +127,7 @@ func _run() -> void:
  await _check_recording_archive(panel)
  await _check_voice_baseline(panel)
  await _check_sentence_enrollment(panel)
+ _check_training_review(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
@@ -455,6 +456,104 @@ func _check_sentence_enrollment(panel: ListeningPanel) -> void:
  panel.save_recordings = false
  panel.recording_slot = 1
  AudioServer.set_bus_mute(0, previous_mute)
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
+
+func _save_review_fixture(clip: AudioStreamWAV, visit: RefCounted, turn: int, slot: int) -> String:
+ visit.turn = turn
+ var prompt: Dictionary = visit.current()
+ var error := CoursePanel.Recordings.save_take(clip, slot, {
+  "activity":"voice_baseline", "prompt_sentence":prompt.word,
+  "expected_ipa":" ".join(prompt.phones), "voice_baseline":visit.context(),
+ })
+ _check(error == OK, "A local synthetic take was saved for review")
+ return str(clip.get_meta(CoursePanel.Recordings.TAKE_DIRECTORY_META, "")) if error == OK else ""
+
+func _check_training_review(panel: ListeningPanel) -> void:
+ var fixture_root := ProjectSettings.globalize_path("user://").path_join("guided-review-%d" % OS.get_process_id())
+ DirAccess.make_dir_recursive_absolute(fixture_root)
+ var previous_root := OS.get_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV)
+ var clip := AudioStreamWAV.load_from_file(ProjectSettings.globalize_path(CoursePanel.Curriculum.audio_path("cat")))
+ _check(clip != null, "Guided review has a PCM fixture")
+ if clip == null:
+  return
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, fixture_root)
+ var enrollment := CoursePanel.VoiceBaseline.new()
+ var check := CoursePanel.VoiceBaseline.new()
+ enrollment.begin("sentence-enrollment", panel.curriculum)
+ check.begin("sentence-check", panel.curriculum)
+ var reviewed := _save_review_fixture(clip, enrollment, 0, 4)
+ CoursePanel.Recordings.write_json(reviewed.path_join("review.json"), {
+  "version":1, "status":"match", "heard_ipa":" ".join(enrollment.current().phones),
+ })
+ var excluded := _save_review_fixture(clip, enrollment, 1, 4)
+ var accepted := _save_review_fixture(clip, enrollment, 1, 4)
+ var redundant := _save_review_fixture(clip, enrollment, 1, 4)
+ var later := _save_review_fixture(clip, enrollment, 2, 4)
+ var later_retake := _save_review_fixture(clip, enrollment, 2, 4)
+ var broken := _save_review_fixture(clip, check, 0, 4)
+ var invalid_audio := FileAccess.open(broken.path_join("audio.wav"), FileAccess.WRITE)
+ if invalid_audio != null:
+  invalid_audio.store_buffer("broken".to_utf8_buffer())
+  invalid_audio.close()
+ var transcribed := _save_review_fixture(clip, check, 0, 4)
+ _save_review_fixture(clip, check, 1, 5)
+
+ panel.recording_slot = 4
+ panel.open_station("speech")
+ _press(panel, "Voice Baseline")
+ _press(panel, "Train my voice")
+ var review = panel.baseline_review
+ _press(panel, "Review training samples")
+ _check(_has_label(panel, "Sentence enrollment · Sentence 2") and _has_label(panel, enrollment.prompts[1].word),
+  "Guided review starts at the first unreviewed sentence in its visit")
+ _press(panel, "Play take · L / Y")
+ _check(panel.audio_reference.stream is AudioStreamWAV, "Guided review plays the archived take")
+ _press(panel, "Exclude take")
+ var excluded_note: Variant = JSON.parse_string(FileAccess.get_file_as_string(excluded.path_join("review.json")))
+ _check(_has_label(panel, "Sentence enrollment · Sentence 2") and _has_label(panel, "Take 2 of 3")
+  and excluded_note is Dictionary and excluded_note.status == "excluded",
+  "Exclusion saves the decision and keeps the next retake on the same sentence")
+ # The cat fixture exercises the UI protocol only.
+ _press(panel, "Matches prompt")
+ _check(_has_label(panel, "Sentence enrollment · Sentence 3") and FileAccess.file_exists(accepted.path_join("review.json"))
+  and not FileAccess.file_exists(redundant.path_join("review.json")),
+  "A saved review advances to the next sentence and leaves redundant retakes unopened")
+ _press(panel, "Review later")
+ _check(_has_label(panel, "Sentence check · Sentence 1") and _has_label(panel, "This recording couldn’t be opened.")
+  and not _has_button(panel, "Matches prompt"),
+  "Deferring a sentence skips its retakes and continues into the separate check")
+ _press(panel, "Exclude take")
+ var entry := panel.body.get_node_or_null("BaselineHeardSounds") as LineEdit
+ _check(entry != null, "A playable check retake can be transcribed")
+ if entry != null:
+  entry.text = "h ɛ l oʊ"
+  entry.text_changed.emit(entry.text)
+  _press(panel, "Save heard sounds")
+ var confirmed: Variant = JSON.parse_string(FileAccess.get_file_as_string(transcribed.path_join("review.json")))
+ _check(panel.mode == "voice_baseline_training" and confirmed is Dictionary and confirmed.heard_ipa == "h ɛ l oʊ"
+  and not FileAccess.file_exists(later.path_join("review.json")) and not FileAccess.file_exists(later_retake.path_join("review.json")),
+  "The pass saves the actual IPA and leaves deferred audio unreviewed")
+
+ var newer := CoursePanel.VoiceBaseline.new()
+ newer.begin("sentence-enrollment", panel.curriculum)
+ newer.visit_id = "2030-01-02T100000Z-4-1"
+ _save_review_fixture(clip, newer, 0, 4)
+ review.train_menu()
+ _check(review._training_visit("sentence-enrollment", 3).id == enrollment.visit_id,
+  "A newer partial visit does not hide an enrollment with enough takes to review")
+ _press(panel, "Review training samples")
+ _check(_has_label(panel, "Sentence enrollment · Sentence 1"), "The training entry opens the actual visits shown in the menu")
+ panel._back()
+ _press(panel, "Review saved samples")
+ review._show_visit(enrollment.visit_id)
+ _press(panel, "Review remaining takes")
+ _check(_has_label(panel, "Sentence enrollment · Sentence 3"), "Reopening an explicit visit resumes its deferred prompt")
+ panel.recording_slot = 5
+ _press(panel, "Matches prompt")
+ _check(panel.mode == "voice_baseline_reviews" and review.visits.size() == 1
+  and not FileAccess.file_exists(later.path_join("review.json")), "Changing slots blocks a stale review write")
+ panel.close()
+ panel.recording_slot = 1
  OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
 
 func _check_baseline_review(panel: ListeningPanel, visit_a: String, visit_b: String, first_take: String) -> void:

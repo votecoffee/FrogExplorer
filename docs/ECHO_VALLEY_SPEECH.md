@@ -40,7 +40,9 @@ python scripts/benchmark_echo_valley_speech.py --manifest "path/to/benchmark.jso
 
 ### Train a player's voice
 
-In **Voice Baseline**, choose **Train my voice** after reviewing at least 16 enrollment sentences and six sentences from a separate **Sentence check** visit. The menu shows the newest eligible visit of each kind. Take a moment to listen before choosing **Matches prompt**. If the learner said something different, enter the actual sounds as space-separated IPA or exclude the take.
+In **Voice Baseline**, open **Train my voice**. Training needs at least 16 reviewed enrollment sentences and six reviewed sentences from a separate **Sentence check** visit. The menu shows the newest eligible visit of each kind. Take a moment to listen before choosing **Matches prompt**. If the learner said something different, enter the actual sounds as space-separated IPA or exclude the take.
+
+Choose **Review training samples** to review the two displayed visits in one pass. Play the current take with **L / Y** or **Play take**. **Matches prompt** and **Save heard sounds** save the review and move to the next prompt. **Exclude take** moves to the next available retake. **Review later** leaves the current prompt available for another pass. You can exit and return to continue. For a specific visit, open **Review saved samples** and choose **Review remaining takes**.
 
 **Start training** runs a small local calibration on the enrollment samples using the configured OpenPronounce installation. The check visit is held out of training. The new calibration is saved only when it reduces phone-sequence errors on the check against both the shared model and any previous calibration, without substantially worsening an individual check sentence. A canceled or unsuccessful run keeps the existing calibration. The result describes these check recordings only.
 

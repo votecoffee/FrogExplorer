@@ -19,15 +19,26 @@ var panel: Control
 var visits: Dictionary = {}
 var visit_id := ""
 var take_index := 0
+var review_slot := -1
+var guide_return := ""
+var guide_queue: Array[Dictionary] = []
 var training_pid := -1
 
 func open() -> void:
- visits = _read_visits(panel.recording_slot)
+ _load_player_visits()
  _show_visits()
+
+func _load_player_visits() -> void:
+ review_slot = panel.recording_slot
+ visits = _read_visits(review_slot)
 
 func back() -> void:
  match panel.mode:
-  "voice_baseline_take": _show_visit(visit_id)
+  "voice_baseline_take":
+   if guide_return.is_empty():
+    _show_visit(visit_id)
+   else:
+    _leave_guide()
   "voice_baseline_review_visit": _show_visits()
   "voice_baseline_training":
    cancel_training()
@@ -46,6 +57,7 @@ func _training_visit(set_id: String, minimum: int) -> Dictionary:
  ids.sort()
  ids.reverse()
  var latest := {}
+ var with_enough_takes := {}
  for id: String in ids:
   var takes: Array = visits[id]
   if takes[0].voice_baseline["set"] != set_id:
@@ -54,12 +66,23 @@ func _training_visit(set_id: String, minimum: int) -> Dictionary:
   var choice := {"id":id, "rows":rows, "captured":str(takes[0].captured_at_utc).replace("T", " ")}
   if rows.size() >= minimum:
    return choice
+  if with_enough_takes.is_empty() and _open_prompt_count(takes) >= minimum:
+   with_enough_takes = choice
   if latest.is_empty():
    latest = choice
- return latest
+ return with_enough_takes if not with_enough_takes.is_empty() else latest
+
+static func _open_prompt_count(takes: Array) -> int:
+ var prompts := {}
+ for take: Dictionary in takes:
+  if take.review.get("status") != "excluded":
+   prompts[int(take.voice_baseline.prompt_number)] = true
+ return prompts.size()
 
 func train_menu(message := "") -> void:
- visits = _read_visits(panel.recording_slot)
+ guide_return = ""
+ guide_queue.clear()
+ _load_player_visits()
  _screen("voice_baseline_training", "Train my voice", "Voice Baseline")
  if not message.is_empty():
   panel._label(panel.body, message, 18, panel.MINT)
@@ -84,8 +107,17 @@ func train_menu(message := "") -> void:
   panel._label(panel.body, "The local OpenPronounce setup is needed for voice training.", 17, panel.MINT)
  var start: Button = panel._button(panel.body, "Start training", _start_training.bind(enrollment, check))
  start.disabled = not configured or counts[0] < MIN_ENROLLMENT or counts[2] < MIN_CHECK
+ var ids := PackedStringArray()
+ for choice: Dictionary in [enrollment, check]:
+  if not choice.is_empty():
+   ids.append(choice.id)
+ var guided: Button = panel._button(panel.body, "Review training samples", _start_guide.bind(ids, "training"))
+ guided.disabled = ids.is_empty()
  var review: Button = panel._button(panel.body, "Review saved samples", open)
- (review if start.disabled else start).grab_focus()
+ if not start.disabled:
+  start.grab_focus()
+ else:
+  (review if guided.disabled else guided).grab_focus()
 
 func _set_profile_enabled(enabled: bool) -> void:
  var folder := Recordings.slot_directory(panel.recording_slot)
@@ -97,6 +129,9 @@ func _set_profile_enabled(enabled: bool) -> void:
 
 func _start_training(enrollment: Dictionary, check: Dictionary) -> void:
  if training_pid != -1 or panel.mode != "voice_baseline_training" or enrollment.is_empty() or check.is_empty():
+  return
+ if panel.recording_slot != review_slot:
+  train_menu()
   return
  var slot: int = panel.recording_slot
  var root := Recordings.slot_directory(slot)
@@ -174,6 +209,8 @@ func _screen(mode: String, title: String, back_caption: String) -> void:
  panel.back_button.text = back_caption
 
 func _show_visits() -> void:
+ guide_return = ""
+ guide_queue.clear()
  _screen("voice_baseline_reviews", "Review saved samples", "Voice Baseline")
  if visits.is_empty():
   panel._label(panel.body, "This player has no saved Voice Baseline samples yet.", 18, panel.MINT)
@@ -194,12 +231,15 @@ func _show_visits() -> void:
    button.grab_focus()
 
 func _show_visit(id: String, message := "") -> void:
+ guide_return = ""
+ guide_queue.clear()
  if visit_id != id:
   take_index = 0
  visit_id = id
  _screen("voice_baseline_review_visit", "Review " + Baseline.set_title(visits[id][0].voice_baseline["set"]), "Saved visits")
  if not message.is_empty():
   panel._label(panel.body, message, 18, panel.MINT)
+ panel._button(panel.body, "Review remaining takes", _start_guide.bind(PackedStringArray([id]), "visit"))
  var rows := _benchmark_rows()
  var export: Button = panel._button(panel.body, "Export benchmark · %d reviewed" % rows.size(), _export)
  export.disabled = rows.is_empty()
@@ -216,10 +256,67 @@ func _show_visit(id: String, message := "") -> void:
   if index == take_index:
    button.grab_focus()
 
+func _start_guide(ids: PackedStringArray, return_to: String) -> void:
+ _load_player_visits()
+ guide_queue.clear()
+ guide_return = return_to
+ for id in ids:
+  var takes: Array = visits.get(id, [])
+  var reviewed := {}
+  var good_ids := {}
+  for row in _reviewed_rows(takes, true):
+   good_ids[row.id] = true
+  for take: Dictionary in takes:
+   if good_ids.has(take.take_id):
+    reviewed[int(take.voice_baseline.prompt_number)] = true
+  for index in takes.size():
+   var take: Dictionary = takes[index]
+   var prompt := int(take.voice_baseline.prompt_number)
+   if not reviewed.has(prompt) and take.review.get("status", "") in ["", "unreviewed"]:
+    guide_queue.append({"visit":id, "index":index, "prompt":prompt})
+ _show_next_guided()
+
+func _show_next_guided() -> void:
+ if panel.recording_slot != review_slot:
+  open()
+  return
+ if guide_queue.is_empty():
+  _leave_guide("No more takes in this review pass.")
+  return
+ var entry := guide_queue[0]
+ visit_id = entry.visit
+ _show_take(entry.index)
+
+func _advance_guide(skip_prompt: bool) -> void:
+ var current: Dictionary = guide_queue.pop_front()
+ if skip_prompt:
+  while not guide_queue.is_empty() and guide_queue[0].visit == current.visit and guide_queue[0].prompt == current.prompt:
+   guide_queue.pop_front()
+ _show_next_guided()
+
+func _leave_guide(message := "") -> void:
+ if guide_return == "training":
+  train_menu(message)
+ elif visits.has(visit_id):
+  _show_visit(visit_id, message)
+ else:
+  open()
+
 func _show_take(index: int, message := "") -> void:
  take_index = index
  var take: Dictionary = visits[visit_id][take_index]
- _screen("voice_baseline_take", "Review this take", "Visit")
+ var guided := not guide_return.is_empty()
+ var destination := "Train my voice" if guide_return == "training" else "Visit"
+ _screen("voice_baseline_take", "Review recorded samples" if guided else "Review this take", destination)
+ if guided:
+  var prompt_type := "Sentence" if take.has("prompt_sentence") else "Word"
+  var prompt := int(take.voice_baseline.prompt_number)
+  panel._label(panel.body, "%s · %s %d" % [Baseline.set_title(take.voice_baseline["set"]),
+   prompt_type, prompt], 17, panel.MINT)
+  var alternatives: Array = visits[visit_id].filter(func(item: Dictionary) -> bool:
+   return int(item.voice_baseline.prompt_number) == prompt)
+  if alternatives.size() > 1:
+   panel._label(panel.body, "Take %d of %d" % [alternatives.find(take) + 1, alternatives.size()], 15, panel.MINT)
  panel._label(panel.body, str(take.prompt_text), 30 if take.has("prompt_sentence") else 34, panel.GOLD)
  var heard_example: bool = take.voice_baseline.get("heard_example", false) == true
  panel._label(panel.body, "Prompt sounds /%s/ · Example %s before recording" % [
@@ -230,7 +327,12 @@ func _show_take(index: int, message := "") -> void:
  var clip := _load_audio(take)
  if clip == null:
   panel._label(panel.body, "This recording couldn’t be opened.", 18)
-  panel.back_button.grab_focus()
+  if guided:
+   panel._button(panel.body, "Exclude take", _mark.bind("excluded", ""))
+   var later: Button = panel._button(panel.body, "Review later", _advance_guide.bind(true))
+   later.grab_focus()
+  else:
+   panel.back_button.grab_focus()
   return
  panel.listen = panel._button(panel.body, "Play take · L / Y", panel._play_pair_item.bind(clip))
  panel.listen.grab_focus()
@@ -238,7 +340,10 @@ func _show_take(index: int, message := "") -> void:
  var actions: HBoxContainer = panel._row(panel.body)
  panel._button(actions, "Matches prompt", _mark.bind("match", str(take.expected_ipa)))
  panel._button(actions, "Exclude take", _mark.bind("excluded", ""))
- panel._button(actions, "Clear review", _mark.bind("unreviewed", ""))
+ if guided:
+  panel._button(actions, "Review later", _advance_guide.bind(true))
+ else:
+  panel._button(actions, "Clear review", _mark.bind("unreviewed", ""))
  var entry := LineEdit.new()
  entry.name = "BaselineHeardSounds"
  entry.max_length = MAX_IPA_LENGTH
@@ -258,6 +363,9 @@ func _show_take(index: int, message := "") -> void:
  entry.text_submitted.connect(func(_text: String) -> void: submit.call())
 
 func _mark(status: String, heard: String) -> void:
+ if panel.recording_slot != review_slot:
+  open()
+  return
  var take: Dictionary = visits[visit_id][take_index]
  var path: String = take.wav.get_base_dir().path_join("review.json")
  var note := {"version":1, "status":status, "heard_ipa":heard,
@@ -265,6 +373,9 @@ func _mark(status: String, heard: String) -> void:
  var result := Recordings.write_json(path, note)
  if result == OK:
   take.review = note
+  if not guide_return.is_empty():
+   _advance_guide(status != "excluded")
+   return
  _show_take(take_index, "Review saved." if result == OK else "Couldn’t save this review.")
 
 func _benchmark_rows(check_audio := false) -> Array[Dictionary]:
@@ -288,6 +399,9 @@ static func _reviewed_rows(takes: Array, check_audio := false) -> Array[Dictiona
  return rows
 
 func _export() -> void:
+ if panel.recording_slot != review_slot:
+  open()
+  return
  var rows := _benchmark_rows(true)
  if rows.is_empty():
   _show_visit(visit_id, "Review at least one playable take to export.")
@@ -362,7 +476,7 @@ static func _read_json(path: String) -> Dictionary:
 
 static func _load_audio(take: Dictionary) -> AudioStreamWAV:
  var file := FileAccess.open(take.wav, FileAccess.READ)
- if file == null or file.get_length() > MAX_WAV_BYTES:
+ if file == null or file.get_length() < 44 or file.get_length() > MAX_WAV_BYTES:
   return null
  file.close()
  return AudioStreamWAV.load_from_file(take.wav)
