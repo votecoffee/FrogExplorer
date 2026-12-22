@@ -523,6 +523,20 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `2eb83ea6`.
 python scripts/frogs/refine_red_eye_nares.py INPUT_GLB OUTPUT_GLB
 ```
 
+The nose-height pass raises both nostril openings and their recessed
+surfaces on a fuller upper snout. In profile the raised nose projects
+slightly forward and rolls down into the leading lip. The openings
+keep the spacing established by the preceding face pass.
+
+[Bernard Gagnon's profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Anthony Baloyes's profile of a wild frog at Las Quebradas](https://www.ecoregistros.org/site/imagen.php?id=590133)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `8f05bf17`.
+
+```text
+python scripts/frogs/refine_red_eye_nose_height.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
