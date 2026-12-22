@@ -649,6 +649,29 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `fe892f43`.
 python scripts/frogs/refine_red_eye_snout_slope.py INPUT_GLB OUTPUT_GLB
 ```
 
+The mouth pass shapes a shallow muzzle with a narrow, squared tip and
+draws both lips inward at the sides. The chin tapers into a single lip
+line, with the front of the throat fitted under the chin. Padding the
+nose-to-rump texture axis keeps the far end of the map from bleeding
+into the middle of the upper lip.
+
+A compact, rounded mound behind each eye joins the shallow tympanic
+disk. The blinking membrane uses larger translucent windows and wider
+gold strands, guided by the supplied close-up of a partly closed eye.
+
+[Bernard Gagnon's live profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Stephanie LeBlanc's three-quarter view at La Paz](https://unsplash.com/photos/JLMEZxBcXCU) ·
+[Eric De Vries's live profile near Jacó](https://commons.wikimedia.org/wiki/File:Red_eyed_tree_frog.jpg) ·
+[Hans Hillewaert's eye and cheek detail](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Igor Siwanowicz's blink detail](https://www.beautifulbiology.org/media-detail/eye-trees)
+
+Start with the original red-eyed tree frog GLB from commit `e9b4a499`.
+The sculpt and texture bake use Python with NumPy, SciPy, and Pillow.
+
+```text
+python scripts/frogs/refine_red_eye_blink_and_contour.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
