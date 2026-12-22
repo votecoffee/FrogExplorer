@@ -33,6 +33,10 @@ const BLOOM_BEDS := {
  ],
  Plants.SMALL_WHITE_SLIPPER:[
   Vector4(2.86,-23.45,.94,3),Vector4(-.63,-25.70,1.02,2)
+ ],
+ Plants.FEN_PARNASSIA:[
+  Vector4(2.43,-23.82,.42,2),Vector4(.38,-23.55,1.05,4),
+  Vector4(.07,-26.6,1.08,5),Vector4(2.24,-28.48,.88,4)
  ]
 }
 
@@ -311,6 +315,9 @@ func _plant_bloom_beds(floor_plants: Dictionary) -> void:
   if mint:
    band = Vector2(.115,.31)
   var spacing := .29 if mint else (.23 if orchid else .15)
+  if species==Plants.FEN_PARNASSIA:
+   band = Vector2(.018,.114)
+   spacing = .198
   var patch: Array[Transform3D] = []
   for bed: Vector4 in BLOOM_BEDS[species]:
    var accepted := 0

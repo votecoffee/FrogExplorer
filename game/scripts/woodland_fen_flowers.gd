@@ -5,6 +5,8 @@ const LOBELIA_BLUE := Color("#7970b9")
 const LOBELIA_EYE := Color("#f4efd9")
 const ORCHID_WHITE := Color("#f1eee1")
 const ORCHID_TWIST := Color("#828751")
+const PARNASSIA_PETAL_UV := -1.77
+const PARNASSIA_CAPSULE_UV := -1.79
 
 static func lobelia(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
@@ -186,3 +188,118 @@ static func _pod(surface: SurfaceTool, base: Vector3, tip: Vector3, width: float
 
 static func _ray(angle: float) -> Vector3:
  return Vector3(cos(angle),0.0,sin(angle))
+
+static func parnassia(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var height := rng.randf_range(.242,.343)
+ var lean := _ray(phase)*rng.randf_range(.022,.050)
+ var stem := Color("#758453")
+ for leaf in 5+variant:
+  var ray := _ray(phase+leaf*2.399963)
+  var base := ray*rng.randf_range(.032,.061)+Vector3.UP*rng.randf_range(.017,.034)
+  var length := rng.randf_range(.030,.048)
+  Forms.tube(surface,[-Vector3.UP*.004,base*.46-Vector3.UP*.006,base],
+   [.0016,.00122,.00093],stem,5)
+  var tip := base+ray*length+Vector3.UP*rng.randf_range(-.004,.017)
+  var green := Color("#5d7751").lerp(Color("#6d8970"),rng.randf())
+  _parnassia_blade(surface,base,tip,length*.39,green)
+ var foot := Vector3.DOWN*.005
+ var clasp := Vector3.UP*height*.35+lean*.22
+ var head := Vector3.UP*height+lean
+ Forms.tube(surface,[foot,clasp,clasp.lerp(head,.46)-lean*.13,head],
+  [.0019,.00146,.00112,.00087],stem,6)
+ var clasp_tip := clasp+_ray(phase+1.9)*.014+Vector3.UP*.023
+ _parnassia_blade(surface,clasp,clasp_tip,.008,Color("#687c59"))
+ var axis := (Vector3.UP+lean.normalized()*(.25+.11*variant)).normalized()
+ _parnassia_head(surface,head,axis,phase,variant)
+
+static func _parnassia_blade(surface: SurfaceTool, base: Vector3, tip: Vector3, width: float, tint: Color) -> void:
+ var outward := base.direction_to(tip)
+ var side := outward.cross(Vector3.UP).normalized()
+ var normal := side.cross(outward)
+ var last := PackedVector3Array()
+ for row in 10:
+  var t := row/9.0
+  var swell := pow(maxf(0.0,sin(PI*t)),.60)*(1.21-.35*t)
+  var rib := base.lerp(tip,t)+normal*(.15*width*sin(PI*t))
+  var rim := side*(width*swell)
+  var edge := rib-normal*(width*.17*swell)-outward*(width*.31*swell*(1.0-t))
+  var points := PackedVector3Array([edge-rim,rib,edge+rim])
+  if row>0:
+   var previous := float(row-1)/9.0
+   var rib_uv := Vector2(.5,t)
+   var last_uv := Vector2(.5,previous)
+   Forms.leaf_triangle(surface,last[0],last[1],points[0],Vector2(0,previous),last_uv,Vector2(0,t),tint)
+   Forms.leaf_triangle(surface,last[1],points[1],points[0],last_uv,rib_uv,Vector2(0,t),tint)
+   Forms.leaf_triangle(surface,last[1],last[2],points[1],last_uv,Vector2(1,previous),rib_uv,tint.darkened(.045))
+   Forms.leaf_triangle(surface,last[2],points[2],points[1],Vector2(1,previous),Vector2(1,t),rib_uv,tint.darkened(.045))
+  last = points
+
+static func _parnassia_head(surface: SurfaceTool, base: Vector3, axis: Vector3,
+ phase: float, variant: int) -> void:
+ var side := axis.cross(Vector3.FORWARD).normalized()
+ var ripe := variant==2
+ var center := base+axis*.001
+ var ovary := Color("#8fa759")
+ for segment in 5:
+  var direction := side.rotated(axis,phase+segment*TAU/5.0)
+  var sepal := base+direction*.0043-axis*(.0027 if ripe else .0009)
+  Forms.leaflet(surface,base,sepal,direction.cross(axis),.00098,.00042,ovary.darkened(.18))
+  if not ripe:
+   _parnassia_petal(surface,center+direction*.0006,direction,axis,.0118+.00058*sin(phase+segment*2.3))
+   var fertile := direction.rotated(axis,PI/5.0)
+   var joint := center+fertile*.0024+axis*.0027
+   var anther := center+fertile*(.0059 if variant==0 else .0050)+axis*.0041
+   Forms.tube(surface,[center,joint,anther],[.00039,.00032,.00024],Color("#e5e5c4"),4)
+   Forms.cluster(surface,anther,Vector3(.00066,.00063,.00098),phase,Color("#af9068"),6,4)
+  for branch: float in [-1.0,0.0,1.0]:
+   var prong := direction.rotated(axis,branch*.205)
+   var fork := center+direction*.0018+axis*.0016
+   var drop := center+prong*.0047+axis*(.0033-.0005*absf(branch))
+   Forms.tube(surface,[center,fork,drop],[.00022,.00016,.00012],Color("#efebc9"),4)
+   Forms.cluster(surface,drop,Vector3.ONE*(.00033 if ripe else .00043),phase,
+    Color("#d3bb61" if ripe else "#dfc44d"),5,3)
+ var tip := center+axis*(.0101 if ripe else .0046)
+ surface.set_uv2(Vector2(.5,PARNASSIA_CAPSULE_UV if ripe else -1.0))
+ _pod(surface,center,tip,.00345 if ripe else .0022,ovary,8)
+ surface.set_uv2(Vector2(-1,-1))
+ Forms.cluster(surface,tip,Vector3(.00086,.00047,.00084),phase,ovary.lightened(.25),7,3)
+
+static func _parnassia_petal(surface: SurfaceTool, root: Vector3, ray: Vector3, axis: Vector3, length: float) -> void:
+ var axes := Basis(ray.cross(axis),axis,ray)
+ var petal_uv := Vector2(.5,PARNASSIA_PETAL_UV)
+ var white := Color("#f5f3e4")
+ # Closely spaced rings at the tip follow the rounded petal margin.
+ var rows := [0.0,.10,.22,.34,.47,.59,.70,.80,.88,.94,.98,1.0]
+ for row in rows.size()-1:
+  var a: float = rows[row]
+  var b: float = rows[row+1]
+  for lane in 6:
+   var left := lane/3.0-1.0
+   var right := (lane+1)/3.0-1.0
+   var p00 := root+axes*_parnassia_petal_point(a,left,length)
+   var p01 := root+axes*_parnassia_petal_point(a,right,length)
+   var p10 := root+axes*_parnassia_petal_point(b,left,length)
+   var p11 := root+axes*_parnassia_petal_point(b,right,length)
+   var tone := white.lerp(Color("#d1daaf"),.33*(1.0-a)*(1.0-a))
+   Forms.leaf_triangle(surface,p00,p10,p01,petal_uv,petal_uv,petal_uv,tone)
+   Forms.leaf_triangle(surface,p01,p10,p11,petal_uv,petal_uv,petal_uv,tone)
+ for vein in 7:
+  var center := float(vein-3)*.24
+  for row in range(1,rows.size()-1):
+   var a: float = rows[row]
+   var b: float = rows[row+1]
+   var width := .021*(1.0-.42*a)
+   var p00 := root+axes*_parnassia_petal_point(a,center-width,length)+axis*.00012
+   var p01 := root+axes*_parnassia_petal_point(a,center+width,length)+axis*.00012
+   var p10 := root+axes*_parnassia_petal_point(b,center-width,length)+axis*.00012
+   var p11 := root+axes*_parnassia_petal_point(b,center+width,length)+axis*.00012
+   var tone := Color("#8b9b65").lerp(white,smoothstep(.64,1.0,a)*.54)
+   Forms.leaf_triangle(surface,p00,p10,p01,petal_uv,petal_uv,petal_uv,tone)
+   Forms.leaf_triangle(surface,p01,p10,p11,petal_uv,petal_uv,petal_uv,tone)
+
+static func _parnassia_petal_point(t: float, u: float, length: float) -> Vector3:
+ var spread := pow(maxf(0.0,sin(PI*t)),.50)*(1.0+.24*t)
+ var edge := u*u
+ var curl := .16*t*t+.052*t*sin(t*4.3)-.044*edge*t
+ return Vector3(u*length*.38*spread,length*curl,length*(t-.067*t*edge*spread))

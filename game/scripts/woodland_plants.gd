@@ -69,7 +69,8 @@ const TOOTHED_CINQUEFOIL := &"ThreeToothedCinquefoil"
 const BOG_BILBERRY := &"BogBilberry"
 const KALMS_LOBELIA := &"KalmsLobelia"
 const SMALL_WHITE_SLIPPER := &"SmallWhiteLadysSlipper"
-const FEN_FLOWERS := [KALMS_LOBELIA,SMALL_WHITE_SLIPPER]
+const FEN_PARNASSIA := &"FenGrassOfParnassus"
+const FEN_FLOWERS := [KALMS_LOBELIA,SMALL_WHITE_SLIPPER,FEN_PARNASSIA]
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
 const BASE_UNDERSTORY := [FERN,BLUEBERRY,CABBAGE,SEDGE,CATTAIL,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL]
@@ -415,7 +416,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+FEN_FLOWERS+[CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER,PAINTED_TRILLIUM,CINNAMON_FERN]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+[KALMS_LOBELIA,SMALL_WHITE_SLIPPER,CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER,PAINTED_TRILLIUM,CINNAMON_FERN,FEN_PARNASSIA]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -609,6 +610,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   BOG_BILBERRY: nectar = SummitPlants.bilberry(surface,rng,variant)
   KALMS_LOBELIA: FenFlowers.lobelia(surface,rng,variant)
   SMALL_WHITE_SLIPPER: FenFlowers.lady_slipper(surface,rng,variant)
+  FEN_PARNASSIA: FenFlowers.parnassia(surface,rng,variant)
   BEACHGRASS: _beachgrass(surface,rng,variant)
  var mesh := Forms.finish(surface)
  if not nectar.is_empty():

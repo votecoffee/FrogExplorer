@@ -2746,6 +2746,63 @@
         }
       ]
     },
+    "Fen grass-of-Parnassus": {
+      "scientific_name": "Parnassia glauca",
+      "content": [
+        {
+          "type": "photo",
+          "file": "fen-grass-of-parnassus-flower.jpg",
+          "text": "The five white petals carry green veins. Look for the yellow-tipped staminodes around the center.",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Parnassia_glauca1.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "fen-grass-of-parnassus-leaves.jpg",
+          "text": "Broad, smooth leaves rise from the base on individual stalks.",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Parnassia_glauca6.jpg",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "fen-grass-of-parnassus-fruit.jpg",
+          "text": "The green oval capsule remains after the petals fall. Sepals and staminodes are still visible at its base.",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Parnassia_glauca5.jpg",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This wildflower grows in open, lime-rich fens and seeps. It has been recorded at Bergen Swamp in Genesee County. In Woodland, look in patches just above the Marl Fen seep, between clumps of sedge."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for one white flower on a slender stem rising from a rosette of rounded blue-green leaves. One smaller leaf usually hugs the stem below its midpoint. Each petal carries fine green veins."
+        },
+        {
+          "type": "text",
+          "title": "Flower center",
+          "text": "Five pollen-bearing stamens alternate with five three-pronged staminodes. The yellow glands on the prongs resemble tiny drops. After flowering, an oval seed capsule develops above the sepals."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Fen grass-of-Parnassus",
+          "url": "https://gobotany.nativeplanttrust.org/species/parnassia/glauca/"
+        },
+        {
+          "type": "link",
+          "title": "WNY PRISM · Bergen Swamp field notes",
+          "url": "https://www.wnyprism.org/field-notes-2023-bergen-swamp/"
+        }
+      ]
+    },
     "Field cricket": {
       "scientific_name": "Gryllus",
       "content": [
