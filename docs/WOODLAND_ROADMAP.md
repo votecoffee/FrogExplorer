@@ -239,11 +239,13 @@
   - **Northern prairie dropseed** (*Sporobolus heterolepis*) forms fine
     1–3 ft clumps on dry sunny ground, with fragrant flower heads and golden
     fall foliage. [Wisconsin Extension](https://hort.extension.wisc.edu/articles/prairie-dropseed-sporobolus-heterolepis/)
-- [ ] Plant the sunny, dry-to-moderately-moist zones with
-  wild bergamot (*Monarda fistulosa*) for lavender summer flowers and
-  butterfly weed and other locally native milkweeds (*Asclepias* spp.) for
-  monarch caterpillars. Use smooth blue aster (*Symphyotrichum laeve*) and
-  New England aster (*S. novae-angliae*) for late-season color and nectar.
+- [x] Plant wild bergamot (*Monarda fistulosa*) on sunny ground above the
+  Pond Meadow swale. The meadow has lavender blooms, dry seed heads, and a
+  bumble bee that visits bergamot and New England aster.
+- [ ] Expand the sunny meadow's butterfly weed and other locally native
+  milkweeds (*Asclepias* spp.) for monarch caterpillars. Add smooth blue aster
+  (*Symphyotrichum laeve*) alongside New England aster (*S. novae-angliae*)
+  for late-season color and nectar.
 - [ ] Keep clustered mountain mint (*Pycnanthemum muticum*) as a candidate for
   silvery bracts and summer blooms. It has historical regional records.
   Verify current local occurrence before using it as a regular meadow plant.

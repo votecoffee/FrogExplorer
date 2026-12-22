@@ -2879,6 +2879,7 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
   "Five common eastern bumble bee workers and their Field Guide entry are present")
  var sites := {&"pond_meadow":0,&"ontario_backshore_meadow":0,Landforms.RIDGE_MEADOW:0}
  var on_mint := 0
+ var on_bergamot := 0
  for worker: Dictionary in workers:
   var bee: Bumblebee = worker.node
   var stops: PackedVector3Array = worker.stops
@@ -2886,15 +2887,21 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
   var region: StringName = bee.get_meta("habitat_id",&"")
   var aster: PackedVector3Array = flowers.get(region,{}).get(Plants.ASTER,PackedVector3Array())
   var white: PackedVector3Array = flowers.get(region,{}).get(Plants.WHITE_ASTER,PackedVector3Array())
+  var bergamot: PackedVector3Array = flowers.get(region,{}).get(Plants.WILD_BERGAMOT,PackedVector3Array())
   var mixed := region==Landforms.RIDGE_MEADOW and stops.size()==2 and white.has(stops[0]) and aster.has(stops[1])
   var uses_mint := stops.size()>=2
   var uses_aster := stops.size()>=2
   for stop: Vector3 in stops:
    uses_mint = uses_mint and region==&"pond_meadow" and mint.has(stop)
    uses_aster = uses_aster and aster.has(stop)
+  var meadow_mix := region==&"pond_meadow" and stops.size()==3 and aster.has(stops[0]) \
+   and aster.has(stops[1]) and bergamot.has(stops[2])
   if uses_mint:on_mint += 1
   if uses_aster and sites.has(region):sites[region] += 1
   if mixed:sites[region] += 1
+  if meadow_mix:
+   on_bergamot += 1
+   sites[region] += 1
   var visited := {}
   var in_flight := false
   var in_meadow := true
@@ -2910,11 +2917,11 @@ func _pollinator_forage(map: WoodlandWorld) -> void:
     if distance<.004 and absf(wing.rotation.y)>1.0:
      visited[stop] = true
    in_flight = in_flight or (not near_flower and absf(wing.rotation.y)<.30)
-  _check((uses_mint or uses_aster or mixed) and in_meadow and visited.size()==stops.size() and in_flight,
+  _check((uses_mint or uses_aster or mixed or meadow_mix) and in_meadow and visited.size()==stops.size() and in_flight,
    "%s visits its rendered flower heads over dry %s (%d/%d visited)" % [bee.name,region,visited.size(),stops.size()])
- _check(on_mint==2 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1
+ _check(on_mint==2 and on_bergamot==1 and sites[&"pond_meadow"]==1 and sites[&"ontario_backshore_meadow"]==1
   and sites[Landforms.RIDGE_MEADOW]==1,
-  "Pond and Backshore Meadows retain their workers, and an Adirondack worker visits both kinds of aster")
+  "Pond Meadow has two mint workers and an aster-and-bergamot worker, Backshore has an aster worker, and Adirondack Meadow has a mixed-aster worker")
  _ridge_pollinators(map)
  _meadow_monarch(map,&"ontario_backshore_meadow")
  _meadow_monarch(map,&"pond_meadow")
@@ -3180,6 +3187,60 @@ func _buttonbush(map: WoodlandWorld) -> void:
   rendered += stand.multimesh.instance_count
  _check(rooted and anatomy and beds==4 and count>=9 and count==rendered and count==subjects.size(),
   "Buttonbush roots in shallow sheltered water and shows distinct flower and fruit globes (%d shrubs)" % count)
+
+func _wild_bergamot(map: WoodlandWorld) -> void:
+ const Bergamot = preload("res://scripts/woodland_wild_bergamot.gd")
+ const Vegetation = preload("res://scripts/woodland_vegetation.gd")
+ const Population = WoodlandWorld.HabitatPopulation
+ var region := &"pond_meadow"
+ var population := map.habitat_population
+ var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds/pond_meadow")
+ var crowns: Array[Transform3D] = []
+ var beds := 0
+ var rooted := true
+ for bed in population.plant_beds:
+  if bed.species!=Plants.WILD_BERGAMOT:
+   continue
+  beds += 1
+  crowns.append_array(bed.plants)
+  for pose: Transform3D in bed.plants:
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(point,region,Population.Medium.DRY,Vector2(.09,1.15))
+   rooted = rooted and bed.region==region and absf(pose.origin.y-soil.origin.y)<.016
+   rooted = rooted and Vegetation.swale_weight(point)<=.32 and Trails.connector_distance(point)>=.68
+ var subjects: Array = map.field_guide.fixed_by_species.get("Wild bergamot",[])
+ var flowers: PackedVector3Array = map.small_fauna.habitat_flowers.get(region,{}).get(Plants.WILD_BERGAMOT,[])
+ var rendered := 0
+ var anatomy := true
+ for variant in 3:
+  var label := String(Plants.WILD_BERGAMOT) if variant==0 else "%s_%d"%[Plants.WILD_BERGAMOT,variant+1]
+  var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   anatomy = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var arrays := mesh.surface_get_arrays(0)
+  var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var nectar: PackedVector3Array = mesh.get_meta("nectar",PackedVector3Array())
+  anatomy = anatomy and tags.has(Vector2(.5,Bergamot.BLOOM_UV))==(variant<2)
+  anatomy = anatomy and tags.has(Vector2(.5,Bergamot.CALYX_UV))==(variant==2)
+  anatomy = anatomy and nectar.size()==(0 if variant==2 else variant+2)
+  for mouth in nectar:
+   var near_corolla := false
+   for index in vertices.size():
+    if is_equal_approx(tags[index].y,Bergamot.BLOOM_UV) and vertices[index].distance_squared_to(mouth)<.0025*.0025:
+     near_corolla = true
+     break
+   anatomy = anatomy and near_corolla
+   # The headless renderer does not retain every MultiMesh transform.
+   for index in range(variant,crowns.size(),3):
+    anatomy = anatomy and flowers.has(crowns[index]*mouth)
+  rendered += stand.multimesh.instance_count
+ _check(rooted and beds==4 and crowns.size()==16 and rendered==16 and subjects.size()==16,
+  "Pond Meadow has sixteen discoverable bergamot clumps rooted above the swale")
+ _check(anatomy and flowers.size()==27,
+  "Bergamot flower mouths have nectar stops and dry seed heads have no stops")
 
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
@@ -4761,6 +4822,7 @@ func _run() -> void:
  _habitat_population(game.woodland)
  _spotted_joe_pye(game.woodland)
  _buttonbush(game.woodland)
+ _wild_bergamot(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame

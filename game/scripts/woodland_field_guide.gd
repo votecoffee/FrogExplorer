@@ -52,6 +52,7 @@ const PLANT_NAMES := {
  &"FenGrassOfParnassus":"Fen grass-of-Parnassus",
  &"SpottedJoePyeWeed":"Spotted Joe-Pye weed",
  &"CommonButtonbush":"Common buttonbush",
+ &"WildBergamot":"Wild bergamot",
  &"CrawesSedge":"Crawe's sedge",
  &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
  &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",

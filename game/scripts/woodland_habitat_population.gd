@@ -128,6 +128,11 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
   Vector4(153.80,24.58,1.76,.73),Vector4(174.02,19.91,1.44,1.03)]:
   _plant_plot([&"ontario_barrier_bay",Plants.BUTTONBUSH,Vector2(bed.x,bed.y),
    Vector2(bed.z,bed.w),Medium.WATER,Vector2(.035,.176),3],layout)
+ # Bergamot forms small colonies on sunny ground above the damp swale.
+ for center: Vector2 in [Vector2(-1.91,7.66),Vector2(.31,9.40),
+  Vector2(4.08,7.56),Vector2(5.78,8.75)]:
+  _plant_plot([&"pond_meadow",Plants.WILD_BERGAMOT,center,
+   Vector2(.80,.58),Medium.DRY,Vector2(.09,1.15),4],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -319,6 +324,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .51
  elif species==Plants.BUTTONBUSH:
   separation = 1.03
+ elif species==Plants.WILD_BERGAMOT:
+  separation = .39
  if species in [Plants.WHITE_ASTER,Plants.BOTTLEBRUSH_GRASS]:
   separation = .37
  var floating_depth := 0.0
@@ -349,6 +356,8 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
     continue
    if region==&"pond_meadow" and Vegetation.swale_weight(point)<.54:
     continue
+  if species==Plants.WILD_BERGAMOT and Vegetation.swale_weight(point)>.32:
+   continue
   var support := contact(point,region,medium,band)
   if support.origin==Vector3.INF:continue
   if species==Plants.BUTTONBUSH and (support.basis.y.y<.89 or Landforms.inlet_distance(point)<7.0

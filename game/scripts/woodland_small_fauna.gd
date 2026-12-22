@@ -101,7 +101,12 @@ func _ready() -> void:
  if meadow_milkweed.is_finite() and meadow_aster.is_finite():
   _add_flier(butterflies,"MonarchButterfly",meadow_home,monarch,Color("#302523"),.88)
   butterflies.back().nectar_stops = PackedVector3Array([meadow_milkweed,meadow_aster])
- _add_bumblebee(_bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64))
+ var meadow_stops := _bee_flower_stops(pond,Plants.ASTER,Vector2(-3.05,6.55),.64)
+ var bergamot := _nearest_bloom(pond,Plants.WILD_BERGAMOT,Vector2(-1.91,7.66),.92)
+ if bergamot.is_finite():
+  meadow_stops.resize(mini(2,meadow_stops.size()))
+  meadow_stops.append(bergamot)
+ _add_bumblebee(meadow_stops)
  _add_bumblebee(_bee_flower_stops(backshore,Plants.ASTER,Vector2(118.1,20.6),.64))
  var oak_flowers: Dictionary = habitat_flowers.get(Landforms.OAK_OPENING,{})
  var oak_home := Landforms.OAK_OPENING_CENTER+Vector2(2.8,0)

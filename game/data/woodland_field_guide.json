@@ -7774,6 +7774,77 @@
         }
       ]
     },
+    "Wild bergamot": {
+      "scientific_name": "Monarda fistulosa",
+      "content": [
+        {
+          "type": "photo",
+          "file": "wild-bergamot-flower.jpg",
+          "text": "Seen from the side, the slender lavender flowers spread above a ring of leafy bracts.",
+          "credit": "Alvesgaspar",
+          "license": "CC BY-SA 3.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Monarda_July_2011-1.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "wild-bergamot-corollas.jpg",
+          "text": "From above, the open two-lipped flowers are easy to distinguish around the center of the head.",
+          "credit": "Cbaile19",
+          "license": "CC0 1.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Monarda_fistulosa,_Robin_Hill,_2024-07-16-3.jpg",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "wild-bergamot-leaves.jpg",
+          "text": "Opposite pairs of pointed leaves show the saw-toothed margins and short stalks.",
+          "credit": "Salicyna",
+          "license": "CC BY-SA 4.0 · resized",
+          "url": "https://commons.wikimedia.org/wiki/File:Monarda_fistulosa_2017-05-23_0606.jpg",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "wild-bergamot-seed-head.jpg",
+          "text": "After flowering, the papery calyces stay in place. Their open tips give the seed head its pitted appearance.",
+          "credit": "U.S. Environmental Protection Agency / Great Lakes Image Collection",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Monarda_fistulosa_seed_head.jpg",
+          "detail": "fruit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This Western New York native grows in sunny fields, open meadows and lightly shaded woodland edges. In Woodland, look for colonies on the higher ground in Pond Meadow, above the damp swale."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for square stems and paired, aromatic leaves with toothed edges. In summer, curved lavender tubes with two lips form ragged heads above a collar of leafy bracts."
+        },
+        {
+          "type": "text",
+          "title": "Pollinators and seeds",
+          "text": "Long-tongued bees and butterflies feed from the tubular flowers. A flower can form four small nutlets inside its calyx. The dried calyces often remain on the tall stalk after the petals fall."
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Wild bergamot",
+          "url": "https://gobotany.nativeplanttrust.org/species/monarda/fistulosa/"
+        },
+        {
+          "type": "link",
+          "title": "New York State DEC · Wild bergamot in regional oak openings",
+          "url": "https://extapps.dec.ny.gov/docs/lands_forests_pdf/barehillump.pdf#page=59"
+        },
+        {
+          "type": "link",
+          "title": "Flora of Pennsylvania · Wild bergamot flower and fruit",
+          "url": "https://www.paenflowered.org/apgii/lamiales/lamiaceae/monarda/monarda-fistulosa"
+        }
+      ]
+    },
     "Wild celery": {
       "scientific_name": "Vallisneria americana",
       "content": [
