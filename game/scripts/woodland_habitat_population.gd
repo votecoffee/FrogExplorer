@@ -152,6 +152,10 @@ func populate(pond_edge: Callable, lake_edge: Callable, lake_center: Vector2,
  for center: Vector2 in [Vector2(-53.4,79.0),Vector2(-60.8,80.8),Vector2(-48.6,73.0)]:
   _plant_plot([Landforms.OAK_OPENING,Plants.SMOOTH_ASTER,center,
    Vector2(.91,.66),Medium.DRY,Vector2(.30,5.70),5],layout)
+ # Scattered pockets of leaf litter on the wooded banks above the vernal pool.
+ for center: Vector2 in [Vector2(-8.4,-3.45),Vector2(-6.4,-5.7),Vector2(7.4,-5.5),Vector2(10.0,-4.9)]:
+  _plant_plot([&"hardwood_forest",Plants.RED_TRILLIUM,center,
+   Vector2(.81,.68),Medium.DRY,Vector2(.05,1.8),4],layout)
  return layout
 
 func _habitat_extensions(layout: Dictionary) -> void:
@@ -337,7 +341,7 @@ func _plant_plot(plot: Array, layout: Dictionary) -> void:
   separation = .48
  elif species==Plants.CANADA_MAYFLOWER:
   separation = .117
- elif species==Plants.PAINTED_TRILLIUM:
+ elif species in [Plants.PAINTED_TRILLIUM,Plants.RED_TRILLIUM]:
   separation = .275
  elif species==Plants.SPOTTED_JOE_PYE:
   separation = .51

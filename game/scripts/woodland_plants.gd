@@ -77,6 +77,7 @@ const BONESET := &"CommonBoneset"
 const PRAIRIE_DROPSEED := &"PrairieDropseed"
 const SMOOTH_ASTER := &"SmoothBlueAster"
 const HAREBELL := &"Harebell"
+const RED_TRILLIUM := &"RedTrillium"
 const FEN_FLOWERS := [KALMS_LOBELIA,SMALL_WHITE_SLIPPER,FEN_PARNASSIA]
 const BEACHGRASS := &"AmericanBeachgrass"
 const RIPARIAN_SPECIES := [SCOURING_RUSH,WATER_WILLOW]
@@ -94,7 +95,7 @@ const AQUATIC_VARIANTS := EMERGENT_SPECIES+[SPATTERDOCK,DUCKWEED,PONDWEED,WATER_
 const SWALE_SPECIES := [VIRGINIA_MOUNTAIN_MINT,WHITE_TURTLEHEAD]
 const MEADOW_SPECIES := [LITTLE_BLUESTEM,COMMON_MILKWEED,BUTTERFLY_WEED]+SWALE_SPECIES
 const VARIED_SPECIES := [FERN,BLUEBERRY,CABBAGE,IRIS,DRY_SEDGE,MAYAPPLE,MARIGOLD,CARDINAL,TRILLIUM,
- GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER,PAINTED_TRILLIUM,CINNAMON_FERN,SPOTTED_JOE_PYE,BUTTONBUSH,WILD_BERGAMOT,BONESET,PRAIRIE_DROPSEED,SMOOTH_ASTER,HAREBELL]
+ GINGER,SENSITIVE_FERN,JEWELWEED,DOGWOOD,ASTER,WHITE_ASTER]+MEADOW_SPECIES+CREEPING_SPECIES+[SPICEBUSH,BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY,BOTTLEBRUSH_GRASS,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER,PAINTED_TRILLIUM,CINNAMON_FERN,SPOTTED_JOE_PYE,BUTTONBUSH,WILD_BERGAMOT,BONESET,PRAIRIE_DROPSEED,SMOOTH_ASTER,HAREBELL,RED_TRILLIUM]
 # Patch radius, minimum elevation above the water, and maximum elevation.
 const UNDERSTORY_HABITAT := {
  TRILLIUM:Vector3(.49,.085,2.5), GINGER:Vector3(.42,.085,2.5),
@@ -423,7 +424,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  # The regional additions follow the existing models so their seeds stay stable.
  var index := (BASE_UNDERSTORY+BASE_AQUATIC_SPECIES+REGIONAL_UNDERSTORY+RIPARIAN_SPECIES
   +MEADOW_SPECIES+[BEACHGRASS,BUNCHBERRY,MOUNTAIN_SANDWORT,TOOTHED_CINQUEFOIL,BOG_BILBERRY]
-  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+[KALMS_LOBELIA,SMALL_WHITE_SLIPPER,CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER,PAINTED_TRILLIUM,CINNAMON_FERN,FEN_PARNASSIA,SPOTTED_JOE_PYE,BUTTONBUSH,WILD_BERGAMOT,BONESET,PRAIRIE_DROPSEED,SMOOTH_ASTER,HAREBELL]).find(species)
+  +CREEPING_SPECIES+EMERGENT_SPECIES+[SPICEBUSH,WATER_MARIGOLD,JACK_IN_PULPIT,CHOKEBERRY]+[KALMS_LOBELIA,SMALL_WHITE_SLIPPER,CRAWES_SEDGE,WHITE_ASTER,BOTTLEBRUSH_GRASS,PIPEWORT,WATERSHIELD,WOODSORREL,ROCK_POLYPODY,BLUEBEAD_LILY,INTERMEDIATE_FERN,CANADA_MAYFLOWER,PAINTED_TRILLIUM,CINNAMON_FERN,FEN_PARNASSIA,SPOTTED_JOE_PYE,BUTTONBUSH,WILD_BERGAMOT,BONESET,PRAIRIE_DROPSEED,SMOOTH_ASTER,HAREBELL,RED_TRILLIUM]).find(species)
  var slot := Vector2i(index,variant)
  if not _plant_templates.has(slot):
   _plant_templates[slot] = _plant_shape(species,slot)
@@ -431,7 +432,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
  var mesh := _plant_templates[slot].duplicate() as ArrayMesh
  if (leaves is ShaderMaterial and species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,PRAIRIE_DROPSEED,BUNCHBERRY,BLUEBEAD_LILY,CANADA_MAYFLOWER,SPOTTED_JOE_PYE,BUTTONBUSH,WILD_BERGAMOT,BONESET,SMOOTH_ASTER,DOGWOOD,FERN,BLUEBERRY,
    TOOTHED_CINQUEFOIL,BOG_BILBERRY,PARTRIDGEBERRY,MAYAPPLE,JACK_IN_PULPIT,MARIGOLD,GINGER,SENSITIVE_FERN,
-   JEWELWEED,TRILLIUM,PAINTED_TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,WATERSHIELD,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
+   JEWELWEED,TRILLIUM,PAINTED_TRILLIUM,RED_TRILLIUM,PICKEREL,ARROWHEAD,CARDINAL,SPATTERDOCK,WATERSHIELD,ASTER,STARGRASS,WATERWEED,COONTAIL,PONDWEED,BULRUSH,WATER_PLANTAIN,WATER_MARIGOLD,CELERY,BUR_REED,DUCKWEED]):
   var detailed := leaves.duplicate() as ShaderMaterial
   if species in [IRIS,DRY_SEDGE,BOTTLEBRUSH_GRASS,PRAIRIE_DROPSEED]:
    detailed.set_shader_parameter("parallel_veins",true)
@@ -514,7 +515,7 @@ static func mesh_for(species: StringName, leaves: Material, variant: int = 0) ->
   elif species==PICKEREL:
    detailed.set_shader_parameter("pickerelweed",true)
    detailed.set_shader_parameter("leaf_gloss",.56)
-  elif species in [TRILLIUM,PAINTED_TRILLIUM]:
+  elif species in [TRILLIUM,PAINTED_TRILLIUM,RED_TRILLIUM]:
    detailed.set_shader_parameter("trillium_leaf",true)
    if species==PAINTED_TRILLIUM:
     detailed.set_shader_parameter("painted_trillium",true)
@@ -621,6 +622,7 @@ static func _plant_shape(species: StringName, slot: Vector2i) -> ArrayMesh:
   INTERMEDIATE_FERN: preload("res://scripts/woodland_intermediate_fern.gd").grow(surface,rng,variant)
   CANADA_MAYFLOWER: preload("res://scripts/woodland_mayflower.gd").grow(surface,rng,variant)
   PAINTED_TRILLIUM: _painted_trillium(surface,rng,variant)
+  RED_TRILLIUM: _red_trillium(surface,rng,variant)
   CINNAMON_FERN: preload("res://scripts/woodland_cinnamon_fern.gd").grow(surface,rng,variant)
   MOUNTAIN_SANDWORT: SummitPlants.sandwort(surface,rng,variant)
   TOOTHED_CINQUEFOIL: SummitPlants.cinquefoil(surface,rng,variant)
@@ -2365,6 +2367,61 @@ static func _trillium(surface: SurfaceTool, rng: RandomNumberGenerator, variant:
  else:
   _trillium_center(surface,bloom,face,plane,twist)
 
+static func _red_trillium(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
+ var phase := rng.randf_range(0.0,TAU)
+ var forward := _radial(phase)
+ var root := Vector3.DOWN*.014
+ var hub := forward*rng.randf_range(.016,.035)+Vector3.UP*rng.randf_range(.219,.303)
+ Forms.tube(surface,[root,hub*.51-forward*.011,hub],[.0042,.0034,.0029],Color("#596748"),8)
+ for part in 3:
+  var ray := _radial(phase+part*TAU/3.0+rng.randf_range(-.088,.088))
+  var normal := Vector3.UP.rotated(ray,rng.randf_range(-.19,.19))
+  var length := rng.randf_range(.119,.167)
+  var green := Color("#46683b").lerp(Color("#738b4c"),rng.randf_range(.22,.68))
+  _trillium_blade(surface,hub,ray,normal,length,length*.42,phase+part*.91,green,false)
+
+ var fruiting := variant==2
+ var stem_length := rng.randf_range(.039,.062)
+ var bloom := hub+forward*(.021+.015*variant)+Vector3.UP*stem_length
+ var bend := hub.lerp(bloom,.57)-forward*.005
+ Forms.tube(surface,[hub,bend,bloom],[.00255,.00207,.00176],Color("#6c7545"),7)
+ var face := (Vector3.UP+forward*(.75+.28*variant)).normalized()
+ var plane := forward.cross(Vector3.UP).cross(face).normalized()
+ var twist := .17+phase*.44
+ for part in 3:
+  var ray := plane.rotated(face,part*TAU/3.0+twist)
+  var sepal := ray.rotated(face,PI/3.0)
+  var length := rng.randf_range(.029,.039)
+  var green := Color("#73834c").lerp(Color("#865447"),.26+.13*variant)
+  _trillium_blade(surface,bloom,sepal,face,length,length*.145,phase+part*.87,green,true)
+  if not fruiting:
+   var tint := Color("#992d4c") if variant==0 else Color("#7d2948")
+   _trillium_petal(surface,bloom+face*.001,ray,face,length*1.17,
+    tint,phase+part*1.22,false,true)
+
+ if fruiting:
+  _trillium_capsule(surface,bloom,face,plane,twist,.017,true)
+  return
+
+ # The dark ovary remains visible between the six pale anthers.
+ var ovary := bloom+face*.0047
+ Forms.cluster(surface,ovary,Vector3(.00335,.0038,.00335),phase,Color("#532234"),8,5,.13)
+ for style in 3:
+  var ray := plane.rotated(face,twist+style*TAU/3.0)
+  var foot := ovary+face*.0023+ray*.0015
+  var bend_out := foot+face*.0036+ray*.001
+  Forms.tube(surface,[foot,bend_out,bend_out+ray*.002-face*.0008],
+   [.00066,.00047,.00028],Color("#662b48"),6)
+ for stamen in 6:
+  var ray := plane.rotated(face,twist+.24+stamen*TAU/6.0)
+  var foot := bloom+ray*.0029+face*.0029
+  var anther := foot+face*.0038+ray*.0012
+  Forms.tube(surface,[foot,anther],[.00059,.00047],Color("#b58483"),5)
+  for side: float in [-1.0,1.0]:
+   var start := anther+face.cross(ray)*(side*.00049)
+   Forms.tube(surface,[start,start+face*.0029+ray*.00074,start+face*.0058+ray*.00164],
+    [.00056,.00066,.00030],Color("#e9cb9e"),6)
+
 static func _painted_trillium(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:
  var phase := rng.randf_range(0.0,TAU)
  var forward := _radial(phase)
@@ -2489,7 +2546,7 @@ static func _trillium_blade(surface: SurfaceTool, base: Vector3, ray: Vector3, n
   prior = band
 
 static func _trillium_petal(surface: SurfaceTool, base: Vector3, ray: Vector3, face: Vector3,
-                            length: float, tone: Color, phase: float, pink: bool) -> void:
+                            length: float, tone: Color, phase: float, pink: bool, red := false) -> void:
  var across := ray.cross(face)
  var prior := PackedVector3Array()
  const ROWS := 24
@@ -2500,7 +2557,12 @@ static func _trillium_petal(surface: SurfaceTool, base: Vector3, ray: Vector3, f
   var width := length*(.401+.025*sin(phase))*profile
   var reach := length*(.042+.958*pow(t,1.56))
   var lift := length*(.50*sin(t*PI*.83)-.207*t*t)
-  if pink:
+  if red:
+   var taper := pow(maxf(0.0,sin(PI*pow(t,.86))),.91)
+   width = length*(.24+.021*sin(phase))*(.018+.982*taper)
+   reach = length*(.022+.978*t)
+   lift = length*(.096*sin(t*PI)-.085*t*t)
+  elif pink:
    lift -= length*.081*t*t
   var center := base+ray*reach+face*lift
   var band := PackedVector3Array()
@@ -2508,7 +2570,7 @@ static func _trillium_petal(surface: SurfaceTool, base: Vector3, ray: Vector3, f
    var u := 2.0*col/COLS-1.0
    var edge := u*u
    var frill := smoothstep(.34,.74,t)*edge
-   var ripple := sin(t*29.0+phase+2.13*u)*(.057+.031*float(pink))*frill
+   var ripple := sin(t*29.0+phase+2.13*u)*(.023 if red else .057+.031*float(pink))*frill
    var curl := width*(.134*edge+.058*cos(t*3.7+u*6.2)*(1.0-edge))*(1.0-.38*t)
    var camber := curl+width*ripple*1.31
    band.append(center+across*(u*width*(1.0+ripple)+width*.105*t*sin(phase))+face*camber)
@@ -2517,6 +2579,8 @@ static func _trillium_petal(surface: SurfaceTool, base: Vector3, ray: Vector3, f
    var u_high := TRILLIUM_PETAL_UV-.10*t
    var throat := 1.0-smoothstep(.02,.36,t)
    var tint := tone.lerp(Color("#e3dfb4") if not pink else Color("#edd9cc"),.44*throat)
+   if red:
+    tint = tone.lerp(Color("#4e1a32"),.44*throat+.08*t)
    for col in COLS:
     var left := float(col)/COLS
     var right := float(col+1)/COLS
@@ -2559,14 +2623,14 @@ static func _trillium_center(surface: SurfaceTool, base: Vector3, face: Vector3,
     [.00070,.00082,.00040],gold,6,.76,.11)
 
 static func _trillium_capsule(surface: SurfaceTool, base: Vector3, face: Vector3, plane: Vector3,
-                              phase: float, length: float) -> void:
+                              phase: float, length: float, red := false) -> void:
  var prior := PackedVector3Array()
  const ROWS := 13
  const SIDES := 36
  for row in ROWS+1:
   var t := float(row)/ROWS
-  var shoulder := pow(maxf(0.0,sin(PI*pow(t,1.16))),.66)
-  var width := length*(.10+.386*shoulder)
+  var shoulder := pow(maxf(0.0,sin(PI*pow(t,1.02 if red else 1.16))),.66)
+  var width := length*(.10+(.422 if red else .386)*shoulder)
   if row==ROWS:
    width = length*.063
   var center := base+face*length*t
@@ -2575,7 +2639,7 @@ static func _trillium_capsule(surface: SurfaceTool, base: Vector3, face: Vector3
    var angle := col*TAU/SIDES
    var ray := plane.rotated(face,phase+angle)
    var rib := pow(.5+.5*cos(angle*6.0),1.37)
-   var belly := width*(.84+.231*rib+.031*sin(angle*1.93+t*5.8))
+   var belly := width*(.84+(.139 if red else .231)*rib+.031*sin(angle*1.93+t*5.8))
    band.append(center+ray*belly)
   if row>0:
    for col in SIDES:
@@ -2583,20 +2647,22 @@ static func _trillium_capsule(surface: SurfaceTool, base: Vector3, face: Vector3
     var ridge := pow(.5+.5*cos((col+.5)*TAU/6.0),1.42)
     var tint := Color("#a1ac71").lerp(Color("#c2cfa0"),.29+.30*t+.22*ridge)
     tint = tint.lerp(Color("#a89256"),.24*smoothstep(.81,1.0,t))
+    if red:
+     tint = Color("#692439").lerp(Color("#a84460"),.16+.37*t+.19*ridge)
     surface.set_uv2(Vector2(ridge,TRILLIUM_FRUIT_UV))
     Forms.triangle(surface,prior[col],band[col],prior[next],tint)
     Forms.triangle(surface,prior[next],band[col],band[next],tint)
   prior = band
  for col in SIDES:
   var tip := base+face*length*1.011
-  Forms.triangle(surface,prior[col],tip,prior[(col+1)%SIDES],Color("#acaa60"))
+  Forms.triangle(surface,prior[col],tip,prior[(col+1)%SIDES],Color("#58303c") if red else Color("#acaa60"))
  surface.set_uv2(Vector2(-1,-1))
  for part in 3:
   var ray := plane.rotated(face,phase+part*TAU/3.0)
   var start := base+face*length*.986
   var end := start+(ray*.0031+face*.0025)
   Forms.tube(surface,[start,start.lerp(end,.58)+face*.0016,end],[.00105,.00079,.00039],
-   Color("#997c4b"),6,.8,.08)
+   Color("#69423f") if red else Color("#997c4b"),6,.8,.08)
 
 
 static func _wild_ginger(surface: SurfaceTool, rng: RandomNumberGenerator, variant: int) -> void:

@@ -7839,6 +7839,91 @@
         }
       ]
     },
+    "Red trillium": {
+      "scientific_name": "Trillium erectum",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "habit",
+          "file": "red-trillium-habit.jpg",
+          "text": "Slender stems rise through leaf litter and hold a single flower above each whorl of green bracts.",
+          "credit": "Cephas",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_erectum_UL_01.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "flower",
+          "file": "red-trillium-flower.jpg",
+          "text": "Three pointed petals alternate with narrow green sepals. Six stamens surround the dark ovary.",
+          "credit": "Cephas",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_erectum_UL_08.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "red-trillium-foliage.jpg",
+          "text": "The broad leaflike bracts meet at one point on the stem. A separate stalk carries the flower bud.",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Red_Trillium_(Trillium_erectum)_-_Kitchener,_Ontario_02.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "fruit",
+          "file": "red-trillium-fruit.jpg",
+          "text": "The petals are gone by fruiting time. A red berry sits between three persistent sepals.",
+          "credit": "Cephas",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_erectum_UL_10.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "seeds",
+          "file": "red-trillium-seeds.jpg",
+          "text": "A cross section of the berry shows brown seeds and their pale fleshy appendages.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Trillium_erectum_15-p.bot-lilia.trilli-08.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Red trillium, also called red wakerobin, is native to New York. It grows in moist, humus-rich deciduous and mixed woods. In Woodland, check the leaf litter above the vernal pond between the beeches, hemlocks and maples."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "One stem bears a whorl of three broad, nearly stalkless bracts. Above them, a separate stalk holds one open flower, usually with pointed maroon petals and a dark ovary. Pale-flowered plants can also have a dark ovary. A six-angled red to purplish berry follows the spring bloom."
+        },
+        {
+          "type": "text",
+          "title": "Pollination",
+          "text": "The flower’s strong odor draws flies and other small insects. Look at the pale stamens around the dark center in the close-up."
+        },
+        {
+          "type": "link",
+          "title": "Finger Lakes Native Plant Society · Red trillium in New York woods",
+          "url": "https://flnps.org/plants/trillium-erectum"
+        },
+        {
+          "type": "link",
+          "title": "Native Plant Trust · Red wakerobin",
+          "url": "https://gobotany.nativeplanttrust.org/species/Trillium/erectum/"
+        },
+        {
+          "type": "link",
+          "title": "NEON Biorepository · Detailed flower and fruit morphology",
+          "url": "https://biorepo.neonscience.org/portal/taxa/index.php?clid=8705&taxauthid=1&taxon=13553"
+        },
+        {
+          "type": "link",
+          "title": "NC State Extension · Flower visitors",
+          "url": "https://plants.ces.ncsu.edu/plants/trillium-erectum/"
+        }
+      ]
+    },
     "White trillium": {
       "scientific_name": "Trillium grandiflorum",
       "content": [

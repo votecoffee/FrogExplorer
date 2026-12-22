@@ -3402,6 +3402,67 @@ func _smooth_blue_aster(map: WoodlandWorld) -> void:
   and subjects.size()==rendered,"Smooth blue aster occupies sunny meadow and oak-opening soil (%d plants)"%rendered)
  _check(forms,"Smooth blue aster has clasping leaves, open disks with nectar, and tufted fruit heads")
 
+func _red_trillium(map: WoodlandWorld) -> void:
+ const Population = WoodlandWorld.HabitatPopulation
+ const REGION := &"hardwood_forest"
+ var population := map.habitat_population
+ var rooted := true
+ var plants := 0
+ var patches := 0
+ for bed in population.plant_beds:
+  if bed.species!=Plants.RED_TRILLIUM:
+   continue
+  patches += 1
+  for pose: Transform3D in bed.plants:
+   plants += 1
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var soil := population.contact(point,REGION,Population.Medium.DRY,bed.band)
+   rooted = rooted and bed.region==REGION and bed.medium==Population.Medium.DRY
+   rooted = rooted and absf(pose.origin.y-soil.origin.y)<.017
+   rooted = rooted and population.trail_distance.call(point)>=.85 and Trails.connector_distance(point)>=.68
+
+ var forms := true
+ var rendered := 0
+ var group := map.get_node(^"WoodlandExpansion/HabitatPlantBeds/hardwood_forest")
+ for variant in 3:
+  var label := String(Plants.RED_TRILLIUM) if variant==0 else "%s_%d"%[Plants.RED_TRILLIUM,variant+1]
+  var stand := group.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not stand:
+   forms = false
+   continue
+  rendered += stand.multimesh.instance_count
+  var mesh := stand.multimesh.mesh
+  var material := mesh.surface_get_material(0) as ShaderMaterial
+  var arrays := mesh.surface_get_arrays(0)
+  var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var bracts := {}
+  var sepals := {}
+  var petals := {}
+  var berry := false
+  var pigment := true
+  for i in tags.size():
+   var tag := tags[i]
+   if tag.is_equal_approx(Vector2(.5,1.0)):
+    bracts[points[i]] = true
+   elif tag.is_equal_approx(Vector2(.5,Plants.TRILLIUM_SEPAL_UV+1.0)):
+    sepals[points[i]] = true
+   elif tag.is_equal_approx(Vector2(.5,Plants.TRILLIUM_PETAL_UV-.10)):
+    petals[points[i]] = true
+    pigment = pigment and colors[i].r-colors[i].g>.11 and colors[i].b>colors[i].g
+   elif is_equal_approx(tag.y,Plants.TRILLIUM_FRUIT_UV):
+    berry = true
+    pigment = pigment and colors[i].r-colors[i].g>.11 and colors[i].b>colors[i].g
+  forms = forms and material!=null and material.get_shader_parameter("trillium_leaf")
+  forms = forms and bracts.size()==3 and sepals.size()==3 and pigment
+  forms = forms and petals.size()==(3 if variant<2 else 0) and berry==(variant==2)
+
+ var subjects: Array = map.field_guide.fixed_by_species.get("Red trillium",[])
+ _check(rooted and patches==4 and plants>=14 and rendered==plants and subjects.size()==plants,
+  "Red trillium roots in four hardwood patches above the vernal pond (%d plants)"%plants)
+ _check(forms,"Red trillium has a three-bract whorl, separate maroon petals and a burgundy berry")
+
 func _habitat_population(map: WoodlandWorld) -> void:
  const Population = WoodlandWorld.HabitatPopulation
  var population := map.habitat_population
@@ -5029,6 +5090,7 @@ func _run() -> void:
  _boneset(game.woodland)
  _prairie_dropseed(game.woodland)
  _smooth_blue_aster(game.woodland)
+ _red_trillium(game.woodland)
  _cinnamon_fern(game.woodland)
  _river_gorge(game.woodland)
  await physics_frame

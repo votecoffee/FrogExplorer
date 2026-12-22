@@ -164,7 +164,9 @@
   Add Field Guide photos of the sedge spikes and fruit and both insect stages.
 - [x] Add a northern waterthrush to the cedar swamp with a shallow foraging
   route, low singing perch, field recording, and illustrated Field Guide card.
-- [ ] Add more native trilliums to the spring woodland.
+- [x] Add red trillium (*Trillium erectum*) to the leaf litter above the vernal
+  pond, with flowering and fruiting models and an illustrated Field Guide card.
+- [ ] Consider more native trilliums for the spring woodland.
 - [x] Place harebell (*Campanula rotundifolia*) on exposed gorge ledges.
   Model its nodding bells and seed capsules, and add Field Guide photographs
   of its habitat, flowers, round basal leaves and fruit.

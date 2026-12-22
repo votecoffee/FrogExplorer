@@ -2,9 +2,9 @@
   "hardwood_forest": {
     "description": "Sugar maples, beeches and hemlocks shade a floor of leaf litter, roots and fallen wood. Sunny gaps break up the canopy.",
     "reference": "Western New York’s northern hardwood and hemlock forests.",
-    "plants": "Sugar maple, American beech, eastern hemlock, Christmas fern and wild ginger.",
+    "plants": "Sugar maple, American beech, eastern hemlock, Christmas fern, wild ginger and red trillium.",
     "animals": "Eastern chipmunks and downy woodpeckers.",
-    "tip": "Watch the bases of downed logs for chipmunks, and listen for tapping higher in the trees."
+    "tip": "Look in the leaf litter above the vernal pond for red trillium. Watch the bases of downed logs for chipmunks and listen for tapping higher in the trees."
   },
   "pond_marsh": {
     "description": "This sheltered woodland pool has tea-colored water, a leaf-lined bottom and shallow shelves where amphibians breed.",
