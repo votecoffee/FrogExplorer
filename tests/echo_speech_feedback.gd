@@ -116,6 +116,7 @@ func _run() -> void:
  if "--with-models" in OS.get_cmdline_user_args():
   await _check_models(panel)
  await _check_recording_archive(panel)
+ await _check_voice_baseline(panel)
  _check(panel.journal.fireflies == fireflies and panel.journal.recent_rounds == history, "Local speech feedback leaves scoring alone")
  panel.free()
  print("ECHO_SPEECH_FEEDBACK ", JSON.stringify({"checks":checks, "failures":failures}))
@@ -271,6 +272,77 @@ func _check_recording_archive(panel: ListeningPanel) -> void:
  await _record_fixture(panel, clip)
  _check(panel.microphone.recording != null and "Couldn’t save" in panel.recording_notice.text
   and not DirAccess.dir_exists_absolute(fixture_root.path_join("missing")), "An unwritable program location leaves the take available")
+ panel.save_recordings = false
+ panel.recording_slot = 1
+ panel.close()
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
+
+func _check_voice_baseline(panel: ListeningPanel) -> void:
+ var word_set := {}
+ for id: String in CoursePanel.VoiceBaseline.SETS:
+  var visit := CoursePanel.VoiceBaseline.new()
+  _check(visit.begin(id, panel.curriculum) and visit.prompts.size() == 12, "Voice Baseline opens all 12 prompts in Set " + id)
+  for prompt: Dictionary in visit.prompts:
+   _check(not word_set.has(prompt.word) and not prompt.phones.is_empty()
+    and ResourceLoader.exists(CoursePanel.Curriculum.audio_path(prompt.word)),
+    "Baseline prompt has distinct text and an authored pronunciation and reference: " + str(prompt.word))
+   word_set[prompt.word] = true
+
+ var previous_root := OS.get_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV)
+ var fixture_root := ProjectSettings.globalize_path("user://").path_join("voice-baseline-%d" % OS.get_process_id())
+ DirAccess.make_dir_recursive_absolute(fixture_root)
+ OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, fixture_root)
+ panel.open_station("speech")
+ _press(panel, "Voice Baseline")
+ var options := panel.body.find_children("*", "Button", true, false)
+ _check(panel.mode == "voice_baseline" and options.size() == 2 and options.all(func(button: Button) -> bool: return button.disabled),
+  "Baseline collection uses the active slot's existing recording preference")
+ panel.save_recordings = true
+ panel.recording_slot = 2
+ panel._back()
+ _press(panel, "Voice Baseline")
+ _press(panel, "Set A · 12 words")
+ _check(panel.analysis_target == "cat" and _has_label(panel, "Set A · Word 1 of 12")
+  and not _has_button(panel, "Analyze") and not _has_button(panel, "Next word")
+  and panel.baseline_next.disabled, "The baseline opens a recording prompt with separate sample navigation")
+
+ var clip := load(CoursePanel.Curriculum.audio_path("cat")) as AudioStreamWAV
+ if clip != null:
+  var visit_a: String = panel.voice_baseline.visit_id
+  panel.microphone._finish_take(null, false)
+  _check(panel.baseline_next.disabled, "A rejected baseline attempt leaves the prompt open")
+  await _record_fixture(panel, clip)
+  var folder: String = panel.microphone.recording.get_meta(CoursePanel.Recordings.TAKE_DIRECTORY_META, "")
+  var context: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("context.json")))
+  _check(context is Dictionary and context.activity == "voice_baseline" and int(context.player_slot) == 2
+   and context.prompt_word == "cat" and context.expected_ipa == "k æ t" and context.voice_baseline["set"] == "a"
+   and context.voice_baseline.visit_id == visit_a and int(context.voice_baseline.prompt_number) == 1
+   and not context.voice_baseline.heard_example and context.selected_recognizer == "",
+   "The WAV context identifies the slot, visit, prompt and whether the example was played")
+  var original_mute := AudioServer.is_bus_mute(0)
+  AudioServer.set_bus_mute(0, false)
+  _press(panel, "Hear example")
+  AudioServer.set_bus_mute(0, original_mute)
+  await _record_fixture(panel, clip)
+  var retake_folder: String = panel.microphone.recording.get_meta(CoursePanel.Recordings.TAKE_DIRECTORY_META, "")
+  var retake: Variant = JSON.parse_string(FileAccess.get_file_as_string(retake_folder.path_join("context.json")))
+  _check(retake_folder != folder and retake is Dictionary and retake.voice_baseline.visit_id == visit_a
+   and int(retake.voice_baseline.prompt_number) == 1 and retake.voice_baseline.heard_example,
+   "A replayed example is recorded in the next take's context without rewriting the first take")
+  _press(panel, "Next sample")
+  _check(panel.analysis_target == "bit" and panel.voice_baseline.saved_prompts == 1 and not panel.voice_baseline.heard_example,
+   "Two takes of one word count once and the next prompt starts clean")
+  for i in 11:
+   _press(panel, "Skip word")
+  _check(panel.mode == "voice_baseline" and _has_label(panel, "Set A complete. Saved 1 of 12 words to Recordings."),
+   "The completion screen distinguishes recorded words and skipped prompts")
+  _press(panel, "Set B · 12 words")
+  _check(panel.analysis_target == "cap" and panel.voice_baseline.visit_id != visit_a and panel.voice_baseline.saved_prompts == 0,
+   "The follow-up starts a separate visit with different words")
+  panel._back()
+  panel._back()
+  _check(panel.mode == "speech" and not panel.voice_baseline.active() and not panel._recording_context(false).has("voice_baseline"),
+   "Leaving the baseline restores ordinary speech practice and ordinary archive context")
  panel.save_recordings = false
  panel.recording_slot = 1
  panel.close()

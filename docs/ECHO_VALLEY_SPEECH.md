@@ -24,6 +24,10 @@ A launched copy saves next to its launcher. A standalone executable saves next t
 
 ### Use recordings to evaluate or personalize speech recognition
 
+With recording storage on, open **Speech Laboratory → Voice Baseline**. Start **Set A** for the first visit, then use **Set B** in a separate visit. Each set has 12 different words, including vowel contrasts, blends and two-syllable words. Say each word in your usual voice. Replay or retake a sample before continuing, or skip a word. Samples are saved as they are accepted, so an early exit keeps the takes you already captured.
+
+Baseline files use the same `Recordings/slot-N/` folders. Their context also records the set and visit, the prompt number, and whether the example played before the take. Retakes keep the same prompt number and get their own WAVs. This gives a separate set of samples for comparing recognizers without changing lesson progress.
+
 The expected pronunciation in `context.json` describes the prompt. For a recognition benchmark or training set, have a listener label what was actually said. This matters on a misread word or an unclear sound. The offline benchmark accepts verified expected phone sequences and local WAV paths in a custom manifest.
 
 For one learner, start with a short set of familiar words and sound contrasts, then evaluate both recognizers on a separate recording session. This can reveal which model produces fewer misleading practice cues for that player. If you collect enough reviewed examples, you can experiment with fine-tuning a separate Pasketti checkpoint and compare it against the original on held-out takes. Model training would be a separate, explicit step. [Pasketti phonetic model](https://huggingface.co/drivendata/pasketti-phonetic) · [DrivenData phonetic training reference](https://blog.drivendata.org/blog/child-asr-phonetic-reference-implementation)
