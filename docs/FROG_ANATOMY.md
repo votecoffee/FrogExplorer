@@ -495,6 +495,20 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `c79b8977`.
 python scripts/frogs/refine_red_eye_brow.py INPUT_GLB OUTPUT_GLB
 ```
 
+The chin pass rounds the underside of the lower jaw and seats the thin
+lower lip inside the upper one. The front of the throat sac tucks
+behind the chin, and the palate follows the inward curve of the lip.
+The jaw and throat use the sculpt in the base mesh and through their
+existing feeding and inflation shapes.
+
+[Geoff Gallice's low-angle photograph of a live red-eyed tree frog](https://commons.wikimedia.org/wiki/File:Red-eyed_Tree_Frog_(Agalychnis_callidryas)_3.jpg)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `cd9270cf`.
+
+```text
+python scripts/frogs/refine_red_eye_chin.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
