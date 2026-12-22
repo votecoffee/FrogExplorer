@@ -409,7 +409,8 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
     var travel := pace*arthropod.stride_meters*2.2*delta if climbing else speed*delta
     var meal_age := float(profile.controls.feed_time)-left if action=="Wildlife_Feed" and left>0. else -1.
     var cue_age := maxf(0.,sound_duration-left) if action=="Wildlife_Call" and left>0. else INF
-    mantis.sample(delta,travel,planted,meal_age,display,cue_age)
+    var groom_age := Catalog.MantisMotion.GROOM_TIME-left if action=="Wildlife_Display" and left>0. else INF
+    mantis.sample(delta,travel,planted,meal_age,cue_age,groom_age)
     pitch = 0.
     yaw = 0.
    elif orb_spider:

@@ -86,7 +86,7 @@ const SMALL := {
  "garden-snail":[.19,"Rasp","Graze","Retract"],
  "green-grasshopper":[.86,"Chirp","Chew","Rub legs"],
  "green-katydid":[.73,"Chirp","Chew","Rub wings"],
- "green-praying-mantis":[.57,"Foot taps","Strike","Sway"],
+ "green-praying-mantis":[.57,"Foot taps","Strike","Clean forelegs"],
  "honey-bee":[.67,"Buzz","Sip nectar","Waggle",11.5],
  "house-cricket":[.92,"Chirp","Chew","Rub wings"],
  "jewel-beetle":[.53,"Foot taps","Nibble leaves","Tuck legs and antennae",10.],
@@ -171,7 +171,9 @@ static func entries() -> Array:
    if id==Models.SoilMotion.SNAIL:controls.feed_time = Models.SoilMotion.SNAIL_MEAL
    if id==PlantFeeder.WEEVIL:controls.feed_time = PlantFeeder.WEEVIL_MEAL
    if id==PlantFeeder.APHID:controls.feed_time = PlantFeeder.APHID_MEAL
-   if id==MantisMotion.SOURCE:controls.feed_time = MantisMotion.FEED_TIME
+   if id==MantisMotion.SOURCE:
+    controls.feed_time = MantisMotion.FEED_TIME
+    controls.gestures[0][1] = MantisMotion.GROOM_TIME
    if id==OrbSpider.SOURCE:controls.feed_time = OrbSpider.FEED_TIME
    if id==CicadaMotion.SOURCE:controls.feed_time = CicadaMotion.FEED_TIME
    if id==MouseMotion.SOURCE:controls.feed_time = MouseMotion.FEED_TIME

@@ -61,6 +61,8 @@ func snapshot(avatar: Wildlife) -> Array:
   if gait.spring!=Vector3.ZERO:
    result.append(gait.coat.get_shader_parameter(&"orthoptera_spring"))
    result.append(gait.coat.get_shader_parameter(&"orthoptera_wings"))
+  if avatar.imported.mantis:
+   result.append(avatar.imported.mantis.groom)
  if avatar.imported and avatar.imported.diamondback:
   var snake := avatar.imported.diamondback
   result.append_array([snake.state,snake.action,snake.visible_shake])
@@ -1206,6 +1208,7 @@ func check_arthropod_pose(avatar: Wildlife) -> void:
  expect(is_zero_approx(gait.moving) and gait.lift.count(0.0)==8,name+" settles every foot when it stops")
  if avatar.imported.mantis:
   check_mantis_strike(avatar)
+  check_mantis_grooming(avatar)
  if avatar.imported.orb_spider:
   check_orb_spider(avatar)
  if avatar.imported.cicada:
@@ -1406,6 +1409,41 @@ func check_mantis_strike(avatar: Wildlife) -> void:
  expect(raised and driver.gait.lift.count(0.)==8,"mantis lands its tapping foot at the contact pulse")
  avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
  expect(absf(driver.pose.y)<.03 and not driver.grasp.playing,"mantis relaxes the strike to its folded rest pose")
+
+
+func check_mantis_grooming(avatar: Wildlife) -> void:
+ var mantis := avatar.imported.mantis
+ var duration: float = avatar.controls.gestures[0][1]
+ var sides: Array[float] = []
+ var planted := true
+ var at_mouth := true
+ for tick in roundi(duration*100.):
+  avatar.animate(.01,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-tick*.01)
+  planted = planted and mantis.gait.lift.count(0.)==8
+  if mantis.brushed:
+   sides.append(mantis.groom.x)
+   var mouth: float = mantis.coat.get_shader_parameter(&"mantis_mouth")
+   at_mouth = at_mouth and mouth>.10 and mantis.brush.playing
+   at_mouth = at_mouth and mantis.tarsus_position().distance_to(mantis.mouth_position(mouth))<.038
+   at_mouth = at_mouth and mantis.brush.position.distance_to(mantis.mouth_position(mouth))<.020
+ expect(sides==[-1.,1.] and planted and at_mouth,"mantis cleans each foreleg once with four feet down and sounds at the mouth")
+ var pcm: PackedByteArray = mantis.brush.stream.data
+ var peak := 0
+ for i in range(0,pcm.size(),2):
+  peak = maxi(peak,absi(pcm.decode_s16(i)))
+ expect(peak>1200 and pcm.decode_s16(0)==0 and pcm.decode_s16(pcm.size()-2)==0,
+  "mantis foreleg brush emits a bounded, non-silent contact sample")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-.35)
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Display",duration-.37)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-1.22)
+ expect(mantis.groom.is_zero_approx() and not mantis.brush.playing and not mantis.brushed,
+  "walking cancels a grooming bout and it stays cancelled")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Display",duration-.35)
+ avatar.animate(.016,Vector3.ZERO,"LAND",true,"Wildlife_Display",duration-.37)
+ expect(mantis.groom.is_zero_approx() and not mantis.brush.playing,"leaving the perch releases the foreleg immediately")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
 
 
 func check_plant_feeding(avatar: Wildlife) -> void:

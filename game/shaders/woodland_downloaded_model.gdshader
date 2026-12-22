@@ -114,6 +114,7 @@ uniform float arthropod_lift[8];
 uniform vec4 arthropod_action;
 uniform vec4 mantis_joint;
 uniform vec4 mantis_pose;
+uniform vec4 mantis_groom;
 uniform float mantis_mouth;
 uniform int orb_foot = -1;
 uniform vec3 orb_action;
@@ -1103,14 +1104,23 @@ void vertex() {
    VERTEX.y += 0.025*orb_action.z*palp;
   } else if (arthropod_kind == 10) {
    if (leg_id%4 == 0) {
-    float elbow = mantis_pose.y*CUSTOM0.z*smoothstep(0.0,0.65,weight);
-    float shoulder = mantis_pose.x*smoothstep(0.0,0.53,weight);
+    float side = sign(source_position.x);
+    float grooming = float(mantis_groom.x == side);
+    float elbow = (mantis_pose.y+grooming*mantis_groom.z)*CUSTOM0.z*smoothstep(0.0,0.65,weight);
+    float shoulder_weight = smoothstep(0.0,0.53,weight);
+    float shoulder = (mantis_pose.x+grooming*mantis_groom.y)*shoulder_weight;
     VERTEX.yz = rotated(VERTEX.yz-mantis_joint.zw,elbow)+mantis_joint.zw;
     VERTEX.yz = rotated(VERTEX.yz-mantis_joint.xy,shoulder)+mantis_joint.xy;
-    VERTEX.x -= sign(source_position.x)*0.145*weight*clamp(-mantis_pose.x*1.35,0.0,1.0);
+    VERTEX.x -= side*0.145*weight*clamp(-mantis_pose.x*1.35,0.0,1.0);
     NORMAL.yz = rotated(NORMAL.yz,elbow+shoulder);
     TANGENT.yz = rotated(TANGENT.yz,elbow+shoulder);
     BINORMAL.yz = rotated(BINORMAL.yz,elbow+shoulder);
+    float inward = grooming*side*mantis_groom.w*shoulder_weight;
+    vec2 hip = vec2(side*0.103,mantis_joint.y);
+    VERTEX.xz = rotated(VERTEX.xz-hip,inward)+hip;
+    NORMAL.xz = rotated(NORMAL.xz,inward);
+    TANGENT.xz = rotated(TANGENT.xz,inward);
+    BINORMAL.xz = rotated(BINORMAL.xz,inward);
    }
    float face = smoothstep(0.48,0.63,source_position.y)*
     (1.0-smoothstep(0.136,0.202,abs(source_position.x)))*(1.0-weight);

@@ -821,8 +821,10 @@ func _pose(delta: float) -> void:
  if mantis:
   var walking := supported and activity in [&"walking",&"retreating"]
   var quiet := activity==&"resting" and reaction_time<=0.
-  if mantis.advance_resident(delta,travel_step,supported,walking,quiet):
-   activity = &"ambushing"
+  var mantis_activity := mantis.advance_resident(delta,travel_step,supported,walking,quiet)
+  if mantis_activity!=&"":
+   activity = mantis_activity
+   rest = maxf(rest,mantis.grooming_time_left())
   return
  if plant_feeder:
   var wary := reaction_time>0.

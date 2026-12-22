@@ -281,6 +281,40 @@ func _leaf_contacts(npc: Node3D) -> void:
   npc.notice(anchor+Vector3(.03,0,0))
   _advance(npc,3)
   _check(npc.mantis.pose.y<.05 and not npc.mantis.grasp.playing,"mantis folds its forelegs and abandons the catch when approached")
+  _mantis_grooming(npc)
+
+
+func _mantis_grooming(npc: Node3D) -> void:
+ var mantis = npc.mantis
+ npc.reaction_time = 0.
+ npc.rest = .51
+ mantis.clock = 8.
+ var anchor: Vector3 = npc.body.global_position
+ var arms: Array[float] = []
+ var steady := true
+ for tick in 79:
+  _advance(npc,1)
+  if npc.activity==&"grooming":
+   steady = steady and npc.arthropod.lift.count(0.)==8 and npc.body.global_position.distance_to(anchor)<.001
+  if mantis.brushed:
+   arms.append(mantis.groom.x)
+   steady = steady and mantis.brush.playing and npc.activity==&"grooming"
+   var mouth: Vector3 = mantis.mouth_position(float(mantis.coat.get_shader_parameter(&"mantis_mouth")))
+   steady = steady and npc.visual.to_local(mantis.brush.global_position).distance_to(mouth)<.020
+ _check(arms==[-1.,1.] and steady,"the resting mantis cleans its forelegs with separate positional brushes while staying on the perch")
+ _advance(npc,8)
+ _check(npc.activity==&"walking" and mantis.groom.is_zero_approx() and not mantis.brush.playing,
+  "the mantis resumes walking after grooming")
+ npc.rest = .51
+ mantis.clock = 16.
+ for tick in 31:
+  _advance(npc,1)
+  if mantis.brushed:break
+ _check(npc.activity==&"grooming" and mantis.brush.playing,"the mantis is grooming when the observer approaches")
+ npc.notice(npc.body.global_position+Vector3(.03,0,0))
+ _advance(npc,1)
+ _check(npc.activity!=&"grooming" and mantis.groom.is_zero_approx() and not mantis.brush.playing,
+  "an approaching observer interrupts grooming and its sound")
 
 
 func _probe_or_graze(npc: Node3D, parameter: StringName) -> void:
