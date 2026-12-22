@@ -10,6 +10,7 @@ const POND_GATE := Vector2(7,0)
 const CREEK_FORK := Vector2(22,-9.5)
 const LAKE_TRAIL := [POND_GATE,Vector2(17,-5),CREEK_FORK,Vector2(29,-13.5),Vector2(33.7,-18.2)]
 const BOG_GATE := Vector2(18.1,-37.6)
+const BOG_VIEWING_SPOT := Vector2(19.15,-39.15)
 const BACKSHORE := Vector2(112.55,14.25)
 const CONNECTORS_START := Vector2(3.44,-33.75)
 const CEDAR_APPROACH := Vector2(4.33,-30.5)
@@ -30,6 +31,7 @@ const CONNECTORS := {
  &"fen_marsh":[Fen.TRAIL[2],Vector2(13.4,-17.3),Vector2(17.3,-18.55),Vector2(21.9,-20.5),Vector2(25,-21.7),Wetlands.REED_LOOKOUT],
  &"marsh_gorge":[Wetlands.REED_LOOKOUT,Vector2(29.60,-22.2),Vector2(32.35,-24),Vector2(32.9,-28),Vector2(31.8,-32),Gorge.PATH[0]],
  &"gorge_bog":[Gorge.PATH[0],Vector2(25.6,-37.7),Vector2(23.15,-36.9),Vector2(20.35,-36.78),BOG_GATE],
+ &"bog_overlook":[BOG_GATE,Vector2(18.87,-38.54),Vector2(19.24,-39.36)],
  &"bog_swamp":[BOG_GATE,Vector2(16.1,-37.1),Vector2(14.04,-37.2)],
  &"coast_meadow":[Landforms.BEACH_PATH[10],Vector2(107.9,8.45),Vector2(110.85,11.5),BACKSHORE],
  &"meadow_bay":[BACKSHORE,Vector2(116.55,12.2),Vector2(119.7,10.1),Vector2(123.0,8.7)],
@@ -74,7 +76,8 @@ const WAYPOSTS := {
   ["Genesee River Gorge",Gorge.PATH[1]],["Sphagnum Bog & Maple Swamp",CONNECTORS.gorge_bog[1]],
   ["Woodland Marsh",CONNECTORS.marsh_gorge[-2]]]],
  &"bog_gate":[BOG_GATE,Vector2(18.14,-37.24),[
-  ["Maple Swamp",CONNECTORS.bog_swamp[1]],["Gorge & Marsh",CONNECTORS.gorge_bog[-2]]]],
+  ["Bog Overlook",CONNECTORS.bog_overlook[1]],["Maple Swamp",CONNECTORS.bog_swamp[1]],
+  ["Gorge & Marsh",CONNECTORS.gorge_bog[-2]]]],
  &"ridge_approach":[Landforms.MOUNTAIN_APPROACH[3],Landforms.MOUNTAIN_APPROACH[3]+Vector2(-.9,1),[
   ["Adirondack Ridge",Landforms.MOUNTAIN_APPROACH[4]],["Vernal Pond",Landforms.MOUNTAIN_APPROACH[2]]]],
  &"mountain_meadow":[Landforms.MOUNTAIN_APPROACH[6],Landforms.MOUNTAIN_APPROACH[6]+Vector2(.08,-1.21),[

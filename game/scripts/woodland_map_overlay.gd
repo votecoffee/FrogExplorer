@@ -92,7 +92,7 @@ func _seed_anchors(habitats: Habitats) -> void:
   &"woodland_marsh":Wetlands.MARSH,
   REED_BED:Wetlands.REED_BED,
   &"maple_swamp":Wetlands.SWAMP,
-  &"sphagnum_bog":Wetlands.Bog.CENTER,
+  &"sphagnum_bog":Expansion.Trails.BOG_VIEWING_SPOT,
   Fen.MARL:Fen.MARL_CENTER,
   Fen.CEDARS:Fen.CEDAR_CENTER,
   Expansion.Gorge.REGION:Expansion.Gorge.OVERLOOK,

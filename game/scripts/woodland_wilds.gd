@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Land = preload("res://scripts/woodland_landforms.gd")
-const Trails = preload("res://scripts/woodland_trails.gd")
+const Boardwalk = preload("res://scripts/woodland_boardwalk.gd")
 const WATER = preload("res://shaders/water.gdshader")
 const LAKE_RECT := Rect2(Land.MOUNTAIN_LAKE-Vector2(32,25),Vector2(64,50))
 const DEPTH := 4.6
@@ -13,7 +13,7 @@ static func build(parent: Node3D, terrain: Callable) -> ShaderMaterial:
  parent.add_child(features)
  var water := _lake(features,terrain)
  _tower(features,terrain)
- _wetland_walk(features,terrain)
+ Boardwalk.build(features,terrain)
  parent._add_sign(Land.FIRE_TOWER_TRAIL+Vector2(-.1,-.8),
   "Adirondack Fire Tower\nStairs to the observation cab")
  parent._add_sign(Land.OAK_OPENING_CENTER+Vector2(-1.1,.7),
@@ -132,29 +132,6 @@ static func _ramp(parent: Node3D, start: Vector3, finish: Vector3, width: float,
   for t: float in [.04,.51,.97]:
    var foot := start.lerp(finish,t)+rim
    _beam(parent,foot,foot+Vector3.UP*.77,.069,rail)
-
-static func _wetland_walk(parent: Node3D, terrain: Callable) -> void:
- var boardwalk := Node3D.new()
- boardwalk.name = "WetlandBoardwalk"
- parent.add_child(boardwalk)
- var wood := _material(Color("#927c5b"),.93)
- var edge := _material(Color("#625546"),.96)
- for index in [2,3,7]:
-  var a: Vector2 = Trails.WETLAND_LOOP[index-1]
-  var b: Vector2 = Trails.WETLAND_LOOP[index]
-  var count := ceili(a.distance_to(b)/.34)
-  var side := a.direction_to(b).orthogonal()
-  var yaw := -atan2(side.y,side.x)
-  for step in count:
-   var point := a.lerp(b,(step+.5)/count)
-   var floor: Transform3D = terrain.call(point)
-   var axis := Basis(Vector3.UP,yaw)
-   _block(boardwalk,floor.origin+Vector3.UP*.022,Vector3(1.32,.06,a.distance_to(b)/count-.026),
-    wood,true,axis)
-   if step%8==0:
-    for bank: float in [-1.0,1.0]:
-     var at := floor.origin+Vector3(side.x,0,side.y)*.75*bank
-     _block(boardwalk,at-Vector3.UP*.26,Vector3(.15,.65,.15),edge,false)
 
 static func _material(color: Color, roughness: float) -> StandardMaterial3D:
  var skin := StandardMaterial3D.new()

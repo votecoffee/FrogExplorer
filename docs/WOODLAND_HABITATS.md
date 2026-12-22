@@ -40,7 +40,7 @@ landing and see the habitat's features, real-world reference and encounters.
 | --- | --- |
 | Vernal Pond to the meadow, creek and lake | Take the meadow spur or follow the Woodland Lake signs past the Woodland Creek spur. |
 | Fen, cedar swamp and marsh | Take the Marl Fen fork from the pond-to-lake trail. Continue to the cedar swamp lookout and follow the wetland loop across short boardwalks to the bog and gorge junction. The marsh spur leads to the reed-bed lookout. |
-| Marsh to gorge, bog and swamp | Follow the outer marsh bank to the gorge fork. One arm follows the west rim to the Genesee Gorge overlook. The other leads to the sphagnum bog and Maple Swamp lookouts. |
+| Marsh to gorge, bog and swamp | Follow the outer marsh bank to the gorge fork. One arm follows the west rim to the Genesee Gorge overlook. At the bog junction, take the timber spur to the pool overlook or follow the Maple Swamp sign. |
 | Vernal Pond to Adirondack Ledges | Take the Adirondack fork at Pond Meadow past the mountain meadow and up the switchbacks. At the summit, follow the short spur to the fire tower stairs. |
 | Adirondack Mountain Lake | From the switchback junction, follow the loop to the signed Shallow Cove spur. Wade in on the gravel shelf or continue around the lake to the lower trailhead. |
 | Pond Meadow to Oak Opening | Take the signed spur from the meadow fork into the clearing among scattered white oaks. |

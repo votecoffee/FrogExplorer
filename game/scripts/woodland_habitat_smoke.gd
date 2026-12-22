@@ -3672,6 +3672,8 @@ func _habitat_trails(map: WoodlandWorld) -> void:
    remaining.erase(path)
  _check(remaining.is_empty(),"Every habitat route connects to the walking network from Vernal Pond")
  var collision := map.get_world_3d().direct_space_state
+ var raised_tread := expansion.get_node(^"NorthernWoodland/WetlandBoardwalk").find_children(
+  "WalkableDeck","StaticBody3D",true,false)
  for id: StringName in Trails.CONNECTORS:
   var route: Array = Trails.CONNECTORS[id]
   var stays_clear := _dry_trail_grade(map,route)<.94
@@ -3683,13 +3685,18 @@ func _habitat_trails(map: WoodlandWorld) -> void:
    for step in steps+1:
     var point := a.lerp(b,step/float(steps))
     stays_clear = stays_clear and Trails.cover(point)>.95
-    for offset: float in [-.39,.39]:
-     stays_clear = stays_clear and not is_finite(map.wildlife_habitats.water_at.call(point+side*offset))
     var ground := map.to_global(expansion.terrain_pose(point).origin)
     var probe := PhysicsRayQueryParameters3D.create(ground+Vector3.UP*.47,ground-Vector3.UP*.040,1)
     probe.hit_from_inside = true
     var hit := collision.intersect_ray(probe)
-    stays_clear = stays_clear and not hit.is_empty() and hit.position.y<=ground.y+.085
+    if hit.is_empty():
+     stays_clear = false
+     continue
+    var on_boardwalk: bool = hit.collider in raised_tread
+    stays_clear = stays_clear and (hit.normal.y>.94 if on_boardwalk else hit.position.y<=ground.y+.085)
+    for offset: float in [-.39,.39]:
+     var water: float = map.wildlife_habitats.water_at.call(point+side*offset)
+     stays_clear = stays_clear and (water<hit.position.y if on_boardwalk else not is_finite(water))
   _check(stays_clear,"%s has a continuous dry tread without solid obstacles" % id)
  var signs := expansion.get_node(^"HabitatWayposts")
  var readable := signs.get_child_count()==Trails.WAYPOSTS.size()
@@ -4022,6 +4029,45 @@ func _wetland_scenery(map: WoodlandWorld) -> void:
  _check(peat!=null and int(peat.get_meta("shore_patches",0))>=3 and peat.get_child_count()==0
   and log!=null and log.has_node(^"DeadfallMoss") and log.get_child_count()>=2,
   "Sphagnum Bog has low exposed peat banks and a moss-covered log on the wooded margin")
+
+func _wetland_boardwalk(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var walk := expansion.get_node_or_null(^"NorthernWoodland/WetlandBoardwalk")
+ var loop := Trails.WETLAND_LOOP
+ var crossings := {
+  &"CedarCrossing":loop.slice(1,4),
+  &"BogCrossing":loop.slice(6,8),
+  &"BogOverlook":Trails.CONNECTORS.bog_overlook,
+ }
+ for title: StringName in crossings:
+  var span := walk.get_node_or_null(NodePath(title)) if walk else null
+  var deck := span.get_node_or_null(^"WalkableDeck") if span else null
+  var path: Array = crossings[title]
+  var walkable := deck!=null
+  var previous := INF
+  for index in range(1,path.size()):
+   for step in range(25):
+    var a: Vector2 = path[index-1]
+    var b: Vector2 = path[index]
+    var point := a.lerp(b,lerpf(.008,.992,float(step)/24.0))
+    var soil: Transform3D = expansion.terrain_pose(point)
+    var hit := map.ground_hit(soil.origin+Vector3.UP*.52,soil.origin.y-.10,1)
+    if hit.is_empty() or hit.collider!=deck:
+     walkable = false
+     continue
+    var y: float = hit.position.y
+    walkable = walkable and y>soil.origin.y+.018 and hit.normal.y>.94
+    if is_finite(previous):
+     walkable = walkable and absf(y-previous)<.045
+    previous = y
+  _check(walkable,"%s has a continuous walkable timber deck from one end to the other" % title)
+ var signs: Array = Trails.WAYPOSTS.bog_gate[2]
+ _check(Trails.routes().has(crossings.BogOverlook) and ["Bog Overlook",crossings.BogOverlook[1]] in signs,
+  "The Bog Overlook spur is on the overhead route and signed at the bog junction")
+ var spot := FrogPlacement.from_map(map,Trails.BOG_VIEWING_SPOT,1.0)
+ var soil: Transform3D = expansion.terrain_pose(Trails.BOG_VIEWING_SPOT)
+ _check(not spot.is_empty() and spot.position.y>soil.origin.y+.10,
+  "The Sphagnum Bog map destination places the frog on the viewing deck")
 
 func _wetland_hillside(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -5414,6 +5460,7 @@ func _run() -> void:
  _marl_fen(game.woodland)
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
+ _wetland_boardwalk(game.woodland)
  _wetland_water_detail(game.woodland)
  _fen_flowers(game.woodland)
  _fen_cinquefoil(game.woodland)

@@ -250,7 +250,7 @@ func _ready() -> void:
  _wayposts()
  _regional_landmarks()
  _add_sign(Vector2(29.6,-20.8), "Woodland Marsh\nReed-bed lookout ahead")
- _add_sign(Vector2(18.74,-38.15), "Sphagnum Bog\nLook for pitchers on the peat mat")
+ _add_sign(Vector2(20.20,-38.22), "Sphagnum Bog\nPitcher plants & peat pools")
  _add_sign(Vector2(14.15,-37.90), "Maple Swamp Lookout\nFlooded roots and shallow pools")
  _add_sign(Vector2(3.83,-34.1), "Cedar Swamp Lookout\nWatch the shaded pools")
  _add_sign(Vector2(24.56,-5.45), "Woodland Creek Lookout\nWatch the riffles from the bank")

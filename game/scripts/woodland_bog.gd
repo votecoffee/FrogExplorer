@@ -111,9 +111,12 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  var sundews := _sundews(habitat,terrain_at,batch_at,reflection_layer,plants,mat,open_bog)
  var cranberries := _cranberries(terrain_at,mat,sundews,plants,open_bog)
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.CRANBERRY,cranberries)
- var leatherleaf := _leatherleaf(terrain_at,open_bog,plants,sundews,cranberries)
+ # Keep taller shrubs clear of the trail and viewing deck.
+ var open_shrub_site := func(point: Vector2) -> bool:
+  return bool(open_bog.call(point)) and float(trail_cover.call(point))<.83
+ var leatherleaf := _leatherleaf(terrain_at,open_shrub_site,plants,sundews,cranberries)
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.LEATHERLEAF,leatherleaf)
- var laurels := _laurels(terrain_at,mat,sundews,plants+cranberries+leatherleaf,open_bog)
+ var laurels := _laurels(terrain_at,mat,sundews,plants+cranberries+leatherleaf,open_shrub_site)
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.BOG_LAUREL,laurels)
  _clubmoss(habitat,terrain_at,batch_at,reflection_layer,open_bog,
   plants+cranberries+leatherleaf+laurels,mat+sundews)
@@ -390,7 +393,7 @@ static func _leatherleaf(terrain_at: Callable, open_bog: Callable,
  for pose in cranberries+pitchers:
   low_plants.append(Vector2(pose.origin.x,pose.origin.z))
  # Plant groups on the bog shoulder and leave breaks open into the pool.
- for angle: float in [-2.79,-2.44,-1.99,-1.58,-1.18,-.69,-.31,.22,.66,1.03,1.98,2.48]:
+ for angle: float in [-2.79,-2.44,-1.99,-1.58,-1.18,-.69,-.31,.22,.66,1.03,1.98,2.48,1.65]:
   var center := CENTER+(Vector2.from_angle(angle)*RADII*1.04).rotated(TILT)
   for attempt in 22:
    var point := center+Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(.015,.33)
@@ -415,7 +418,7 @@ static func _laurels(terrain_at: Callable, moss: PackedVector2Array, sundews: Pa
  for pose in other_shrubs:
   occupied.append(Vector2(pose.origin.x,pose.origin.z))
  # Favor the higher shoulders beside the central peat pool and keep gaps open.
- for center: Vector2 in [Vector2(14.42,-39.66),Vector2(18.78,-39.06),Vector2(14.45,-41.01),
+ for center: Vector2 in [Vector2(14.42,-39.66),Vector2(17.65,-38.49),Vector2(14.45,-41.01),
   Vector2(15.32,-41.70),Vector2(16.85,-41.85),Vector2(18.77,-41.39)]:
   for attempt in 60:
    var offset := Vector2.from_angle(rng.randf_range(0.0,TAU))*rng.randf_range(.042,.42)

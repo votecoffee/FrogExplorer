@@ -145,10 +145,11 @@ func _check_habitat_map() -> void:
   and mountain.x>before.get_center().x and mountain.y<before.get_center().y,
   "Both Woodland maps show Lake Ontario across the top and the Adirondacks in the northeast")
  _check(labels.has("Signed trail") and view.trails == map.Trails.routes() and mini.trails == view.trails
-  and [map.Trails.WETLAND_LOOP,Landforms.MOUNTAIN_LAKE_PATH,map.Trails.CONNECTORS.mountain_cove,
+  and [map.Trails.WETLAND_LOOP,map.Trails.CONNECTORS.bog_overlook,
+   Landforms.MOUNTAIN_LAKE_PATH,map.Trails.CONNECTORS.mountain_cove,
    Landforms.OAK_OPENING_PATH,map.Trails.CONNECTORS.mountain_meadow,
    map.Trails.CONNECTORS.north_shore].all(func(path: Array) -> bool: return view.trails.has(path)),
-  "The overhead map and thumbnail draw the wetland, mountain lake, oak opening and north shore routes")
+  "The overhead map and thumbnail draw the wetland loop, bog overlook, mountain lake, oak opening and north shore routes")
  var profiles: Dictionary = map.HabitatDetails.PROFILES.data
  var complete := true
  for id: StringName in map.habitat_overlay.habitat_ids:
@@ -166,6 +167,11 @@ func _check_habitat_map() -> void:
   and not map.details.get_global_rect().intersects(map.legend_panel.get_global_rect())
   and map.target_selected and start.distance_to(_at(game))<.05,
   "Selecting Marl Fen opens its profile beside the map and previews the landing without moving the frog")
+ await _click_legend("Sphagnum Bog")
+ _check(map.details.habitat_name.text=="Sphagnum Bog"
+  and "Moss Lake Preserve" in map.details.section_labels.reference.text
+  and map.target.distance_to(map.Trails.BOG_VIEWING_SPOT)<.02,
+  "Selecting Sphagnum Bog describes the habitat and aims at the boardwalk overlook")
  await _click_legend("Gorge Falls")
  var falls := WoodlandWorld.WoodlandExpansion.Gorge.FALLS_OVERLOOK
  _check(map.details.habitat_name.text=="Gorge Falls" and "Taughannock" in map.details.section_labels.reference.text
