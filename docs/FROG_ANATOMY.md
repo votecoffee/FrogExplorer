@@ -571,6 +571,21 @@ The reference photographs guide the authored texture maps.
 python scripts/frogs/refine_red_eye_skin.py INPUT_GLB OUTPUT_GLB
 ```
 
+The nostril direction pass turns the rims and recesses toward the tip
+of the snout. The openings keep their spacing and sit high on the nose
+with enough forward exposure to read in a level front view. The updated
+skin pigment follows the sculpted openings.
+
+[Marco Anfossi's head-on photograph](https://www.nationalgeographic.com/photo-of-the-day/photo/costa-rica-tree-frog) ·
+[Matt Brown's elevated front view at Braulio Carrillo](https://www.flickr.com/photos/38376251@N07/54755270400) ·
+[Bernard Gagnon's side profile in Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `116744c0`.
+
+```text
+python scripts/frogs/refine_red_eye_naris_direction.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
