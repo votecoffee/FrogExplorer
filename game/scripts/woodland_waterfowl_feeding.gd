@@ -131,13 +131,13 @@ func advance(delta: float, wet: bool, disturbed: bool, vocal: bool, reachable: b
 
 
 func pace(startled := false) -> float:
- if profile.activity==&"upending":return mallard_swim_pace(drive)
+ if profile.activity in [&"upending",&"grazing"]:return deep_dip_swim_pace(drive)
  if startled:return 1.0
  if grooming():return 1.0-.94*preening.weight
  return lerpf(1.0,.12,drive)
 
 
-static func mallard_swim_pace(dip: float) -> float:
+static func deep_dip_swim_pace(dip: float) -> float:
  # Pause the swim before the tail rises, and wait for the bill to come
  # back up before translating again, including when the dip is interrupted.
  return 1.0-smoothstep(.035,.18,dip)

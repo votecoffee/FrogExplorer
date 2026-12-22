@@ -43,6 +43,7 @@ func _advance(bird: Node3D, frames: int) -> void:
 func _forage(bird: Node3D) -> void:
  var label: String = bird.species
  var action: Feeding = bird.waterfowl
+ var deep_dip := label in [Feeding.MallardPreening.SOURCE,"white-swan"]
  bird.rest = 0.0
  bird.has_target = true
  bird.target = Vector2(0,-2.0)
@@ -76,9 +77,9 @@ func _forage(bird: Node3D) -> void:
  _check(depth>low and depth<high and peak_speed<normal_speed*.27,label+" slows and grazes at its species-specific depth")
  _check(bird.activity==&"swimming" and is_zero_approx(action.drive) and not action.ripple.visible,
   label+" recovers its swimming pose and the contact ring fades")
- if label==Feeding.MallardPreening.SOURCE:
+ if deep_dip:
   _check(dipped_steps>12 and dipped_travel<.001 and bird.visual.global_basis.y.normalized().dot(Vector3.UP)>.995,
-   "the mallard pauses for the feeding dip and resumes swimming upright")
+   label+" pauses for the feeding dip and resumes swimming upright")
  action.next_bout = 0.0
  for tick in 90:
   _advance(bird,1)
@@ -90,8 +91,25 @@ func _forage(bird: Node3D) -> void:
  _advance(bird,1)
  _check(not bird.bird_voice.playing and bird.bird_voice.call_age==INF,
   label+" does not call while its bill is underwater")
+ if deep_dip:
+  for tick in 60:
+   if action.drive>.95:break
+   _advance(bird,1)
+  _check(action.drive>.95,label+" is fully tipped when the observer approaches")
  bird.notice(bird.body.global_position+Vector3(.12,0,0))
- _advance(bird,18)
+ var recovering_travel := 0.0
+ var upright_travel := 0.0
+ for tick in 18:
+  var before: Vector3 = bird.body.global_position
+  _advance(bird,1)
+  var current: Vector3 = bird.body.global_position
+  var travel := (current-before).slide(Vector3.UP).length()
+  if action.drive>.20:
+   recovering_travel += travel
+  elif is_zero_approx(action.drive):
+   upright_travel += travel
+ if deep_dip:
+  _check(recovering_travel<.001 and upright_travel>.01,label+" waits to lift its body before swimming away")
  _check(bird.activity in [&"retreating",&"alert"] and not action.active() and is_zero_approx(action.drive)
   and not action.submerged and bird.bird_voice.playing,label+" raises its bill before calling on a disturbance")
 
