@@ -481,6 +481,20 @@ Start with `game/assets/frogs/red_eye_original.glb` from commit `f786cfa1`.
 python scripts/frogs/refine_red_eye_orbital_cheek.py INPUT_GLB OUTPUT_GLB
 ```
 
+The brow pass rounds the ridge between each eye and nostril. The nasal
+bridge is fuller ahead of the eyes, and the center of the crown slopes
+more gently into the nape. The geometry tapers around the fitted eye
+openings and the lip.
+
+[Bernard Gagnon's live frog profile from Horquetas de Sarapiquí](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Duellman's description of the head and snout](https://kuscholarworks.ku.edu/bitstream/1808/25332/1/Duellman_NHMUK_1970.pdf#page=118)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `c79b8977`.
+
+```text
+python scripts/frogs/refine_red_eye_brow.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
