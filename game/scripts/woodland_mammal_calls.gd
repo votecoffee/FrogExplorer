@@ -180,7 +180,11 @@ func advance(delta: float, disturbed: bool, resting: bool, audible: bool, close_
  var jaw_lead := float(profile.get("jaw_lead",0.0))
  if jaw_lead>0.0:
   return contact_lift(profile.syllables,elapsed,jaw_lead)
- for note: Array in profile.syllables:
+ return note_lift(profile.syllables,elapsed)
+
+
+static func note_lift(notes: Array, elapsed: float) -> float:
+ for note: Array in notes:
   var phase := (elapsed-float(note[0]))/float(note[1])
   if phase>=0.0 and phase<1.0:
    return smoothstep(-.04,.15,phase)*(1.0-smoothstep(.72,1.0,phase))

@@ -739,6 +739,10 @@ func animate(delta: float, velocity: Vector3, mode: String, jumping: bool, jump:
   var distance := pace*span*1.45*delta if climbing else speed*delta
   feline.sample_pose(delta,distance,grounded or climbing,Vector2(jump,float(jumping)),
    display if grounded else 0.,feed,signal_power,Vector2(swim.x,pace if swimming else -1.))
+  if feline.lynx:
+   var listen_age := Models.FelineMotion.LISTEN_TIME-left if action=="Wildlife_Listen" and left>0. else INF
+   var cue_age := sound_duration-left if action=="Wildlife_Call" and left>0. else INF
+   feline.sample_attention(listen_age,1.,grounded and speed<feline.mesh_scale*.10,cue_age)
   bounce = 0.
   pitch = 0.
   yaw = 0.

@@ -154,6 +154,8 @@ static func entries() -> Array:
    if id=="groundhog":controls.gestures[0][1] = Models.ForagerMotion.GroundhogLookout.TIME
    if id==Models.ForagerMotion.Quills.SOURCE:controls.gestures[0][1] = Models.ForagerMotion.Quills.TIME
    if id==Models.ForagerMotion.BEAR:controls.gestures[0][1] = Models.ForagerMotion.BearStand.TIME
+   if id==Models.FelineMotion.LYNX:
+    controls.gestures.append(["Wildlife_Listen",Models.FelineMotion.LISTEN_TIME,"Listen"])
    if id==InsectFlight.FLY:controls.gestures[0][1] = InsectFlight.FlyGrooming.TIME
    if id==Models.GroundBirdMotion.QUAIL:controls.gestures[0][1] = Models.GroundBirdMotion.QuailDust.TIME
    if id==Models.GroundBirdMotion.CARDINAL:controls.gestures[0][1] = Models.GroundBirdMotion.CardinalDisplay.TIME

@@ -86,6 +86,7 @@ func snapshot(avatar: Wildlife) -> Array:
  if avatar.imported and avatar.imported.feline:
   var stance := avatar.imported.feline
   result.append_array([stance.reach,stance.lift,stance.trunk])
+  if stance.lynx:result.append_array([stance.ear_swivel,stance.listening,stance.calling])
  if avatar.imported and avatar.imported.cervid:
   var hoof := avatar.imported.cervid
   result.append_array([hoof.reach,hoof.lift,hoof.head,hoof.bugle])
@@ -272,6 +273,11 @@ func exercise(pilot: FrogPilot, entry: Dictionary) -> void:
   if command[0]==KEY_F and a.rodent:
    expect(a.rodent.feeding>.95 and a.rodent.rig.skeleton.get_bone_pose_scale(a.rodent.rig.nut.bone).x>.8,name+" holds food")
   for tick in 28:a.animate(.016,Vector3.ZERO,"LAND",false,"",0.)
+ if a.imported and a.imported.feline and a.imported.feline.lynx:
+  action(pilot,KEY_G,JOY_BUTTON_B)
+  expect(pilot.action_name=="Wildlife_Listen" and is_equal_approx(pilot.action_timer,a.controls.gestures[1][1]),
+   "Canada lynx alternates between stalking and listening from the gesture input")
+  check_lynx_attention(a)
  if entry.id==&"Chipmunk":
   var nods := PackedFloat32Array()
   var duration := Wildlife.PlayerRodent.CALL_DURATION
@@ -967,6 +973,30 @@ func check_feline_pose(avatar: Wildlife, name: String) -> void:
  for tick in 19:
   avatar.animate(.016,Vector3.FORWARD,"SWIM",false,"",0.,Vector4.ZERO,Vector3(.125,.8,0.))
  expect(absf(gait.reach.x-gait.reach.y)>.12 and gait.crouch<.01,name+" alternates its front paws when swimming")
+
+
+func check_lynx_attention(avatar: Wildlife) -> void:
+ var lynx := avatar.imported.feline
+ var duration: float = avatar.controls.gestures[1][1]
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Listen",duration)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Listen",duration-.21)
+ expect(lynx.ear_swivel.y<-.54 and absf(lynx.ear_swivel.x)<.04 and lynx.listening.is_zero_approx(),
+  "Canada lynx swivels the near ear before shifting its gaze")
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Listen",duration-.60)
+ expect(lynx.ear_swivel.x<-.26 and lynx.listening.x<-.27 and lynx.lift.is_zero_approx(),
+  "Canada lynx follows with the other ear and turns its head over four planted paws")
+ avatar.animate(.016,Vector3.FORWARD,"LAND",false,"Wildlife_Listen",duration-.62)
+ avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Listen",duration-.66)
+ expect(lynx.ear_swivel.is_zero_approx() and lynx.listening.is_zero_approx(),
+  "Canada lynx cancels listening when it walks")
+ var samples := PackedFloat32Array()
+ var call_time := avatar.imported.sound_duration
+ for elapsed: float in [.15,.484,.555,.74]:
+  avatar.animate(.016,Vector3.ZERO,"LAND",false,"Wildlife_Call",call_time-elapsed)
+  var head: Vector3 = lynx.coat.get_shader_parameter(&"lynx_face")
+  samples.append(head.z)
+ expect(samples[0]>.24 and samples[1]==0. and samples[2]>.24 and samples[3]==0.,
+  "Canada lynx opens its jaw with both audible notes and closes it in the gap")
 
 
 func check_feline_jump(avatar: Wildlife, name: String) -> void:

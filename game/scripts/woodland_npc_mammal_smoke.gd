@@ -815,6 +815,39 @@ func _check_canid_stride(stage: Node3D, source: String) -> void:
  npc.free()
 
 
+func _check_lynx_attention(stage: Node3D) -> void:
+ var npc := _create(stage,FelineMotion.LYNX)
+ var lynx: FelineMotion = npc.feline
+ npc.rest = 1.7
+ var start: Vector3 = npc.body.global_position
+ var leads := false
+ var follows := false
+ var steady := true
+ for tick in 30:
+  _advance(npc,1)
+  if npc.activity==&"listening":
+   leads = leads or (lynx.ear_swivel.x>.52 and absf(lynx.ear_swivel.y)<.05 and lynx.listening.is_zero_approx())
+   follows = follows or (lynx.ear_swivel.y>.27 and lynx.listening.x>.24)
+   steady = steady and lynx.lift.is_zero_approx() and npc.body.global_position.distance_to(start)<.001
+   steady = steady and not npc.mammal_voice.playing
+ _check(leads and follows and steady,"the resting lynx silently swivels its ears and then follows with its gaze")
+ _near(npc)
+ _advance(npc,1)
+ _check(npc.activity==&"retreating" and lynx.ear_swivel.is_zero_approx() and npc.mammal_voice.playing,
+  "approaching the listening lynx interrupts its pause and triggers the existing warning")
+ var positions := true
+ var lips := PackedFloat32Array()
+ for elapsed: float in [.15,.484,.555,.74]:
+  npc.mammal_voice.call_age = elapsed/npc.mammal_voice.pitch_scale-STEP
+  _advance(npc,1)
+  var head: Vector3 = lynx.coat.get_shader_parameter(&"lynx_face")
+  lips.append(head.z)
+  positions = positions and npc.mammal_voice.global_position.distance_to(npc.visual.to_global(lynx.lynx_muzzle(npc.alert_turn)))<.001
+ _check(positions and lips[0]>.24 and lips[1]==0. and lips[2]>.24 and lips[3]==0.,
+  "the lynx warning follows the posed muzzle and closes between notes")
+ npc.free()
+
+
 func _check_feline_motion(stage: Node3D, source: String) -> void:
  var npc := _create(stage,source)
  var driver: FelineMotion = npc.feline
@@ -900,6 +933,7 @@ func _run() -> void:
   if source in ["pine-marten","american-mink"]:_check_mustelid_steps(stage,source)
   if source==MustelidMotion.MartenHunt.SOURCE:_check_marten_hunt(stage)
   if FelineMotion.FITS.has(source):_check_feline_motion(stage,source)
+  if source==FelineMotion.LYNX:_check_lynx_attention(stage)
   if is_instance_valid(npc.mammal_voice):
    match source:
     "wolf":

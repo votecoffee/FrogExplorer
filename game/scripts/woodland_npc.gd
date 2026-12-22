@@ -884,6 +884,11 @@ func _pose(delta: float) -> void:
     if feline:
      feline.sample_pose(delta,travel_step,supported,Vector2.ZERO,
       feline.stalk_goal(seconds,reaction_time>0.0),0.,absf(alert_turn))
+     if feline.lynx:
+      var cue_age := mammal_voice.call_age*mammal_voice.pitch_scale if mammal_voice.playing else INF
+      var quiet := supported and activity==&"resting" and reaction_time<=0. and not mammal_voice.playing
+      if feline.resident_attention(delta,quiet,rest,cue_age):activity = &"listening"
+      mammal_voice.global_position = visual.to_global(feline.lynx_muzzle(alert_turn))
      feline.footfall()
     if cervid:
      var left := forage_until-seconds

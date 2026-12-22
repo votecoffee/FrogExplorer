@@ -205,6 +205,8 @@ uniform vec4 feline_curl;
 uniform vec4 feline_trunk;
 uniform vec2 feline_shoulders;
 uniform vec2 feline_ears;
+uniform vec4 lynx_ear_swivel;
+uniform vec3 lynx_face;
 uniform float feline_tail_root;
 uniform float feline_tail;
 uniform bool cervid_fit;
@@ -295,6 +297,15 @@ vec2 rotated(vec2 point, float angle) {
  float c = cos(angle);
  float s = sin(angle);
  return vec2(c * point.x - s * point.y, s * point.x + c * point.y);
+}
+
+float lynx_lip_opening(vec3 point) {
+ float side = abs(point.x);
+ float lip_line = point.y-(0.230+0.051*side);
+ return smoothstep(-0.012,-0.007,lip_line) *
+  (1.0-smoothstep(-0.0005,0.005,lip_line)) *
+  smoothstep(0.829,0.873,point.z) *
+  (1.0-smoothstep(0.061,0.100,side));
 }
 
 float goose_bill_seam(float depth) {
@@ -486,7 +497,7 @@ void vertex() {
   TANGENT.xz = rotated(TANGENT.xz, turn);
   BINORMAL.xz = rotated(BINORMAL.xz, turn);
  }
- if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && !crane_fit && owl_kind==0 && rodent_form!=1 && ground_bird_kind==0) {
+ if (call_lift > 0.0 && !cervid_fit && !bear_fit && !beaver_fit && !crane_fit && owl_kind==0 && rodent_form!=1 && ground_bird_kind==0 && feline_kind!=2) {
   // Raise the bill or muzzle in time with the call while the feet stay planted.
   float head = smoothstep(call_neck.x, call_neck.y, VERTEX.y);
   if (lower_call_jaw) {
@@ -1537,6 +1548,46 @@ void vertex() {
   NORMAL.yz = rotated(NORMAL.yz,twist);
   TANGENT.yz = rotated(TANGENT.yz,twist);
   BINORMAL.yz = rotated(BINORMAL.yz,twist);
+  if (feline_kind==2) {
+   // Keep the base attached to the skull while the pinna and tuft swivel as one.
+   float pinna = smoothstep(0.49,0.623,source_position.y) *
+    smoothstep(0.070,0.130,abs(source_position.x)) *
+    smoothstep(0.642,0.710,source_position.z) *
+    (1.0-smoothstep(0.826,0.892,source_position.z));
+   float ear_yaw = lynx_ear_swivel[side]*pinna;
+   float ear_lean = lynx_ear_swivel[side+2]*pinna;
+   vec3 ear_root = vec3(mix(-0.140,0.140,float(side)),0.520+feline_trunk.x,0.736);
+   VERTEX.xz = rotated(VERTEX.xz-ear_root.xz,ear_yaw)+ear_root.xz;
+   VERTEX.xy = rotated(VERTEX.xy-ear_root.xy,ear_lean)+ear_root.xy;
+   NORMAL.xz = rotated(NORMAL.xz,ear_yaw);
+   TANGENT.xz = rotated(TANGENT.xz,ear_yaw);
+   BINORMAL.xz = rotated(BINORMAL.xz,ear_yaw);
+   NORMAL.xy = rotated(NORMAL.xy,ear_lean);
+   TANGENT.xy = rotated(TANGENT.xy,ear_lean);
+   BINORMAL.xy = rotated(BINORMAL.xy,ear_lean);
+   // The closed scan has a lip line. Follow it with a short lower-jaw hinge.
+   float jaw = lynx_face.z*smoothstep(0.737,0.855,source_position.z) *
+    (1.0-smoothstep(0.215,0.239,source_position.y)) *
+    (1.0-smoothstep(0.087,0.154,abs(source_position.x)));
+   vec2 jaw_root = vec2(0.244,0.745);
+   VERTEX.yz = rotated(VERTEX.yz-jaw_root,jaw)+jaw_root;
+   float opening = lynx_lip_opening(source_position)*smoothstep(0.02,0.20,lynx_face.z);
+   VERTEX.x *= 1.0-0.15*opening;
+   VERTEX.z -= 0.033*opening;
+   float head_weight = smoothstep(0.500,0.706,source_position.z) *
+    smoothstep(0.088,0.247,source_position.y);
+   float nod = lynx_face.y*head_weight;
+   float turn = lynx_face.x*head_weight;
+   vec3 neck = vec3(0.0,0.365+feline_trunk.x,0.606);
+   VERTEX.yz = rotated(VERTEX.yz-neck.yz,nod)+neck.yz;
+   VERTEX.xz = rotated(VERTEX.xz-neck.xz,turn)+neck.xz;
+   NORMAL.yz = rotated(NORMAL.yz,jaw+nod);
+   TANGENT.yz = rotated(TANGENT.yz,jaw+nod);
+   BINORMAL.yz = rotated(BINORMAL.yz,jaw+nod);
+   NORMAL.xz = rotated(NORMAL.xz,turn);
+   TANGENT.xz = rotated(TANGENT.xz,turn);
+   BINORMAL.xz = rotated(BINORMAL.xz,turn);
+  }
   float stub = smoothstep(-feline_tail_root,0.93,-source_position.z)*smoothstep(-0.41,-0.05,source_position.y);
   float sway = feline_tail*stub;
   float look = alert_turn*0.45*smoothstep(0.40,0.80,source_position.z);
@@ -2424,6 +2475,11 @@ void fragment() {
    float back_coat = smoothstep(-0.32,0.25,source_position.y)*
     (1.0-0.48*smoothstep(0.49,0.83,source_position.z));
    ALBEDO *= mix(vec3(1.0),vec3(1.035,0.74,0.53),back_coat);
+  } else if (lynx_face.z>0.0) {
+   // The scan's lips are joined. Give the recessed opening its own shading.
+   float shade = lynx_lip_opening(source_position)*smoothstep(0.02,0.20,lynx_face.z);
+   ALBEDO = mix(ALBEDO,vec3(0.095,0.043,0.038),shade*0.86);
+   SPECULAR = mix(SPECULAR,0.17,shade);
   }
  }
  if (mustelid_kind > 0) {
