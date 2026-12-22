@@ -13,6 +13,7 @@ const CourseView = preload("res://scripts/activities/echo_valley_course_view.gd"
 const Microphone = preload("res://scripts/activities/echo_valley_microphone.gd")
 const Recordings = preload("res://scripts/activities/echo_valley_recordings.gd")
 const VoiceBaseline = preload("res://scripts/activities/echo_valley_voice_baseline.gd")
+const BaselineReview = preload("res://scripts/activities/echo_valley_baseline_review.gd")
 const Pronunciation = preload("res://scripts/activities/echo_valley_pronunciation.gd")
 const DictationInput = preload("res://scripts/activities/echo_valley_dictation_input.gd")
 const Bee = preload("res://scripts/activities/echo_valley_spelling_bee.gd")
@@ -62,6 +63,7 @@ var save_recordings := false
 var recording_slot := 1
 var recording_notice: Label
 var voice_baseline := VoiceBaseline.new()
+var baseline_review := BaselineReview.new()
 var baseline_next: Button
 var baseline_skip: Button
 var audio_reference: Voice
@@ -161,6 +163,7 @@ var story_lines: Array[Label] = []
 
 func _ready() -> void:
  course_view.panel = self
+ baseline_review.panel = self
  spelling_bee.panel = self
  set_anchors_and_offsets_preset(PRESET_FULL_RECT)
  theme = Theme.new()
@@ -315,6 +318,8 @@ func _input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
   _back()
  elif event is InputEventKey and event.pressed:
+  if mode == "voice_baseline_take" and get_viewport().gui_get_focus_owner() is LineEdit:
+   return
   if mode.begins_with("course_") and get_viewport().gui_get_focus_owner() is LineEdit:
    return
   var replay_key := KEY_F6 if mode in ["dictation", "longer_dictation", "word_workshop", "spelling_check", "bee_prompt",
@@ -361,6 +366,8 @@ func _back() -> void:
   _voice_baseline_menu()
  elif mode == "voice_baseline":
   _speech()
+ elif mode in ["voice_baseline_reviews", "voice_baseline_review_visit", "voice_baseline_take"]:
+  baseline_review.back()
  elif mode == "speech" and speech_return.is_valid():
   _return_from_speech()
  elif mode.is_empty() or at_entrance_home:
@@ -2650,7 +2657,8 @@ func _voice_baseline_menu(summary := "") -> void:
  var second := _button(choices, "Set B · 12 words", _start_voice_baseline.bind("b"))
  first.disabled = not save_recordings
  second.disabled = not save_recordings
- (back_button if first.disabled else first).grab_focus()
+ var review := _button(body, "Review saved samples", baseline_review.open)
+ (review if first.disabled else first).grab_focus()
 
 func _start_voice_baseline(id: String) -> void:
  if not save_recordings:

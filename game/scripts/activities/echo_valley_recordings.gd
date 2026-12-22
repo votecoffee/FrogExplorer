@@ -16,11 +16,14 @@ static func directory() -> String:
    root = OS.get_executable_path().get_base_dir()
  return root.simplify_path().path_join(DIRECTORY) if root.is_absolute_path() else ""
 
-static func save_take(take: AudioStreamWAV, slot: int, context: Dictionary) -> Error:
+static func slot_directory(slot: int) -> String:
  var root := directory()
- if root.is_empty() or not DirAccess.dir_exists_absolute(root.get_base_dir()):
+ return "" if root.is_empty() else root.path_join("slot-%d" % slot)
+
+static func save_take(take: AudioStreamWAV, slot: int, context: Dictionary) -> Error:
+ var slot_path := slot_directory(slot)
+ if slot_path.is_empty() or not DirAccess.dir_exists_absolute(slot_path.get_base_dir().get_base_dir()):
   return ERR_CANT_CREATE
- var slot_path := root.path_join("slot-%d" % slot)
  var result := DirAccess.make_dir_recursive_absolute(slot_path)
  if result != OK:
   return result
@@ -55,18 +58,21 @@ static func save_analysis(take: AudioStreamWAV, result: Dictionary, request: Str
   return OK
  var folder: String = take.get_meta(TAKE_DIRECTORY_META)
  var path := folder.path_join("analysis-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()])
- var staged := path + ".part"
- var error := _write_json(staged, {
+ return write_json(path, {
   "version":1, "analyzed_at_utc":Time.get_datetime_string_from_system(true) + "Z",
   "request":request, "take_role":role, "result":result,
  })
+
+static func write_json(path: String, data: Variant) -> Error:
+ var staged := "%s.%d.%d.part" % [path, OS.get_process_id(), Time.get_ticks_usec()]
+ var error := _write_json(staged, data)
  if error == OK:
   error = DirAccess.rename_absolute(staged, path)
  if error != OK:
   DirAccess.remove_absolute(staged)
  return error
 
-static func _write_json(path: String, data: Dictionary) -> Error:
+static func _write_json(path: String, data: Variant) -> Error:
  var file := FileAccess.open(path, FileAccess.WRITE)
  if file == null:
   return FileAccess.get_open_error()

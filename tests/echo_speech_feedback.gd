@@ -294,7 +294,8 @@ func _check_voice_baseline(panel: ListeningPanel) -> void:
  OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, fixture_root)
  panel.open_station("speech")
  _press(panel, "Voice Baseline")
- var options := panel.body.find_children("*", "Button", true, false)
+ var options := panel.body.find_children("*", "Button", true, false).filter(func(button: Button) -> bool:
+  return button.text.begins_with("Set "))
  _check(panel.mode == "voice_baseline" and options.size() == 2 and options.all(func(button: Button) -> bool: return button.disabled),
   "Baseline collection uses the active slot's existing recording preference")
  panel.save_recordings = true
@@ -339,7 +340,13 @@ func _check_voice_baseline(panel: ListeningPanel) -> void:
   _press(panel, "Set B · 12 words")
   _check(panel.analysis_target == "cap" and panel.voice_baseline.visit_id != visit_a and panel.voice_baseline.saved_prompts == 0,
    "The follow-up starts a separate visit with different words")
+  var visit_b: String = panel.voice_baseline.visit_id
+  var cap := load(CoursePanel.Curriculum.audio_path("cap")) as AudioStreamWAV
+  _check(cap != null, "A second-set recording fixture is available")
+  if cap != null:
+   await _record_fixture(panel, cap)
   panel._back()
+  _check_baseline_review(panel, visit_a, visit_b, folder)
   panel._back()
   _check(panel.mode == "speech" and not panel.voice_baseline.active() and not panel._recording_context(false).has("voice_baseline"),
    "Leaving the baseline restores ordinary speech practice and ordinary archive context")
@@ -347,6 +354,81 @@ func _check_voice_baseline(panel: ListeningPanel) -> void:
  panel.recording_slot = 1
  panel.close()
  OS.set_environment(CoursePanel.Recordings.PROGRAM_ROOT_ENV, previous_root)
+
+func _check_baseline_review(panel: ListeningPanel, visit_a: String, visit_b: String, first_take: String) -> void:
+ panel.save_recordings = false
+ panel.recording_slot = 5
+ _press(panel, "Review saved samples")
+ _check(panel.mode == "voice_baseline_reviews" and panel.baseline_review.visits.is_empty(),
+  "Baseline review lists only the active player's archive")
+ panel._back()
+ panel.recording_slot = 2
+ _press(panel, "Review saved samples")
+ var review = panel.baseline_review
+ _check(review.visits.size() == 2 and review.visits.has(visit_a) and review.visits.has(visit_b),
+  "The helper can review archived visits with recording storage off")
+ if not review.visits.has(visit_a) or not review.visits.has(visit_b):
+  panel._back()
+  return
+ var timestamp := str(review.visits[visit_a][0].captured_at_utc).replace("T", " ")
+ _press(panel, "Set A · %s · 2 takes" % timestamp)
+ _check(panel.mode == "voice_baseline_review_visit" and not _has_button(panel, "Export benchmark · 1 reviewed"),
+  "Unreviewed takes start outside the benchmark")
+ var export := panel.body.find_children("*", "Button", true, false).filter(func(button: Button) -> bool:
+  return button.text.begins_with("Export benchmark"))
+ _check(export.size() == 1 and export[0].disabled, "Export waits for a reviewed label")
+ _press(panel, "cat · Word 1 · Take 1 · Unreviewed")
+ _press(panel, "Play take · L / Y")
+ _check(panel.audio_reference.stream is AudioStreamWAV and panel.mode == "voice_baseline_take",
+  "The helper can listen to the original archived WAV")
+ _press(panel, "Matches prompt")
+ var note: Variant = JSON.parse_string(FileAccess.get_file_as_string(first_take.path_join("review.json")))
+ _check(note is Dictionary and note.status == "match" and note.heard_ipa == "k æ t",
+  "Matching a prompt saves an explicit review beside the take")
+ panel._back()
+ _press(panel, "cat · Word 1 · Take 2 · Unreviewed")
+ var ipa := panel.body.get_node("BaselineHeardSounds") as LineEdit
+ ipa.text = "/h æ t/"
+ ipa.text_changed.emit(ipa.text)
+ _press(panel, "Save heard sounds")
+ _check(_has_label(panel, "Heard sounds saved"), "The helper can save actual sounds separately from the prompt")
+ panel._back()
+ _press(panel, "Export benchmark · 1 reviewed")
+ var slot_path := CoursePanel.Recordings.slot_directory(2)
+ var paths := Array(DirAccess.get_files_at(slot_path)).filter(func(name: String) -> bool: return name.begins_with("benchmark-"))
+ _check(paths.size() == 1, "The game writes a benchmark manifest alongside the archive")
+ if paths.size() == 1:
+  var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(slot_path.path_join(paths[0])))
+  _check(manifest is Array and manifest.size() == 1 and manifest[0].group == "voice-baseline-a"
+   and manifest[0].expected == "k æ t" and manifest[0].wav == first_take.get_file().path_join("audio.wav"),
+   "The export includes the earliest reviewed take of each prompt and a relative WAV path")
+ panel._back()
+ timestamp = str(review.visits[visit_b][0].captured_at_utc).replace("T", " ")
+ _press(panel, "Set B · %s · 1 take" % timestamp)
+ _press(panel, "cap · Word 1 · Take 1 · Unreviewed")
+ ipa = panel.body.get_node("BaselineHeardSounds") as LineEdit
+ ipa.text = "h æ p"
+ ipa.text_changed.emit(ipa.text)
+ _press(panel, "Save heard sounds")
+ panel._back()
+ _press(panel, "Export benchmark · 1 reviewed")
+ paths = Array(DirAccess.get_files_at(slot_path)).filter(func(name: String) -> bool: return name.begins_with("benchmark-" + visit_b))
+ _check(paths.size() == 1, "The separate follow-up visit exports its own manifest")
+ if paths.size() == 1:
+  var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(slot_path.path_join(paths[0])))
+  _check(manifest is Array and manifest.size() == 1 and manifest[0].group == "voice-baseline-b"
+   and manifest[0].expected == "h æ p", "The benchmark uses reviewed IPA even when it differs from the original prompt")
+ _press(panel, "cap · Word 1 · Take 1 · Heard sounds saved")
+ _press(panel, "Exclude take")
+ panel._back()
+ _check(review._benchmark_rows().is_empty(), "Excluding a take removes it from future manifests")
+ panel._back()
+ panel._back()
+ _press(panel, "Review saved samples")
+ review._show_visit(visit_a)
+ _check(_has_button(panel, "cat · Word 1 · Take 1 · Matches the prompt"), "Reopening the archive reloads saved review marks")
+ panel._back()
+ panel._back()
 
 func _check_progress_deadlines() -> void:
  var analyzer := Speech.new()
