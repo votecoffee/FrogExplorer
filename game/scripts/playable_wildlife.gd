@@ -19,6 +19,7 @@ const Retriever = preload("res://scripts/golden_retriever.gd")
 const BirdCalls = preload("res://scripts/woodland_bird_calls.gd")
 const KingfisherMotion = Edge.Kingfisher
 const MallardPreening := Lake.MallardPreening
+const GooseWarning := Lake.GooseWarning
 const DarnerMotion = Pond.DarnerMotion
 const Jewelwings := preload("res://scripts/woodland_ebony_jewelwings.gd")
 const Jewelwing = Jewelwings.Motion
@@ -126,7 +127,8 @@ const CONTROLS := {
  &"Goose":{
   "x":"flight","swim":"dabble","climb":false,"voice":"canada-goose",
   "feed":"Graze on grass","call":"Honk",
-  "gestures":[["Wildlife_WingStretch",1.10,"Stretch wings"]],
+  "gestures":[[GooseWarning.ACTION,GooseWarning.TIME,"Warn with a hiss"],
+   ["Wildlife_WingStretch",1.10,"Stretch wings"]],
  },
  &"BeltedKingfisher":{
   "x":"flight","swim":"none","climb":false,"voice":KingfisherMotion.SOURCE,
@@ -448,6 +450,8 @@ func configure(index: int) -> void:
    builder._mount_woodland_waterfowl(rig,id==&"Goose")
    if id==&"Duck":
     Lake._bind_mallard_preening(rig)
+   else:
+    Lake._bind_goose_warning(rig)
   &"Opossum", &"BlackRatSnake", &"Woodpecker":
    builder = Land.new()
    match id:
@@ -1089,6 +1093,11 @@ func animate(delta: float, movement: Vector3, mode: String, airborne: bool, acti
    var calm := not flying and not jumping and moving<.66 and (mode!="SWIM" or swim_pose.z<.045)
    var age := MallardPreening.DURATION-remaining if calm and action==MallardPreening.ACTION and remaining>0. else INF
    preening.sample(delta,age,rig.neck,rig.head)
+  if rig.has("warning"):
+   var warning: GooseWarning = rig.warning
+   var grounded := not flying and not jumping and (mode!="SWIM" or swim_pose.z<.045)
+   var age := warning.player_age(action==GooseWarning.ACTION and remaining>0.,grounded,remaining)
+   warning.sample(delta,age,0.,rig.neck,rig.head)
   if mode!="SWIM":animal.rotation.z += .065*sin(beat*9.0)*shake
 
 func _pose_playable_crayfish(delta: float, speed: float, airborne: bool, action: String, remaining: float) -> void:

@@ -207,6 +207,68 @@ func _lake_fallback(stage: Node3D) -> void:
  lake.free()
 
 
+func _goose_warning(bird: Node3D) -> void:
+ var action: Feeding = bird.waterfowl
+ var warning := action.warning
+ bird.bird_voice.cooldown = 0.
+ _advance(bird,8)
+ var pause_at: Vector3 = bird.body.global_position
+ var ahead: Vector3 = bird.body.to_global(Vector3(.23,.03,-.74))
+ bird.notice(ahead)
+ _advance(bird,31)
+ var hiss := warning.voice
+ var stream := hiss.stream as AudioStreamWAV
+ var bill: Vector3 = bird.visual.to_global(warning.bill_local())
+ _check(bird.activity==&"hissing" and hiss.playing and not bird.bird_voice.playing
+  and stream.data.count(0)<stream.data.size(),"a goose gives an audible hiss on a close frontal approach")
+ _check(hiss.global_position.distance_to(bill)<.002 and warning.bill_local().x<-.12
+  and bill.y>SURFACE+.21 and warning.pose.z>.16,"the warning follows the lowered bill and aims toward the disturbance")
+ _check(bird.body.global_position.distance_to(pause_at)<.004 and not action.active() and not action.ripple.visible,
+  "the goose holds its existing position briefly without feeding")
+ _advance(bird,111)
+ _check(not warning.active() and warning.pose.is_zero_approx() and not hiss.playing
+  and bird.body.global_position.distance_to(pause_at)>.09,"the warning ends and the goose resumes its existing route")
+
+
+func _fallback_goose_warning(stage: Node3D) -> void:
+ var lake := Lake.new()
+ var actor := lake.bird_model(true)
+ lake.remove_child(actor.node)
+ stage.add_child(actor.node)
+ Lake._bind_goose_warning(actor)
+ var warning: Feeding.GooseWarning = actor.warning
+ for tick in 30:
+  actor.neck.rotation = Vector3.ZERO
+  actor.head.rotation = Vector3.ZERO
+  warning.sample(STEP,tick*STEP,0.,actor.neck,actor.head)
+ _check(actor.neck.rotation.x<-.75 and actor.head.rotation.x>.67 and warning.voice.playing,
+  "the fallback goose bends its articulated neck and hisses")
+ lake.free()
+
+
+func _lake_goose_warning(stage: Node3D) -> void:
+ var lake := Lake.new()
+ lake.ground_at = func(_x: float,_z: float) -> float:return -1.1
+ lake.use_woodland_waterfowl_models = true
+ stage.add_child(lake)
+ lake.set_process(false)
+ var actor := lake.animals[4]
+ var node: Node3D = actor.node
+ var warning: Feeding.GooseWarning = actor.warning
+ var initial := node.position
+ var observer := initial-node.basis.z*.64+node.basis.x*.14
+ lake.track_frogs(PackedVector3Array([observer]))
+ for tick in 30:lake._process(STEP)
+ var toward := (observer-node.position).slide(Vector3.UP).normalized()
+ _check(warning.voice.playing and toward.dot(-node.basis.z)>.93 and initial.distance_to(node.position)>.32,
+  "the modeled lake goose keeps its bill toward the observer as it backs away")
+ lake.track_frogs(PackedVector3Array())
+ for tick in 64:lake._process(STEP)
+ _check(not warning.active() and warning.pose.is_zero_approx() and not warning.voice.playing,
+  "the lake goose clears its hiss and head-forward pose")
+ lake.free()
+
+
 func _run() -> void:
  if "--test-session" not in OS.get_cmdline_user_args():
   push_error("Run with --test-session")
@@ -216,6 +278,8 @@ func _run() -> void:
  var stage := Node3D.new()
  root.add_child(stage)
  _lake_fallback(stage)
+ _fallback_goose_warning(stage)
+ _lake_goose_warning(stage)
  for source: String in Feeding.PROFILES:
   var bird := _create(stage,source,.92)
   if not is_instance_valid(bird.visual):
@@ -225,6 +289,8 @@ func _run() -> void:
   _paddling(_create(stage,source,.92))
   if source==Feeding.MallardPreening.SOURCE:
    _preening(_create(stage,source,.92,true))
+  if source==Feeding.GooseWarning.SOURCE:
+   _goose_warning(_create(stage,source,.92))
   if source=="white-swan":
    _swan_bill_landmark(bird)
   var shallow := _create(stage,source,.197,true)

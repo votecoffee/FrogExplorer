@@ -434,8 +434,9 @@ func _advance_bird_voice(delta: float) -> void:
  var feeding_now := quail_dust_age>=0. or (crane!=null and crane.bow_age>=0.) or (
   is_instance_valid(waterfowl) and (waterfowl.active() or waterfowl.grooming())) or (
   falcon!=null and falcon.resident_feeding(seconds) and reaction_time<=0.)
+ var hissing := is_instance_valid(waterfowl) and waterfowl.warning!=null and waterfowl.warning.active()
  bird_call_lift = bird_voice.advance(delta,reaction_time>0.0 and not submerged,
-  audible and not submerged and not feeding_now,activity==&"resting")
+  audible and not submerged and not feeding_now and not hissing,activity==&"resting")
  if bird_voice.profile.has("neck"):
   coat.set_shader_parameter(&"call_lift",bird_call_lift)
  var hold := bird_voice.rest_time_left()
@@ -574,6 +575,10 @@ func _advance_waterfowl(delta: float) -> void:
   var patch := _support(bill)
   reachable = not patch.is_empty() and bill.y>float(patch.position.y)-float(patch.depth)+.025
  waterfowl.advance(delta,wet and audible,disturbed,vocal,reachable)
+ if waterfowl.warning:
+  var point := body.to_local(threat) if disturbed else Vector3.INF
+  if waterfowl.warning.observe(delta,wet and audible and waterfowl.drive<.06,point):
+   rest = maxf(rest,.84)
 
 
 func _next_target(current: Vector2) -> Vector2:
@@ -970,10 +975,15 @@ func _pose(delta: float) -> void:
     Models.pose(visual,nod*(1.0-feed),.08*sin(seconds*1.75)*(1.0-feed))
     var effort := clampf(.72*travel_step/maxf(.001,delta*float(profile.speed)),0.,1.)
     waterfowl.pose(delta,supported and body.is_visible_in_tree(),water_at,effort,reaction_time>0.0)
+    if waterfowl.warning:
+     var local := body.to_local(threat)
+     waterfowl.warning.sample(delta,waterfowl.warning.age,atan2(local.x,-local.z))
     if waterfowl.active():
      activity = waterfowl.profile.activity
     elif waterfowl.grooming():
      activity = &"preening"
+    elif waterfowl.warning and waterfowl.warning.active():
+     activity = &"hissing"
   Models.OTTER:
    if mustelid:
     var forward := -body.global_basis.z

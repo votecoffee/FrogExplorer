@@ -40,7 +40,7 @@ func snapshot(avatar: Wildlife) -> Array:
   result.append_array([rig.head.transform,rig.tail.transform,rig.feet[0].transform,rig.brush.transform])
  if avatar.rig.has("model"):
   var coat := avatar.rig.model.material_override as ShaderMaterial
-  for param in ["amount","call_lift","forage_bend","web_foot_near","web_foot_far","player_head","player_tail","stridulation","aphid_kick"]:
+  for param in ["amount","call_lift","forage_bend","goose_warning","web_foot_near","web_foot_far","player_head","player_tail","stridulation","aphid_kick"]:
    result.append(coat.get_shader_parameter(param))
  if avatar.imported and avatar.imported.beetle:
   var beetle := avatar.imported.beetle
@@ -1067,6 +1067,24 @@ func check_waterfowl_stroke(avatar: Wildlife, name: String) -> void:
    preening.voice.global_position.distance_to(preening.bill_position())<.015,name+" preens with quiet bill contact while afloat")
   avatar.animate(.016,Vector3.ZERO,"SWIM",false,spec.ACTION,1.,Vector4.ZERO,Vector3(.2,.4,.6))
   expect(is_zero_approx(preening.weight) and not preening.voice.playing,name+" stops preening to upend")
+ if avatar.rig.has("warning"):
+  var warning: Wildlife.GooseWarning = avatar.rig.warning
+  var spec := Wildlife.GooseWarning
+  var base := warning.bill_local()
+  var hiss := false
+  var stretched := false
+  var gape := false
+  for frame in 49:
+   avatar.animate(.016,Vector3.ZERO,"SWIM",false,spec.ACTION,spec.TIME-frame*.016)
+   hiss = hiss or (warning.voice.playing and warning.voice.position.distance_to(warning.bill_local())<.002)
+   var bill_at := warning.bill_local()
+   stretched = stretched or (base.y-bill_at.y>.35 and bill_at.z-base.z>.32)
+   gape = gape or warning.pose.z>.27
+  expect(hiss and stretched and gape,name+" stretches its neck, parts its bill and hisses while afloat")
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,spec.ACTION,.45,Vector4.ZERO,Vector3(.2,.5,.6))
+  avatar.animate(.016,Vector3.ZERO,"SWIM",false,spec.ACTION,.43)
+  expect(warning.pose.is_zero_approx() and not warning.voice.playing,
+   name+" clears its warning pose and hiss after upending")
 
 
 func check_arthropod_pose(avatar: Wildlife) -> void:

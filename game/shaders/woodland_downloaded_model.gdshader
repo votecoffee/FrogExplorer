@@ -19,6 +19,7 @@ uniform bool web_dark;
 varying float web_texture;
 uniform vec3 mallard_preen;
 uniform vec3 mallard_preen_shift;
+uniform vec4 goose_warning;
 uniform float forage_bend;
 uniform vec2 forage_joint;
 uniform vec4 forage_mask;
@@ -290,6 +291,10 @@ vec2 rotated(vec2 point, float angle) {
  float c = cos(angle);
  float s = sin(angle);
  return vec2(c * point.x - s * point.y, s * point.x + c * point.y);
+}
+
+float goose_bill_seam(float depth) {
+ return 0.733-0.160*(depth-0.796);
 }
 
 vec3 small_bird_rotate(vec3 point, vec3 axis, float angle) {
@@ -805,7 +810,7 @@ void vertex() {
  } else if (motion == 4) {
   // The head follows the feeding motion, with the blend ending at the chest.
   float neck = smoothstep(0.06, 0.51, VERTEX.y) * smoothstep(-0.22, 0.24, VERTEX.z);
-  neck *= 1.0-mallard_preen.z;
+  neck *= 1.0-max(mallard_preen.z,smoothstep(0.02,0.46,goose_warning.x));
   float nod = amount * neck;
   vec2 neck_root = vec2(0.10, 0.34);
   VERTEX.yz = rotated(VERTEX.yz - neck_root, nod) + neck_root;
@@ -840,6 +845,31 @@ void vertex() {
    TANGENT.xz = rotated(TANGENT.xz,mallard_preen.y*bend);
    BINORMAL.yz = rotated(BINORMAL.yz,mallard_preen.x*bend);
    BINORMAL.xz = rotated(BINORMAL.xz,mallard_preen.y*bend);
+  }
+  if (goose_warning.x > 0.0) {
+   // Fold the long neck forward. Counter-rotate the skull to keep the bill aimed.
+   vec2 neck_base = vec2(0.154,0.439);
+   vec2 skull = vec2(0.749,0.659);
+   vec2 bill_hinge = vec2(0.699,0.777);
+   float seam = goose_bill_seam(source_position.z);
+   float lower_bill = smoothstep(0.768,0.826,source_position.z) *
+    (1.0-smoothstep(seam-0.006,seam+0.006,source_position.y));
+   float jaw = goose_warning.z*lower_bill;
+   VERTEX.yz = rotated(VERTEX.yz-bill_hinge,jaw)+bill_hinge;
+   float neck_bend = smoothstep(0.155,0.632,source_position.y)*smoothstep(0.246,0.419,source_position.z);
+   float pitch = goose_warning.x*neck_bend;
+   float level = goose_warning.y*smoothstep(0.596,0.697,source_position.y)*smoothstep(0.432,0.574,source_position.z);
+   vec2 head_center = rotated(skull-neck_base,goose_warning.x)+neck_base;
+   VERTEX.yz = rotated(VERTEX.yz-neck_base,pitch)+neck_base;
+   VERTEX.yz = rotated(VERTEX.yz-head_center,level)+head_center;
+   float aim = goose_warning.w*neck_bend;
+   VERTEX.xz = rotated(VERTEX.xz-vec2(0.0,neck_base.y),aim)+vec2(0.0,neck_base.y);
+   NORMAL.yz = rotated(NORMAL.yz,pitch+level+jaw);
+   TANGENT.yz = rotated(TANGENT.yz,pitch+level+jaw);
+   BINORMAL.yz = rotated(BINORMAL.yz,pitch+level+jaw);
+   NORMAL.xz = rotated(NORMAL.xz,aim);
+   TANGENT.xz = rotated(TANGENT.xz,aim);
+   BINORMAL.xz = rotated(BINORMAL.xz,aim);
   }
   if (webbed_feet) {
    float side = sign(source_position.x);
@@ -2095,6 +2125,14 @@ vec2 checkerspot_pattern(vec2 point, bool hind) {
 }
 
 void fragment() {
+ if (goose_warning.z > 0.024 && source_position.z > 0.790) {
+  // Open the fitted seam in the source bill only while the lower jaw moves.
+  float opening = 0.0064*smoothstep(0.790,0.851,source_position.z) *
+   smoothstep(0.024,0.27,goose_warning.z);
+  if (abs(source_position.y-goose_bill_seam(source_position.z)) < opening) {
+   discard;
+  }
+ }
  vec3 coat = texture(color_map, UV).rgb;
  if (motion == 16 && snake_travel) coat = mix(coat,COLOR.rgb,COLOR.a);
  if (cone_feeder) {

@@ -3,6 +3,7 @@ extends Node3D
 const WaterRing := preload("res://scripts/woodland_surface_ring.gd")
 const Stroke := preload("res://scripts/woodland_waterfowl_stride.gd")
 const MallardPreening := preload("res://scripts/woodland_mallard_preening.gd")
+const GooseWarning := preload("res://scripts/woodland_goose_warning.gd")
 const PLIP := preload("res://assets/audio/pond_plip.tres")
 
 # The bill and both blend ranges are in the unscaled source mesh coordinate system.
@@ -37,6 +38,7 @@ var ripple: WaterRing
 var voice: AudioStreamPlayer3D
 var stroke: Stroke
 var preening: MallardPreening
+var warning: GooseWarning
 var paddle_ring: WaterRing
 var paddle_voice: AudioStreamPlayer3D
 var next_bout := 0.0
@@ -60,6 +62,9 @@ func configure(source: String, seed_value: int, model: MeshInstance3D) -> void:
  if source==MallardPreening.SOURCE:
   preening = MallardPreening.new()
   preening.bind(model,null,3.5+float(posmod(seed_value,307))*.011)
+ if source==GooseWarning.SOURCE:
+  warning = GooseWarning.new()
+  warning.bind(model)
 
 
 func _ready() -> void:

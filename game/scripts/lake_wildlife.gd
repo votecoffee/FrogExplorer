@@ -4,6 +4,7 @@ const Models := preload("res://scripts/woodland_downloaded_model.gd")
 const InsectSounds = preload("res://scripts/woodland_insect_sounds.gd")
 const WaterfowlFeeding := preload("res://scripts/woodland_waterfowl_feeding.gd")
 const MallardPreening := preload("res://scripts/woodland_mallard_preening.gd")
+const GooseWarning := preload("res://scripts/woodland_goose_warning.gd")
 const Meshes = preload("res://scripts/woodland_animal_meshes.gd")
 const Landforms = preload("res://scripts/woodland_landforms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
@@ -77,6 +78,7 @@ func _ready() -> void:
   var goose := _bird(true,index)
   if use_woodland_waterfowl_models:
    _mount_woodland_waterfowl(goose,true)
+   _bind_goose_warning(goose)
  for index in 9:
   _fish(index)
  for index in 5:
@@ -111,7 +113,7 @@ func _bird(goose: bool, index: int) -> Dictionary:
 func _mount_woodland_waterfowl(actor: Dictionary, goose: bool) -> void:
  var hull: Node3D = actor.hull
  var fallback := hull.get_children()
- var source := "canada-goose" if goose else "mallard-duck"
+ var source := GooseWarning.SOURCE if goose else MallardPreening.SOURCE
  var anchor := Vector3(.5,.27 if goose else .28,.47)
  var visual := Models.add(hull,source,.95 if goose else .86,Models.SOURCE_FORWARD,anchor,Models.WATERFOWL)
  if visual==null:
@@ -130,6 +132,12 @@ static func _bind_mallard_preening(actor: Dictionary, first_pause := INF) -> voi
  var preening := MallardPreening.new()
  preening.bind(actor.get("model"),actor.neck.get_node("Head/BillTip"),first_pause)
  actor.preening = preening
+
+
+static func _bind_goose_warning(actor: Dictionary) -> void:
+ var warning := GooseWarning.new()
+ warning.bind(actor.get("model"),actor.neck.get_node("Head/BillTip"))
+ actor.warning = warning
 
 
 func _bay_waterfowl() -> void:
@@ -735,6 +743,15 @@ func _pose_waterfowl(animal: Dictionary, node: Node3D, y: float, beat: float, al
   preening.advance_idle(delta,calm,speed<.85 and animal.next_feed-elapsed>MallardPreening.DURATION)
   animal.head.rotation = Vector3.ZERO
   preening.sample(delta,preening.idle_age,animal.neck,animal.head)
+ var warning: GooseWarning = animal.get("warning")
+ if warning and delta>0.:
+  var source: Vector2 = animal.signal_origin
+  var threat := node.to_local(to_global(Vector3(source.x,node.position.y,source.y)))
+  var witnessed: bool = animal.nearby_frog.length_squared()>.49
+  warning.observe(delta,feed<.045 and node.is_visible_in_tree(),threat if witnessed else Vector3.INF)
+  var aim := atan2(threat.x,-threat.z)
+  animal.head.rotation = Vector3.ZERO
+  warning.sample(delta,warning.age,aim,animal.neck,animal.head)
 
 func _update_feed_ripple(animal: Dictionary, delta: float) -> void:
  var ring: MeshInstance3D = animal.ring
@@ -1126,6 +1143,10 @@ func _process(delta: float) -> void:
    "bird":
     var planar_speed := point.distance_to(Vector2(node.position.x,node.position.z))/delta if delta>0.0 else 0.
     _pose_waterfowl(animal,node,y,beat,alert,delta,planar_speed)
+    var warning: GooseWarning = animal.get("warning")
+    if warning and warning.active():
+     var toward: Vector2 = animal.signal_origin-point
+     yaw = lerp_angle(yaw,_yaw(toward),smoothstep(.12,.59,warning.pose.x))
    "fish":
     y = clampf(-animal.depth+.20*sin(t*4.0)+escape.y,_bed(point)+.22,-.22)
     if among_coontail:

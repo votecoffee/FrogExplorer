@@ -38,6 +38,10 @@ and each bird's feeding splash still follows its bill. See [surface-swimming
 duck kinematics](https://pubmed.ncbi.nlm.nih.gov/40079220/) and
 [mute swan identification](https://www.allaboutbirds.org/guide/Mute_Swan/id).
 
+Press **B / G** as the Canada goose to lower its long neck, point the
+bill forward, and hiss. Resident geese give the same brief warning on
+a close frontal approach. [Washington Department of Fish & Wildlife on goose displays](https://wdfw.wa.gov/species-habitats/living/species-facts/canada-geese)
+
 The pine marten, American mink and North American river otter use the paw
 positions of their individual models. On land their backs flex as the
 feet pair into a lope. The mink paddles with diagonal pairs, and the otter shifts from paw
