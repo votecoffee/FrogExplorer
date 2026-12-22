@@ -40,7 +40,7 @@ const PLANT_NAMES := {
  &"RedTrillium":"Red trillium",
  &"CinnamonFern":"Cinnamon fern",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock", &"NorthernPipewort":"Northern pipewort",
- &"WildCelery":"Wild celery", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",
+ &"WildCelery":"Wild celery", &"Stonewort":"Stonewort", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
  &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
  &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
@@ -300,6 +300,8 @@ static func all_species() -> Array[String]:
  return result
 
 static func category(species: String) -> String:
+ if species=="Stonewort":
+  return "Alga"
  if PLANT_NAMES.find_key(species)!=null or species in REFERENCE_PLANTS:
   return "Plant"
  if FUNGUS_NAMES.find_key(species)!=null:

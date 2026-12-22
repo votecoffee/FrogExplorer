@@ -4,6 +4,7 @@ const Trees = preload("res://scripts/woodland_trees.gd")
 const Forms = preload("res://scripts/woodland_forms.gd")
 const Plants = preload("res://scripts/woodland_plants.gd")
 const Stone = preload("res://scripts/woodland_stone.gd")
+const Stonewort = preload("res://scripts/woodland_stonewort.gd")
 const Cinquefoil = preload("res://scripts/woodland_cinquefoil.gd")
 
 const MARL := &"marl_fen"
@@ -39,6 +40,11 @@ const CINQUEFOIL_SITES := [
 const LIMESTONE_SHELVES := [
  Vector4(-.34,-28.90,.91,.53),Vector4(2.49,-26.08,.68,.94),
  Vector4(-3.62,-24.09,.86,-.31),Vector4(2.46,-27.81,.57,-.87)
+]
+const STONEWORT_BEDS := [
+ Vector4(1.26,-24.12,.54,.52),Vector4(1.44,-25.57,.54,.73),
+ Vector4(.78,-27.25,.47,.67),Vector4(-4.77,-25.83,1.02,.64),
+ Vector4(-6.93,-27.34,1.14,.66),Vector4(-8.95,-25.66,.80,.62)
 ]
 const MARL_CHIP_BEDS := [
  Vector2(2.27,-23.53),Vector2(2.48,-26.50),Vector2(-3.68,-24.22),
@@ -178,6 +184,7 @@ func _ready() -> void:
  _water()
  _limestone_seep()
  _marl_floor(marsh)
+ _stonewort_beds(marsh)
  _cedars(woods)
  _plant_floor(marsh,woods)
 
@@ -313,6 +320,59 @@ func _marl_floor(marl: Node3D) -> void:
   PackedColorArray(),colors)
  gravel.visibility_range_end = 18.0
  gravel.visibility_range_end_margin = 2.0
+
+func _stonewort_beds(marl: Node3D) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 811803
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.roughness = .86
+ var clumps: Array[ArrayMesh] = []
+ var groups: Array[Array] = []
+ for variant in Stonewort.MORPHS:
+  clumps.append(Stonewort.clump(variant,skin))
+  groups.append([])
+ for site: Vector4 in STONEWORT_BEDS:
+  var center := Vector2(site.x,site.y)
+  var footprint := Vector2(site.z,site.w)
+  var planted := PackedVector2Array()
+  for attempt in 130:
+   var offset := Vector2.from_angle(rng.randf_range(0.0,TAU))*sqrt(rng.randf())
+   var point := center+offset*footprint
+   if not habitat_contains(point,MARL) or float(route_cover.call(point))>.12:
+    continue
+   var spaced := true
+   for neighbor in planted:
+    if point.distance_squared_to(neighbor)<.0144:
+     spaced = false
+     break
+   if not spaced:
+    continue
+   var foot: Transform3D = terrain_at.call(point)
+   var bed := foot.origin.y
+   if foot.basis.y.y<.89:
+    continue
+   var variant := rng.randi_range(0,Stonewort.MORPHS-1)
+   var bounds := clumps[variant].get_aabb()
+   # The lower waterline at the downstream edge sets the height limit.
+   var reach := maxf(bounds.size.x,bounds.size.z)*.65
+   var available := grade(point.y+reach)-bed-Stonewort.MIN_CLEARANCE
+   var scale := minf(rng.randf_range(.64,1.12),available/bounds.end.y)
+   if scale<.48:
+    continue
+   var turn := Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*scale)
+   groups[variant].append(Transform3D(turn,foot.origin))
+   planted.append(point)
+   if planted.size()==25:
+    break
+ for variant in groups.size():
+  if groups[variant].is_empty():
+   continue
+  var label := Stonewort.SPECIES if variant==0 else StringName("Stonewort_%02d"%variant)
+  var patch: MultiMeshInstance3D = batch_at.call(marl,label,clumps[variant],groups[variant],Stonewort.SPECIES)
+  patch.visibility_range_end = 15.0
+  patch.visibility_range_end_margin = 2.0
 
 func _cedars(woods: Node3D) -> void:
  var seed := RandomNumberGenerator.new()

@@ -7567,6 +7567,40 @@
         }
       ]
     },
+    "Stonewort": {
+      "scientific_name": "Chara spp.",
+      "content": [
+        {
+          "type": "photo",
+          "file": "stonewort-branchlets.jpg",
+          "credit": "Chris F. Carter",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Chara_vulgaris_2007.jpg",
+          "text": "A micrograph of common stonewort (Chara vulgaris) shows a whorl of narrow branchlets and round orange reproductive structures.",
+          "detail": "branchlets"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for low mats of this green alga in the quiet, mineral-rich pools of the Marl Fen. Stoneworts also grow in calcareous ponds and slow streams, including wetlands in Western New York."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Slender branchlets circle the upright axes in spaced whorls. Calcium carbonate can coat the older growth, giving it a gritty texture and a pale gray-green color."
+        },
+        {
+          "type": "link",
+          "title": "New York Flora Association · Stonewort in New York",
+          "url": "https://nyfablog.org/2012/01/11/if-you-care-about-chara-read-this-post/"
+        },
+        {
+          "type": "link",
+          "title": "Missouri Department of Conservation · Stonewort identification",
+          "url": "https://mdc.mo.gov/discover-nature/field-guide/chara-muskgrass-stonewort"
+        }
+      ]
+    },
     "Sugar maple": {
       "scientific_name": "Acer saccharum",
       "content": [

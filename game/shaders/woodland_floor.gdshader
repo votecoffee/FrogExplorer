@@ -297,14 +297,24 @@ void fragment() {
   }
   floor_color = mix(floor_color, mix(peat, sphagnum, damp), bog_cover);
  }
+ float marl_relief = 0.0;
  if (fen_masks.x > 0.002) {
   float marl_patch = ground_noise(turn * vec2(2.4, 1.7));
   float grains = ground_noise(position * vec2(23.7, 29.1));
   vec3 damp_earth = vec3(0.126, 0.119, 0.076) * (0.86 + 0.33 * grains);
   float mineral_streak = ground_noise((position + vec2(0.46 * marl_patch,0.0)) * vec2(15.0,2.7));
-  vec3 marl = mix(vec3(0.40, 0.40, 0.33),vec3(0.58, 0.56, 0.48),mineral_streak);
-  marl *= 0.78 + 0.24 * marl_patch + 0.17 * grains;
+  vec3 marl = mix(vec3(0.36, 0.35, 0.30), vec3(0.56, 0.54, 0.46), mineral_streak);
+  marl *= 0.83 + 0.18 * marl_patch + 0.17 * grains;
   float marl_cover = fen_masks.y * smoothstep(0.21, 0.70, marl_patch + 0.23 * detail);
+  float resolved = 1.0 - smoothstep(0.009, 0.036, length(fwidth(position)));
+  if (marl_cover > 0.02 && resolved > 0.0) {
+   // Small pale aggregates and dark silt pockets interrupt the soft marl.
+   vec2 grit = mineral_grains(turn * vec2(56.0, 67.0) + vec2(0.67 * grains, 0.89 * marl_patch));
+   float specks = (1.0 - smoothstep(0.19, 0.48, grit.x)) * smoothstep(0.35, 0.85, grit.y);
+   vec3 calcite = mix(vec3(0.47, 0.43, 0.34), vec3(0.72, 0.69, 0.57), grit.y);
+   marl = mix(marl, calcite * (0.8 + 0.2 * grains), specks * resolved * 0.76);
+   marl_relief = fen_masks.x * marl_cover * resolved * (0.0011 * specks + 0.0006 * grains);
+  }
   floor_color = mix(floor_color, mix(damp_earth, marl, marl_cover), fen_masks.x * (1.0 - path));
  }
  float litter_edge = track.y * (1.0 - bare_bank) * smoothstep(0.28, 0.72, 0.62 * detail + 0.38 * debris);
@@ -408,7 +418,7 @@ void fragment() {
  // Low relief from the texture rides on the terrain geometry without changing contact.
  float grain = dot(floor_color, vec3(0.28, 0.55, 0.17));
  float relief = (grain + debris * 0.13) * mix(0.037, 0.014, trampled) * (1.0 - 0.25 * creek)
-  + creek_relief + trail_relief;
+  * (1.0 - 0.55 * fen_masks.x * fen_masks.y) + creek_relief + trail_relief + marl_relief;
  float near_detail = 1.0 - smoothstep(0.018, 0.13, length(fwidth(position)));
  vec3 rx = cross(sy, NORMAL);
  vec3 ry = cross(NORMAL, sx);

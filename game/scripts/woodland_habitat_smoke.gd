@@ -4143,6 +4143,39 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _fen_stonewort(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var marl := expansion.get_node(^"WoodlandFen/MarlFen")
+ var beds := marl.find_children("Stonewort*","MultiMeshInstance3D",false,false)
+ var beds_fit := beds.size()==Fen.Stonewort.MORPHS
+ var count := 0
+ for batch: MultiMeshInstance3D in beds:
+  var mesh := batch.multimesh
+  var bounds := mesh.mesh.get_aabb()
+  beds_fit = beds_fit and bounds.size.x>.10 and bounds.size.y<.28 and bounds.position.y<-.024
+  count += mesh.instance_count
+ # Field Guide records use the planting transforms before rendering uploads them.
+ var notes: Array = map.field_guide.fixed_by_species.get("Stonewort",[])
+ var western_count := 0
+ for specimen: Dictionary in notes:
+  var base: Vector3 = specimen.base
+  var point := Vector2(base.x,base.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var water := map.water_level_at(point.x,point.y)
+  var top: float = base.y+specimen.height
+  beds_fit = beds_fit and map.wildlife_habitats.region_at(point)==Fen.MARL and is_finite(water)
+  beds_fit = beds_fit and water-top>=Fen.Stonewort.MIN_CLEARANCE-.001 and absf(bed.origin.y-base.y)<.005
+  western_count += int(point.x<0.0)
+ _check(beds_fit and western_count>=25 and count-western_count>=25,
+  "Submerged stonewort forms rooted patches in both marl pools (%d clumps)" % count)
+ var seen := false
+ if not notes.is_empty():
+  var specimen: Dictionary = notes.front()
+  var focus: Vector3 = specimen.base+Vector3.UP*specimen.height*.6
+  seen = "Stonewort" in map.field_guide.nearby(focus,map.global_position,.075)
+ _check(seen and notes.size()==count and WoodlandWorld.FieldGuide.category("Stonewort")=="Alga",
+  "The stonewort field guide entry is discoverable from the submerged beds")
+
 func _fen_cinquefoil(map: WoodlandWorld) -> void:
  const Shrub = Fen.Cinquefoil
  const TITLE := "Shrubby cinquefoil"
@@ -5458,6 +5491,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _fen_stonewort(game.woodland)
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
  _wetland_boardwalk(game.woodland)
