@@ -50,6 +50,7 @@ const PLANT_NAMES := {
  &"MountainSandwort":"Mountain sandwort", &"ThreeToothedCinquefoil":"Three-toothed cinquefoil",
  &"BogBilberry":"Bog bilberry",
  &"KalmsLobelia":"Kalm's lobelia", &"SmallWhiteLadysSlipper":"Small white lady's slipper",
+ &"ShowyLadysSlipper":"Showy lady's slipper",
  &"FenGrassOfParnassus":"Fen grass-of-Parnassus",
  &"SpottedJoePyeWeed":"Spotted Joe-Pye weed",
  &"CommonButtonbush":"Common buttonbush",

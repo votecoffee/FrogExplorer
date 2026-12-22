@@ -25,6 +25,7 @@ const TRAIL := [Vector2(3.0,-7.0),Vector2(6.0,-10.25),Vector2(8.4,-14.5),
 const TRAIL_HEIGHTS := [.15,.41,.06,-.52,-.93,-.99]
 const TRAIL_BOUNDS := Rect2(1.4,-22.3,9.35,17.0)
 const DEPTH_RANGE := .38
+const SHOWY_SLIPPER_BANK := Vector2(.065,.245)
 const BLOOM_BEDS := {
  Plants.VIRGINIA_MOUNTAIN_MINT:[Vector4(2.65,-22.1,.74,4),Vector4(.35,-21.80,.78,3)],
  Plants.KALMS_LOBELIA:[
@@ -37,6 +38,9 @@ const BLOOM_BEDS := {
  Plants.FEN_PARNASSIA:[
   Vector4(2.43,-23.82,.42,2),Vector4(.38,-23.55,1.05,4),
   Vector4(.07,-26.6,1.08,5),Vector4(2.24,-28.48,.88,4)
+ ],
+ Plants.SHOWY_SLIPPER:[
+  Vector4(.8,-22.8,.96,3),Vector4(-2.55,-26.8,1.06,3),Vector4(-6.7,-29.7,1.17,3)
  ]
 }
 
@@ -318,6 +322,9 @@ func _plant_bloom_beds(floor_plants: Dictionary) -> void:
   if species==Plants.FEN_PARNASSIA:
    band = Vector2(.018,.114)
    spacing = .198
+  elif species==Plants.SHOWY_SLIPPER:
+   band = SHOWY_SLIPPER_BANK
+   spacing = .34
   var patch: Array[Transform3D] = []
   for bed: Vector4 in BLOOM_BEDS[species]:
    var accepted := 0
@@ -333,6 +340,8 @@ func _plant_bloom_beds(floor_plants: Dictionary) -> void:
      continue
     if occupied.any(func(other: Vector2) -> bool: return point.distance_squared_to(other)<spacing*spacing):
      continue
+    if species==Plants.SHOWY_SLIPPER:
+     foot.basis = Basis.IDENTITY
     var pose := Plants.planting_pose(foot,seed.randf_range(0.0,TAU),seed.randf_range(.84,1.16),.0025)
     pose.origin.x = point.x
     pose.origin.z = point.y

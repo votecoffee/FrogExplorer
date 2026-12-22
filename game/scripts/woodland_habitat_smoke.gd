@@ -4007,10 +4007,13 @@ func _fen_flowers(map: WoodlandWorld) -> void:
  var marl := expansion.get_node(^"WoodlandFen/MarlFen")
  for species: StringName in Plants.FEN_FLOWERS:
   var orchid := species==Plants.SMALL_WHITE_SLIPPER
+  var showy := species==Plants.SHOWY_SLIPPER
   var parnassia := species==Plants.FEN_PARNASSIA
   var band := Vector2(.084,.245) if orchid else Vector2(-.016,.148)
   if parnassia:
    band = Vector2(.018,.114)
+  elif showy:
+   band = Fen.SHOWY_SLIPPER_BANK
   var title: String = map.FieldGuide.PLANT_NAMES[species]
   var specimens: Array = map.field_guide.fixed_by_species.get(title,[])
   var rooted := true
@@ -4022,7 +4025,7 @@ func _fen_flowers(map: WoodlandWorld) -> void:
    rooted = rooted and map.wildlife_habitats.region_at(point)==Fen.MARL
    rooted = rooted and level>=band.x-.001 and level<=band.y+.001
    rooted = rooted and absf(at.y-support.origin.y)<.009 and Fen.trail_cover(point)<.06
-   if parnassia:
+   if parnassia or showy:
     rooted = rooted and not is_finite(map.water_level_at(point.x,point.y))
     rooted = rooted and Trails.connector_distance(point)>.68
   var count := 0
@@ -4035,6 +4038,14 @@ func _fen_flowers(map: WoodlandWorld) -> void:
     continue
    count += stand.multimesh.instance_count
    var mesh: Mesh = stand.multimesh.mesh
+   if showy:
+    var details: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+    var pouch := details.has(Vector2(.5,Plants.FenFlowers.SHOWY_POUCH_UV))
+    var sepals := details.has(Vector2(.5,Plants.FenFlowers.SHOWY_SEPAL_UV))
+    var capsule := details.has(Vector2(.5,Plants.FenFlowers.SHOWY_CAPSULE_UV))
+    forms = forms and pouch==(i<2) and sepals==(i<2) and capsule==(i==2)
+    forms = forms and mesh.get_aabb().size.y>.48 and mesh.get_aabb().size.y<.76
+    continue
    if parnassia:
     var details: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
     var petal := details.has(Vector2(.5,Plants.FenFlowers.PARNASSIA_PETAL_UV))
@@ -4051,7 +4062,7 @@ func _fen_flowers(map: WoodlandWorld) -> void:
   if not specimens.is_empty():
    var first: Vector3 = specimens.front().base
    near_subjects = map.field_guide.nearby(first+Vector3.UP*.11,map.global_position,.25)
-  var minimum := 3 if orchid else 12
+  var minimum := 6 if showy else (3 if orchid else 12)
   _check(forms and rooted and specimens.size()==count and count>=minimum
    and title in near_subjects,
    "%s has distinct bloom and seed forms in the marl fen and can be discovered (%d specimens)" % [title,count])
