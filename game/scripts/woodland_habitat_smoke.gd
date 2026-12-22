@@ -4310,6 +4310,47 @@ func _bog_sundews(map: WoodlandWorld) -> void:
   close_to_approach = close_to_approach or point.distance_to(Vector2(18.10,-37.62))<2.0
  _check(rooted and close_to_approach,"Round-leaved sundews are rooted in damp moss inside the bog and discoverable near its signed approach")
 
+func _bog_clubmoss(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Clubmoss = Bog.Clubmoss
+ const TITLE := "Bog clubmoss"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var beds := expansion.get_node(^"WoodlandWetlands/SphagnumBog/WetPeatClubmoss")
+ var shoots: Array = map.field_guide.fixed_by_species.get(TITLE,[])
+ var patches := {}
+ var rooted := true
+ for specimen: Dictionary in shoots:
+  var root: Vector3 = specimen.base
+  var at := Vector2(root.x,root.z)
+  var contact: Transform3D = expansion.terrain_pose(at)
+  rooted = rooted and map.wildlife_habitats.region_at(at)==&"sphagnum_bog"
+  rooted = rooted and not is_finite(map.water_level_at(at.x,at.y))
+  rooted = rooted and contact.origin.y>=Bog.CLUBMOSS_BANK.x-.001 and contact.origin.y<=Bog.CLUBMOSS_BANK.y+.001
+  rooted = rooted and absf(root.y-contact.origin.y)<.004 and Trails.connector_distance(at)>.68
+  for bed: Vector2 in Bog.CLUBMOSS_BEDS:
+   if at.distance_to(bed)<.35:
+    patches[bed] = true
+ var meshes := true
+ var count := 0
+ for variant in 3:
+  var label := String(Clubmoss.SPECIES) if variant==0 else "%s_%d"%[Clubmoss.SPECIES,variant+1]
+  var patch := beds.get_node_or_null(NodePath(label)) as MultiMeshInstance3D
+  if not patch:
+   meshes = false
+   continue
+  count += patch.multimesh.instance_count
+  var mesh := patch.multimesh.mesh
+  var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var size := mesh.get_aabb().size
+  meshes = meshes and tags.has(Vector2(.5,Clubmoss.RUNNER_LEAF_UV)) and size.x>.09
+  meshes = meshes and tags.has(Vector2(.5,Clubmoss.STALK_LEAF_UV))==(variant>0)
+  meshes = meshes and tags.has(Vector2(.5,Clubmoss.CONE_SCALE_UV))==(variant>0)
+  meshes = meshes and tags.has(Vector2(.5,Clubmoss.SPORANGIUM_UV))==(variant==2)
+  meshes = meshes and (size.y<.024 if variant==0 else (size.y>.044 and size.y<.078))
+ _check(rooted and count>=12 and count==shoots.size() and patches.size()==Bog.CLUBMOSS_BEDS.size(),
+  "Bog clubmoss occupies four damp peat gaps above the bog pool (%d runners)"%count)
+ _check(meshes,"Bog clubmoss has creeping leaves and distinct green and mature spore cones")
+
 func _bog_tamaracks(map: WoodlandWorld) -> void:
  const Bog = WoodlandWorld.WoodlandWetlands.Bog
  const Tamarack = Bog.Tamarack
@@ -5206,6 +5247,7 @@ func _run() -> void:
  _bog_pitchers(game.woodland)
  _bog_sundews(game.woodland)
  _bog_shrubs(game.woodland)
+ _bog_clubmoss(game.woodland)
  _bog_tamaracks(game.woodland)
  _four_toed_salamanders(game.woodland)
  _ebony_jewelwings(game.woodland)

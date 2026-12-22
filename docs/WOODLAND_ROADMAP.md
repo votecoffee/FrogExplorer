@@ -148,6 +148,8 @@
   to the higher edges, with flowers, fruit, and illustrated Field Guide cards.
 - [x] Plant tamaracks on the raised margins of Sphagnum Bog. Model their open
   crowns, needles on short spurs, bark and seed cones.
+- [x] Plant bog clubmoss in open wet peat beside the Sphagnum Bog pool. Model
+  rooting runners and green and mature spore cones.
 - [x] Add four-toed salamanders to the bog with a damp-bank route, a moss nest
   above the pool, and Field Guide photos of the belly markings and egg clutch.
 - [x] Use the marl fens of [Bergen Swamp](https://www.wnyprism.org/field-notes-2023-bergen-swamp/)

@@ -6,6 +6,7 @@ const Pitcher = preload("res://scripts/woodland_pitcher.gd")
 const Sundew = preload("res://scripts/woodland_sundew.gd")
 const Shrubs = preload("res://scripts/woodland_bog_shrubs.gd")
 const Tamarack = preload("res://scripts/woodland_tamarack.gd")
+const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(7.8,-54.0,17.2,17.85)
@@ -24,6 +25,9 @@ const TAMARACK_SITES := [
  [Vector4(18.5,-43.0,.41,1.0),Vector4(11.5,-48.0,2.93,.92)],
  [Vector4(14.0,-39.0,1.86,.97),Vector4(18.0,-49.0,4.12,1.08)]
 ]
+const CLUBMOSS_BANK := Vector2(.013,.078)
+const CLUBMOSS_BEDS := [Vector2(14.80,-39.04),Vector2(18.16,-40.55),
+ Vector2(13.88,-42.64),Vector2(15.62,-42.77)]
 
 static func basin_radius(point: Vector2) -> float:
  var scale := (point-CENTER).rotated(-TILT)/RADII
@@ -102,8 +106,10 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.CRANBERRY,cranberries)
  var leatherleaf := _leatherleaf(terrain_at,open_bog,plants,sundews,cranberries)
  _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.LEATHERLEAF,leatherleaf)
- _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.BOG_LAUREL,
-  _laurels(terrain_at,mat,sundews,plants+cranberries+leatherleaf,open_bog))
+ var laurels := _laurels(terrain_at,mat,sundews,plants+cranberries+leatherleaf,open_bog)
+ _shrub_batches(habitat,batch_at,reflection_layer,Shrubs.BOG_LAUREL,laurels)
+ _clubmoss(habitat,terrain_at,batch_at,reflection_layer,open_bog,
+  plants+cranberries+leatherleaf+laurels,mat+sundews)
  _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
 
 static func _tamaracks(habitat: Node3D, terrain_at: Callable, batch_at: Callable,
@@ -151,6 +157,64 @@ static func _tamaracks(habitat: Node3D, terrain_at: Callable, batch_at: Callable
   base.material_override = Tamarack.bark_material()
   base.layers |= reflection_layer
   group.add_child(base)
+
+static func _clubmoss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
+                      open_bog: Callable, taller: Array[Transform3D], moss: PackedVector2Array) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 876011
+ var blocked := PackedVector2Array()
+ for pose in taller:
+  blocked.append(Vector2(pose.origin.x,pose.origin.z))
+ var seeded := PackedVector2Array()
+ var forms := [[],[],[]]
+ var stages := [1,2,0,1,2]
+ for center in CLUBMOSS_BEDS:
+  var planted := 0
+  var start := rng.randf_range(0,TAU)
+  for attempt in 76:
+   var spread := Vector2.from_angle(start+attempt*2.399963)*.34*sqrt(float(attempt)/76.0)
+   var point: Vector2 = center+spread
+   if mat_cover(point)<.72 or not bool(open_bog.call(point)) or _within(point,moss,.070):
+    continue
+   if _within(point,blocked,.146) or _within(point,seeded,.134):
+    continue
+   var support: Transform3D = terrain_at.call(point)
+   if support.origin.y<CLUBMOSS_BANK.x or support.origin.y>CLUBMOSS_BANK.y or support.basis.y.y<.93:
+    continue
+   var contour := support.basis.y.cross(Vector3.UP)
+   var yaw := -Vector2(contour.x,contour.z).angle()+rng.randf_range(-.79,.79)
+   if rng.randf()<.5:
+    yaw += PI
+   var pose := Plants.planting_pose(support,yaw,rng.randf_range(.86,1.15),.0008)
+   if not _runner_fits(pose,terrain_at):
+    continue
+   var stage: int = stages[seeded.size()%stages.size()]
+   forms[stage].append(pose)
+   seeded.append(point)
+   planted += 1
+   if planted==4:
+    break
+
+ var patch := Node3D.new()
+ patch.name = "WetPeatClubmoss"
+ habitat.add_child(patch)
+ var skin := _moss_material()
+ for variant in forms.size():
+  if forms[variant].is_empty():
+   continue
+  var label := Clubmoss.SPECIES if variant==0 else StringName("%s_%d"%[Clubmoss.SPECIES,variant+1])
+  var stand: MultiMeshInstance3D = batch_at.call(patch,label,Clubmoss.plant_mesh(variant,skin),
+   forms[variant],Clubmoss.SPECIES)
+  stand.layers |= layer
+
+static func _runner_fits(pose: Transform3D, terrain_at: Callable) -> bool:
+ for sample: Vector3 in Clubmoss.RUNNER_FOOTPRINT:
+  var at := pose*sample
+  var soil: Transform3D = terrain_at.call(Vector2(at.x,at.z))
+  var clearance := at.y-soil.origin.y
+  if soil.origin.y<.004 or clearance<-.0028 or clearance>.011:
+   return false
+ return true
 
 static func _sundews(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
  pitchers: Array[Transform3D], moss: PackedVector2Array, open_bog: Callable) -> PackedVector2Array:

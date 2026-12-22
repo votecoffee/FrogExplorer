@@ -6608,6 +6608,86 @@
         }
       ]
     },
+    "Bog clubmoss": {
+      "scientific_name": "Lycopodiella inundata",
+      "content": [
+        {
+          "type": "photo",
+          "detail": "habitat",
+          "file": "bog-clubmoss-habitat.jpg",
+          "text": "A colony on wet, sparsely vegetated ground. Round-leaved sundews grow among the upright clubmoss shoots.",
+          "credit": "Christian Fischer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lycopodiella_inundata_002.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "foliage",
+          "file": "bog-clubmoss-foliage.jpg",
+          "text": "Short green stems spread over gaps in the wet ground. Tiny, pointed leaves grow directly from the stems.",
+          "credit": "Leila82",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lycopodiella_inundata_006.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "runner",
+          "file": "bog-clubmoss-runner.jpg",
+          "text": "The isolated specimen shows fine roots beneath a horizontal runner and a fertile stalk rising from it.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lycopodiella_inundata_15-p.bot-lyco.inun-003.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "cone",
+          "file": "bog-clubmoss-cone.jpg",
+          "text": "Each fertile stalk ends in a narrow spore cone, also called a strobilus.",
+          "credit": "Christian Fischer",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lycopodiella_inundata_003.jpg"
+        },
+        {
+          "type": "photo",
+          "detail": "sporangia",
+          "file": "bog-clubmoss-sporangia.jpg",
+          "text": "A magnified section of the cone shows rounded spore cases tucked between the pointed scales.",
+          "credit": "Gilles Ayotte / Université Laval",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Lycopodiella_inundata_15-p.bot-lyco.inun-029.jpg"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for bog clubmoss on wet, open peat and other damp acidic ground with sparse vegetation. It grows at Moss Lake Preserve in western New York. In Woodland, check the small gaps beside the Sphagnum Bog pool."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The plant spreads along the ground on slender, rooting stems with narrow leaves that curve upward. Short upright shoots carry a single narrow cone on each tip. The cylindrical cone is easy to miss among moss and sundew rosettes."
+        },
+        {
+          "type": "text",
+          "title": "Reproduction",
+          "text": "Bog clubmoss is a spore-bearing vascular plant. The cones are made of modified leaves called sporophylls. A spore case, or sporangium, sits at the base of each fertile scale."
+        },
+        {
+          "type": "link",
+          "title": "The Nature Conservancy · Moss Lake Preserve",
+          "url": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/central-moss-lake/"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Stems, leaves and cones",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=200002745"
+        },
+        {
+          "type": "link",
+          "title": "University of Washington Herbarium · Bog clubmoss anatomy",
+          "url": "https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Lycopodiella+inundata"
+        }
+      ]
+    },
     "Tamarack": {
       "scientific_name": "Larix laricina",
       "content": [
