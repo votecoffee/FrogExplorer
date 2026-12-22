@@ -432,6 +432,22 @@ Start with the tree frog head-profile GLBs from commit `66d79ac`.
 python scripts/frogs/refine_frog_jaws.py HEAD_GLB_DIR JAW_GLB_DIR
 ```
 
+### Red-eyed tree frog face shape
+
+The playable red-eyed tree frog has a lower bridge between the eyes,
+a gently tapered snout, and a rounded leading lip. The snout, lower
+jaw, and palate share the surface deformation. The jaw's open-mouth
+shape uses the same sculpt so it follows the lip during feeding.
+
+[Red-eyed tree frog photographed near Tortuguero](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_(Agalychnis_callidryas).jpg) ·
+[Red-eyed tree frog photographed near Jacó](https://commons.wikimedia.org/wiki/File:Red_eyed_tree_frog.jpg)
+
+Start with `game/assets/frogs/red_eye_original.glb` from commit `e388982d`.
+
+```text
+python scripts/frogs/refine_red_eye_face_shape.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
