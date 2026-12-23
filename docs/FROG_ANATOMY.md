@@ -724,6 +724,21 @@ Start with the original red-eyed tree frog GLB from commit `2d6bb6e9`.
 python scripts/frogs/refine_red_eye_face_contour.py INPUT_GLB OUTPUT_GLB
 ```
 
+The cheek now blends into the side of the nose and tucks in just above
+the lip. The upper anchors of the flexible mouth corners sit below the
+outer cheek skin, so the edges of those meshes stay inside the closed
+mouth silhouette. Behind the eyes, the socket and brow turn into the
+head over a shorter curve. The profile at
+[3:09](https://www.youtube.com/watch?v=U135TuhzKMg&t=189s), the rear
+view at [4:36](https://www.youtube.com/watch?v=U135TuhzKMg&t=276s), and
+the supplied tree frog models guided those transitions.
+
+Start with the original red-eyed tree frog GLB from commit `3c91d808`.
+
+```text
+python scripts/frogs/refine_red_eye_cheek_orbit.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
