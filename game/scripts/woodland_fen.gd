@@ -52,6 +52,11 @@ const SEEP_GRAVEL := [
  Vector4(-33.07,-.23,.57,.25),Vector4(-32.07,.27,.42,.20),Vector4(-30.98,-.26,.71,.26),
  Vector4(-29.75,.24,.57,.19),Vector4(-28.32,-.16,.73,.24)
 ]
+# Downstream station, offset across the run, cobble size and exposed cap height.
+const SEEP_RIFFLES := [
+ Vector4(-32.38,.26,.234,.039),Vector4(-31.21,-.25,.253,.051),
+ Vector4(-29.77,.27,.217,.036),Vector4(-28.18,-.25,.226,.047)
+]
 const MOUNDS := [
  Vector4(-2.01,-35.91,1.19,.47),Vector4(.72,-37.24,1.12,.42),
  Vector4(1.69,-34.75,1.11,.46),Vector4(-1.74,-32.16,1.08,.39),
@@ -296,6 +301,7 @@ func _ready() -> void:
  _water()
  _limestone_seep()
  _seep_gravel()
+ _seep_riffles()
  var limestone_chips := _marl_floor(marsh)
  _marl_shells(marsh,limestone_chips)
  _stonewort_beds(marsh)
@@ -442,6 +448,66 @@ func _seep_stone(stone: ShaderMaterial) -> void:
  stone.set_shader_parameter("fen_water_profile",Vector4(GRADE_SOURCE.x,GRADE_SOURCE.y,GRADE_SLOPE,GRADE_LENGTH))
  stone.set_shader_parameter("fen_surface_origin",global_position)
  _seep_stone_materials.append(stone)
+
+func _seep_riffles() -> void:
+ var stones := Node3D.new()
+ stones.name = "SeepRiffles"
+ add_child(stones)
+ var outlines := PackedVector4Array()
+ var headings := PackedVector2Array()
+ for index in SEEP_RIFFLES.size():
+  var site: Vector4 = SEEP_RIFFLES[index]
+  var direction := rill_tangent(site.x)
+  var across := Vector2(direction.y,-direction.x)
+  var point := Vector2(rill_axis(site.x)+site.y/direction.y,site.x)
+  var bed: Transform3D = terrain_at.call(point)
+  var water := grade(point.y)
+  var stone := MeshInstance3D.new()
+  stone.name = "RiffleCobble_%02d"%index
+  stone.mesh = Stone.rock_mesh(2,27.38+index*5.17)
+  var face := stone.mesh.get_aabb()
+  var stone_height := water+site.w-bed.origin.y+.027
+  var scale := Vector3(site.z,stone_height/face.size.y,site.z*(1.20-.11*sin(index*3.74)))
+  var spin := Basis(Vector3.UP,-direction.angle()+PI*.5+.25*sin(index*2.41))
+  var base := Vector3(point.x,water+site.w-face.end.y*scale.y,point.y)
+  stone.transform = Transform3D(spin.scaled_local(scale),base)
+  var skin := Stone.material(2,.035,bed.origin.y,water)
+  skin.set_shader_parameter("base_tone",Color("#a6a595").lerp(Color("#bdb39b"),.48+.33*sin(index*1.93)))
+  _seep_stone(skin)
+  stone.material_override = skin
+  stones.add_child(stone)
+  stone.create_convex_collision()
+
+  var edge := _riffle_waterline(stone.mesh.get_faces(),stone.transform,across,direction)
+  if edge.has_area():
+   var middle := edge.get_center()
+   var anchor := across*middle.x+direction*middle.y
+   outlines.append(Vector4(anchor.x,anchor.y,edge.size.x*.5,edge.size.y*.5))
+   headings.append(direction)
+ water_material.set_shader_parameter("seep_riffle_count",outlines.size())
+ outlines.resize(SEEP_RIFFLES.size())
+ headings.resize(SEEP_RIFFLES.size())
+ water_material.set_shader_parameter("seep_riffle_edges",outlines)
+ water_material.set_shader_parameter("seep_riffle_headings",headings)
+
+static func _riffle_waterline(faces: PackedVector3Array, pose: Transform3D, across: Vector2,
+ downstream: Vector2) -> Rect2:
+ var low := Vector2(INF,INF)
+ var high := Vector2(-INF,-INF)
+ for face in range(0,faces.size(),3):
+  for side in 3:
+   var start := pose*faces[face+side]
+   var end := pose*faces[face+(side+1)%3]
+   var a := start.y-grade(start.z)-.002
+   var b := end.y-grade(end.z)-.002
+   if (a>0.0)==(b>0.0):
+    continue
+   var hit := start.lerp(end,a/(a-b))
+   var point := Vector2(hit.x,hit.z)
+   var projected := Vector2(point.dot(across),point.dot(downstream))
+   low = low.min(projected)
+   high = high.max(projected)
+ return Rect2(low,high-low) if low.is_finite() else Rect2()
 
 func seep_gravel_placements(bounds: Array[AABB]) -> Array[Dictionary]:
  var rng := RandomNumberGenerator.new()

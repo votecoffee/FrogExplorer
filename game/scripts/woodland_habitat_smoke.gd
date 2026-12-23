@@ -4651,6 +4651,43 @@ func _fen_seep(map: WoodlandWorld) -> void:
  _check(decorative and gravel>=120 and seated==gravel,
   "Submerged limestone gravel is seated on the seep floor and leaves the channel traversable")
 
+func _fen_riffles(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var stones := fen.get_node(^"SeepRiffles")
+ var count := stones.get_child_count()
+ var wakes: PackedVector4Array = fen.water_material.get_shader_parameter("seep_riffle_edges")
+ var headings: PackedVector2Array = fen.water_material.get_shader_parameter("seep_riffle_headings")
+ var seated := count==Fen.SEEP_RIFFLES.size()
+ var fitted := count==int(fen.water_material.get_shader_parameter("seep_riffle_count"))
+ fitted = fitted and wakes.size()==count and headings.size()==count
+ for index in count:
+  var stone := stones.get_child(index) as MeshInstance3D
+  var at := Vector2(stone.position.x,stone.position.z)
+  var bed: Transform3D = expansion.terrain_pose(at)
+  var bounds := stone.transform*stone.get_aabb()
+  var cap := bounds.end.y-Fen.grade(at.y)
+  var probe := stone.global_position+Vector3.UP*.32
+  var hit := map.ground_hit(probe,probe.y-.54,1)
+  seated = seated and cap>.021 and cap<.07
+  seated = seated and bed.origin.y-bounds.position.y>.015 and bed.origin.y-bounds.position.y<.04
+  seated = seated and not hit.is_empty() and hit.collider.get_parent()==stone
+  if index>=wakes.size() or index>=headings.size():
+   fitted = false
+   continue
+  var wake := wakes[index]
+  var position := Vector2(wake.x,wake.y)
+  var heading := headings[index]
+  var across := Vector2(heading.y,-heading.x)
+  var waterline := Fen._riffle_waterline(stone.mesh.get_faces(),stone.transform,across,heading)
+  var centre := Vector2(Fen.rill_axis(position.y),position.y)
+  fitted = fitted and position.distance_to(at)<.04 and heading.is_equal_approx(Fen.rill_tangent(at.y))
+  fitted = fitted and waterline.get_center().is_equal_approx(Vector2(position.dot(across),position.dot(heading)))
+  fitted = fitted and (waterline.size*.5).is_equal_approx(Vector2(wake.z,wake.w))
+  fitted = fitted and minf(wake.z,wake.w)>.06 and absf((position-centre).dot(across))-wake.z>.065
+ _check(seated,"Low limestone cobbles are embedded in the seep bed and have traversable caps")
+ _check(fitted,"Each ripple starts at the actual cobble waterline and leaves an open channel")
+
 func _fen_carbonate(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var fen: Fen = expansion.get_node(^"WoodlandFen")
@@ -6072,6 +6109,7 @@ func _run() -> void:
  _cedar_windfalls(game.woodland)
  _cedar_swamp_litter(game.woodland)
  _fen_seep(game.woodland)
+ _fen_riffles(game.woodland)
  _fen_carbonate(game.woodland)
  _fen_stonewort(game.woodland)
  _fen_starry_moss(game.woodland)

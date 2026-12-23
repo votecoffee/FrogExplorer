@@ -20,10 +20,51 @@ uniform vec4 sheltered_water = vec4(0.0);
 // for lateral position and current heading, with current strength in A.
 uniform bool wetland_optics = false;
 uniform bool fen_flow = false;
+uniform int seep_riffle_count = 0;
+uniform vec4 seep_riffle_edges[4];
+uniform vec2 seep_riffle_headings[4];
 uniform int pond_ripple_count = 0;
 uniform vec4 pond_ripples[12];
 varying vec3 world_position;
 varying vec2 pond_position;
+
+// The radii come from the rock's intersection with the surface of the seep.
+// Return the local slope, bright crests and shelter downstream of the stone.
+vec4 seep_riffles(vec2 position, float detail) {
+ vec4 surface = vec4(0.0);
+ for (int i = 0; i < seep_riffle_count; i++) {
+  vec4 rock = seep_riffle_edges[i];
+  vec2 offset = position - rock.xy;
+  float reach = 0.24 + rock.z * 3.5 + rock.w * 0.65;
+  if (dot(offset, offset) > reach * reach * 1.4) {
+   continue;
+  }
+  vec2 direction = seep_riffle_headings[i];
+  vec2 across = vec2(direction.y, -direction.x);
+  vec2 at = vec2(dot(offset, across), dot(offset, direction));
+  vec2 rim = at / rock.zw;
+  float radius = length(rim);
+  float ripple = sin(TIME * 2.2 + rim.x * 1.6);
+  float bow = 1.0 - smoothstep(0.055, 0.24, abs(radius - 1.14 - 0.043 * ripple));
+  bow *= 1.0 - smoothstep(-0.36, 0.33, rim.y);
+  vec2 normal_from_edge = vec2(rim.x * rock.w, rim.y * rock.z);
+  normal_from_edge /= max(length(normal_from_edge), 0.0001);
+  vec2 bend = across * normal_from_edge.x + direction * normal_from_edge.y;
+  surface.xy += bend * bow * (0.062 + 0.017 * ripple);
+
+  float tail = smoothstep(-rock.w * 0.30, rock.w * 1.05, at.y);
+  tail *= 1.0 - smoothstep(reach * 0.52, reach, at.y);
+  float gust = sin(at.y * 39.0 - TIME * 5.4 + float(i) * 2.6);
+  float spread = rock.z * (1.01 + 0.045 * gust) + 0.23 * max(0.0, at.y);
+  float flank = tail * (1.0 - smoothstep(0.009, 0.047, abs(abs(at.x) - spread)));
+  surface.xy += (across * sign(at.x) * 0.040 + direction * 0.026 * gust) * flank;
+  surface.z = max(surface.z, max(bow * (0.58 + 0.18 * ripple),
+   flank * (0.35 + 0.39 * smoothstep(0.1, 0.9, gust))));
+  float lee = tail * (1.0 - smoothstep(0.26, 0.96, abs(at.x) / spread));
+  surface.w = max(surface.w, lee);
+ }
+ return surface * detail;
+}
 
 void vertex() {
  pond_position = VERTEX.xz;
@@ -73,6 +114,7 @@ void fragment() {
  slope *= mix(1.0, 0.16, unresolved);
 
  float seep_glint = 0.0;
+ vec4 riffle = vec4(0.0);
  if (seep > 0.002) {
   float bank = bed.g * 2.0 - 1.0;
   float eastward = bed.b * 2.0 - 1.0;
@@ -83,8 +125,12 @@ void fragment() {
   float slip = cos(along * 9.8 - TIME * 1.8 + bank * 12.0);
   float tongues = 0.50 + 0.50 * cos(bank * 14.0 + 0.42 * sin(along * 4.5));
   float current = seep * fine_visible * (0.64 + 0.36 * tongues);
-  slope += current * (seep_direction * 0.040 * sin(phase) + across_seep * 0.011 * slip);
+  riffle = seep_riffles(pond_position + ripple_origin,
+   fine_visible * smoothstep(0.017, 0.27, seep));
+  slope += current * ((seep_direction * 0.040 * sin(phase) + across_seep * 0.011 * slip)
+   * (1.0 - 0.72 * riffle.w)) + riffle.xy;
   seep_glint = current * smoothstep(0.71, 0.99, cos(phase)) * smoothstep(0.20, 0.87, tongues);
+  seep_glint *= 1.0 - 0.78 * riffle.w;
  }
 
  float inlet_silt = 0.0;
@@ -141,17 +187,21 @@ void fragment() {
  vec3 water_color = mix(shallows, depths, absorption);
  water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
- ALBEDO = mix(shallows, water_color * pool, above) + vec3(0.09, 0.108, 0.092) * crest
-  + vec3(0.045, 0.061, 0.051) * seep_glint * above;
+ // The short crests catch more sky reflection than the clear water beside them.
+ float wake_sheen = above * riffle.z * mix(0.74, 1.0, reflectance);
+ vec3 sheen = mix(mix(shallows, water_color * pool, above), vec3(0.60, 0.69, 0.71), 0.72 * wake_sheen);
+ ALBEDO = sheen + vec3(0.09, 0.108, 0.092) * crest + vec3(0.045, 0.061, 0.051) * seep_glint * above;
  // Preserve sky and bank highlights and let the bed show through the shallows.
  // Blur the reflection before wave slopes or the grazing-angle reflection become subpixel.
  float normal_variance = length(fwidth(slope));
  float rough_water = 0.155 + 0.066 * wind * patches + 0.030 * swamp - 0.033 * tannins
-  - 0.043 * cedar + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance));
+  - 0.043 * cedar + 0.18 * max(unresolved, smoothstep(0.025, 0.064, normal_variance))
+  + 0.047 * riffle.z - 0.036 * riffle.w;
  ROUGHNESS = mix(0.23, rough_water, above) + 0.06 * crest;
  SPECULAR = mix(0.42, 0.72, above);
  float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt + surface_opacity_boost;
  surface_opacity -= 0.040 * cedar * (1.0 - smoothstep(0.028, 0.139, depth)) * (1.0 - reflectance);
+ surface_opacity += 0.26 * wake_sheen;
  float under_opacity = 0.13 + 0.25 * reflectance;
  float opacity = min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);
  if (sheltered_water.z > 0.0) {
