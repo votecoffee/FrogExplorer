@@ -6,6 +6,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled image | Creator and source | License |
 | --- | --- | --- |
+| Twig-rush<br>`twig-rush-ripe.jpg` | CJChapm · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cladium-mariscoides_(cropped).jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Twig-rush<br>`twig-rush-flowering.jpg` | Doug McGrady · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cladium_mariscoides_(smooth_saw-sedge),_Thompson,_CT_(35972014881).jpg), resized and re-encoded | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Twig-rush<br>`twig-rush-compact.jpg` | Ryan Hodnett · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Smooth_Saw-Sedge_(Cladium_mariscoides)_-_MacGregor_Point_Provincial_Park.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Marsh ramshorn<br>`marsh-ramshorn-whorls.jpg` | Naturalis Biodiversity Center, RMNH.MOL.238855 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.MOL.238855_-_Helisoma_trivolvis_(Say,_1817)_-_Planorbidae_-_Mollusc_shell.jpeg), cropped and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Marsh ramshorn<br>`marsh-ramshorn-weathered-shells.jpg` | Naturalis Biodiversity Center, ZMA.MOLL.372943 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_ZMA.MOLL.372943_-_Helisoma_trivolvis_(Say,_1817)_-_Planorbidae_-_Mollusc_shell.jpeg), resized and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Marsh ramshorn<br>`marsh-ramshorn-living.jpg` | Scott Bauer, USDA Agricultural Research Service · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Planorbella_trivolvis.jpg), resized and re-encoded | Public domain |

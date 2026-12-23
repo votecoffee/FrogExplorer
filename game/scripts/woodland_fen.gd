@@ -15,6 +15,7 @@ const Goldthread = preload("res://scripts/woodland_goldthread.gd")
 const DwarfRaspberry = preload("res://scripts/woodland_dwarf_raspberry.gd")
 const GrassPink = preload("res://scripts/woodland_grass_pink.gd")
 const Ramshorn = preload("res://scripts/woodland_ramshorn_shell.gd")
+const TwigRush = preload("res://scripts/woodland_twig_rush.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 
 const MARL := &"marl_fen"
@@ -74,6 +75,13 @@ const GRASS_PINK_BANK := Vector2(.028,.158)
 const GRASS_PINK_BEDS := [
  Vector3(1.68,-22.94,.85),Vector3(2.35,-24.69,.86),Vector3(-.21,-26.82,1.07),
  Vector3(1.56,-28.30,.94),Vector3(-4.03,-23.86,1.12),Vector3(-7.56,-23.98,1.18)
+]
+const TWIG_RUSH_BANK := Vector2(-.087,.108)
+const TWIG_RUSH_BEDS := [
+ Vector4(1.37,-23.35,.91,.56),Vector4(2.35,-24.54,.97,.57),
+ Vector4(1.52,-28.13,.99,.66),Vector4(-.21,-26.16,.91,.58),
+ Vector4(-3.80,-24.89,1.05,.73),Vector4(-4.79,-27.86,1.19,.74),
+ Vector4(-8.68,-24.51,1.23,.76)
 ]
 const LIMESTONE_SHELVES := [
  Vector4(-.34,-28.90,.91,.53),Vector4(2.49,-26.08,.68,.94),
@@ -992,7 +1000,8 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  _plant_bloom_beds(groups[0])
  _plant_bloom_beds(groups[1],CEDARS)
  _cinquefoil(marl,groups[0])
- _grass_pink(marl,groups[0])
+ var orchids := _grass_pink(marl,groups[0])
+ _twig_rush(marl,groups[0],orchids)
  var goldthread := _goldthread(woods,groups[1])
  _dwarf_raspberry(woods,groups[1],goldthread)
  var leaves := Plants.material()
@@ -1203,7 +1212,7 @@ func _cinquefoil(marl: Node3D, floor_plants: Dictionary) -> void:
   batch_at.call(marl,label,Cinquefoil.shrub(variant,skin),forms[variant],Cinquefoil.SPECIES)
 
 
-func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> void:
+func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> PackedVector2Array:
  var occupied: Array[Vector2] = []
  for stand: Array in floor_plants.values():
   for pose: Transform3D in stand:
@@ -1211,6 +1220,7 @@ func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> void:
  var rng := RandomNumberGenerator.new()
  rng.seed = 936532
  var variants: Array[Array] = [[],[],[]]
+ var orchids := PackedVector2Array()
  for site: Vector3 in GRASS_PINK_BEDS:
   var spin := rng.randf_range(0.0,TAU)
   var count := 0
@@ -1233,6 +1243,7 @@ func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> void:
    var size := rng.randf_range(.83,1.15)
    variants[variant].append(Plants.planting_pose(bed,yaw,size,.002))
    occupied.append(point)
+   orchids.append(point)
    count += 1
    if count==4:
     break
@@ -1248,6 +1259,62 @@ func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> void:
    variants[variant],GrassPink.SPECIES)
   if batch:
    batch.visibility_range_end = 17.0
+   batch.visibility_range_end_margin = 2.0
+ return orchids
+
+func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector2Array) -> void:
+ var occupied: Array[Vector3] = []
+ for species: StringName in floor_plants:
+  var spacing := .15 if species in [Plants.SEDGE,Plants.CRAWES_SEDGE] else .28
+  for pose: Transform3D in floor_plants[species]:
+   occupied.append(Vector3(pose.origin.x,pose.origin.z,spacing))
+ for point in grass_pink:
+  occupied.append(Vector3(point.x,point.y,.32))
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 7038291
+ var variants: Array[Array] = [[],[],[]]
+ for site: Vector4 in TWIG_RUSH_BEDS:
+  var center := Vector2(site.x,site.y)
+  var pivot: Transform3D = terrain_at.call(center)
+  var contour := Vector2(pivot.basis.y.z,-pivot.basis.y.x).angle()
+  var phase := rng.randf_range(0.0,TAU)
+  var accepted := 0
+  var in_water := 0
+  for sample in 138:
+   var ellipse := Vector2.from_angle(phase+sample*2.399963)*sqrt(float(sample)/137.0)
+   var point := center+(ellipse*Vector2(site.z,site.w)).rotated(contour)
+   if not habitat_contains(point,MARL) or _rill(point)<.70 or float(route_cover.call(point))>.08:
+    continue
+   var bed: Transform3D = terrain_at.call(point)
+   var above := bed.origin.y-grade(point.y)
+   if above<TWIG_RUSH_BANK.x or above>TWIG_RUSH_BANK.y or bed.basis.y.y<.88:
+    continue
+   if above<0.0 and in_water==6:
+    continue
+   if LIMESTONE_SHELVES.any(func(shelf: Vector4) -> bool:
+    return point.distance_squared_to(Vector2(shelf.x,shelf.y))<shelf.z*shelf.z):
+    continue
+   if occupied.any(func(other: Vector3) -> bool:
+    return point.distance_squared_to(Vector2(other.x,other.y))<other.z*other.z):
+    continue
+   var size := rng.randf_range(.72,1.03)
+   var yaw := rng.randf_range(0.0,TAU)
+   var form := rng.randi_range(0,variants.size()-1)
+   variants[form].append(Plants.planting_pose(bed,yaw,size,.0045))
+   occupied.append(Vector3(point.x,point.y,.21))
+   accepted += 1
+   if above<0.0:
+    in_water += 1
+   if accepted==9:
+    break
+ var skin := Plants.material()
+ skin.set_shader_parameter("wind_strength",.041)
+ for form: TwigRush.Form in TwigRush.Form.values():
+  var label := StringName("%s_%02d"%[TwigRush.SPECIES,form])
+  var batch: MultiMeshInstance3D = batch_at.call(marl,label,TwigRush.tuft(form,skin),
+   variants[form],TwigRush.SPECIES)
+  if batch:
+   batch.visibility_range_end = 20.0
    batch.visibility_range_end_margin = 2.0
 
 func _plant_bloom_beds(floor_plants: Dictionary, habitat: StringName = MARL) -> void:

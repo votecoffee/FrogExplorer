@@ -4306,6 +4306,48 @@ func _marl_ramshorn_shells(map: WoodlandWorld) -> void:
  _check(hollow and complete>=20 and complete==notes.size() and nearby and map.field_guide.has_subject(NAME),
   "Intact ramshorn shells have hollow apertures and can be identified in the Field Guide")
 
+func _marl_twig_rush(map: WoodlandWorld) -> void:
+ const TwigRush = Fen.TwigRush
+ const NAME := "Twig-rush"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var marl := fen.get_node(^"MarlFen")
+ var notes: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ var orchids: Array = map.field_guide.fixed_by_species.get("Tuberous grass-pink",[])
+ var rooted := true
+ var submerged := 0
+ for note: Dictionary in notes:
+  var foot: Vector3 = note.base
+  var point := Vector2(foot.x,foot.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var above := bed.origin.y-Fen.grade(point.y)
+  rooted = rooted and foot.distance_to(bed.origin)<.006 and Fen.habitat_contains(point,Fen.MARL)
+  rooted = rooted and above>=Fen.TWIG_RUSH_BANK.x-.003 and above<=Fen.TWIG_RUSH_BANK.y+.003
+  rooted = rooted and float(fen.route_cover.call(point))<=.09
+  for orchid: Dictionary in orchids:
+   var other: Vector3 = orchid.base
+   rooted = rooted and point.distance_squared_to(Vector2(other.x,other.z))>.31*.31
+  if is_finite(map.water_level_at(point.x,point.y)):
+   submerged += 1
+ _check(rooted and notes.size()>=36 and submerged>=8 and notes.size()-submerged>=10,
+  "Twig-rush forms emergent bands on both sides of the Marl Fen waterline with clearings around grass-pink")
+ var total := 0
+ var detailed := true
+ for form: TwigRush.Form in TwigRush.Form.values():
+  var stand := marl.get_node_or_null(NodePath("%s_%02d"%[TwigRush.SPECIES,form])) as MultiMeshInstance3D
+  if not stand:
+   detailed = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var filaments := Array(colors).any(func(c: Color) -> bool: return c.r>.88 and c.g>.85 and c.b>.69)
+  detailed = detailed and filaments==(form==TwigRush.Form.FLOWERING)
+  detailed = detailed and mesh.get_aabb().size.y>.62 and mesh.get_aabb().size.y<.88
+  total += stand.multimesh.instance_count
+ var nearby := not notes.is_empty() and NAME in map.field_guide.nearby(notes[0].base,map.global_position,.08)
+ _check(detailed and nearby and total==notes.size() and map.field_guide.has_subject(NAME),
+  "Compact, flowering and ripe twig-rush clumps show varied seed heads and can be identified in the Field Guide")
+
 func _marl_grass_pink(map: WoodlandWorld) -> void:
  const NAME := "Tuberous grass-pink"
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -5989,6 +6031,7 @@ func _run() -> void:
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _marl_ramshorn_shells(game.woodland)
+ _marl_twig_rush(game.woodland)
  _marl_grass_pink(game.woodland)
  _cedar_goldthread(game.woodland)
  _cedar_dwarf_raspberry(game.woodland)

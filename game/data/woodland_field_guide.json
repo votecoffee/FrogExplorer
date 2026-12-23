@@ -2221,6 +2221,58 @@
         }
       ]
     },
+    "Twig-rush": {
+      "scientific_name": "Cladium mariscoides",
+      "content": [
+        {
+          "type": "photo",
+          "file": "twig-rush-ripe.jpg",
+          "credit": "CJChapm",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Cladium-mariscoides_(cropped).jpg",
+          "text": "The slender branches carry small clusters of pointed, rusty spikelets.",
+          "detail": "ripe spikelets"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Twig-rush is a native sedge of open wetlands, including lime-rich fens, seepage marshes and pond shores. It is documented in marl fens near Bergen Swamp. In Woodland, follow the damp margins and very shallow water of the open Marl Fen."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Look for slender upright stems with narrow blades folded or rolled lengthwise. Short ascending branches end in clusters of several brown spikelets. The small pointed fruits mature from green to glossy brown."
+        },
+        {
+          "type": "photo",
+          "file": "twig-rush-flowering.jpg",
+          "credit": "Doug McGrady",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Cladium_mariscoides_(smooth_saw-sedge),_Thompson,_CT_(35972014881).jpg",
+          "text": "Pale floral parts extend beyond the scales of the flowering spikelets.",
+          "detail": "flowering spikelets"
+        },
+        {
+          "type": "photo",
+          "file": "twig-rush-compact.jpg",
+          "credit": "Ryan Hodnett",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Smooth_Saw-Sedge_(Cladium_mariscoides)_-_MacGregor_Point_Provincial_Park.jpg",
+          "text": "A compact plant shows the lower leaf sheath and close-set spikelet groups.",
+          "detail": "stem, sheath and compact head"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Twig-rush",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=242357637"
+        },
+        {
+          "type": "link",
+          "title": "Genesee Transportation Council · Marl fen habitat survey",
+          "url": "https://www.gtcmpo.org/sites/default/files/pdf/2010/westshoretrailstudy_full.pdf#page=15"
+        }
+      ]
+    },
     "Crawe's sedge": {
       "scientific_name": "Carex crawei",
       "content": [
