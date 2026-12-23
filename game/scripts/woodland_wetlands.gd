@@ -26,6 +26,7 @@ const TRAIL := [Vector2(28.0,-12.93),Vector2(28.68,-16.75),Vector2(28.54,-20.24)
 const TRAIL_HEIGHTS := [1.51,1.43,.99,.27]
 const TRAIL_REGION := Rect2(25.4,-24.6,5.6,13.8)
 const WATER_DEPTH_RANGE := .80
+const BOG_DEPTH_RESOLUTION := Vector2i(344,357)
 const WAVE_SCALE := .72
 const WATER_GRID := Vector2i(64,55)
 const LEAF_TRAPS := [
@@ -213,6 +214,9 @@ func _water() -> void:
  water_material = ShaderMaterial.new()
  water_material.shader = preload("res://shaders/water.gdshader")
  water_material.set_shader_parameter("bed_depth",_depth_texture())
+ water_material.set_shader_parameter("bog_bed_depth",_bog_depth_texture())
+ water_material.set_shader_parameter("bog_bed_region",Vector4(Bog.REGION.position.x,Bog.REGION.position.y,
+  Bog.REGION.size.x,Bog.REGION.size.y))
  water_material.set_shader_parameter("pond_half_extent",extent)
  water_material.set_shader_parameter("ripple_origin",center)
  water_material.set_shader_parameter("depth_range",WATER_DEPTH_RANGE)
@@ -254,6 +258,22 @@ func _depth_texture() -> ImageTexture:
    var shade := (1.0-smoothstep(.64,1.19,basin.y))*(1.0-peat)
    if depth>0.0:
     texture.set_pixel(column,row,Color(depth,peat,shade,0.0))
+ return ImageTexture.create_from_image(texture)
+
+func _bog_depth_texture() -> ImageTexture:
+ var texture := Image.create_empty(BOG_DEPTH_RESOLUTION.x,BOG_DEPTH_RESOLUTION.y,false,Image.FORMAT_RGBA8)
+ var step := Bog.REGION.size/Vector2(BOG_DEPTH_RESOLUTION)
+ for row in BOG_DEPTH_RESOLUTION.y:
+  for column in BOG_DEPTH_RESOLUTION.x:
+   var point := Bog.REGION.position+(Vector2(column,row)+Vector2.ONE*.5)*step
+   var mask := 1.0-smoothstep(1.12,1.21,Bog.basin_radius(point))
+   if mask<=0.0:
+    continue
+   var bed: Transform3D = terrain_at.call(point)
+   var depth := sqrt(clampf(-bed.origin.y/WATER_DEPTH_RANGE,0.0,1.0))
+   var bank_slope := Vector2(bed.basis.y.x,bed.basis.y.z).length()/maxf(.20,bed.basis.y.y)
+   # Store dry pixels inside the mask as zero depth to clear the old coarse shoreline.
+   texture.set_pixel(column,row,Color(depth,Bog.mat_cover(point),minf(bank_slope,1.0),mask))
  return ImageTexture.create_from_image(texture)
 
 func planting_layout() -> Dictionary:

@@ -7,6 +7,8 @@ const WATER_FOG_DEPTH=.16
 const WATER_FADE_TIME=.24
 const WATER_FOG_DENSITY=.22
 const WATER_FOG_COLOR=Color(.06,.25,.22)
+const BOG_FOG_DENSITY=.58
+const BOG_FOG_COLOR=Color(.32,.18,.080)
 var pilot:FrogPilot
 var woodland:WoodlandWorld
 var view_mode=0
@@ -15,6 +17,7 @@ var view_index=-1
 var shared_views=false
 var environment_world:WoodlandWorld
 var water_blend=0.0
+var tannin_blend=0.0
 var eye_facing=Quaternion.IDENTITY
 var eye_climbing=false
 var eye_turning=false
@@ -51,6 +54,7 @@ func _update_waterline(delta:float):
   environment_world=woodland
   environment=null
   water_blend=0.0
+  tannin_blend=0.0
  if not environment:
   if not woodland.environment:return
   # Each viewport can cross the surface independently in the same world.
@@ -60,10 +64,15 @@ func _update_waterline(delta:float):
  var depth=woodland.water_depth_at(global_position)
  var immersion=smoothstep(0.0,WATER_FOG_DEPTH,depth) if depth>0.0 else 0.0
  var next=move_toward(water_blend,immersion,delta/WATER_FADE_TIME)
- if next==water_blend:return
+ var water_tannin := woodland.water_tannin_at(global_position) if depth>0.0 else 0.0
+ var next_tannin := move_toward(tannin_blend,water_tannin,delta/WATER_FADE_TIME)
+ if next==water_blend and next_tannin==tannin_blend:return
  water_blend=next
- environment.fog_density=lerpf(woodland.dry_fog_density,WATER_FOG_DENSITY,water_blend)
- environment.fog_light_color=woodland.dry_fog_color.lerp(WATER_FOG_COLOR,water_blend)
+ tannin_blend=next_tannin
+ var underwater_density := lerpf(WATER_FOG_DENSITY,BOG_FOG_DENSITY,tannin_blend)
+ var underwater_color := WATER_FOG_COLOR.lerp(BOG_FOG_COLOR,tannin_blend)
+ environment.fog_density=lerpf(woodland.dry_fog_density,underwater_density,water_blend)
+ environment.fog_light_color=woodland.dry_fog_color.lerp(underwater_color,water_blend)
  environment.fog_aerial_perspective=woodland.environment.fog_aerial_perspective*(1.0-water_blend)
  environment.fog_sun_scatter=woodland.environment.fog_sun_scatter*(1.0-water_blend)
  environment.fog_sky_affect=lerpf(woodland.environment.fog_sky_affect,1.0,water_blend)

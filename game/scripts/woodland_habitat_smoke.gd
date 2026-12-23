@@ -3984,6 +3984,52 @@ func _wetland_water_detail(map: WoodlandWorld) -> void:
   and bool(fen.water_material.get_shader_parameter("fen_flow")),
   "Wetland water textures distinguish tannic peat pools, shaded swamp water and the active fen seep")
 
+ var bog_bed: Texture2D = wetland.water_material.get_shader_parameter("bog_bed_depth")
+ var bog_image := bog_bed.get_image() if bog_bed else null
+ var contact_fit := bog_image!=null and pools!=null
+ if contact_fit:
+  var mask: Vector4 = wetland.water_material.get_shader_parameter("bog_bed_region")
+  var bounds := Rect2(mask.x,mask.y,mask.z,mask.w)
+  var upper := _wetland_water_pixel(bog_image,bounds,Wetlands.Bog.CENTER)
+  var lower := _wetland_water_pixel(bog_image,bounds,Vector2(15.3,-45.7))
+  var hummock := _wetland_water_pixel(bog_image,bounds,Vector2(17.86,-40.57))
+  var bank_point := Vector2(17.20,-44.80)
+  var bank := _wetland_water_pixel(bog_image,bounds,bank_point)
+  var coarse_bank := _wetland_water_pixel(pools,Wetlands.AREA,bank_point)
+  var bank_contact: Transform3D = expansion.terrain_pose(bank_point)
+  var depth := map.water_depth_at(map.to_global(bank_contact.origin))
+  contact_fit = bounds==Wetlands.Bog.REGION and bog_image.get_size()==Wetlands.BOG_DEPTH_RESOLUTION
+  contact_fit = contact_fit and minf(upper.r,lower.r)>.45 and minf(upper.g,lower.g)>.9
+  contact_fit = contact_fit and hummock.r==0.0 and hummock.a>.9
+  contact_fit = contact_fit and depth>.004 and depth<.036 and bank.a>.9 and bank.b>.20
+  var detailed_error := absf(bank.r*bank.r*Wetlands.WATER_DEPTH_RANGE-depth)
+  var coarse_error := absf(coarse_bank.r*coarse_bank.r*Wetlands.WATER_DEPTH_RANGE-depth)
+  contact_fit = contact_fit and detailed_error<.012 and detailed_error<coarse_error
+ _check(contact_fit,"Bog depth resolves a thin wet peat shelf and adjacent dry moss in both pools")
+
+ var isolated := SubViewport.new()
+ root.add_child(isolated)
+ var camera := ExplorerCamera.new()
+ camera.woodland = map
+ isolated.add_child(camera)
+ var ambient := map.environment.fog_light_color
+ camera.position = map.to_global(Vector3(0,-.18,0))
+ camera._update_waterline(.30)
+ var fog_fit := camera.environment.fog_light_color.is_equal_approx(ExplorerCamera.WATER_FOG_COLOR)
+ var bog_center := Wetlands.Bog.CENTER
+ camera.position = map.to_global(Vector3(bog_center.x,-.18,bog_center.y))
+ camera._update_waterline(.06)
+ fog_fit = fog_fit and is_equal_approx(camera.water_blend,1.0) and camera.tannin_blend>.1 and camera.tannin_blend<.9
+ camera._update_waterline(.30)
+ fog_fit = fog_fit and camera.environment.fog_light_color.is_equal_approx(ExplorerCamera.BOG_FOG_COLOR)
+ fog_fit = fog_fit and is_equal_approx(camera.environment.fog_density,ExplorerCamera.BOG_FOG_DENSITY)
+ camera.position += Vector3.UP*.24
+ camera._update_waterline(.30)
+ fog_fit = fog_fit and camera.environment.fog_light_color.is_equal_approx(map.dry_fog_color)
+ _check(fog_fit and map.environment.fog_light_color.is_equal_approx(ambient),
+  "Bog haze blends to amber while immersed and clears in air without changing another view")
+ isolated.free()
+
  var wrack := wetland.get_node_or_null(^"MapleSwamp/FloatingMapleWrack") as MultiMeshInstance3D
  var floating := wrack!=null and wrack.multimesh.instance_count>=30 and wrack.get_child_count()==0
  if floating:

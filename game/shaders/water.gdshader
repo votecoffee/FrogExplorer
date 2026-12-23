@@ -6,6 +6,8 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque;
 uniform vec3 shallow_color : source_color = vec3(0.27, 0.37, 0.25);
 uniform vec3 deep_color : source_color = vec3(0.075, 0.17, 0.19);
 uniform sampler2D bed_depth : filter_linear, repeat_disable;
+uniform sampler2D bog_bed_depth : hint_default_black, filter_linear, repeat_disable;
+uniform vec4 bog_bed_region = vec4(0.0);
 uniform sampler2D fen_surface_mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform float depth_range = 1.2;
@@ -75,14 +77,22 @@ void vertex() {
 void fragment() {
  vec2 uv = pond_position / (2.0 * pond_half_extent) + 0.5;
  vec4 bed = texture(bed_depth, uv);
- float encoded_depth = bed.r;
+ vec4 bog_bed = vec4(0.0);
+ if (bog_bed_region.z > 0.0) {
+  vec2 bog_uv = (pond_position + ripple_origin - bog_bed_region.xy) / bog_bed_region.zw;
+  if (all(greaterThanEqual(bog_uv, vec2(0.0))) && all(lessThan(bog_uv, vec2(1.0)))) {
+   bog_bed = texture(bog_bed_depth, bog_uv);
+  }
+ }
+ float encoded_depth = mix(bed.r, bog_bed.r, bog_bed.a);
  if (encoded_depth < 0.001) {
   discard;
  }
  float depth = encoded_depth * encoded_depth * depth_range;
- float wet = smoothstep(0.004, 0.034, depth);
+ float wet = smoothstep(mix(0.004, 0.0015, bog_bed.a), mix(0.034, 0.019, bog_bed.a), depth);
  vec2 wetland = wetland_optics && !fen_flow ? bed.gb : vec2(0.0);
- float tannins = wetland.r;
+ float tannins = mix(wetland.r, bog_bed.g, bog_bed.a);
+ float bog_water = bog_bed.a * tannins;
  float swamp = wetland.g;
  float seep = fen_flow ? bed.a : 0.0;
  // The spring run carries its own current through the sheltered basin.
@@ -185,12 +195,18 @@ void fragment() {
  shallows = mix(shallows, vec3(0.27, 0.31, 0.226), cedar * 0.79);
  depths = mix(depths, vec3(0.113, 0.164, 0.128), cedar);
  vec3 water_color = mix(shallows, depths, absorption);
+ // Light travels through less stained water at the very edge of the mat.
+ vec3 amber = mix(vec3(0.43, 0.27, 0.108), vec3(0.127, 0.063, 0.024), absorption);
+ water_color = mix(water_color, amber, bog_water);
  water_color = mix(water_color, vec3(0.29, 0.27, 0.19), inlet_silt * 0.21);
  float pool = 0.97 + 0.045 * sin(dot(p, vec2(0.74, 0.38)) + 0.48 * sin(crosswind));
  // The short crests catch more sky reflection than the clear water beside them.
  float wake_sheen = above * riffle.z * mix(0.74, 1.0, reflectance);
  vec3 sheen = mix(mix(shallows, water_color * pool, above), vec3(0.60, 0.69, 0.71), 0.72 * wake_sheen);
- ALBEDO = sheen + vec3(0.09, 0.108, 0.092) * crest + vec3(0.045, 0.061, 0.051) * seep_glint * above;
+ float bank_distance = depth / max(0.16, bog_bed.b);
+ float bog_contact = bog_water * (1.0 - smoothstep(0.016, 0.057, bank_distance));
+ vec3 bank_sheen = vec3(0.049, 0.034, 0.019) * bog_contact * above * reflectance;
+ ALBEDO = sheen + bank_sheen + vec3(0.09, 0.108, 0.092) * crest + vec3(0.045, 0.061, 0.051) * seep_glint * above;
  // Preserve sky and bank highlights and let the bed show through the shallows.
  // Blur the reflection before wave slopes or the grazing-angle reflection become subpixel.
  float normal_variance = length(fwidth(slope));
@@ -201,6 +217,8 @@ void fragment() {
  SPECULAR = mix(0.42, 0.72, above);
  float surface_opacity = 0.07 + 0.61 * absorption + 0.33 * reflectance + 0.066 * inlet_silt + surface_opacity_boost;
  surface_opacity -= 0.040 * cedar * (1.0 - smoothstep(0.028, 0.139, depth)) * (1.0 - reflectance);
+ surface_opacity -= 0.059 * bog_water * (1.0 - smoothstep(0.016, 0.115, depth)) * (1.0 - reflectance);
+ surface_opacity += 0.082 * bog_water * absorption * smoothstep(0.070, 0.24, depth);
  surface_opacity += 0.26 * wake_sheen;
  float under_opacity = 0.13 + 0.25 * reflectance;
  float opacity = min(0.91, mix(under_opacity, surface_opacity, above) + 0.074 * crest);

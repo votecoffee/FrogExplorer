@@ -243,6 +243,13 @@ func water_level_at(x:float,z:float)->float:
 func water_depth_at(point:Vector3)->float:
  return water_level_at(point.x,point.z)-point.y
 
+func water_tannin_at(point: Vector3) -> float:
+ if not wetland_material:
+  return 0.0
+ var local := point-global_position
+ var position := Vector2(local.x,local.z)
+ return WoodlandWetlands.Bog.mat_cover(position)
+
 func in_water(p: Vector3):
  return water_depth_at(p)>-.10
 
