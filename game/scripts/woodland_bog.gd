@@ -9,6 +9,7 @@ const Tamarack = preload("res://scripts/woodland_tamarack.gd")
 const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
 const Moss = preload("res://scripts/woodland_sphagnum.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const Bladderwort = preload("res://scripts/woodland_bladderwort.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(7.8,-54.0,17.2,17.85)
@@ -34,6 +35,13 @@ const CLUBMOSS_BEDS := [Vector2(14.80,-39.04),Vector2(18.16,-40.55),
 const PEAT_EDGES := [Vector2(14.84,-40.02),Vector2(15.47,-39.43),
  Vector2(17.12,-39.02),Vector2(15.75,-41.63),Vector2(16.97,-41.52)]
 const MARGIN_LOG := [Vector2(16.55,-43.13),Vector2(18.05,-42.86)]
+const BLADDERWORT_FREEBOARD := .003
+const BLADDERWORT_CLEARANCE := .019
+const BLADDERWORT_COVES := [
+ Vector3(15.10,-40.31,.69),Vector3(15.74,-41.03,.70),Vector3(17.15,-41.21,.74),
+ Vector3(17.96,-39.91,.73),Vector3(16.54,-39.57,.66),
+ Vector3(15.86,-44.71,.84),Vector3(14.32,-45.72,.89)
+]
 
 static func basin_radius(point: Vector2) -> float:
  var scale := (point-CENTER).rotated(-TILT)/RADII
@@ -88,7 +96,8 @@ static func pitcher_layout(terrain_at: Callable) -> Array[Transform3D]:
  return poses
 
 static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int,
-                   open_bog: Callable, bark: Material, trail_cover: Callable) -> void:
+                   open_bog: Callable, bark: Material, trail_cover: Callable,
+                   floating_skin: Material) -> void:
  var habitat := Node3D.new()
  habitat.name = "SphagnumBog"
  parent.add_child(habitat)
@@ -123,6 +132,58 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
  _peat_edges(habitat,terrain_at,trail_cover,reflection_layer)
  _margin_deadfall(habitat,terrain_at,bark,reflection_layer)
+ _bladderwort(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,floating_skin)
+
+static func _bladderwort(habitat: Node3D, terrain_at: Callable, open_bog: Callable, trail_cover: Callable,
+ batch_at: Callable, layer: int, skin: Material) -> void:
+ var sprouts: Array[ArrayMesh] = []
+ for form: Bladderwort.Form in Bladderwort.Form.values():
+  sprouts.append(Bladderwort.sprig(form,skin))
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 420181
+ var forms: Array[Array] = [[],[],[]]
+ var planted := PackedVector2Array()
+ for site: Vector3 in BLADDERWORT_COVES:
+  var center := Vector2(site.x,site.y)
+  var phase := rng.randf_range(0.0,TAU)
+  var count := 0
+  for attempt in 73:
+   var spread := Vector2.from_angle(phase+attempt*2.399963)*site.z*sqrt(float(attempt)/72.0)
+   var point := center+spread
+   if not contains_surface(point) or not open_bog.call(point) or float(trail_cover.call(point))>.09:
+    continue
+   if point.distance_squared_to(CENTER)<.61*.61 or _within(point,planted,.23):
+    continue
+   var form := rng.randi_range(0,forms.size()-1)
+   var yaw := rng.randf_range(0.0,TAU)
+   var scale := rng.randf_range(.75,1.07)
+   var pose := Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*scale),
+    Vector3(point.x,BLADDERWORT_FREEBOARD,point.y))
+   if not bladderwort_floats(pose*sprouts[form].get_aabb(),terrain_at):
+    continue
+   forms[form].append(pose)
+   planted.append(point)
+   count += 1
+   if count==5:
+    break
+ for form in forms.size():
+  var label := StringName("%s_%02d"%[Bladderwort.SPECIES,form])
+  var batch: MultiMeshInstance3D = batch_at.call(habitat,label,sprouts[form],forms[form],Bladderwort.SPECIES)
+  if batch:
+   batch.layers |= layer
+   batch.visibility_range_end = 18.0
+   batch.visibility_range_end_margin = 1.7
+   batch.set_meta("floating_poses",forms[form])
+
+static func bladderwort_floats(box: AABB, terrain_at: Callable) -> bool:
+ for across in 3:
+  for along in 3:
+   var check := Vector2(box.position.x+box.size.x*float(across)*.5,
+    box.position.z+box.size.z*float(along)*.5)
+   var bed: Transform3D = terrain_at.call(check)
+   if bed.origin.y>box.position.y-BLADDERWORT_CLEARANCE:
+    return false
+ return true
 
 static func _peat_edges(habitat: Node3D, terrain_at: Callable, trail_cover: Callable, layer: int) -> void:
  var surface := Forms.start()

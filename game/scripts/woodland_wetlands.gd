@@ -193,7 +193,10 @@ func _ready() -> void:
  _swamp_wrack(woods)
  var open_bog := func(point: Vector2) -> bool:
   return not habitat_contains(point,&"maple_swamp") and not habitat_contains(point,&"woodland_marsh")
- Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog,deadwood_bark,trail_cover)
+ var bladderwort := _floating_skin()
+ bladderwort.set_shader_parameter("wind_strength",.018)
+ bladderwort.set_shader_parameter("leaf_gloss",.28)
+ Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog,deadwood_bark,trail_cover,bladderwort)
 
 func _water() -> void:
  var extent := AREA.size*.5
@@ -740,6 +743,16 @@ func _swamp_wrack(woods: Node3D) -> void:
  if poses.is_empty():
   return
  var leaf := GroundCover.litter_mesh(Trees.MAPLE)
+ var skin := _floating_skin()
+ skin.set_shader_parameter("wind_strength",0.0)
+ skin.set_shader_parameter("leaf_gloss",.34)
+ leaf.surface_set_material(0,skin)
+ var caught: MultiMeshInstance3D = batch_at.call(woods,&"FloatingMapleWrack",leaf,poses,&"",
+  PackedColorArray(),colors)
+ caught.visibility_range_end = 15.0
+ caught.visibility_range_end_margin = 1.5
+
+func _floating_skin() -> ShaderMaterial:
  var skin := Plants.material()
  var center := AREA.get_center()
  var origin := to_global(Vector3(center.x,0,center.y))
@@ -748,13 +761,7 @@ func _swamp_wrack(woods: Node3D) -> void:
  skin.set_shader_parameter("water_wave_grid",Vector4(-AREA.size.x*.5,-AREA.size.y*.5,spacing.x,spacing.y))
  skin.set_shader_parameter("water_wave_scale",WAVE_SCALE)
  skin.set_shader_parameter("free_floating",true)
- skin.set_shader_parameter("wind_strength",0.0)
- skin.set_shader_parameter("leaf_gloss",.34)
- leaf.surface_set_material(0,skin)
- var caught: MultiMeshInstance3D = batch_at.call(woods,&"FloatingMapleWrack",leaf,poses,&"",
-  PackedColorArray(),colors)
- caught.visibility_range_end = 15.0
- caught.visibility_range_end_margin = 1.5
+ return skin
 
 func _allegheny_vine(woods: Node3D, log: Transform3D, profile: Vector4, seed: int,
  index: int, root: Vector2, leaves: Material) -> void:

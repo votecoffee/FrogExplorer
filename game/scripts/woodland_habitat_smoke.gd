@@ -5133,6 +5133,62 @@ func _cedar_waterthrush(map: WoodlandWorld) -> void:
  flock.song_serial = -1
  flock._process(0.0)
 
+func _bog_bladderwort(map: WoodlandWorld) -> void:
+ const Wetlands = WoodlandWorld.WoodlandWetlands
+ const Bog = Wetlands.Bog
+ const Bladderwort = Bog.Bladderwort
+ const Trails = WoodlandWorld.WoodlandExpansion.Trails
+ const TITLE := "Common bladderwort"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var bog := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ var notes: Array = map.field_guide.fixed_by_species.get(TITLE,[])
+ var count := 0
+ var forms_fit := true
+ var sites_fit := true
+ for form in Bladderwort.Form.size():
+  var stand := bog.get_node_or_null(NodePath("CommonBladderwort_%02d"%form)) as MultiMeshInstance3D
+  if not stand:
+   forms_fit = false
+   continue
+  count += stand.multimesh.instance_count
+  var mesh := stand.multimesh.mesh
+  var bounds := mesh.get_aabb()
+  var skin := mesh.surface_get_material(0) as ShaderMaterial
+  var grid: Vector4 = skin.get_shader_parameter("water_wave_grid")
+  var spacing := Wetlands.AREA.size/Vector2(Wetlands.WATER_GRID+Vector2i.ONE)
+  sites_fit = sites_fit and bool(skin.get_shader_parameter("free_floating"))
+  sites_fit = sites_fit and is_equal_approx(float(skin.get_shader_parameter("water_wave_scale")),Wetlands.WAVE_SCALE)
+  sites_fit = sites_fit and Vector2(grid.z,grid.w).is_equal_approx(spacing)
+  var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var trap := false
+  var flower := false
+  var fruit := false
+  var fruit_tone := Vector3(Bladderwort.FRUIT.r,Bladderwort.FRUIT.g,Bladderwort.FRUIT.b)
+  for color in colors:
+   trap = trap or (color.r<.42 and color.g<.40 and color.b>.25)
+   flower = flower or (color.r>.76 and color.g>.48 and color.b<.30)
+   fruit = fruit or fruit_tone.distance_squared_to(Vector3(color.r,color.g,color.b))<.014*.014
+  var emergent := form!=Bladderwort.Form.SUBMERGED
+  forms_fit = forms_fit and trap and flower==emergent and fruit==(form==Bladderwort.Form.FRUITING)
+  forms_fit = forms_fit and bounds.position.y<-.065
+  forms_fit = forms_fit and (bounds.end.y>.085 if emergent else bounds.end.y<-.02)
+  for pose: Transform3D in stand.get_meta("floating_poses",[]):
+   var point := Vector2(pose.origin.x,pose.origin.z)
+   var world_position := map.to_global(pose.origin)
+   sites_fit = sites_fit and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+   sites_fit = sites_fit and is_equal_approx(map.water_level_at(world_position.x,world_position.z),map.global_position.y)
+   sites_fit = sites_fit and is_equal_approx(pose.origin.y,Bog.BLADDERWORT_FREEBOARD)
+   sites_fit = sites_fit and Trails.cover(point)<=.09 and point.distance_to(Bog.CENTER)>=.61
+   sites_fit = sites_fit and Bog.bladderwort_floats(pose*bounds,expansion.terrain_pose)
+ var discoverable := false
+ if not notes.is_empty():
+  var base: Vector3 = notes[0].base
+  discoverable = base.y<-.04 and TITLE in map.field_guide.nearby(base,map.global_position,.075)
+ _check(sites_fit and count>=16 and count==notes.size(),
+  "Common bladderwort floats above the peat in bog shallows and clears the trail and pool center (%d shoots)"%count)
+ _check(forms_fit and discoverable,
+  "Common bladderwort has submerged traps, separate flowering and fruiting forms, and underwater Field Guide discovery")
+
 func _bog_pitchers(map: WoodlandWorld) -> void:
  const Pitcher = WoodlandWorld.WoodlandWetlands.Bog.Pitcher
  var bog := map.get_node(^"WoodlandExpansion/WoodlandWetlands/SphagnumBog")
@@ -6218,6 +6274,7 @@ func _run() -> void:
  _fen_checkerspots(game.woodland)
  _cedar_waterthrush(game.woodland)
  _bog_pitchers(game.woodland)
+ _bog_bladderwort(game.woodland)
  _bog_sundews(game.woodland)
  _bog_moss(game.woodland)
  _bog_shrubs(game.woodland)

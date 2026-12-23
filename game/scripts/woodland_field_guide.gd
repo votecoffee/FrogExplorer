@@ -41,6 +41,7 @@ const PLANT_NAMES := {
  &"CinnamonFern":"Cinnamon fern",
  &"Pickerelweed":"Pickerelweed", &"Spatterdock":"Spatterdock", &"NorthernPipewort":"Northern pipewort",
  &"WildCelery":"Wild celery", &"Stonewort":"Stonewort", &"FragrantWaterLily":"Fragrant water lily", &"Watershield":"Watershield",
+ &"CommonBladderwort":"Common bladderwort",
  &"BroadleafArrowhead":"Broadleaf arrowhead", &"CommonDuckweed":"Common duckweed",
  &"GiantBurReed":"Giant bur-reed", &"WaterStargrass":"Water stargrass", &"LargeLeafPondweed":"Large-leaf pondweed",
  &"CommonWaterweed":"Common waterweed", &"Coontail":"Coontail",
@@ -202,9 +203,10 @@ func add_animals(entries: Array[Dictionary]) -> void:
 
 func add_batch(species: StringName, transforms: Array, bounds: AABB, tree: bool = false) -> void:
  var width := .36 if tree else minf(.39,maxf(bounds.size.x,bounds.size.z)*.35)
- var height := bounds.end.y*(.74 if tree else 1.0)
+ var lower := bounds.position.y if species==&"CommonBladderwort" else 0.0
+ var height := (bounds.end.y-lower)*(.74 if tree else 1.0)
  for pose: Transform3D in transforms:
-  add_plant(species,pose.origin,height*pose.basis.y.length(),width*pose.basis.x.length())
+  add_plant(species,pose*(Vector3.UP*lower),height*pose.basis.y.length(),width*pose.basis.x.length())
 
 func nearest(point: Vector3, origin: Vector3, radius: float, seen: Dictionary) -> String:
  var distances := near_distances(point,origin,radius,seen)

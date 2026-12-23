@@ -7974,6 +7974,58 @@
         }
       ]
     },
+    "Common bladderwort": {
+      "scientific_name": "Utricularia macrorhiza",
+      "content": [
+        {
+          "type": "photo",
+          "file": "bladderwort-habit.jpg",
+          "credit": "Noah Elhardt",
+          "license": "CC BY 2.5",
+          "url": "https://commons.wikimedia.org/wiki/File:Utricularia_macrorhiza_flower.jpg",
+          "text": "Flower stalks rise above the water, while the main shoots remain submerged.",
+          "detail": "growth habit"
+        },
+        {
+          "type": "photo",
+          "file": "bladderwort-flower.jpg",
+          "credit": "Joey Santore",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/140302072",
+          "text": "The side view shows the swollen lower lip and the short, forward-curving spur beneath it.",
+          "detail": "flower and spur"
+        },
+        {
+          "type": "photo",
+          "file": "bladderwort-traps.jpg",
+          "credit": "Joey Santore",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/140302377",
+          "text": "Small oval suction traps sit among the repeatedly forked leaves.",
+          "detail": "submerged leaves and traps"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look just beneath the water along the quiet edges of the Sphagnum Bog pools. This native aquatic plant grows in still or slow water, including ponds, lake shallows, and bog pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Rootless shoots drift underwater with finely forked leaves. Bladders about 1–3 mm long suck in tiny aquatic organisms. Slender stalks rise above the water and carry yellow, two-lipped flowers."
+        },
+        {
+          "type": "link",
+          "title": "University of Washington Herbarium · Common bladderwort morphology",
+          "url": "https://burkeherbarium.org/imagecollection/taxon.php?Taxon=Utricularia+vulgaris+ssp.+macrorhiza"
+        },
+        {
+          "type": "link",
+          "title": "Pennsylvania Flora Project · Common bladderwort",
+          "url": "https://www.paenflowered.org/apgii/lamiales/lentibulariaceae/utricularia/utricularia-macrorhiza"
+        }
+      ]
+    },
     "Stonewort": {
       "scientific_name": "Chara spp.",
       "content": [
