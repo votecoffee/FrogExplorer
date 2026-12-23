@@ -44,6 +44,7 @@ const GRADE_SOURCE := Vector2(-35.0,-.52)
 const GRADE_SLOPE := -.075
 const GRADE_LENGTH := 10.0
 const SEEP := Vector2(-2.0,-33.15)
+const SEEP_LEDGE := SEEP+Vector2(-.78,-.26)
 const RILL_WIDTH := .71
 const RILL_START := -33.48
 const RILL_END := -27.65
@@ -139,6 +140,8 @@ var cedar_bark: Material
 var canopy_material: Material
 var floor_material: Material
 var water_material: ShaderMaterial
+var _surface_mask: Texture2D
+var _seep_stone_materials: Array[ShaderMaterial] = []
 var field_guide: FieldGuide
 var turtlehead_leaves: Array[PackedVector3Array] = []
 var mint_nectar := PackedVector3Array()
@@ -185,6 +188,24 @@ static func wet_at(point: Vector2, terrain: Callable) -> bool:
   return false
  var foot: Transform3D = terrain.call(point)
  return foot.origin.y<grade(point.y)
+
+static func seep_surface(point: Vector2, height: float, channel_x: float, tangent_z: float) -> Vector2:
+ var along := point.y-RILL_START
+ var across := (point.x-channel_x)*tangent_z
+ var ribbon := smoothstep(-.74,.18,along)*(1.0-smoothstep(RILL_END-.51,RILL_END+.39,point.y))
+ # Carbonate settles on the shoulders and on the fan where the current spreads.
+ var inner_bank := .39+.084*sin(along*1.86)+.037*cos(along*4.73)
+ var fringe := 1.0-smoothstep(.078,.34,absf(absf(across)-inner_bank))
+ var patch := .64+.24*sin(along*3.39+across*9.2)+.10*cos(along*7.8-across*4.1)
+ var source := 1.0-smoothstep(.24,1.0,((point-SEEP_LEDGE)/Vector2(1.09,.83)).length())
+ var fan_center := Vector2(rill_axis(RILL_END+.22)+.15,RILL_END+.35)
+ var fan := 1.0-smoothstep(.22,1.0,((point-fan_center)/Vector2(.89,.82)).length())
+ var above := height-grade(point.y)
+ var shallow := smoothstep(-.19,-.083,above)*(1.0-smoothstep(.031,.161,above))
+ var lime := maxf(.74*source,maxf(ribbon*fringe*patch,fan*.76))*shallow
+ var wetted := maxf(source*.85,maxf(ribbon*(1.0-smoothstep(.40,.76,absf(across))),fan))
+ var damp := wetted*(1.0-smoothstep(.005,.101,above))
+ return Vector2(lime,damp)
 
 static func _trail_profile(point: Vector2) -> Vector2:
  var distance := INF
@@ -265,6 +286,7 @@ static func cedar_duff(point: Vector2, elevation: float) -> float:
  return cover*moisture
 
 func _ready() -> void:
+ set_notify_transform(true)
  var marsh := Node3D.new()
  marsh.name = "MarlFen"
  add_child(marsh)
@@ -283,6 +305,11 @@ func _ready() -> void:
  _cedar_windfalls(woods)
  _cedar_pool_litter(woods)
  _plant_floor(marsh,woods)
+
+func _notification(what: int) -> void:
+ if what==NOTIFICATION_TRANSFORM_CHANGED:
+  for stone in _seep_stone_materials:
+   stone.set_shader_parameter("fen_surface_origin",global_position)
 
 func _water() -> void:
  const DIVISIONS := Vector2i(26,110)
@@ -317,10 +344,11 @@ func _water() -> void:
  water_material.set_shader_parameter("pond_half_extent",half)
  water_material.set_shader_parameter("ripple_origin",center)
  var textures := _water_textures()
+ _surface_mask = textures.surface
  water_material.set_shader_parameter("bed_depth",textures.depth)
- water_material.set_shader_parameter("fen_cedar_mask",textures.cedar)
+ water_material.set_shader_parameter("fen_surface_mask",_surface_mask)
  if floor_material is ShaderMaterial:
-  floor_material.set_shader_parameter("fen_cedar_mask",textures.cedar)
+  floor_material.set_shader_parameter("fen_surface_mask",_surface_mask)
  water_material.set_shader_parameter("depth_range",DEPTH_RANGE)
  water_material.set_shader_parameter("wave_scale",.61)
  water_material.set_shader_parameter("wind_strength",.19)
@@ -336,7 +364,8 @@ func _water() -> void:
 func _water_textures() -> Dictionary:
  const SIZE := Vector2i(164,248)
  var depth := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
- var cedar := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RG8)
+ # R/G hold the cedar basin and its damp soil. B/A hold carbonate and seep saturation.
+ var surface := Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
  for row in SIZE.y:
   var z := AREA.position.y+(row+.5)/SIZE.y*AREA.size.y
   var axis := rill_axis(z)
@@ -357,16 +386,17 @@ func _water_textures() -> Dictionary:
     # ground separately so the water tint can persist beyond a muddy margin.
     var wooded := smoothstep(-.10,.32,basins.x-basins.y)*(1.0-smoothstep(.83,1.12,basins.y))
     var damp := wooded*smoothstep(-.178,.019,bank)
-    cedar.set_pixel(column,row,Color(wooded,damp,0.0,1.0))
+    var deposit := seep_surface(point,foot.origin.y,axis,heading.y)
+    surface.set_pixel(column,row,Color(wooded,damp,deposit.x,deposit.y))
    var seep := (1.0-smoothstep(.26,.92,rill))*smoothstep(.018,.085,metres)
    # Lateral position and heading extend across dry texels so sampling the
    # edge of a wet texel does not pull the current toward an unrelated angle.
    depth.set_pixel(column,row,Color(sqrt(clampf(metres/DEPTH_RANGE,0.0,1.0)),
     clampf(.5+.5*side,0.0,1.0),.5+.5*heading.x,seep))
- return {"depth":ImageTexture.create_from_image(depth),"cedar":ImageTexture.create_from_image(cedar)}
+ return {"depth":ImageTexture.create_from_image(depth),"surface":ImageTexture.create_from_image(surface)}
 
 func _limestone_seep() -> void:
- var site := SEEP+Vector2(-.78,-.26)
+ var site := SEEP_LEDGE
  var foot: Transform3D = terrain_at.call(site)
  var ledge := MeshInstance3D.new()
  ledge.name = "LimestoneSeep"
@@ -380,6 +410,7 @@ func _limestone_seep() -> void:
  stone.set_shader_parameter("base_tone",Color("#a6a69a"))
  stone.set_shader_parameter("bedded_outcrop",true)
  stone.set_shader_parameter("bedding_plane",Vector4(.018,1,.02,foot.origin.y))
+ _seep_stone(stone)
  ledge.material_override = stone
  add_child(ledge)
  ledge.create_trimesh_collision()
@@ -388,6 +419,7 @@ func _seep_gravel() -> void:
  var skin := Stone.material(2,.04,-100.0,0.0,true)
  skin.set_shader_parameter("base_tone",Color("#afaa98"))
  skin.set_shader_parameter("creek_pebbles",true)
+ _seep_stone(skin)
  var beds := Node3D.new()
  beds.name = "SeepGravel"
  add_child(beds)
@@ -403,6 +435,13 @@ func _seep_gravel() -> void:
   if batch:
    batch.visibility_range_end = 15.0
    batch.visibility_range_end_margin = 2.0
+
+func _seep_stone(stone: ShaderMaterial) -> void:
+ stone.set_shader_parameter("fen_surface_mask",_surface_mask)
+ stone.set_shader_parameter("fen_surface_region",Vector4(AREA.position.x,AREA.position.y,AREA.size.x,AREA.size.y))
+ stone.set_shader_parameter("fen_water_profile",Vector4(GRADE_SOURCE.x,GRADE_SOURCE.y,GRADE_SLOPE,GRADE_LENGTH))
+ stone.set_shader_parameter("fen_surface_origin",global_position)
+ _seep_stone_materials.append(stone)
 
 func seep_gravel_placements(bounds: Array[AABB]) -> Array[Dictionary]:
  var rng := RandomNumberGenerator.new()
@@ -462,6 +501,7 @@ func _marl_floor(marl: Node3D) -> Array[AABB]:
   stone.set_shader_parameter("base_tone",Color("#aca999").lerp(Color("#c0bbae"),random.randf()))
   stone.set_shader_parameter("bedded_outcrop",true)
   stone.set_shader_parameter("bedding_plane",Vector4(.027,1,.015,origin.y))
+  _seep_stone(stone)
   ledge.material_override = stone
   marl.add_child(ledge)
   ledge.create_trimesh_collision()

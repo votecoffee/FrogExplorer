@@ -13,6 +13,10 @@ uniform bool bedded_outcrop = false;
 uniform vec4 bedding_plane = vec4(0.0, 1.0, 0.0, 0.0);
 uniform vec4 ground_grade = vec4(0.0);
 uniform vec4 spring_channels = vec4(0.0);
+uniform sampler2D fen_surface_mask : hint_default_black, filter_linear, repeat_disable;
+uniform vec4 fen_surface_region = vec4(0.0);
+uniform vec4 fen_water_profile = vec4(0.0);
+uniform vec3 fen_surface_origin = vec3(0.0);
 // Center and radii of an exposed lichen colony, in metres on the slab's upper face.
 uniform vec4 map_lichen_patch = vec4(0.0);
 varying vec3 stone_position;
@@ -152,8 +156,24 @@ void fragment() {
  if (creek_pebbles) {
   level = creek_wetness.y + (world_position.x - creek_wetness.x) * creek_wetness.z;
  }
+ bool fen_stone = fen_water_profile.w > 0.0;
+ vec3 fen_point = world_position - fen_surface_origin;
+ vec2 deposit = vec2(0.0);
+ if (fen_stone) {
+  float along = clamp(fen_point.z - fen_water_profile.x, 0.0, fen_water_profile.w);
+  level = fen_surface_origin.y + fen_water_profile.y + along * fen_water_profile.z;
+  vec2 fen_uv = (fen_point.xz - fen_surface_region.xy) / fen_surface_region.zw;
+  if (all(greaterThanEqual(fen_uv, vec2(0.0))) && all(lessThanEqual(fen_uv, vec2(1.0)))) {
+   deposit = texture(fen_surface_mask, fen_uv).ba;
+  }
+ }
  float damp_height = world_position.y - level + .045 * (coarse - .5);
  float wet = 1.0 - smoothstep(.008,.127,damp_height);
+ if (fen_stone) {
+  damp_height = world_position.y - level + .018 * (coarse - .5);
+  wet = 1.0 - smoothstep(-.009, .057, damp_height);
+  wet = max(wet, deposit.y * .68 * (1.0 - smoothstep(.044, .137, damp_height)));
+ }
  if (spring_channels.w > 0.0) {
   vec3 channels = abs(vec3(world_position.z + 0.052 * (coarse - 0.5)) - spring_channels.xyz);
   float nearest = min(min(channels.x, channels.y), channels.z);
@@ -178,6 +198,18 @@ void fragment() {
  tone = mix(tone,vec3(.17,.128,.085) * (.73 + .42 * scan.a),dust);
  tone = mix(tone,vec3(.090,.128,.048) * (.65 + .42 * scan.a + .24 * grit),moss);
  tone = mix(tone,vec3(.076,.105,.043) * (.61 + .36 * scan.a),algae * .63);
+ float carbonate = 0.0;
+ if (deposit.x > 0.004) {
+  float flakes = grain(fen_point * vec3(24.0, 31.0, 18.0));
+  float mantle = deposit.x * (0.48 + 0.82 * flakes) * (0.62 + 0.38 * shelf);
+  carbonate = smoothstep(.10, .72, mantle) * (1.0 - smoothstep(.09, .23, damp_height));
+  float grain_fit = 1.0 - smoothstep(.006, .025, length(fwidth(fen_point)));
+  float pits = smoothstep(.54,.78,grain(fen_point * 112.0)) * grain_fit;
+  vec3 calcite = mix(vec3(.48,.43,.34), vec3(.79,.75,.64), .58 * flakes + .42 * grit);
+  calcite *= .92 + .20 * coarse - .18 * pits;
+  tone = mix(tone, calcite, carbonate);
+  relief += carbonate * grain_fit * (.0021 * flakes - .0016 * pits);
+ }
  if (map_lichen_patch.z > 0.0) {
   // A tight crust follows the stone. Its yellow-green plates and black spore discs
   // are distinct from the broader gray patches on the surrounding rock.
@@ -202,9 +234,10 @@ void fragment() {
   relief += crust * plates * resolution * (.00054 + pores.w * .00045);
  }
  float soaked_tone = creek_pebbles ? 0.67 + 0.10 * coarse : 0.57;
+ soaked_tone = mix(soaked_tone, .75, carbonate);
  ALBEDO = tone * mix(1.0,soaked_tone,wet);
  float wet_roughness = creek_pebbles ? 0.47 : 0.36;
- ROUGHNESS = mix(.87 + .10 * moss,wet_roughness + .12 * grit,wet);
+ ROUGHNESS = mix(.87 + .10 * moss,mix(wet_roughness,.54,carbonate) + .12 * grit,wet);
  SPECULAR = mix(.23,creek_pebbles ? .37 : .43,wet);
  relief += moss * (grit * .004 + colonies * .006) + lichen * .002;
 

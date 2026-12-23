@@ -4474,9 +4474,9 @@ func _cedar_dwarf_raspberry(map: WoodlandWorld) -> void:
 func _cedar_pool_detail(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var fen: Fen = expansion.get_node(^"WoodlandFen")
- var atlas: Texture2D = fen.water_material.get_shader_parameter("fen_cedar_mask")
+ var atlas: Texture2D = fen.water_material.get_shader_parameter("fen_surface_mask")
  var shared: bool = atlas!=null and fen.floor_material is ShaderMaterial
- shared = shared and atlas==fen.floor_material.get_shader_parameter("fen_cedar_mask")
+ shared = shared and atlas==fen.floor_material.get_shader_parameter("fen_surface_mask")
  var material_fit := false
  if shared:
   var mask := atlas.get_image()
@@ -4650,6 +4650,39 @@ func _fen_seep(map: WoodlandWorld) -> void:
     seated += 1
  _check(decorative and gravel>=120 and seated==gravel,
   "Submerged limestone gravel is seated on the seep floor and leaves the channel traversable")
+
+func _fen_carbonate(map: WoodlandWorld) -> void:
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var atlas: Texture2D = fen.water_material.get_shader_parameter("fen_surface_mask")
+ var source := fen.get_node(^"LimestoneSeep") as MeshInstance3D
+ var pebbles := fen.get_node(^"SeepGravel/Limestone_00") as MultiMeshInstance3D
+ var slab := source.material_override as ShaderMaterial
+ var gravel := pebbles.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+ var profile := Vector4(Fen.GRADE_SOURCE.x,Fen.GRADE_SOURCE.y,Fen.GRADE_SLOPE,Fen.GRADE_LENGTH)
+ var bounds := Vector4(Fen.AREA.position.x,Fen.AREA.position.y,Fen.AREA.size.x,Fen.AREA.size.y)
+ var floor := fen.floor_material as ShaderMaterial
+ var aligned: bool = atlas!=null and floor!=null and atlas==floor.get_shader_parameter("fen_surface_mask")
+ for stone: ShaderMaterial in [slab,gravel]:
+  aligned = aligned and stone.get_shader_parameter("fen_surface_mask")==atlas
+  aligned = aligned and stone.get_shader_parameter("fen_water_profile")==profile
+  aligned = aligned and stone.get_shader_parameter("fen_surface_region")==bounds
+  aligned = aligned and stone.get_shader_parameter("fen_surface_origin")==fen.global_position
+ _check(aligned,"Seep sediment and limestone share a surface mask and the stones follow the sloping water grade")
+ var deposited := false
+ if atlas:
+  var mask := atlas.get_image()
+  var z := -31.70
+  var centre := Vector2(Fen.rill_axis(z),z)
+  var wash := _wetland_water_pixel(mask,Fen.AREA,centre-Vector2(.44,0.0))
+  var thread := _wetland_water_pixel(mask,Fen.AREA,centre)
+  var fan := _wetland_water_pixel(mask,Fen.AREA,Vector2(Fen.rill_axis(-27.34),-27.34))
+  var head := _wetland_water_pixel(mask,Fen.AREA,Fen.SEEP_LEDGE)
+  var cedar := _wetland_water_pixel(mask,Fen.AREA,Fen.CEDAR_CENTER)
+  var pool := _wetland_water_pixel(mask,Fen.AREA,Fen.MARL_CENTER)
+  deposited = head.b>.30 and wash.b>.48 and thread.b<.12 and thread.a>.70 and fan.b>.18
+  deposited = deposited and cedar.b+cedar.a<.01 and pool.b+pool.a<.01
+ _check(deposited,"Carbonate gathers at the spring, quiet shoulders and fan while the wet thread stays visible")
 
 func _fen_stonewort(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -6039,6 +6072,7 @@ func _run() -> void:
  _cedar_windfalls(game.woodland)
  _cedar_swamp_litter(game.woodland)
  _fen_seep(game.woodland)
+ _fen_carbonate(game.woodland)
  _fen_stonewort(game.woodland)
  _fen_starry_moss(game.woodland)
  _wetland_hillside(game.woodland)

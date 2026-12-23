@@ -18,7 +18,7 @@ uniform vec2 trail[5];
 uniform vec2 wetland_trail[4];
 uniform vec4 wetland_region = vec4(0.0);
 uniform vec4 fen_region = vec4(0.0);
-uniform sampler2D fen_cedar_mask : hint_default_black, filter_linear, repeat_disable;
+uniform sampler2D fen_surface_mask : hint_default_black, filter_linear, repeat_disable;
 uniform sampler2D fen_moss_cover : filter_linear_mipmap, repeat_disable;
 uniform vec4 fen_moss_region = vec4(0.0);
 uniform vec4 gorge_region = vec4(0.0);
@@ -305,6 +305,7 @@ void fragment() {
  }
  float marl_relief = 0.0;
  float cedar_saturation = 0.0;
+ float seep_saturation = 0.0;
  if (fen_masks.x > 0.002) {
   float marl_patch = ground_noise(turn * vec2(2.4, 1.7));
   float grains = ground_noise(position * vec2(23.7, 29.1));
@@ -334,8 +335,9 @@ void fragment() {
    floor_color = mix(floor_color, warm_litter, cover);
    marl_relief += 0.0016 * cover * grain_light * resolved;
   }
-  vec2 cedar_uv = (position - fen_region.xy) / (fen_region.zw - fen_region.xy);
-  cedar_saturation = texture(fen_cedar_mask, cedar_uv).g * (1.0 - path) * fen_masks.x;
+  vec2 fen_uv = (position - fen_region.xy) / (fen_region.zw - fen_region.xy);
+  vec4 fen_surface = texture(fen_surface_mask, fen_uv) * (1.0 - path) * fen_masks.x;
+  cedar_saturation = fen_surface.g;
   if (cedar_saturation > 0.002) {
    vec3 wet_grains = texture(mud_texture, turn * vec2(3.1, 4.2) + vec2(0.31, 0.76)).rgb;
    float damp_grain = dot(wet_grains, vec3(0.27, 0.59, 0.14));
@@ -343,6 +345,19 @@ void fragment() {
    vec3 muck = mix(vec3(0.066, 0.051, 0.035), vec3(0.235, 0.184, 0.112), humus);
    floor_color = mix(floor_color, muck, 0.92 * cedar_saturation);
    marl_relief = mix(marl_relief, 0.0012 * damp_grain * resolved, cedar_saturation);
+  }
+  if (fen_surface.b + fen_surface.a > 0.004) {
+   // Thin, irregular carbonate washes run between patches of exposed silt.
+   float runs = ground_noise((position + vec2((marl_patch - 0.5) * 0.18, 0.0)) * vec2(15.6, 4.7));
+   float cover = smoothstep(0.04, 0.73, fen_surface.b * (0.63 + 0.67 * runs));
+   float crust_grain = ground_noise(turn * vec2(96.0, 83.0));
+   float pores = smoothstep(0.52, 0.79, crust_grain) * resolved;
+   vec3 calcite = mix(vec3(0.48, 0.44, 0.35), vec3(0.74, 0.70, 0.59), 0.42 * runs + 0.58 * grains);
+   calcite *= 0.94 + 0.21 * grains - 0.18 * pores;
+   seep_saturation = fen_surface.a;
+   vec3 washed = mix(floor_color, floor_color * vec3(0.58, 0.65, 0.57), seep_saturation * 0.68);
+   floor_color = mix(washed, calcite * mix(1.0, 0.79, seep_saturation), cover);
+   marl_relief += cover * resolved * (0.0013 * grains - 0.0010 * pores);
   }
   if (fen_moss_region.z > 0.0) {
    vec2 moss_uv = (position - fen_moss_region.xy) / fen_moss_region.zw;
@@ -479,6 +494,7 @@ void fragment() {
  ALBEDO = floor_color;
  float wet_skin = saturation * exposed * mix(0.55, 1.0, smoothstep(-0.32, -0.08, elevation));
  wet_skin = max(wet_skin, 0.71 * cedar_saturation);
+ wet_skin = max(wet_skin, 0.71 * seep_saturation);
  ROUGHNESS = mix(0.97 - trampled * 0.10, 0.43 + 0.14 * detail, wet_skin);
  SPECULAR = mix(0.22, 0.41, wet_skin);
 }

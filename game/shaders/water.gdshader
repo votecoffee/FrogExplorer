@@ -6,7 +6,7 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque;
 uniform vec3 shallow_color : source_color = vec3(0.27, 0.37, 0.25);
 uniform vec3 deep_color : source_color = vec3(0.075, 0.17, 0.19);
 uniform sampler2D bed_depth : filter_linear, repeat_disable;
-uniform sampler2D fen_cedar_mask : hint_default_black, filter_linear, repeat_disable;
+uniform sampler2D fen_surface_mask : hint_default_black, filter_linear, repeat_disable;
 uniform vec2 pond_half_extent = vec2(3.45, 2.7);
 uniform float depth_range = 1.2;
 uniform vec2 ripple_origin = vec2(0.0);
@@ -45,7 +45,7 @@ void fragment() {
  float swamp = wetland.g;
  float seep = fen_flow ? bed.a : 0.0;
  // The spring run carries its own current through the sheltered basin.
- float cedar = fen_flow ? texture(fen_cedar_mask, uv).r * (1.0 - 0.84 * seep) : 0.0;
+ float cedar = fen_flow ? texture(fen_surface_mask, uv).r * (1.0 - 0.84 * seep) : 0.0;
 
  vec2 p = pond_position * wave_scale;
  vec2 gusts = vec2(sin(dot(p, vec2(0.31, 0.73)) + TIME * 0.28),
