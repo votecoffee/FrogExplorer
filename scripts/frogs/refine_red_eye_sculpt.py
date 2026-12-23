@@ -2,6 +2,7 @@
 """Shape the red-eyed tree frog's nose, cheeks, and rear socket joins."""
 
 import argparse
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -57,7 +58,7 @@ def face_contour(points, eye):
     return delta
 
 
-def sculpt_muzzle(editor, parts, frame, eye):
+def sculpt_muzzle(editor, parts, frame, sculpt):
     # Weld both sides of the existing lip UV seam during the shape pass
     # so the patch and the surrounding skin keep the same seating and shading.
     model = editor.original
@@ -70,7 +71,7 @@ def sculpt_muzzle(editor, parts, frame, eye):
         for part, start in zip(parts, offsets[:-1], strict=True)
     ])
     p, n, t = [np.concatenate(arrays) for arrays in zip(*streams, strict=True)]
-    delta = face_contour(p + frame, eye)
+    delta = sculpt(p + frame)
     moved, normals, tangents, (strength, attenuated) = rounded_geometry(p, p + delta, faces, n, t)
     if strength < 1.0 or attenuated:
         raise ValueError("The muzzle sculpt turned over a face")
@@ -95,7 +96,7 @@ def refine(source, destination):
     for mesh in model.doc["meshes"]:
         name = mesh["name"]
         if name == MUZZLE:
-            sculpt_muzzle(editor, mesh["primitives"], frame, eye)
+            sculpt_muzzle(editor, mesh["primitives"], frame, partial(face_contour, eye=eye))
         elif name.startswith("Green orbital socket "):
             for part in mesh["primitives"]:
                 deform_part(editor, name, part, frame, sculpt_socket)

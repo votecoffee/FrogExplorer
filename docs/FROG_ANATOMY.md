@@ -709,6 +709,21 @@ commit `f77ef094`.
 python scripts/frogs/refine_red_eye_sculpt.py INPUT_GLB OUTPUT_GLB
 ```
 
+The cheek hollow in front of each eye is shallower and blends into the
+side of the snout, with a slight tuck directly above the lip. The nasal
+openings are less flattened, and the brow of skin over each recess sits
+lower on the forward slope. The close-ups at
+[3:09](https://www.youtube.com/watch?v=U135TuhzKMg&t=189s) and
+[5:31](https://www.youtube.com/watch?v=U135TuhzKMg&t=331s) guided the
+cheek and nostril shapes, and the supplied low-poly red-eyed tree frog
+provided a second view of the snout from the front.
+
+Start with the original red-eyed tree frog GLB from commit `2d6bb6e9`.
+
+```text
+python scripts/frogs/refine_red_eye_face_contour.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
