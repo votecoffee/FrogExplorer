@@ -733,6 +733,31 @@ Start with the original red-eyed tree frog GLB from commit `6bbaf3d1`.
 python scripts/frogs/refine_red_eye_rest.py INPUT_GLB OUTPUT_GLB
 ```
 
+## Red-eyed tree frog body and joint placement
+
+The shoulder and hip pivots sit farther inside the torso. The elbows
+and knees follow their revised pivots with the original bone lengths.
+The back arch and rump blend into the flank, and the shins settle lower
+alongside the body at the end of folded rest. The animation retarget
+keeps the original pad paths, with a small shoulder or hip shift at
+full extension where needed to reach them.
+
+The [rear three-quarter clip at 4:36](https://www.youtube.com/watch?v=U135TuhzKMg&t=276s)
+shows the shoulder and back in extension, and the
+[perched view at 6:08](https://www.youtube.com/watch?v=U135TuhzKMg&t=368s)
+shows how the folded thigh sits along the flank. The supplied underside
+photos guided the folded knee position. The supplied low-poly red-eyed
+tree frog provided a second check on shoulder and hip placement.
+
+[Hans Hillewaert's dorsal photograph](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(dorsal).jpg) ·
+[Stephanie LeBlanc's perched photograph](https://unsplash.com/photos/JLMEZxBcXCU)
+
+Start with the video-guided red-eyed tree frog GLB from commit `ed5672de`.
+
+```text
+python scripts/frogs/refine_red_eye_body_joints.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.
