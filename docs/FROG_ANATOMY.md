@@ -723,6 +723,22 @@ Start with the original red-eyed tree frog GLB from commit `e1db280f`.
 python scripts/frogs/refine_red_eye_muzzle.py INPUT_GLB OUTPUT_GLB
 ```
 
+Successive cross-sections soften the ridge between the cheek and the
+nasal bridge. The surface curves from the lower eye rim toward the lip,
+then around the shallow nostrils into a short bevel at the tip. The
+underside of the lower jaw tapers toward the chin with clearance at the
+closing edge and room for the tongue and oral floor during feeding.
+
+[Bernard Gagnon's live profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Anthony Baloyes's live side view](https://www.ecoregistros.org/site/imagen.php?id=590133) ·
+[Matt Brown's live view from above](https://www.flickr.com/photos/38376251@N07/54755270400)
+
+Start with the original red-eyed tree frog GLB from commit `62af81e5`.
+
+```text
+python scripts/frogs/refine_red_eye_snout_sections.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
