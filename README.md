@@ -90,7 +90,7 @@ Open the character picker with **Tab / Q** or **LB**. Each player can pick their
 
 | Character | What you can do |
 | --- | --- |
-| Red-eyed tree frog | Climb trunks, swim, and catch flies with its tongue |
+| Red-eyed tree frog | Climb trunks, swim, catch flies with its tongue, and fold into a resting pose on level ground |
 | Painted turtle | Dive for pondweed, tuck into its shell, and bask on a rock |
 | Golden retriever | Bound, paddle at the surface, sniff out biscuits, and play bow |
 | Eastern gray squirrel | Climb trees, gnaw acorns, and flag its tail |

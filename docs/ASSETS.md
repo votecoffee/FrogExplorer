@@ -585,7 +585,7 @@ check with Godot (use `scripts/wait_engine.py` when launching the Windows exe):
 python scripts/wait_engine.py --log state/original_frog.log -- tools/godot/Godot_v4.7.2-stable_win64.exe --headless --path game --script res://scripts/original_frog_probe.gd -- --test-session --no-ros
 ```
 
-The native check samples all 28 clips and checks joint transforms, skin bindings
+The native check samples all 29 published clips and checks joint transforms, skin bindings
 and all eighteen terminal digit joints. The Blender gait check measures the
 evaluated pad, digit, palm, web and limb surfaces between keys during walking
 and climbing. It also checks planted-pad clearance, using a 0.45 mm penetration

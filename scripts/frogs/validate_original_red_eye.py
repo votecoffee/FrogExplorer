@@ -27,7 +27,10 @@ def validate(path):
     joints = doc['skins'][0]['joints']
     names = {doc['nodes'][index]['name'] for index in joints}
     assert {'root', 'DEF-spine.003', 'Head', 'FX-jaw', 'Throat', 'Tongue'} <= names
-    animations = doc['animations'];assert {a['name'] for a in animations} == CLIPS
+    animations = doc['animations']
+    has_folded_rest = doc['asset'].get('extras', {}).get('red_eye_rest_revision') == 1
+    expected_clips = CLIPS | ({'Folded_Rest'} if has_folded_rest else set())
+    assert {a['name'] for a in animations} == expected_clips
 
     def array(index):
         entry = doc['accessors'][index];assert 'sparse' not in entry
@@ -69,7 +72,7 @@ def validate(path):
             'meshes':len(doc['meshes']), 'bones':len(joints), 'clips':len(animations),
             'vertices_with_uv_seams':vertices, 'triangles':triangles,
             'embedded_images':len(doc['images']), 'bytes':len(raw),
-            'checks':'Embedded dependencies, complete 28-clip contract, finite arrays, nondegenerate triangles, unit normals, normalized weights and valid joints'}
+            'checks':'Embedded dependencies, complete clip contract, finite arrays, nondegenerate triangles, unit normals, normalized weights and valid joints'}
 
 
 def main():

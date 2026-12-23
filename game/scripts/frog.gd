@@ -64,6 +64,8 @@ const TRUNK_OFFSET = .14
 const JUMP_PUSH_POSE = .20
 const JUMP_APEX_POSE = .48
 const JUMP_BRACE_POSE = .84
+const FOLDED_REST = &"Folded_Rest"
+const FOLDED_REST_DELAY = 6.0
 const FEED_CLIP = &"Catch_Fly_Swallow"
 const TONGUE_WINDUP_TIME = .08
 const TONGUE_IMPACT_TIME = .32
@@ -106,6 +108,7 @@ var player:AnimationPlayer
 var skeleton:Skeleton3D
 var sound:AudioStreamPlayer3D
 var current_clip=""
+var quiet_ground_time=0.0
 var mode="LAND"
 var heading=PI
 var tree_index=-1
@@ -188,6 +191,7 @@ func select_species(index):
  if mode=="FLY":mode="LAND"
  bird_flight.configure(&"")
  species=next_species
+ quiet_ground_time=0.0
  if foot_plant:foot_plant.clear()
  foot_plant=null
  if is_instance_valid(model):model.hide();model.queue_free()
@@ -453,6 +457,7 @@ func set_render_layer(value:int,node:Node=null):
 
 func _play(clip,rate=1.0):
  if not player.has_animation(clip):return
+ if clip!="Living_Idle" and clip!=FOLDED_REST:quiet_ground_time=0.0
  if foot_plant and (current_clip!=clip or (mode!="CLIMB" and not foot_plant.bark_tree.is_empty())
   or (clip=="Slow_Walk" and signf(rate)!=signf(player.speed_scale))):
   if not (clip=="Living_Idle" and foot_plant.standing):
@@ -460,7 +465,7 @@ func _play(clip,rate=1.0):
    foot_plant.clear(foot_plant.standing and clip=="Slow_Walk")
  var jump_sample=clip=="Big_Jump" and is_zero_approx(rate)
  var surface_sample=(clip=="Climb" and mode=="CLIMB") or (clip=="Swim" and mode=="SWIM")
- var sampled=jump_sample or ((surface_sample or clip==FEED_CLIP) and is_zero_approx(rate))
+ var sampled=jump_sample or ((surface_sample or clip in [FEED_CLIP,FOLDED_REST]) and is_zero_approx(rate))
  player.speed_scale=1.0 if sampled else rate
  if current_clip!=clip or sampling_jump!=jump_sample:
   # A zero clip speed still allows the incoming blend to advance.
@@ -483,6 +488,15 @@ func _ground_animation(displacement:Vector3,yaw_delta:float,delta:float):
     var duration=player.get_animation(clip).length
     _play(clip,minf(yaw_speed*duration/TURN_CYCLE_ANGLE,MAX_TURN_RATE))
     return
+  if not animal_avatar and mode=="LAND" and get_floor_normal().y>=.96 and player.has_animation(FOLDED_REST):
+   if quiet_ground_time>=FOLDED_REST_DELAY:
+    var duration:=player.get_animation(FOLDED_REST).length
+    quiet_ground_time=minf(quiet_ground_time+delta,FOLDED_REST_DELAY+duration)
+    _play(FOLDED_REST,0.0)
+    player.seek(quiet_ground_time-FOLDED_REST_DELAY,true,true)
+    return
+   quiet_ground_time+=delta
+  else:quiet_ground_time=0.0
   if foot_plant:foot_plant.sample_standing(self,woodland,metrics.factor,delta,true,branch)
   _play("Living_Idle")
   return
@@ -1002,6 +1016,7 @@ func reset_position(checked_spawn:Variant=null):
    _resize_warning("No clear recovery spot at this size. Shrink to recover.");return false
   destination=result.position
  release_contacts()
+ quiet_ground_time=0.0
  position=destination;velocity=Vector3.ZERO;hop_impulse=Vector3.ZERO;heading=woodland.spawn_heading;mode="LAND";action_timer=0;grab_cooldown=1;current_clip="";visual_root.basis=Basis(Vector3.UP,heading)
  model.position.y=0.0
  coyote=0.0

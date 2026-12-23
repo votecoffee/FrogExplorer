@@ -43,6 +43,24 @@ func check_crawl(game):
  check(p.velocity.z>.04 and p.velocity.z<.32,"Reversing the stick ramps speed in the new direction")
  axis.axis_value=0;Input.parse_input_event(axis);controls._find_device()
 
+func check_folded_rest(p:FrogPilot):
+ p.reset_position()
+ await wait(.30)
+ p.quiet_ground_time=FrogPilot.FOLDED_REST_DELAY-.05
+ await wait(.24)
+ check(p.current_clip==FrogPilot.FOLDED_REST and not p.foot_plant.standing,
+  "The red-eyed tree frog folds after quiet ground idle")
+ await wait(1.25)
+ check(p.current_clip==FrogPilot.FOLDED_REST
+  and p.player.current_animation_position>=p.player.get_animation(FrogPilot.FOLDED_REST).length-.02,
+  "The folded rest pose holds after the transition")
+ var move=InputEventKey.new();move.keycode=KEY_W;move.physical_keycode=KEY_W;move.pressed=true
+ Input.parse_input_event(move);await wait(.20)
+ check(p.current_clip=="Slow_Walk" and is_zero_approx(p.quiet_ground_time),
+  "Walking opens the folded red-eyed tree frog")
+ move=move.duplicate();move.pressed=false;Input.parse_input_event(move)
+ p.reset_position()
+
 func run(game):
  var p=game.pilot
  await wait(.25)
@@ -50,7 +68,11 @@ func run(game):
  check(p.is_on_floor(),"Spawn has physical ground contact")
  check(game.woodland.trees.size()>=20 and game.woodland.flies.size()>=12,"Woodland contains trees and catchable flies")
  for i in range(FrogPilot.SPECIES.size()):
-  p.select_species(i);await wait(.05);check(p.player.get_animation_list().size()==28,"All 28 clips load for "+FrogPilot.SPECIES[i].name)
+  p.select_species(i);await wait(.05)
+  var folded:bool=FrogPilot.SPECIES[i].file=="red_eye_original" and not p.model.get_meta("starter_model",false)
+  check(p.player.get_animation_list().size()==(29 if folded else 28)
+   and p.player.has_animation(FrogPilot.FOLDED_REST)==folded,"Animation clips load for "+FrogPilot.SPECIES[i].name)
+  if folded:await check_folded_rest(p)
  check(p.species==FrogPilot.SPECIES.size()-1,"All registered species can be selected")
  check(FrogPilot.SPECIES[p.species].file=="american_toad","American toad is selectable")
  check(p.sound.stream==load("res://assets/audio/american_toad.wav"),"American toad loads its authored trill")

@@ -672,6 +672,30 @@ The sculpt and texture bake use Python with NumPy, SciPy, and Pillow.
 python scripts/frogs/refine_red_eye_blink_and_contour.py INPUT_GLB OUTPUT_GLB
 ```
 
+## Red-eyed tree frog toes and folded rest
+
+The forefeet have four distinct digit lengths and the hind feet have
+five. The innermost digits are shorter, with forefinger three and hind
+toe four reaching farthest. The pads keep their shape and the webbing
+follows the resized shafts through their existing bend joints. The
+user's underside photographs guided the relative lengths.
+
+After six quiet seconds on nearly level land, the red-eyed tree frog
+settles its belly, gathers both sets of toes beneath it, folds the thighs
+and shins alongside the flanks, and closes its upper eyelids. The limbs
+cover the pads and most flank markings from above. The foot pads seat
+against the support plane as the fold settles. Movement and other
+activities return the frog to an open pose.
+
+[Bernard Dupont's photo of a resting red-eyed tree frog](https://commons.wikimedia.org/wiki/File:Red-eyed_Tree_Frog_(Agalychnis_callidryas)_sleeping_..._(52372824366).jpg) ·
+[Wildlife Conservation Society's resting and active color reference](https://blog.wcs.org/photo/2020/11/30/living-color-red-eyed-tree-frog-amphbian/)
+
+Start with the original red-eyed tree frog GLB from commit `6bbaf3d1`.
+
+```text
+python scripts/frogs/refine_red_eye_rest.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Tree frog touchdown and recovery
 
 The sampled `Big_Jump` clip reaches with the forefeet on descent.

@@ -41,7 +41,9 @@ func run():
   for kind in ["hand","foot"]:
    for digit in range(1,5 if kind=="hand" else 6):
     if skeleton.find_bone("Digit_%s_%d.%s_tip"%[kind,digit,side])<0:failures.append("Missing terminal digit joint")
- for clip in CLIPS:
+ var clips=CLIPS.duplicate()
+ if player.has_animation(FrogPilot.FOLDED_REST):clips.append(FrogPilot.FOLDED_REST)
+ for clip in clips:
   if not player.has_animation(clip):failures.append("Missing clip: "+clip);continue
   player.play(clip)
   for part in range(9):
@@ -52,7 +54,7 @@ func run():
     furthest=maxf(furthest,pose.origin.length())
     if not pose.is_finite() or pose.origin.length()>.4 or pose.basis.determinant()<=0:failures.append("Invalid joint pose in "+clip)
    samples+=1
- var report={"failures":failures,"asset_sha256":FileAccess.get_sha256(path),"clips":CLIPS.size(),"pose_samples":samples,"bones":skeleton.get_bone_count(),"skinned_meshes":meshes.size(),"maximum_joint_distance_m":furthest,"scope":"Godot native GLB import and in-place joint/skin/animation binding; headless, no GPU FPS or hardware input qualification."}
+ var report={"failures":failures,"asset_sha256":FileAccess.get_sha256(path),"clips":clips.size(),"pose_samples":samples,"bones":skeleton.get_bone_count(),"skinned_meshes":meshes.size(),"maximum_joint_distance_m":furthest,"scope":"Godot native GLB import and in-place joint/skin/animation binding; headless, no GPU FPS or hardware input qualification."}
  var file=FileAccess.open(report_path,FileAccess.WRITE)
  if file:file.store_string(JSON.stringify(report,"\t")+"\n");file.close()
  print("ORIGINAL_FROG_PROBE "+JSON.stringify(report))

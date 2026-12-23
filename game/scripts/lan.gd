@@ -277,7 +277,7 @@ func _snapshot(r:Dictionary)->Dictionary:
  var p=r.slot.pilot;var ride=r.slot.rides
  var climbing=p.mode=="CLIMB" and p.current_clip=="Climb"
  var swimming=p.mode=="SWIM" and p.current_clip=="Swim"
- var sampled=p.sampling_jump or climbing or swimming or p.current_clip==FrogPilot.FEED_CLIP
+ var sampled=p.sampling_jump or climbing or swimming or p.current_clip in [FrogPilot.FEED_CLIP,FrogPilot.FOLDED_REST]
  var data={"key":r.key,"position":p.position,"basis":p.visual_root.quaternion,"velocity":p.velocity,"species":p.species,"scale":p.metrics.factor,"mode":p.mode,"heading":p.heading,"climb_angle":p.climb_angle,"tree_index":p.tree_index,"clip":p.current_clip,"clip_time":p.player.current_animation_position,"clip_rate":0.0 if sampled else p.player.speed_scale,"action_timer":p.action_timer,"action_name":p.action_name,"flies":p.flies_caught,"tongue":p.tongue.visible,"tongue_transform":p.tongue.global_transform,"ride":ride.kind,"ride_enabled":ride.enabled,"ride_speed":ride.speed,"body_position":ride.body.position if ride.active() else p.position}
  data.character=p.character_index()
  if ride.kind=="CAR":
@@ -412,10 +412,14 @@ func _apply(r:Dictionary,data:Dictionary,delta:float):
   var phase=float(data.swim_phase)
   p._sample_swim(phase if snap_position or changed else lerpf(p.swim_phase,phase,travel_weight))
  else:
-  p._play(str(data.clip),float(data.clip_rate))
-  var feeding=data.clip==FrogPilot.FEED_CLIP and is_zero_approx(float(data.clip_rate))
-  if p.sampling_jump or feeding or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
-   p.player.seek(float(data.clip_time),true,p.sampling_jump or feeding)
+  var resting:bool=data.clip==FrogPilot.FOLDED_REST
+  if resting and not p.player.has_animation(FrogPilot.FOLDED_REST):
+   p._play("Living_Idle")
+  else:
+   p._play(str(data.clip),float(data.clip_rate))
+   var feeding=data.clip==FrogPilot.FEED_CLIP and is_zero_approx(float(data.clip_rate))
+   if p.sampling_jump or feeding or resting or changed or absf(p.player.current_animation_position-float(data.clip_time))>.18:
+    p.player.seek(float(data.clip_time),true,p.sampling_jump or feeding or resting)
  if not rides.active() and p.foot_plant and p.player.current_animation=="Slow_Walk":
   p.foot_plant.sample_remote_stride(p.player.current_animation_position/p.player.current_animation_length,size)
  if changed and data.clip=="Croak":p.sound.pitch_scale=FrogPilot.SPECIES[p.species].pitch;p.sound.play()
