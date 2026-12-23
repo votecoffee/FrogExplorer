@@ -739,6 +739,22 @@ Start with the original red-eyed tree frog GLB from commit `62af81e5`.
 python scripts/frogs/refine_red_eye_snout_sections.py INPUT_GLB OUTPUT_GLB
 ```
 
+The cheeks tuck in at the mouth seam, leaving a narrow lip edge and a
+shallow arc around the blunt tip. The nostril rims and recesses turn
+slightly downward together. Moving the forward underside of the throat
+back into the neck reduces the second ledge below the chin in profile
+and keeps the upper surface clear of the oral floor during feeding.
+
+[Hans Hillewaert's cheek close-up](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Bernard Gagnon's side profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Anthony Baloyes's live side view](https://www.ecoregistros.org/site/imagen.php?id=590133)
+
+Start with the original red-eyed tree frog GLB from commit `91202a9c`.
+
+```text
+python scripts/frogs/refine_red_eye_lip_perimeter.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
