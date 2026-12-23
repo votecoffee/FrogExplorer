@@ -5133,6 +5133,45 @@ func _cedar_waterthrush(map: WoodlandWorld) -> void:
  flock.song_serial = -1
  flock._process(0.0)
 
+func _bog_cottongrass(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Cottongrass = Bog.Cottongrass
+ const Trails = WoodlandWorld.WoodlandExpansion.Trails
+ const TITLE := "Tawny cottongrass"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var bog := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
+ var notes: Array = map.field_guide.fixed_by_species.get(TITLE,[])
+ var sites := {}
+ var fits := true
+ for note: Dictionary in notes:
+  var base: Vector3 = note.base
+  var point := Vector2(base.x,base.z)
+  var world_position := map.to_global(base)
+  var soil: Transform3D = expansion.terrain_pose(point)
+  fits = fits and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+  fits = fits and not is_finite(map.water_level_at(world_position.x,world_position.z))
+  fits = fits and is_equal_approx(base.y,soil.origin.y) and Trails.cover(point)<=.07
+  fits = fits and base.y>=Bog.COTTONGRASS_BANK.x and base.y<=Bog.COTTONGRASS_BANK.y
+  for site: Vector3 in Bog.COTTONGRASS_PATCHES:
+   if point.distance_to(Vector2(site.x,site.y))<=site.z:
+    sites[site] = true
+ var count := 0
+ var stages_fit := true
+ for stage in Cottongrass.Stage.size():
+  var stand := bog.get_node_or_null(NodePath("TawnyCottongrass_%02d"%stage)) as MultiMeshInstance3D
+  if not stand:
+   stages_fit = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var tags: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+  var has_bristles := tags.has(Vector2(1.0,Cottongrass.FILAMENT))
+  stages_fit = stages_fit and has_bristles==(stage!=Cottongrass.Stage.FLOWERING)
+  stages_fit = stages_fit and mesh.get_aabb().end.y>.48 and mesh.get_aabb().end.y<.81
+  count += stand.multimesh.instance_count
+ _check(fits and count>=27 and notes.size()==count and sites.size()>=7,
+  "Tawny cottongrass grows in open damp bog peat with boardwalk clearance (%d shoots)"%count)
+ _check(stages_fit,"Tawny cottongrass has both early flowering heads and mature seed bristles")
+
 func _bog_bladderwort(map: WoodlandWorld) -> void:
  const Wetlands = WoodlandWorld.WoodlandWetlands
  const Bog = Wetlands.Bog
@@ -6275,6 +6314,7 @@ func _run() -> void:
  _cedar_waterthrush(game.woodland)
  _bog_pitchers(game.woodland)
  _bog_bladderwort(game.woodland)
+ _bog_cottongrass(game.woodland)
  _bog_sundews(game.woodland)
  _bog_moss(game.woodland)
  _bog_shrubs(game.woodland)

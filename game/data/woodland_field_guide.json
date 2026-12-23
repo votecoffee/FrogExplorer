@@ -8026,6 +8026,76 @@
         }
       ]
     },
+    "Tawny cottongrass": {
+      "scientific_name": "Eriophorum virginicum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "tawny-cottongrass-habit.jpg",
+          "credit": "Mark Connolly",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/photos/715143574",
+          "text": "A slender fruiting stem rises above the low bog vegetation.",
+          "detail": "growth habit"
+        },
+        {
+          "type": "photo",
+          "file": "tawny-cottongrass-flower.jpg",
+          "credit": "Patrice Dupont",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/545318047",
+          "text": "Tightly grouped green spikelets sit above long, leaflike bracts.",
+          "detail": "flower"
+        },
+        {
+          "type": "photo",
+          "file": "tawny-cottongrass-leaf.jpg",
+          "credit": "Patrice Dupont",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/545318083",
+          "text": "Close-up of the narrow leaves and their parallel veins.",
+          "detail": "leaf"
+        },
+        {
+          "type": "photo",
+          "file": "tawny-cottongrass-tawny.jpg",
+          "credit": "prodewald",
+          "license": "CC0 1.0",
+          "url": "https://www.inaturalist.org/photos/710606374",
+          "text": "Copper-colored bristles give the fruiting head its tawny color.",
+          "detail": "tawny seed head"
+        },
+        {
+          "type": "photo",
+          "file": "tawny-cottongrass-fruit.jpg",
+          "credit": "Steven Lamonde",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/596758958",
+          "text": "Silky bristles spread around the small, dry fruits and help carry them on the wind.",
+          "detail": "fruit and bristles"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for loose colonies on saturated peat around the pools of the Sphagnum Bog. This native sedge spreads by underground rhizomes in bogs and other wet, open habitats."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Thin stems carry a tight cluster of several spikelets above two or more long, leaflike bracts. Silky bristles lengthen around each dry fruit, giving the head a copper, tan, or cream color. The narrow leaf blades have a sharper fold toward the tip."
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Tawny cottongrass",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=242357819"
+        },
+        {
+          "type": "link",
+          "title": "Lady Bird Johnson Wildflower Center · Habitat and native range",
+          "url": "https://www.wildflower.org/plants/result.php?id_plant=ERVI8"
+        }
+      ]
+    },
     "Stonewort": {
       "scientific_name": "Chara spp.",
       "content": [

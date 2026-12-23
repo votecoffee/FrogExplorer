@@ -10,6 +10,7 @@ const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
 const Moss = preload("res://scripts/woodland_sphagnum.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const Bladderwort = preload("res://scripts/woodland_bladderwort.gd")
+const Cottongrass = preload("res://scripts/woodland_cottongrass.gd")
 
 const CENTER := Vector2(16.75,-40.33)
 const REGION := Rect2(7.8,-54.0,17.2,17.85)
@@ -41,6 +42,12 @@ const BLADDERWORT_COVES := [
  Vector3(15.10,-40.31,.69),Vector3(15.74,-41.03,.70),Vector3(17.15,-41.21,.74),
  Vector3(17.96,-39.91,.73),Vector3(16.54,-39.57,.66),
  Vector3(15.86,-44.71,.84),Vector3(14.32,-45.72,.89)
+]
+const COTTONGRASS_BANK := Vector2(.019,.218)
+const COTTONGRASS_PATCHES := [
+ Vector3(18.42,-39.79,.82),Vector3(17.23,-38.90,.65),Vector3(14.91,-39.50,.76),
+ Vector3(14.53,-41.30,.73),Vector3(17.35,-42.16,.78),Vector3(18.69,-45.18,1.10),
+ Vector3(12.48,-43.94,1.02),Vector3(13.13,-47.73,1.00)
 ]
 
 static func basin_radius(point: Vector2) -> float:
@@ -133,6 +140,51 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _peat_edges(habitat,terrain_at,trail_cover,reflection_layer)
  _margin_deadfall(habitat,terrain_at,bark,reflection_layer)
  _bladderwort(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,floating_skin)
+ _cottongrass(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,
+  plants+leatherleaf+laurels,sundews)
+
+static func _cottongrass(habitat: Node3D, terrain_at: Callable, open_bog: Callable, trail_cover: Callable,
+ batch_at: Callable, layer: int, taller: Array[Transform3D], sundews: PackedVector2Array) -> void:
+ var blocked := sundews.duplicate()
+ for pose in taller:
+  blocked.append(Vector2(pose.origin.x,pose.origin.z))
+ var planted := PackedVector2Array()
+ var stages: Array[Array] = [[],[],[]]
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 817169
+ for site: Vector3 in COTTONGRASS_PATCHES:
+  var center := Vector2(site.x,site.y)
+  var start := rng.randf_range(0.0,TAU)
+  var count := 0
+  var limit := rng.randi_range(4,6)
+  for attempt in 103:
+   var point := center+Vector2.from_angle(start+attempt*2.399963)*site.z*sqrt(float(attempt)/102.0)
+   if mat_cover(point)<.49 or not open_bog.call(point) or float(trail_cover.call(point))>.07:
+    continue
+   if _within(point,blocked,.24) or _within(point,planted,.138):
+    continue
+   var soil: Transform3D = terrain_at.call(point)
+   if soil.origin.y<COTTONGRASS_BANK.x or soil.origin.y>COTTONGRASS_BANK.y or soil.basis.y.y<.84:
+    continue
+   var stage := Cottongrass.Stage.RIPE if count%4==0 else (count+planted.size())%stages.size()
+   var rotation := Basis(Vector3.UP,rng.randf_range(0,TAU))
+   var scale := Vector3.ONE*rng.randf_range(.78,1.14)
+   stages[stage].append(Transform3D(rotation.scaled(scale),soil.origin))
+   planted.append(point)
+   count += 1
+   if count==limit:
+    break
+ var skin := Plants.material()
+ skin.set_shader_parameter("wind_strength",.089)
+ skin.set_shader_parameter("leaf_gloss",.22)
+ for stage: Cottongrass.Stage in Cottongrass.Stage.values():
+  var label := StringName("%s_%02d"%[Cottongrass.SPECIES,stage])
+  var stand: MultiMeshInstance3D = batch_at.call(habitat,label,Cottongrass.shoot(stage,skin),
+   stages[stage],Cottongrass.SPECIES)
+  if stand:
+   stand.layers |= layer
+   stand.visibility_range_end = 21.0
+   stand.visibility_range_end_margin = 2.0
 
 static func _bladderwort(habitat: Node3D, terrain_at: Callable, open_bog: Callable, trail_cover: Callable,
  batch_at: Callable, layer: int, skin: Material) -> void:
