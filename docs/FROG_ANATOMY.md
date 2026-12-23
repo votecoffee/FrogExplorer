@@ -706,6 +706,23 @@ Start with the original red-eyed tree frog GLB from commit `1de38285`.
 python scripts/frogs/refine_red_eye_orbits.py INPUT_GLB OUTPUT_GLB
 ```
 
+The mid-cheek follows the curve from the lower eyelid toward the nose and
+tucks in just above the side of the lip. The shoulders beside the nasal
+bridge are shallower, with the small forward-facing nostrils carried on the
+slope. The tip retains a narrow outline with rounded corners and a short,
+blunt face in profile. The top and bottom of the mouth share the change at
+the tip through the jaw morphs.
+
+[Anthony Baloyes's live side view](https://www.ecoregistros.org/site/imagen.php?id=590133) ·
+[Bernard Gagnon's live profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Matt Brown's live frontal view](https://www.flickr.com/photos/38376251@N07/54755270400)
+
+Start with the original red-eyed tree frog GLB from commit `e1db280f`.
+
+```text
+python scripts/frogs/refine_red_eye_muzzle.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
