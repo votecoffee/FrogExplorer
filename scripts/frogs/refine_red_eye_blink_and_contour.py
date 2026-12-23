@@ -74,13 +74,12 @@ def head_contour(points, mesh, ears):
     return delta
 
 
-def ear_frames(model, frame, *, longitudinal_inset=0.0):
+def ear_frames(model, frame):
     body = next(mesh for mesh in model.doc["meshes"] if mesh["name"] == MUZZLE)
     attrs = body["primitives"][0]["attributes"]
     points = model.accessor(attrs["POSITION"]) + frame
     normals = model.accessor(attrs["NORMAL"])
     u, v = model.accessor(attrs["TEXCOORD_0"]).T
-    u = (u - longitudinal_inset) / (1 - 2 * longitudinal_inset)
     angle = (1 - v) * 2 * np.pi
     # Recover the ear disk from the authored trunk UVs.
     along = (-0.083 + 0.156 * u + 0.036) / 0.00425
