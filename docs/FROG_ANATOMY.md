@@ -685,6 +685,30 @@ folded-rest commit `9fd0aeb0`.
 python scripts/frogs/refine_red_eye_lip_uv.py INPUT_GLB OUTPUT_GLB
 ```
 
+The front of the snout is taller, with a short, slightly squared tip
+and rounded corners. Above the lip, the cheek curves inward into the
+side of the nose. Behind each eye the orbital shoulder turns into the
+head over a shorter distance. The center-lip UV seam stays welded
+through the shape change.
+
+Live footage guided the profile and cheek contours at [3:09](https://www.youtube.com/watch?v=U135TuhzKMg&t=189s)
+and [6:08](https://www.youtube.com/watch?v=U135TuhzKMg&t=368s). The rear
+three-quarter view at [4:36](https://www.youtube.com/watch?v=U135TuhzKMg&t=276s)
+shows the tighter join behind the eyes. The supplied low-poly red-eyed
+tree frog helped compare the nose tip and cheek contours against those
+views. The two supplied green tree frog scans also show how the cheeks
+turn into the mouth edge.
+
+[Bernard Gagnon's live profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Hans Hillewaert's eye and cheek detail](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg)
+
+Start with the original red-eyed tree frog GLB from the center-lip UV
+commit `f77ef094`.
+
+```text
+python scripts/frogs/refine_red_eye_sculpt.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
