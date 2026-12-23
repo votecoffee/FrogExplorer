@@ -12,6 +12,7 @@ const CedarSeedling = preload("res://scripts/woodland_cedar_seedling.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const FernMoss = preload("res://scripts/woodland_fern_moss.gd")
 const Goldthread = preload("res://scripts/woodland_goldthread.gd")
+const DwarfRaspberry = preload("res://scripts/woodland_dwarf_raspberry.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -26,6 +27,8 @@ const CEDAR_LITTER_BANK := Vector2(.014,.57)
 const CEDAR_SUNKEN_DEPTH := Vector2(.045,.118)
 const GOLDTHREAD_BANK := Vector2(.056,.345)
 const GOLDTHREAD_SPACING := .16
+const RASPBERRY_BANK := Vector2(.061,.39)
+const RASPBERRY_RUNNER_SAMPLES := 17
 const CEDAR_WINDFALLS := [
  {"label":"NurseCedar","start":Vector2(-2.74,-34.09),"end":Vector2(-1.02,-34.62),
   "radii":Vector2(.195,.112),"decay":.80,"seed":1849},
@@ -886,7 +889,8 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  _plant_bloom_beds(groups[0])
  _plant_bloom_beds(groups[1],CEDARS)
  _cinquefoil(marl,groups[0])
- _goldthread(woods,groups[1])
+ var goldthread := _goldthread(woods,groups[1])
+ _dwarf_raspberry(woods,groups[1],goldthread)
  var leaves := Plants.material()
  for i in groups.size():
   var group: Node3D = marl if i==0 else woods
@@ -904,7 +908,7 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
      for head in nectar:
       mint_nectar.append(pose*head)
 
-func _goldthread(woods: Node3D, floor_plants: Dictionary) -> void:
+func _goldthread(woods: Node3D, floor_plants: Dictionary) -> Array[Vector2]:
  var rng := RandomNumberGenerator.new()
  rng.seed = 970431
  var existing: Array[Vector2] = []
@@ -958,6 +962,96 @@ func _goldthread(woods: Node3D, floor_plants: Dictionary) -> void:
   if batch:
    batch.visibility_range_end = 13.0
    batch.visibility_range_end_margin = 1.5
+ return planted
+
+func _dwarf_raspberry(woods: Node3D, floor_plants: Dictionary, goldthread: Array[Vector2]) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 706231
+ var occupied := goldthread.duplicate()
+ for species: StringName in floor_plants:
+  for pose: Transform3D in floor_plants[species]:
+   occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ var shoots: Array[Array] = [[],[],[]]
+ var paths: Array[PackedVector3Array] = []
+ var centers: Array[Vector2] = []
+ var runners := Forms.start()
+ for mound: Vector4 in MOUNDS:
+  var accepted := 0
+  for attempt in 76:
+   var heading := rng.randf_range(0.0,TAU)
+   var radius := mound.z*rng.randf_range(.60,1.21)
+   var center := Vector2(mound.x,mound.y)+Vector2.from_angle(heading)*radius
+   if centers.any(func(other: Vector2) -> bool: return center.distance_squared_to(other)<.43*.43):
+    continue
+   var path := _raspberry_runner(mound,heading,radius,rng.randf_range(-.13,.13))
+   if path.is_empty():
+    continue
+   var nodes: Array[int] = []
+   for node: int in [2,8,14]:
+    var point := Vector2(path[node].x,path[node].z)
+    if not occupied.any(func(other: Vector2) -> bool: return point.distance_squared_to(other)<.115*.115):
+     nodes.append(node)
+   if nodes.size()<2:
+    continue
+   DwarfRaspberry.runner(runners,path)
+   paths.append(path)
+   centers.append(center)
+   for node in nodes:
+    var tangent := path[node+1]-path[node-1]
+    var yaw := -atan2(tangent.z,tangent.x)+rng.randf_range(-1.2,1.2)
+    var size := rng.randf_range(.81,1.12)
+    var axes := Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size)
+    var stage := DwarfRaspberry.Stage.FOLIAGE
+    if node==nodes[0] and paths.size()%5!=0:
+     stage = DwarfRaspberry.Stage.FRUIT if paths.size()%3==0 else DwarfRaspberry.Stage.FLOWER
+    shoots[stage].append(Transform3D(axes,path[node]))
+    occupied.append(Vector2(path[node].x,path[node].z))
+   accepted += 1
+   if accepted==3:
+    break
+ if paths.is_empty():
+  return
+ var skin := StandardMaterial3D.new()
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.roughness = .64
+ skin.albedo_color = Color(.85,.89,.80)
+ runners.set_material(skin)
+ var stems := MeshInstance3D.new()
+ stems.name = "DwarfRaspberryRunners"
+ stems.mesh = Forms.finish(runners)
+ stems.set_meta("paths",paths)
+ stems.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ stems.visibility_range_end = 8.0
+ woods.add_child(stems)
+ for stage: DwarfRaspberry.Stage in DwarfRaspberry.Stage.values():
+  var label := StringName("%s_%02d"%[DwarfRaspberry.SPECIES,stage])
+  var batch: MultiMeshInstance3D = batch_at.call(woods,label,DwarfRaspberry.shoot(stage,skin),
+   shoots[stage],DwarfRaspberry.SPECIES)
+  if batch:
+   batch.visibility_range_end = 13.0
+   batch.visibility_range_end_margin = 1.5
+
+func _raspberry_runner(mound: Vector4, heading: float, radius: float, drift: float) -> PackedVector3Array:
+ var center := Vector2(mound.x,mound.y)
+ var path := PackedVector3Array()
+ for node in RASPBERRY_RUNNER_SAMPLES:
+  var step := float(node)/(RASPBERRY_RUNNER_SAMPLES-1)-.5
+  var angle := heading+step*.69/radius
+  var reach := radius+drift*step+.043*sin(step*TAU)
+  var point := center+Vector2.from_angle(angle)*reach
+  if not habitat_contains(point,CEDARS) or float(route_cover.call(point))>.08:
+   return PackedVector3Array()
+  var bed: Transform3D = terrain_at.call(point)
+  var above := bed.origin.y-grade(point.y)
+  if above<RASPBERRY_BANK.x or above>RASPBERRY_BANK.y or bed.basis.y.y<.83:
+   return PackedVector3Array()
+  if cedar_duff(point,bed.origin.y)<.18 or _under_cedar_windfall(bed):
+   return PackedVector3Array()
+  var gap := .003+.009*pow(sin(float(node-2)*PI/6.0),2)
+  path.append(bed.origin+Vector3.UP*gap)
+ return path
 
 func _cinquefoil(marl: Node3D, floor_plants: Dictionary) -> void:
  var seed := RandomNumberGenerator.new()

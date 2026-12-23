@@ -7365,6 +7365,49 @@
         }
       ]
     },
+    "Dwarf raspberry": {
+      "scientific_name": "Rubus pubescens",
+      "content": [
+        {
+          "type": "photo",
+          "file": "dwarf-raspberry-flower.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rubus_pubescens_15-p.bot-rubus.pubes-19.jpg",
+          "text": "Short shoots carry sharply toothed leaflets and small flowers with five pale petals.",
+          "detail": "foliage and flowers"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Dwarf raspberry grows in moist coniferous and hardwood swamps, bogs, and damp woods. In Woodland, look for it trailing across the low hummocks of the northern white cedar swamp."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Slender stems creep along the ground without prickles. The usually three-part leaves have pointed, sharply toothed leaflets. Small white or pale pink flowers give way to red berries formed from a cluster of plump drupelets."
+        },
+        {
+          "type": "photo",
+          "file": "dwarf-raspberry-fruit.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Rubus_pubescens_15-p.bot-rubus.pubes-20.jpg",
+          "text": "Individual red drupelets are visible against the veined and sharply toothed leaflets.",
+          "detail": "fruit and leaflets"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Dwarf raspberry",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=250100444"
+        },
+        {
+          "type": "link",
+          "title": "US Army Corps of Engineers · Bogs and shrub swamps field guide",
+          "url": "https://www.mvp.usace.army.mil/Portals/57/docs/regulatory/WetlandBook/Part%205%20-%20Bogs%20and%20Shrub%20Swamps.pdf#page=65"
+        }
+      ]
+    },
     "Threeleaf goldthread": {
       "scientific_name": "Coptis trifolia",
       "content": [

@@ -4299,6 +4299,51 @@ func _cedar_goldthread(map: WoodlandWorld) -> void:
  _check(distinct and discoverable and map.field_guide.has_subject(NAME),
   "Goldthread has leafy, flowering and fruiting stages indexed in the Field Guide")
 
+func _cedar_dwarf_raspberry(map: WoodlandWorld) -> void:
+ const Raspberry = Fen.DwarfRaspberry
+ const NAME := "Dwarf raspberry"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var woods := fen.get_node(^"CedarSwamp")
+ var runners := woods.get_node_or_null(^"DwarfRaspberryRunners") as MeshInstance3D
+ var paths: Array = runners.get_meta("paths",[]) if runners else []
+ var rooted := not paths.is_empty()
+ var nodes := PackedVector3Array()
+ for path: PackedVector3Array in paths:
+  rooted = rooted and path.size()==Fen.RASPBERRY_RUNNER_SAMPLES
+  for foot in path:
+   var point := Vector2(foot.x,foot.z)
+   var bed: Transform3D = expansion.terrain_pose(point)
+   var above := bed.origin.y-Fen.grade(point.y)
+   rooted = rooted and foot.y>bed.origin.y and foot.y-bed.origin.y<.014
+   rooted = rooted and above>=Fen.RASPBERRY_BANK.x and above<=Fen.RASPBERRY_BANK.y
+   rooted = rooted and not is_finite(map.water_level_at(point.x,point.y))
+   rooted = rooted and Fen.habitat_contains(point,Fen.CEDARS) and float(fen.route_cover.call(point))<=.08
+   nodes.append(foot)
+ var notes: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ for note: Dictionary in notes:
+  rooted = rooted and nodes.has(note.base)
+ _check(rooted and paths.size()>=10 and notes.size()>=2*paths.size(),
+  "Dwarf raspberry shoots rise from ground-following runners on dry cedar hummocks outside the trail")
+
+ var distinct := true
+ var total := 0
+ for stage: Raspberry.Stage in Raspberry.Stage.values():
+  var stand := woods.get_node_or_null(NodePath("%s_%02d"%[Raspberry.SPECIES,stage])) as MultiMeshInstance3D
+  if not stand:
+   distinct = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var has_petals := Array(colors).any(func(tone: Color) -> bool: return tone.r>.9 and tone.g>.89 and tone.b>.80)
+  var has_drupelets := Array(colors).any(func(tone: Color) -> bool: return tone.r>.57 and tone.g<.35)
+  distinct = distinct and has_petals==(stage==Raspberry.Stage.FLOWER)
+  distinct = distinct and has_drupelets==(stage==Raspberry.Stage.FRUIT)
+  total += stand.multimesh.instance_count
+ var nearby := not notes.is_empty() and NAME in map.field_guide.nearby(notes[0].base,map.global_position,.08)
+ _check(distinct and nearby and total==notes.size() and map.field_guide.has_subject(NAME),
+  "Dwarf raspberry has leafy, flowering and fruiting shoots indexed in the Field Guide")
+
 func _cedar_pool_detail(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var fen: Fen = expansion.get_node(^"WoodlandFen")
@@ -5859,6 +5904,7 @@ func _run() -> void:
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
  _cedar_goldthread(game.woodland)
+ _cedar_dwarf_raspberry(game.woodland)
  _cedar_pool_detail(game.woodland)
  _cedar_windfalls(game.woodland)
  _cedar_swamp_litter(game.woodland)

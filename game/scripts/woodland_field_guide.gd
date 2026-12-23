@@ -70,6 +70,7 @@ const PLANT_NAMES := {
  &"BogClubmoss":"Bog clubmoss", &"DelicateFernMoss":"Delicate fern moss",
  &"YellowStarryFeatherMoss":"Yellow starry feather-moss",
  &"ThreeleafGoldthread":"Threeleaf goldthread",
+ &"DwarfRaspberry":"Dwarf raspberry",
  &"RoundLeavedSundew":"Round-leaved sundew", &"SmallCranberry":"Small cranberry", &"Leatherleaf":"Leatherleaf",
  &"BogLaurel":"Bog laurel"
 }
