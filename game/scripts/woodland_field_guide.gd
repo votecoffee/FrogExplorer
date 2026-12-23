@@ -55,6 +55,7 @@ const PLANT_NAMES := {
  &"ShrubbyCinquefoil":"Shrubby cinquefoil",
  &"RamsHeadLadysSlipper":"Ram's-head lady's slipper",
  &"FenGrassOfParnassus":"Fen grass-of-Parnassus",
+ &"TuberousGrassPink":"Tuberous grass-pink",
  &"SpottedJoePyeWeed":"Spotted Joe-Pye weed",
  &"CommonButtonbush":"Common buttonbush",
  &"WildBergamot":"Wild bergamot",

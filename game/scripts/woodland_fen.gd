@@ -13,6 +13,7 @@ const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const FernMoss = preload("res://scripts/woodland_fern_moss.gd")
 const Goldthread = preload("res://scripts/woodland_goldthread.gd")
 const DwarfRaspberry = preload("res://scripts/woodland_dwarf_raspberry.gd")
+const GrassPink = preload("res://scripts/woodland_grass_pink.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -66,6 +67,11 @@ const CINQUEFOIL_BANK := Vector2(.075,.315)
 const CINQUEFOIL_SITES := [
  Vector2(3.03,-23.74),Vector2(2.81,-28.61),Vector2(-.99,-24.11),
  Vector2(-4.63,-22.51),Vector2(-8.93,-22.95),Vector2(-10.26,-29.64)
+]
+const GRASS_PINK_BANK := Vector2(.028,.158)
+const GRASS_PINK_BEDS := [
+ Vector3(1.68,-22.94,.85),Vector3(2.35,-24.69,.86),Vector3(-.21,-26.82,1.07),
+ Vector3(1.56,-28.30,.94),Vector3(-4.03,-23.86,1.12),Vector3(-7.56,-23.98,1.18)
 ]
 const LIMESTONE_SHELVES := [
  Vector4(-.34,-28.90,.91,.53),Vector4(2.49,-26.08,.68,.94),
@@ -889,6 +895,7 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  _plant_bloom_beds(groups[0])
  _plant_bloom_beds(groups[1],CEDARS)
  _cinquefoil(marl,groups[0])
+ _grass_pink(marl,groups[0])
  var goldthread := _goldthread(woods,groups[1])
  _dwarf_raspberry(woods,groups[1],goldthread)
  var leaves := Plants.material()
@@ -1098,6 +1105,53 @@ func _cinquefoil(marl: Node3D, floor_plants: Dictionary) -> void:
   var label := Cinquefoil.SPECIES if variant==0 else StringName("%s_%d"%[Cinquefoil.SPECIES,variant+1])
   batch_at.call(marl,label,Cinquefoil.shrub(variant,skin),forms[variant],Cinquefoil.SPECIES)
 
+
+func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> void:
+ var occupied: Array[Vector2] = []
+ for stand: Array in floor_plants.values():
+  for pose: Transform3D in stand:
+   occupied.append(Vector2(pose.origin.x,pose.origin.z))
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 936532
+ var variants: Array[Array] = [[],[],[]]
+ for site: Vector3 in GRASS_PINK_BEDS:
+  var spin := rng.randf_range(0.0,TAU)
+  var count := 0
+  for attempt in 64:
+   var radial := Vector2.from_angle(spin+attempt*2.399963)
+   var point := Vector2(site.x,site.y)+radial*site.z*sqrt(float(attempt)/63.0)
+   if not habitat_contains(point,MARL) or float(route_cover.call(point))>.08:
+    continue
+   var bed: Transform3D = terrain_at.call(point)
+   var bank := bed.origin.y-grade(point.y)
+   if bank<GRASS_PINK_BANK.x or bank>GRASS_PINK_BANK.y or bed.basis.y.y<.89:
+    continue
+   if occupied.any(func(other: Vector2) -> bool: return other.distance_squared_to(point)<.185*.185):
+    continue
+   if LIMESTONE_SHELVES.any(func(ledge: Vector4) -> bool:
+    return point.distance_squared_to(Vector2(ledge.x,ledge.y))<ledge.z*ledge.z):
+    continue
+   var variant := rng.randi_range(0,variants.size()-1)
+   var yaw := rng.randf_range(0.0,TAU)
+   var size := rng.randf_range(.83,1.15)
+   variants[variant].append(Plants.planting_pose(bed,yaw,size,.002))
+   occupied.append(point)
+   count += 1
+   if count==4:
+    break
+ var skin := StandardMaterial3D.new()
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.albedo_color = Color(.90,.86,.88)
+ skin.roughness = .71
+ for variant in variants.size():
+  var label := StringName("%s_%02d"%[GrassPink.SPECIES,variant])
+  var batch: MultiMeshInstance3D = batch_at.call(marl,label,GrassPink.plant(variant,skin),
+   variants[variant],GrassPink.SPECIES)
+  if batch:
+   batch.visibility_range_end = 17.0
+   batch.visibility_range_end_margin = 2.0
 
 func _plant_bloom_beds(floor_plants: Dictionary, habitat: StringName = MARL) -> void:
  var seed := RandomNumberGenerator.new()

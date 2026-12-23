@@ -1,10 +1,10 @@
 # Woodland Field Guide photo credits
 
-These photographs are bundled as JPEGs for offline use. Each photo retains its stated license. The FrogExplorer source license applies to the game code and its authored field notes.
+These photographs and botanical illustrations are bundled as JPEGs for offline use. Each image retains its stated license. The FrogExplorer source license applies to the game code and its authored field notes.
 
 See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the original pond photographs.
 
-| Species and bundled photo | Photographer and source | License |
+| Species and bundled image | Creator and source | License |
 | --- | --- | --- |
 | Delicate fern moss<br>`fern-moss-habit.jpg` | Fungus Guy · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Common_fern_moss_(St_Joseph_Twp).JPG), resized and re-encoded | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | Delicate fern moss<br>`fern-moss-capsule.jpg` | Hermann Schachner · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Thuidium_delicatulum_(c,_144924-481523)_4197.JPG) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -12,6 +12,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 | Yellow starry feather-moss<br>`starry-feather-moss-leaf.jpg` | Hermann Schachner · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Campylium_stellatum_(d,_145612-473018)_1925.JPG), resized and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Dwarf raspberry<br>`dwarf-raspberry-flower.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rubus_pubescens_15-p.bot-rubus.pubes-19.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Dwarf raspberry<br>`dwarf-raspberry-fruit.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rubus_pubescens_15-p.bot-rubus.pubes-20.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Tuberous grass-pink<br>`grass-pink-flower.jpg` | D. Gordon E. Robertson · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tuberous_Grass-pink.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Tuberous grass-pink<br>`grass-pink-raceme.jpg` | wackybadger · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grass_Pink_(Calopogon_tuberosus)_-_53060561726.jpg), resized and re-encoded | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| Tuberous grass-pink<br>`grass-pink-leaf.jpg` | Mary Vaux Walcott · [Smithsonian American Art Museum, gift of the artist](https://americanart.si.edu/artwork/grass-pink-orchid-limodorum-tuberosum-26049), resized and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Threeleaf goldthread<br>`goldthread-flower.jpg` | Jomegat · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Coptis_trifolia_1407.JPG), resized and re-encoded | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | Threeleaf goldthread<br>`goldthread-fruit.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Coptis_trifolia_15-p.bot-coptis.groen-019.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Threeleaf goldthread<br>`goldthread-rhizome.jpg` | Charles de Mille-Isles · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fleur,_feuilles_et_racines_du_Coptide_du_Groenland_(5732345388).jpg) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |

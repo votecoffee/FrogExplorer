@@ -4258,6 +4258,43 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _marl_grass_pink(map: WoodlandWorld) -> void:
+ const NAME := "Tuberous grass-pink"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var marl := fen.get_node(^"MarlFen")
+ var notes: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ var seated := true
+ for note: Dictionary in notes:
+  var foot: Vector3 = note.base
+  var point := Vector2(foot.x,foot.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var bank := bed.origin.y-Fen.grade(point.y)
+  seated = seated and Fen.habitat_contains(point,Fen.MARL) and float(fen.route_cover.call(point))<=.08
+  seated = seated and bank>=Fen.GRASS_PINK_BANK.x-.002 and bank<=Fen.GRASS_PINK_BANK.y+.002
+  seated = seated and not is_finite(map.water_level_at(point.x,point.y))
+  seated = seated and foot.distance_to(bed.origin)<.0035
+ _check(seated and notes.size()>=15 and notes.size()<=4*Fen.GRASS_PINK_BEDS.size(),
+  "Small grass-pink orchid groups occupy exposed damp marl above the pools and away from the trail")
+
+ var detailed := true
+ var total := 0
+ for variant in 3:
+  var label := NodePath("%s_%02d"%[Fen.GrassPink.SPECIES,variant])
+  var stand := marl.get_node_or_null(label) as MultiMeshInstance3D
+  if not stand:
+   detailed = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var petals := Array(colors).any(func(tone: Color) -> bool: return tone.r>.64 and tone.g<.47 and tone.b>.62)
+  var beard := Array(colors).any(func(tone: Color) -> bool: return tone.r>.88 and tone.g>.69 and tone.b<.4)
+  detailed = detailed and petals and beard and mesh.get_aabb().size.y>.34
+  total += stand.multimesh.instance_count
+ var nearby := not notes.is_empty() and NAME in map.field_guide.nearby(notes[0].base,map.global_position,.08)
+ _check(detailed and nearby and total==notes.size() and map.field_guide.has_subject(NAME),
+  "The three grass-pink meshes carry magenta flowers and yellow bristles and appear in the Field Guide")
+
 func _cedar_goldthread(map: WoodlandWorld) -> void:
  const Goldthread = Fen.Goldthread
  const NAME := "Threeleaf goldthread"
@@ -5903,6 +5940,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _marl_grass_pink(game.woodland)
  _cedar_goldthread(game.woodland)
  _cedar_dwarf_raspberry(game.woodland)
  _cedar_pool_detail(game.woodland)

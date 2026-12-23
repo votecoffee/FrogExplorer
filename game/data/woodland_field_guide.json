@@ -2892,6 +2892,58 @@
         }
       ]
     },
+    "Tuberous grass-pink": {
+      "scientific_name": "Calopogon tuberosus",
+      "content": [
+        {
+          "type": "photo",
+          "file": "grass-pink-flower.jpg",
+          "credit": "D. Gordon E. Robertson",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Tuberous_Grass-pink.jpg",
+          "text": "Front and side views show the flared upper lip and its patch of pale yellow bristles.",
+          "detail": "flower and upper lip"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native orchid grows in sunny wetlands, including bogs and fens. It has been recorded at Bergen Swamp in Genesee County. In Woodland, look for short stands just above the waterline in the open Marl Fen."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "A narrow, grasslike basal leaf rises beside a tall flowering stem. Pink to purple flowers open in succession. The lip points upward and carries a beard of pale and yellow bristles above the curved column."
+        },
+        {
+          "type": "photo",
+          "file": "grass-pink-raceme.jpg",
+          "credit": "wackybadger",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Grass_Pink_(Calopogon_tuberosus)_-_53060561726.jpg",
+          "text": "The flowering stem holds several blooms at different stages among taller wetland plants.",
+          "detail": "flowering stem"
+        },
+        {
+          "type": "photo",
+          "file": "grass-pink-leaf.jpg",
+          "credit": "Mary Vaux Walcott · Smithsonian American Art Museum",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Grass-pink_Orchid_(Limodorum_tuberosum)_by_Mary_Vaux_Walcott-saam1970.355.469.jpg",
+          "text": "Mary Vaux Walcott’s botanical watercolor shows the long basal leaf beside the flower stems and unopened buds.",
+          "detail": "basal leaf and buds"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Tuberous grass-pink",
+          "url": "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=242101511"
+        },
+        {
+          "type": "link",
+          "title": "WNY PRISM · Field notes from Bergen Swamp",
+          "url": "https://www.wnyprism.org/field-notes-2023-bergen-swamp/"
+        }
+      ]
+    },
     "Fen grass-of-Parnassus": {
       "scientific_name": "Parnassia glauca",
       "content": [
