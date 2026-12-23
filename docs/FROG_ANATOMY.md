@@ -689,6 +689,23 @@ Start with the original red-eyed tree frog GLB from commit `9fd0aeb0`.
 python scripts/frogs/refine_red_eye_profile.py INPUT_GLB OUTPUT_GLB
 ```
 
+The cornea has a rounder side profile, with a shorter socket rim
+where the skin curves into the cheek. The tympanum sits in a shallow
+ring behind the eye. The cornea and nictitating membrane share the
+same shape change so the membrane stays fitted as it sweeps across
+the iris. In the folded pose, the globe retracts 2.75 mm into the
+socket as the upper lid covers the iris.
+
+[Bernard Gagnon's live side profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Hans Hillewaert's eye and tympanum detail](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg) ·
+[Igor Siwanowicz's eye and membrane reference](https://www.beautifulbiology.org/media-detail/eye-trees)
+
+Start with the original red-eyed tree frog GLB from commit `1de38285`.
+
+```text
+python scripts/frogs/refine_red_eye_orbits.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
