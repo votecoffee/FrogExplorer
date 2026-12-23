@@ -6,6 +6,10 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled image | Creator and source | License |
 | --- | --- | --- |
+| Beaked spikerush<br>`beaked-spikerush-mat.jpg` | crothfels · [iNaturalist](https://www.inaturalist.org/photos/221533294), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Beaked spikerush<br>`beaked-spikerush-rooting-tip.jpg` | crothfels · [iNaturalist](https://www.inaturalist.org/photos/221533248), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Beaked spikerush<br>`beaked-spikerush-spikelet.jpg` | Eric Knight · [iNaturalist](https://www.inaturalist.org/photos/245343692), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Beaked spikerush<br>`beaked-spikerush-fruit.jpg` | Eric Knight · [iNaturalist](https://www.inaturalist.org/photos/245343736), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Twig-rush<br>`twig-rush-ripe.jpg` | CJChapm · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cladium-mariscoides_(cropped).jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Twig-rush<br>`twig-rush-flowering.jpg` | Doug McGrady · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cladium_mariscoides_(smooth_saw-sedge),_Thompson,_CT_(35972014881).jpg), resized and re-encoded | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Twig-rush<br>`twig-rush-compact.jpg` | Ryan Hodnett · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Smooth_Saw-Sedge_(Cladium_mariscoides)_-_MacGregor_Point_Provincial_Park.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

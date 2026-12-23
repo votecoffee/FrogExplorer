@@ -4306,6 +4306,59 @@ func _marl_ramshorn_shells(map: WoodlandWorld) -> void:
  _check(hollow and complete>=20 and complete==notes.size() and nearby and map.field_guide.has_subject(NAME),
   "Intact ramshorn shells have hollow apertures and can be identified in the Field Guide")
 
+func _marl_spikerush(map: WoodlandWorld) -> void:
+ const Spikerush = Fen.Spikerush
+ const NAME := "Beaked spikerush"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var marl := fen.get_node(^"MarlFen")
+ var arch_mesh := marl.get_node_or_null(^"BeakedSpikerushLayeringCulms") as MeshInstance3D
+ var paths: Array = arch_mesh.get_meta("rooting_paths",[]) if arch_mesh else []
+ var notes: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ var wet := 0
+ var established := true
+ for entry: Dictionary in notes:
+  var foot: Vector3 = entry.base
+  var point := Vector2(foot.x,foot.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var bank := bed.origin.y-Fen.grade(point.y)
+  established = established and foot.distance_to(bed.origin)<.004 and Fen.habitat_contains(point,Fen.MARL)
+  established = established and bank>=Fen.SPIKERUSH_BANK.x-.003 and bank<=Fen.SPIKERUSH_BANK.y+.003
+  established = established and float(fen.route_cover.call(point))<=.09
+  wet += int(is_finite(map.water_level_at(point.x,point.y)))
+ var total := 0
+ var daughters := 0
+ for form: Spikerush.Form in Spikerush.Form.values():
+  var stand := marl.get_node_or_null(NodePath("%s_%02d"%[Spikerush.SPECIES,form])) as MultiMeshInstance3D
+  if not stand:
+   established = false
+   continue
+  var size := stand.multimesh.mesh.get_aabb().size.y
+  established = established and (size<.38 if form==Spikerush.Form.DAUGHTER else size>.49)
+  total += stand.multimesh.instance_count
+  if form==Spikerush.Form.DAUGHTER:
+   daughters = stand.multimesh.instance_count
+ var nearby := not notes.is_empty() and NAME in map.field_guide.nearby(notes[0].base,map.global_position,.08)
+ _check(established and total==notes.size() and total>=35 and wet>=12 and total-wet>=12 and nearby,
+  "Beaked spikerush occupies wet marl and shallows and is discoverable in the Field Guide")
+
+ var layered := paths.size()>=9 and daughters==paths.size()
+ for path: PackedVector3Array in paths:
+  var ends := PackedVector3Array([path[0],path[-1]])
+  layered = layered and path.size()==Spikerush.SAMPLE_COUNT and ends[0].distance_to(ends[1])>.31
+  for foot in ends:
+   var point := Vector2(foot.x,foot.z)
+   var ground: Transform3D = expansion.terrain_pose(point)
+   layered = layered and absf(foot.y-ground.origin.y)<.003
+   layered = layered and notes.any(func(entry: Dictionary) -> bool: return foot.distance_to(entry.base)<.012)
+  var apex := path[roundi(float(path.size()-1)*.5)]
+  layered = layered and apex.y-ends[0].lerp(ends[1],.5).y>.23
+  for slot in range(1,path.size()-1):
+   var point := path[slot]
+   var under: Transform3D = expansion.terrain_pose(Vector2(point.x,point.z))
+   layered = layered and point.y>under.origin.y
+ _check(layered,"Arching spikerush stems link their parent tufts to rooted daughter shoots")
+
 func _marl_twig_rush(map: WoodlandWorld) -> void:
  const TwigRush = Fen.TwigRush
  const NAME := "Twig-rush"
@@ -6102,6 +6155,7 @@ func _run() -> void:
  _marl_fen(game.woodland)
  _marl_ramshorn_shells(game.woodland)
  _marl_twig_rush(game.woodland)
+ _marl_spikerush(game.woodland)
  _marl_grass_pink(game.woodland)
  _cedar_goldthread(game.woodland)
  _cedar_dwarf_raspberry(game.woodland)

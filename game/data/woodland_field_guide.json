@@ -2221,6 +2221,67 @@
         }
       ]
     },
+    "Beaked spikerush": {
+      "scientific_name": "Eleocharis rostellata",
+      "content": [
+        {
+          "type": "photo",
+          "file": "beaked-spikerush-mat.jpg",
+          "credit": "crothfels · iNaturalist",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/221533294",
+          "text": "Long, looping stems thread through a mat of upright shoots.",
+          "detail": "arching stems and growth habit"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native sedge grows in wet, open ground, including lime-rich fens and pond margins. It colonizes wet marl in Byron–Bergen Swamp in Western New York. In Woodland, look for low colonies on the damp shoulders of the Marl Fen pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Slender, flattened stems rise from short basal sheaths. Fertile stems carry one pointed spikelet at the tip. Other stems arch over and form a small bulbil that roots where it touches wet ground, allowing the plant to spread in mats."
+        },
+        {
+          "type": "photo",
+          "file": "beaked-spikerush-rooting-tip.jpg",
+          "credit": "crothfels · iNaturalist",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/221533248",
+          "text": "A bulbil at the tip of an arching stem has produced small roots and new shoots.",
+          "detail": "rooting stem tip"
+        },
+        {
+          "type": "photo",
+          "file": "beaked-spikerush-spikelet.jpg",
+          "credit": "Eric Knight · iNaturalist",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/245343692",
+          "text": "Overlapping brown scales give the single terminal spikelet its narrow, pointed outline.",
+          "detail": "terminal spikelet"
+        },
+        {
+          "type": "photo",
+          "file": "beaked-spikerush-fruit.jpg",
+          "credit": "Eric Knight · iNaturalist",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/245343736",
+          "text": "The tiny, dry fruits are called achenes. Each has a tapered or beaked tip.",
+          "detail": "achenes"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service · Beaked spikerush and Byron–Bergen marl beds",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/eleros"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Beaked spikerush",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=242357785"
+        }
+      ]
+    },
     "Twig-rush": {
       "scientific_name": "Cladium mariscoides",
       "content": [

@@ -16,6 +16,7 @@ const DwarfRaspberry = preload("res://scripts/woodland_dwarf_raspberry.gd")
 const GrassPink = preload("res://scripts/woodland_grass_pink.gd")
 const Ramshorn = preload("res://scripts/woodland_ramshorn_shell.gd")
 const TwigRush = preload("res://scripts/woodland_twig_rush.gd")
+const Spikerush = preload("res://scripts/woodland_beaked_spikerush.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 
 const MARL := &"marl_fen"
@@ -88,6 +89,12 @@ const TWIG_RUSH_BEDS := [
  Vector4(1.52,-28.13,.99,.66),Vector4(-.21,-26.16,.91,.58),
  Vector4(-3.80,-24.89,1.05,.73),Vector4(-4.79,-27.86,1.19,.74),
  Vector4(-8.68,-24.51,1.23,.76)
+]
+const SPIKERUSH_BANK := Vector2(-.074,.107)
+const SPIKERUSH_BEDS := [
+ Vector3(1.13,-22.94,.94),Vector3(2.25,-24.29,1.02),Vector3(-.40,-26.61,.99),
+ Vector3(1.46,-28.03,1.05),Vector3(-3.55,-24.94,1.15),Vector3(-4.53,-27.94,1.14),
+ Vector3(-8.67,-24.36,1.20)
 ]
 const LIMESTONE_SHELVES := [
  Vector4(-.34,-28.90,.91,.53),Vector4(2.49,-26.08,.68,.94),
@@ -1107,7 +1114,8 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  _plant_bloom_beds(groups[1],CEDARS)
  _cinquefoil(marl,groups[0])
  var orchids := _grass_pink(marl,groups[0])
- _twig_rush(marl,groups[0],orchids)
+ var twig_rush := _twig_rush(marl,groups[0],orchids)
+ _spikerush(marl,groups[0],orchids,twig_rush)
  var goldthread := _goldthread(woods,groups[1])
  _dwarf_raspberry(woods,groups[1],goldthread)
  var leaves := Plants.material()
@@ -1368,7 +1376,7 @@ func _grass_pink(marl: Node3D, floor_plants: Dictionary) -> PackedVector2Array:
    batch.visibility_range_end_margin = 2.0
  return orchids
 
-func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector2Array) -> void:
+func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector2Array) -> PackedVector2Array:
  var occupied: Array[Vector3] = []
  for species: StringName in floor_plants:
   var spacing := .15 if species in [Plants.SEDGE,Plants.CRAWES_SEDGE] else .28
@@ -1379,6 +1387,7 @@ func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector
  var rng := RandomNumberGenerator.new()
  rng.seed = 7038291
  var variants: Array[Array] = [[],[],[]]
+ var tufts := PackedVector2Array()
  for site: Vector4 in TWIG_RUSH_BEDS:
   var center := Vector2(site.x,site.y)
   var pivot: Transform3D = terrain_at.call(center)
@@ -1408,6 +1417,7 @@ func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector
    var form := rng.randi_range(0,variants.size()-1)
    variants[form].append(Plants.planting_pose(bed,yaw,size,.0045))
    occupied.append(Vector3(point.x,point.y,.21))
+   tufts.append(point)
    accepted += 1
    if above<0.0:
     in_water += 1
@@ -1422,6 +1432,108 @@ func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector
   if batch:
    batch.visibility_range_end = 20.0
    batch.visibility_range_end_margin = 2.0
+ return tufts
+
+func _spikerush(marl: Node3D, floor_plants: Dictionary, orchids: PackedVector2Array,
+ twig_rush: PackedVector2Array) -> void:
+ var occupied: Array[Vector3] = []
+ for species: StringName in floor_plants:
+  var spacing := .124 if species in [Plants.SEDGE,Plants.CRAWES_SEDGE] else .25
+  for pose: Transform3D in floor_plants[species]:
+   occupied.append(Vector3(pose.origin.x,pose.origin.z,spacing))
+ for point in orchids:
+  occupied.append(Vector3(point.x,point.y,.29))
+ for point in twig_rush:
+  occupied.append(Vector3(point.x,point.y,.18))
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 148637
+ var forms: Array[Array] = [[],[],[]]
+ var paths: Array[PackedVector3Array] = []
+ var arches := Forms.start()
+ for bed: Vector3 in SPIKERUSH_BEDS:
+  var center := Vector2(bed.x,bed.y)
+  var pivot: Transform3D = terrain_at.call(center)
+  var contour := Vector2(pivot.basis.y.z,-pivot.basis.y.x).angle()
+  var spin := rng.randf_range(0.0,TAU)
+  var accepted := 0
+  for sample in 140:
+   var sweep := Vector2.from_angle(spin+sample*2.399963)*sqrt(float(sample)/139.0)
+   var point := center+(sweep*Vector2(bed.z,bed.z*.72)).rotated(contour)
+   var support: Transform3D = terrain_at.call(point)
+   if not _spikerush_seat(point,support,occupied):
+    continue
+   var form := Spikerush.Form.BROWN if rng.randf()<.58 else Spikerush.Form.STRAW
+   forms[form].append(Plants.planting_pose(support,rng.randf_range(0.0,TAU),rng.randf_range(.69,1.04),.003))
+   occupied.append(Vector3(point.x,point.y,.15))
+   accepted += 1
+   if accepted%2!=0:
+    var path := _spikerush_layer(point,support,occupied,rng)
+    if not path.is_empty():
+     Spikerush.layering_culm(arches,path)
+     paths.append(path)
+     var tip := Vector2(path[-1].x,path[-1].z)
+     var soil: Transform3D = terrain_at.call(tip)
+     forms[Spikerush.Form.DAUGHTER].append(Plants.planting_pose(soil,(tip-point).angle(),
+      rng.randf_range(.53,.75),.002))
+     occupied.append(Vector3(tip.x,tip.y,.124))
+   if accepted==8:
+    break
+ if not paths.is_empty():
+  var fixed_skin := Plants.material()
+  fixed_skin.set_shader_parameter("wind_strength",0.0)
+  arches.set_material(fixed_skin)
+  var stems := MeshInstance3D.new()
+  stems.name = "BeakedSpikerushLayeringCulms"
+  stems.mesh = Forms.finish(arches)
+  stems.set_meta("rooting_paths",paths)
+  stems.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  stems.visibility_range_end = 17.0
+  marl.add_child(stems)
+ var skin := Plants.material()
+ skin.set_shader_parameter("wind_strength",.032)
+ for form: Spikerush.Form in Spikerush.Form.values():
+  var label := StringName("%s_%02d"%[Spikerush.SPECIES,form])
+  var batch: MultiMeshInstance3D = batch_at.call(marl,label,Spikerush.tuft(form,skin),
+   forms[form],Spikerush.SPECIES)
+  if batch:
+   batch.visibility_range_end = 17.0
+   batch.visibility_range_end_margin = 2.0
+
+func _spikerush_layer(point: Vector2, parent: Transform3D, occupied: Array[Vector3],
+ rng: RandomNumberGenerator) -> PackedVector3Array:
+ var heading := Vector2(parent.basis.y.z,-parent.basis.y.x).angle()
+ for attempt in 12:
+  var angle := heading+float(attempt%2)*PI+rng.randf_range(-.98,.98)
+  var direction := Vector2.from_angle(angle)
+  var aim := point+direction*rng.randf_range(.32,.60)
+  var landing: Transform3D = terrain_at.call(aim)
+  if landing.origin.y<grade(aim.y)-.025 or not _spikerush_seat(aim,landing,occupied):
+   continue
+  var lean := Vector3(-direction.y,0,direction.x)*rng.randf_range(-.076,.076)
+  var path := Spikerush.layering_path(parent.origin-Vector3.UP*.002,landing.origin+Vector3.UP*.002,
+   rng.randf_range(.37,.57),lean)
+  var supported := true
+  for slot in range(1,path.size()-1):
+   var node := path[slot]
+   var bed: Transform3D = terrain_at.call(Vector2(node.x,node.z))
+   if node.y<bed.origin.y+.002:
+    supported = false
+    break
+  if supported:
+   return path
+ return PackedVector3Array()
+
+func _spikerush_seat(point: Vector2, bed: Transform3D, occupied: Array[Vector3]) -> bool:
+ if not habitat_contains(point,MARL) or _rill(point)<.79 or float(route_cover.call(point))>.08:
+  return false
+ var bank := bed.origin.y-grade(point.y)
+ if bank<SPIKERUSH_BANK.x or bank>SPIKERUSH_BANK.y or bed.basis.y.y<.88:
+  return false
+ if LIMESTONE_SHELVES.any(func(shelf: Vector4) -> bool:
+  return point.distance_squared_to(Vector2(shelf.x,shelf.y))<shelf.z*shelf.z):
+  return false
+ return not occupied.any(func(other: Vector3) -> bool:
+  return point.distance_squared_to(Vector2(other.x,other.y))<other.z*other.z)
 
 func _plant_bloom_beds(floor_plants: Dictionary, habitat: StringName = MARL) -> void:
  var seed := RandomNumberGenerator.new()
