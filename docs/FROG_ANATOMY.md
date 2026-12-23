@@ -672,6 +672,19 @@ The sculpt and texture bake use Python with NumPy, SciPy, and Pillow.
 python scripts/frogs/refine_red_eye_blink_and_contour.py INPUT_GLB OUTPUT_GLB
 ```
 
+The center of the upper lip uses a planar texture island. The closed
+end of the muzzle loft originally sampled one column of the trunk
+texture across its whole front, which stretched the skin grain. The
+new island samples the same procedural pebble field as the adjacent
+skin. It uses the existing lip triangles and skin weights.
+
+Start with the original red-eyed tree frog GLB from the toe and
+folded-rest commit `9fd0aeb0`.
+
+```text
+python scripts/frogs/refine_red_eye_lip_uv.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
