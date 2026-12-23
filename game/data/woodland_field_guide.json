@@ -2221,6 +2221,58 @@
         }
       ]
     },
+    "Variegated horsetail": {
+      "scientific_name": "Equisetum variegatum",
+      "content": [
+        {
+          "type": "photo",
+          "file": "variegated-horsetail-cone.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Equisetum_variegatum_15-p.bot-equi.varie-14.jpg",
+          "text": "Pale-edged teeth rise from a black band at the stem joint. A young cone sits within the upper sheath.",
+          "detail": "joint sheath and young spore cone"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Variegated horsetail grows on damp open ground, including calcareous fens, seeps and gravelly shores. It is documented in marl fens near Bergen Swamp. In Woodland, look for short colonies on exposed damp marl above the quiet pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The slender, evergreen stems have lengthwise ridges and narrow sheaths at the joints. Look for a dark band and small teeth with conspicuous pale margins. Some stems end in a pointed cone that releases spores."
+        },
+        {
+          "type": "photo",
+          "file": "variegated-horsetail-shoots.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Equisetum_variegatum_15-p.bot-equi.varie-03.jpg",
+          "text": "A whole specimen shows the short jointed shoots, terminal cones and underground stems.",
+          "detail": "fertile shoots and growth habit"
+        },
+        {
+          "type": "photo",
+          "file": "variegated-horsetail-rhizome.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Equisetum_variegatum_15-p.bot-equi.varie-11.jpg",
+          "text": "Dark rhizomes link the upright stems below ground.",
+          "detail": "rhizomes and stem bases"
+        },
+        {
+          "type": "link",
+          "title": "Flora of North America · Variegated horsetail",
+          "url": "https://efloras.org/florataxon.aspx?flora_id=1&taxon_id=233500629"
+        },
+        {
+          "type": "link",
+          "title": "Genesee Transportation Council · Marl fen habitat survey",
+          "url": "https://www.gtcmpo.org/sites/default/files/pdf/2010/westshoretrailstudy_full.pdf#page=15"
+        }
+      ]
+    },
     "Beaked spikerush": {
       "scientific_name": "Eleocharis rostellata",
       "content": [

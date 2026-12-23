@@ -17,6 +17,7 @@ const GrassPink = preload("res://scripts/woodland_grass_pink.gd")
 const Ramshorn = preload("res://scripts/woodland_ramshorn_shell.gd")
 const TwigRush = preload("res://scripts/woodland_twig_rush.gd")
 const Spikerush = preload("res://scripts/woodland_beaked_spikerush.gd")
+const Horsetail = preload("res://scripts/woodland_variegated_horsetail.gd")
 const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 
 const MARL := &"marl_fen"
@@ -95,6 +96,12 @@ const SPIKERUSH_BEDS := [
  Vector3(1.13,-22.94,.94),Vector3(2.25,-24.29,1.02),Vector3(-.40,-26.61,.99),
  Vector3(1.46,-28.03,1.05),Vector3(-3.55,-24.94,1.15),Vector3(-4.53,-27.94,1.14),
  Vector3(-8.67,-24.36,1.20)
+]
+const HORSETAIL_BANK := Vector2(.034,.218)
+const HORSETAIL_BEDS := [
+ Vector3(1.15,-22.51,1.10),Vector3(2.42,-24.22,.94),Vector3(-.45,-24.35,.91),
+ Vector3(1.53,-27.83,1.04),Vector3(-3.67,-24.55,1.24),Vector3(-6.02,-23.92,1.13),
+ Vector3(-9.01,-24.53,1.08)
 ]
 const LIMESTONE_SHELVES := [
  Vector4(-.34,-28.90,.91,.53),Vector4(2.49,-26.08,.68,.94),
@@ -1115,7 +1122,8 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  _cinquefoil(marl,groups[0])
  var orchids := _grass_pink(marl,groups[0])
  var twig_rush := _twig_rush(marl,groups[0],orchids)
- _spikerush(marl,groups[0],orchids,twig_rush)
+ var spikerush := _spikerush(marl,groups[0],orchids,twig_rush)
+ _variegated_horsetail(marl,groups[0],orchids+twig_rush+spikerush)
  var goldthread := _goldthread(woods,groups[1])
  _dwarf_raspberry(woods,groups[1],goldthread)
  var leaves := Plants.material()
@@ -1435,7 +1443,7 @@ func _twig_rush(marl: Node3D, floor_plants: Dictionary, grass_pink: PackedVector
  return tufts
 
 func _spikerush(marl: Node3D, floor_plants: Dictionary, orchids: PackedVector2Array,
- twig_rush: PackedVector2Array) -> void:
+ twig_rush: PackedVector2Array) -> PackedVector2Array:
  var occupied: Array[Vector3] = []
  for species: StringName in floor_plants:
   var spacing := .124 if species in [Plants.SEDGE,Plants.CRAWES_SEDGE] else .25
@@ -1448,6 +1456,7 @@ func _spikerush(marl: Node3D, floor_plants: Dictionary, orchids: PackedVector2Ar
  var rng := RandomNumberGenerator.new()
  rng.seed = 148637
  var forms: Array[Array] = [[],[],[]]
+ var planted := PackedVector2Array()
  var paths: Array[PackedVector3Array] = []
  var arches := Forms.start()
  for bed: Vector3 in SPIKERUSH_BEDS:
@@ -1465,6 +1474,7 @@ func _spikerush(marl: Node3D, floor_plants: Dictionary, orchids: PackedVector2Ar
    var form := Spikerush.Form.BROWN if rng.randf()<.58 else Spikerush.Form.STRAW
    forms[form].append(Plants.planting_pose(support,rng.randf_range(0.0,TAU),rng.randf_range(.69,1.04),.003))
    occupied.append(Vector3(point.x,point.y,.15))
+   planted.append(point)
    accepted += 1
    if accepted%2!=0:
     var path := _spikerush_layer(point,support,occupied,rng)
@@ -1476,6 +1486,7 @@ func _spikerush(marl: Node3D, floor_plants: Dictionary, orchids: PackedVector2Ar
      forms[Spikerush.Form.DAUGHTER].append(Plants.planting_pose(soil,(tip-point).angle(),
       rng.randf_range(.53,.75),.002))
      occupied.append(Vector3(tip.x,tip.y,.124))
+     planted.append(tip)
    if accepted==8:
     break
  if not paths.is_empty():
@@ -1498,6 +1509,7 @@ func _spikerush(marl: Node3D, floor_plants: Dictionary, orchids: PackedVector2Ar
   if batch:
    batch.visibility_range_end = 17.0
    batch.visibility_range_end_margin = 2.0
+ return planted
 
 func _spikerush_layer(point: Vector2, parent: Transform3D, occupied: Array[Vector3],
  rng: RandomNumberGenerator) -> PackedVector3Array:
@@ -1534,6 +1546,55 @@ func _spikerush_seat(point: Vector2, bed: Transform3D, occupied: Array[Vector3])
   return false
  return not occupied.any(func(other: Vector3) -> bool:
   return point.distance_squared_to(Vector2(other.x,other.y))<other.z*other.z)
+
+func _variegated_horsetail(marl: Node3D, floor_plants: Dictionary, planted: PackedVector2Array) -> void:
+ var occupied: Array[Vector3] = []
+ for species: StringName in floor_plants:
+  var clear := .14 if species in [Plants.SEDGE,Plants.CRAWES_SEDGE] else .25
+  for pose: Transform3D in floor_plants[species]:
+   occupied.append(Vector3(pose.origin.x,pose.origin.z,clear))
+ for plant in planted:
+  occupied.append(Vector3(plant.x,plant.y,.19))
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 801531
+ var forms: Array[Array] = [[],[],[]]
+ for site: Vector3 in HORSETAIL_BEDS:
+  var centre := Vector2(site.x,site.y)
+  var base: Transform3D = terrain_at.call(centre)
+  var long_axis := Vector2(base.basis.y.z,-base.basis.y.x).angle()
+  var spin := rng.randf_range(0.0,TAU)
+  var accepted := 0
+  for attempt in 105:
+   var offset := Vector2.from_angle(spin+attempt*2.399963)*sqrt(float(attempt)/104.0)
+   var point := centre+(offset*Vector2(site.z,site.z*.64)).rotated(long_axis)
+   if not habitat_contains(point,MARL) or float(route_cover.call(point))>.08:
+    continue
+   var support: Transform3D = terrain_at.call(point)
+   var bank := support.origin.y-grade(point.y)
+   if bank<HORSETAIL_BANK.x or bank>HORSETAIL_BANK.y or support.basis.y.y<.89:
+    continue
+   if LIMESTONE_SHELVES.any(func(shelf: Vector4) -> bool:
+    return point.distance_squared_to(Vector2(shelf.x,shelf.y))<shelf.z*shelf.z):
+    continue
+   if occupied.any(func(plant: Vector3) -> bool:
+    return point.distance_squared_to(Vector2(plant.x,plant.y))<plant.z*plant.z):
+    continue
+   var form := rng.randi_range(0,forms.size()-1)
+   forms[form].append(Plants.planting_pose(support,rng.randf_range(0.0,TAU),
+    rng.randf_range(.65,1.05),.003))
+   occupied.append(Vector3(point.x,point.y,.17))
+   accepted += 1
+   if accepted==6:
+    break
+ var skin := Plants.material()
+ skin.set_shader_parameter("wind_strength",.018)
+ for form: Horsetail.Form in Horsetail.Form.values():
+  var label := StringName("%s_%02d"%[Horsetail.SPECIES,form])
+  var batch: MultiMeshInstance3D = batch_at.call(marl,label,Horsetail.cluster(form,skin),
+   forms[form],Horsetail.SPECIES)
+  if batch:
+   batch.visibility_range_end = 15.0
+   batch.visibility_range_end_margin = 1.6
 
 func _plant_bloom_beds(floor_plants: Dictionary, habitat: StringName = MARL) -> void:
  var seed := RandomNumberGenerator.new()

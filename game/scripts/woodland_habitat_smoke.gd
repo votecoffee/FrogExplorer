@@ -4306,6 +4306,43 @@ func _marl_ramshorn_shells(map: WoodlandWorld) -> void:
  _check(hollow and complete>=20 and complete==notes.size() and nearby and map.field_guide.has_subject(NAME),
   "Intact ramshorn shells have hollow apertures and can be identified in the Field Guide")
 
+func _marl_variegated_horsetail(map: WoodlandWorld) -> void:
+ const Horsetail = Fen.Horsetail
+ const NAME := "Variegated horsetail"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var marl := fen.get_node(^"MarlFen")
+ var sightings: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ var rooted := true
+ for note: Dictionary in sightings:
+  var foot: Vector3 = note.base
+  var point := Vector2(foot.x,foot.z)
+  var seat: Transform3D = expansion.terrain_pose(point)
+  var above := seat.origin.y-Fen.grade(point.y)
+  rooted = rooted and seat.origin.distance_to(foot)<.004 and Fen.habitat_contains(point,Fen.MARL)
+  rooted = rooted and above>=Fen.HORSETAIL_BANK.x-.002 and above<=Fen.HORSETAIL_BANK.y+.002
+  rooted = rooted and not is_finite(map.water_level_at(point.x,point.y)) and float(fen.route_cover.call(point))<=.09
+ var nearby := not sightings.is_empty() and NAME in map.field_guide.nearby(sightings[0].base,map.global_position,.08)
+ _check(rooted and sightings.size()>=22 and nearby,
+  "Variegated horsetail is rooted on damp open marl above the pools and can be found in the Field Guide")
+
+ var detailed := true
+ var total := 0
+ for form: Horsetail.Form in Horsetail.Form.values():
+  var stand := marl.get_node_or_null(NodePath("%s_%02d"%[Horsetail.SPECIES,form])) as MultiMeshInstance3D
+  if not stand:
+   detailed = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var dark := Array(colors).any(func(c: Color) -> bool: return c.r<.25 and c.g<.25)
+  var teeth := Array(colors).any(func(c: Color) -> bool: return c.r>.73 and c.g>.71 and c.b>.59)
+  var ripe := Array(colors).any(func(c: Color) -> bool: return c.r>.66 and c.g<.65 and c.b<.48)
+  detailed = detailed and dark and teeth and ripe==(form==Horsetail.Form.RIPE_CONES)
+  detailed = detailed and mesh.get_aabb().size.y<.42
+  total += stand.multimesh.instance_count
+ _check(detailed and total==sightings.size(),"Short horsetail shoots have dark sheath bands, pale teeth and separate cone stages")
+
 func _marl_spikerush(map: WoodlandWorld) -> void:
  const Spikerush = Fen.Spikerush
  const NAME := "Beaked spikerush"
@@ -6156,6 +6193,7 @@ func _run() -> void:
  _marl_ramshorn_shells(game.woodland)
  _marl_twig_rush(game.woodland)
  _marl_spikerush(game.woodland)
+ _marl_variegated_horsetail(game.woodland)
  _marl_grass_pink(game.woodland)
  _cedar_goldthread(game.woodland)
  _cedar_dwarf_raspberry(game.woodland)

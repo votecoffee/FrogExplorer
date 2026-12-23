@@ -66,6 +66,7 @@ const PLANT_NAMES := {
  &"CrawesSedge":"Crawe's sedge",
  &"TwigRush":"Twig-rush",
  &"BeakedSpikerush":"Beaked spikerush",
+ &"VariegatedHorsetail":"Variegated horsetail",
  &"AmericanBasswood":"American basswood", &"SoftstemBulrush":"Softstem bulrush",
  &"NorthernWaterPlantain":"Northern water-plantain", &"BecksWaterMarigold":"Beck's water-marigold",
  &"JackInThePulpit":"Jack-in-the-pulpit", &"BlackChokeberry":"Black chokeberry",

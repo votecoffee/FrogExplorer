@@ -6,6 +6,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled image | Creator and source | License |
 | --- | --- | --- |
+| Variegated horsetail<br>`variegated-horsetail-cone.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Equisetum_variegatum_15-p.bot-equi.varie-14.jpg), re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Variegated horsetail<br>`variegated-horsetail-shoots.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Equisetum_variegatum_15-p.bot-equi.varie-03.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Variegated horsetail<br>`variegated-horsetail-rhizome.jpg` | Gilles Ayotte · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Equisetum_variegatum_15-p.bot-equi.varie-11.jpg), resized and re-encoded | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Beaked spikerush<br>`beaked-spikerush-mat.jpg` | crothfels · [iNaturalist](https://www.inaturalist.org/photos/221533294), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Beaked spikerush<br>`beaked-spikerush-rooting-tip.jpg` | crothfels · [iNaturalist](https://www.inaturalist.org/photos/221533248), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Beaked spikerush<br>`beaked-spikerush-spikelet.jpg` | Eric Knight · [iNaturalist](https://www.inaturalist.org/photos/245343692), resized and re-encoded | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
