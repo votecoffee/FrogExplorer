@@ -284,24 +284,34 @@ void fragment() {
   floor_color = mix(floor_color, mix(wet_duff, wrack, 0.32 + 0.41 * litter_band * gathered),
    swamp * (0.43 + 0.40 * gathered) * (1.0 - path));
  }
+ float peat_saturation = 0.0;
+ float bog_relief = 0.0;
  if (bog_cover > 0.002) {
-  float cushion = ground_noise(turn * vec2(6.8, 7.3));
-  float damp = smoothstep(-0.044, 0.098, floor_height + 0.077 * (cushion - 0.5));
-  float live = smoothstep(0.18, 0.81, 0.74 * cushion + 0.26 * broad);
-  float fibres = ground_noise(turn * vec2(12.0, 53.0) + vec2(3.0, 2.7) * cushion);
-  vec3 peat = vec3(0.071, 0.049, 0.030) * (0.63 + 0.38 * cushion + 0.49 * fibres);
-  vec3 olive = mix(vec3(0.223, 0.236, 0.081), vec3(0.354, 0.311, 0.113), live);
-  vec3 rusty = vec3(0.267, 0.156, 0.073) * (0.76 + 0.56 * live);
-  vec3 sphagnum = mix(olive, rusty, smoothstep(0.49, 0.76, ground_noise(turn * 2.47)));
-  // Centimetre-scale heads shade the mat between modeled cushions.
+  float hummock = ground_noise(turn * 2.13 + vec2(1.72, 8.1));
+  float cushion = ground_noise(turn * vec2(7.2, 9.4) + hummock);
+  float basin_wetness = 1.0 - smoothstep(-0.05, 0.17, floor_height + 0.08 * (hummock - 0.5));
+  float mat = smoothstep(-0.061, 0.081, floor_height + 0.085 * (cushion - 0.5)
+   + 0.042 * (hummock - 0.5));
+  float cover = smoothstep(0.26, 0.70, 0.59 * cushion + 0.41 * hummock);
+  float fibres = ground_noise(turn * vec2(17.0, 63.0) + vec2(3.2, 2.1) * cushion);
+  vec3 peat = mix(vec3(0.057, 0.039, 0.026), vec3(0.153, 0.105, 0.058), 0.72 * cushion + 0.28 * fibres);
+  peat *= mix(1.0, 0.63, basin_wetness);
+  vec3 moss_lawn = mix(vec3(0.135, 0.163, 0.052), vec3(0.291, 0.305, 0.103), cover);
+  vec3 hummock_moss = mix(vec3(0.156, 0.105, 0.061), vec3(0.308, 0.196, 0.108), cover);
+  float rust = smoothstep(0.37, 0.76, 0.66 * hummock + 0.34 * cushion) * (1.0 - .53 * basin_wetness);
+  vec3 sphagnum = mix(moss_lawn, hummock_moss, rust);
+  // Centimetre-scale moss heads connect the modeled cushions with the surface between them.
   float detail_weight = 1.0 - smoothstep(0.004, 0.015, length(fwidth(position)));
-  if (detail_weight > 0.0 && damp > 0.004) {
-   vec2 heads = mineral_grains(position * vec2(84.0, 91.0) + vec2(0.87 * cushion, 0.66 * live));
-   float crown = 1.0 - smoothstep(0.12, 0.69, heads.x);
-   float tips = ground_noise(turn * vec2(166.0, 188.0));
-   sphagnum *= 1.0 + detail_weight * (0.12 * crown + 0.17 * (tips - 0.5) - 0.06);
+  if (detail_weight > 0.0 && mat > 0.004) {
+   vec2 heads = mineral_grains(position * vec2(87.0, 102.0) + vec2(0.81 * cushion, 0.52 * hummock));
+   float crown = 1.0 - smoothstep(0.15, 0.73, heads.x);
+   float tips = ground_noise(turn * vec2(170.0, 226.0));
+   sphagnum *= 1.0 + detail_weight * (0.27 * crown + 0.19 * (tips - 0.5) - 0.10);
+   bog_relief = bog_cover * mat * detail_weight * (0.0021 * crown + 0.00046 * tips);
   }
-  floor_color = mix(floor_color, mix(peat, sphagnum, damp), bog_cover);
+  float live = mat * (0.61 + 0.39 * cover);
+  floor_color = mix(floor_color, mix(peat, sphagnum, live), bog_cover);
+  peat_saturation = bog_cover * basin_wetness * (1.0 - 0.61 * live);
  }
  float marl_relief = 0.0;
  float cedar_saturation = 0.0;
@@ -474,7 +484,7 @@ void fragment() {
  // Low relief from the texture rides on the terrain geometry without changing contact.
  float grain = dot(floor_color, vec3(0.28, 0.55, 0.17));
  float relief = (grain + debris * 0.13) * mix(0.037, 0.014, trampled) * (1.0 - 0.25 * creek)
-  * (1.0 - 0.55 * fen_masks.x * fen_masks.y) + creek_relief + trail_relief + marl_relief;
+  * (1.0 - 0.55 * fen_masks.x * fen_masks.y) + creek_relief + trail_relief + marl_relief + bog_relief;
  float near_detail = 1.0 - smoothstep(0.018, 0.13, length(fwidth(position)));
  vec3 rx = cross(sy, NORMAL);
  vec3 ry = cross(NORMAL, sx);
@@ -495,6 +505,7 @@ void fragment() {
  float wet_skin = saturation * exposed * mix(0.55, 1.0, smoothstep(-0.32, -0.08, elevation));
  wet_skin = max(wet_skin, 0.71 * cedar_saturation);
  wet_skin = max(wet_skin, 0.71 * seep_saturation);
+ wet_skin = max(wet_skin, 0.70 * peat_saturation);
  ROUGHNESS = mix(0.97 - trampled * 0.10, 0.43 + 0.14 * detail, wet_skin);
  SPECULAR = mix(0.22, 0.41, wet_skin);
 }

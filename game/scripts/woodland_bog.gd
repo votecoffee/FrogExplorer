@@ -34,7 +34,9 @@ const MOSS_DETAIL_RANGE := 18.0
 const CLUBMOSS_BEDS := [Vector2(14.80,-39.04),Vector2(18.16,-40.55),
  Vector2(13.88,-42.64),Vector2(15.62,-42.77)]
 const PEAT_EDGES := [Vector2(14.84,-40.02),Vector2(15.47,-39.43),
- Vector2(17.12,-39.02),Vector2(15.75,-41.63),Vector2(16.97,-41.52)]
+ Vector2(17.12,-39.02),Vector2(15.75,-41.63),Vector2(16.97,-41.52),
+ Vector2(14.48,-42.77),Vector2(12.71,-43.77),Vector2(17.30,-44.77),
+ Vector2(12.84,-46.77),Vector2(13.31,-47.77)]
 const MARGIN_LOG := [Vector2(16.55,-43.13),Vector2(18.05,-42.86)]
 const BLADDERWORT_FREEBOARD := .003
 const BLADDERWORT_CLEARANCE := .019
@@ -137,7 +139,7 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _clubmoss(habitat,terrain_at,batch_at,reflection_layer,open_bog,
   plants+cranberries+leatherleaf+laurels,mat+sundews)
  _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
- _peat_edges(habitat,terrain_at,trail_cover,reflection_layer)
+ _peat_edges(habitat,terrain_at,trail_cover,batch_at,reflection_layer,sundews)
  _margin_deadfall(habitat,terrain_at,bark,reflection_layer)
  _bladderwort(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,floating_skin)
  _cottongrass(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,
@@ -237,10 +239,18 @@ static func bladderwort_floats(box: AABB, terrain_at: Callable) -> bool:
     return false
  return true
 
-static func _peat_edges(habitat: Node3D, terrain_at: Callable, trail_cover: Callable, layer: int) -> void:
+static func _peat_edges(habitat: Node3D, terrain_at: Callable, trail_cover: Callable, batch_at: Callable,
+ layer: int, sundews: PackedVector2Array) -> void:
  var surface := Forms.start()
+ var fibres := Forms.start()
+ var fringe: Array[Array] = [[],[]]
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 944105
  var groups := 0
- var tones := [Color("#534e36"),Color("#665438"),Color("#4e382a"),Color("#3b2d23")]
+ var lower_pool_groups := 0
+ var has_fibres := false
+ var tones := [Color("#626444"),Color("#696849"),Color("#645439"),Color("#523b2c"),
+  Color("#3c2f23"),Color("#3f3126")]
  for index in PEAT_EDGES.size():
   var center: Vector2 = PEAT_EDGES[index]
   var support: Transform3D = terrain_at.call(center)
@@ -250,42 +260,65 @@ static func _peat_edges(habitat: Node3D, terrain_at: Callable, trail_cover: Call
   var uphill := grade.normalized()
   var along := uphill.orthogonal()
   var previous := PackedVector3Array()
+  var previous_tones := PackedColorArray()
   var prior_offset := 0.0
-  var used := false
-  for column in 14:
-   var t := float(column)/13.0
-   var at := center+along*lerpf(-.34,.34,t)+uphill*.044*sin(t*5.17+index)
+  var segments := 0
+  var width := rng.randf_range(.34,.58)
+  for column in 33:
+   var t := float(column)/32.0
+   var at := center+along*lerpf(-width,width,t)+uphill*.039*sin(t*5.17+index)
    var best := .104
    var chosen := Vector2.INF
    var next_offset := prior_offset
-   for check in range(-4,5):
-    var offset := check*.034
+   for check in range(-5,6):
+    var offset := check*.027
     var point := at+uphill*offset
     var bed: Transform3D = terrain_at.call(point)
-    var score := absf(bed.origin.y-.048)+.34*absf(offset-prior_offset)
-    if score<best and absf(bed.origin.y-.048)<.068 and contains_surface(point) and float(trail_cover.call(point))<.11:
+    var score := absf(bed.origin.y-.027)+.32*absf(offset-prior_offset)
+    if score<best and absf(bed.origin.y-.027)<.043 and contains_surface(point) and float(trail_cover.call(point))<.11:
      chosen = point
      best = score
      next_offset = offset
    if not chosen.is_finite():
     previous.clear()
     continue
-   var row := PackedVector3Array()
    prior_offset = next_offset
-   var taper := pow(maxf(0.0,sin(PI*t)),.66)
-   for band: float in [.12,.022,-.049,-.13]:
-    var foot: Transform3D = terrain_at.call(chosen+uphill*band)
-    var lip := 1.0-smoothstep(.020,.099,absf(band))
-    row.append(foot.origin+Vector3.UP*(-.012+.035*taper*lip+.002*sin(t*26.3+index)*lip))
-   if not previous.is_empty() and previous[1].distance_to(row[1])<.24:
+   var taper := pow(maxf(0.0,sin(PI*t)),.79)
+   var row := _peat_section(chosen,uphill,taper,t*TAU+index,terrain_at)
+   var row_tones := PackedColorArray()
+   for band in tones.size():
+    var variation := .075*sin(t*25.3+index+band*.29)+.051*sin(t*58.1+index*.81-band*.27)
+    row_tones.append(tones[band].lightened(variation))
+   if not previous.is_empty() and previous[2].distance_to(row[2])<.16:
     for band in range(1,row.size()):
-     var tint: Color = tones[band]
-     tint = tint.lightened(.11*sin(column*2.17+index+band))
-     Forms.triangle(surface,previous[band-1],row[band-1],previous[band],tint)
-     Forms.triangle(surface,previous[band],row[band-1],row[band],tint)
-    used = true
+     surface.set_color(previous_tones[band-1])
+     surface.add_vertex(previous[band-1])
+     surface.set_color(row_tones[band-1])
+     surface.add_vertex(row[band-1])
+     surface.set_color(previous_tones[band])
+     surface.add_vertex(previous[band])
+     surface.add_vertex(previous[band])
+     surface.set_color(row_tones[band-1])
+     surface.add_vertex(row[band-1])
+     surface.set_color(row_tones[band])
+     surface.add_vertex(row[band])
+    segments += 1
+    var lip := row[2].lerp(previous[2],.46)
+    var face := row[3].lerp(previous[3],.46)
+    if taper>.43 and lip.y>.015 and column%2==1:
+     _peat_fibres(fibres,lip,face,uphill,along,rng)
+     has_fibres = true
+     if column%6==1 and not _within(Vector2(lip.x,lip.z),sundews,.105):
+      var variant := 1 if (column+index)%4==0 else 0
+      var root := row[1].lerp(row[2],rng.randf_range(.34,.69))
+      var scale := Vector3(.34,.77,.30)*rng.randf_range(.68,1.24)
+      var twist := Basis(Vector3.UP,rng.randf_range(0.0,TAU))
+      fringe[variant].append(Transform3D(twist.scaled_local(scale),root-Vector3.UP*.003))
    previous = row
-  groups += int(used)
+   previous_tones = row_tones
+  if segments>0:
+   groups += 1
+   lower_pool_groups += int(center.y<-42.5)
  if groups==0:
   return
  var bank := MeshInstance3D.new()
@@ -296,7 +329,58 @@ static func _peat_edges(habitat: Node3D, terrain_at: Callable, trail_cover: Call
  bank.material_override = skin
  bank.layers |= layer
  bank.set_meta("shore_patches",groups)
+ bank.set_meta("lower_pool_patches",lower_pool_groups)
  habitat.add_child(bank)
+ if has_fibres:
+  var threads := MeshInstance3D.new()
+  threads.name = "ExposedPeatFibres"
+  threads.mesh = Forms.finish(fibres)
+  threads.material_override = skin
+  threads.layers |= layer
+  threads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  threads.visibility_range_end = 10.0
+  threads.visibility_range_end_margin = 1.5
+  habitat.add_child(threads)
+ var moss_skin := _moss_material()
+ for variant in fringe.size():
+  var label := StringName("PeatFringe_%d"%variant)
+  var tips: MultiMeshInstance3D = batch_at.call(habitat,label,Moss.cushion(variant*2,moss_skin),fringe[variant])
+  if tips:
+   tips.layers |= layer
+   tips.visibility_range_end = MOSS_DETAIL_RANGE
+   tips.visibility_range_end_margin = 2.0
+
+static func _peat_section(at: Vector2, uphill: Vector2, taper: float, phase: float,
+ terrain_at: Callable) -> PackedVector3Array:
+ var form := .5+.32*sin(3.7*phase)+.18*cos(7.2*phase+.38)
+ var cut := lerpf(.024,.067,form)*taper
+ var bed: Transform3D = terrain_at.call(at)
+ var row := PackedVector3Array()
+ for point: Vector2 in [at+uphill*.155,at+uphill*.082,at-uphill*cut,
+  at-uphill*cut*.63,at+uphill*.011,at-uphill*.139]:
+  var ground: Transform3D = terrain_at.call(point)
+  row.append(ground.origin-Vector3.UP*.009)
+ var crown := lerpf(bed.origin.y,row[1].y+.009,.26)+.040*taper
+ row[1].y += .027*taper
+ row[2].y = lerpf(row[2].y,crown,taper)
+ row[3].y = lerpf(row[3].y,crown-(.026+.016*form),taper)
+ row[4].y = lerpf(row[4].y,crown-(.064+.011*form),taper)
+ return row
+
+static func _peat_fibres(surface: SurfaceTool, lip: Vector3, face: Vector3, uphill: Vector2, along: Vector2,
+ rng: RandomNumberGenerator) -> void:
+ var inward := Vector3(uphill.x,0,uphill.y)
+ var sideways := Vector3(along.x,0,along.y)
+ for fibre in rng.randi_range(3,6):
+  var root := lip.lerp(face,rng.randf_range(.07,.48))+sideways*rng.randf_range(-.025,.025)
+  var span := rng.randf_range(.020,.061)
+  var bend := sideways*rng.randf_range(-.024,.024)
+  var twist := inward*rng.randf_range(.004,.017)
+  var end := root+Vector3.DOWN*span+bend-twist*.63
+  var knee := root.lerp(end,.52)-twist
+  var color := Color("#694c35").lerp(Color("#ae8c60"),rng.randf_range(.12,.79))
+  var width := rng.randf_range(.00055,.00107)
+  Forms.tube(surface,[root,knee,end],[width,width*.63,width*.21],color,4,1.0,.12)
 
 static func _margin_deadfall(habitat: Node3D, terrain_at: Callable, bark: Material, layer: int) -> void:
  var root: Transform3D = terrain_at.call(MARGIN_LOG[0])

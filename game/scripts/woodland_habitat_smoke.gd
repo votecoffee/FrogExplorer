@@ -4026,9 +4026,21 @@ func _wetland_scenery(map: WoodlandWorld) -> void:
  var bog := expansion.get_node(^"WoodlandWetlands/SphagnumBog")
  var peat := bog.get_node_or_null(^"FibrousPeatBanks") as MeshInstance3D
  var log := bog.get_node_or_null(^"BogMarginDeadfall") as MeshInstance3D
- _check(peat!=null and int(peat.get_meta("shore_patches",0))>=3 and peat.get_child_count()==0
+ _check(peat!=null and int(peat.get_meta("shore_patches",0))>=8 and peat.get_child_count()==0
   and log!=null and log.has_node(^"DeadfallMoss") and log.get_child_count()>=2,
   "Sphagnum Bog has low exposed peat banks and a moss-covered log on the wooded margin")
+ var fibres := bog.get_node_or_null(^"ExposedPeatFibres") as MeshInstance3D
+ var fringe := 0
+ for variant in 2:
+  var live := bog.get_node_or_null(NodePath("PeatFringe_%d"%variant)) as MultiMeshInstance3D
+  if live:
+   fringe += live.multimesh.instance_count
+ var lip_fit := peat!=null and int(peat.get_meta("lower_pool_patches",0))>=3
+ if lip_fit:
+  var banks := peat.mesh.get_aabb()
+  lip_fit = banks.position.y<-.01 and banks.end.y>.04 and banks.end.y<.19
+ _check(lip_fit and fibres!=null and fibres.mesh.get_aabb().size.y>.036 and fibres.get_child_count()==0 and fringe>=20,
+  "Low peat lips cross the waterline in both bog basins with exposed fibres and living moss fringes")
 
 func _swamp_snags(map: WoodlandWorld) -> void:
  const Logs = WoodlandWorld.WoodlandExpansion.Deadwood
