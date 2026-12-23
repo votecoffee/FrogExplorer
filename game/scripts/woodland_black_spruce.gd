@@ -50,6 +50,47 @@ static func prototype(form: int, bark: Material, foliage: Material) -> ArrayMesh
  tree.surface_set_material(1,foliage)
  return tree
 
+static func seedling(branched: bool) -> ArrayMesh:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 85181+int(branched)*5729
+ var surface := Forms.start()
+ var height := .208 if branched else .068
+ var foot := Vector3.DOWN*.005
+ var mids := PackedVector3Array([foot,Vector3(.002,height*.34,-.001),
+  Vector3(.005,height*.70,-.004),Vector3(.009,height,-.005)])
+ var stem_width := .0027 if branched else .00138
+ Forms.tube(surface,mids,[stem_width,stem_width*.77,stem_width*.52,stem_width*.28],TWIG,6)
+ if branched:
+  for tier in 3:
+   var foot_up := mids[tier].lerp(mids[tier+1],.78)
+   for arm in (3 if tier==0 else 2):
+    var angle := tier*2.31+arm*2.25+rng.randf_range(-.21,.20)
+    var ray := Vector3(cos(angle),0,sin(angle))
+    var reach := lerpf(.069,.035,tier*.5)*rng.randf_range(.88,1.14)
+    var tip := foot_up+ray*reach+Vector3.UP*(.013+.006*tier)
+    _sprig(surface,surface,foot_up,tip,NEEDLE.lightened(.24),rng)
+    if tier<2:
+     var fork := foot_up.lerp(tip,.44)
+     var lateral := ray.rotated(Vector3.UP,.79 if arm%2==0 else -.76)
+     var growing := fork+lateral*reach*.47+Vector3.UP*.011
+     Shoots.crown_twig(surface,surface,fork,growing,SPECIES,NEEDLE.lightened(.32),rng)
+ else:
+  # Five flat cotyledons sit below the first spiral of true needles.
+  for index in 5:
+   var head := mids[1]
+   var angle := index*TAU/5+.41
+   var ray := Vector3(cos(angle),0,sin(angle))
+   var tip := head+ray*rng.randf_range(.012,.018)+Vector3.UP*.005
+   Forms.leaflet(surface,head,tip,ray.cross(Vector3.UP),.0010,.00042,Color("#7e9d5c"))
+ Shoots.spruce_needles(surface,surface,mids[1],mids[2],mids[3],NEEDLE.lightened(.28),TWIG,rng,true)
+ var skin := StandardMaterial3D.new()
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.roughness = .86
+ surface.set_material(skin)
+ return Forms.finish(surface)
+
 static func _shape(form: int) -> ArrayMesh:
  var rng := RandomNumberGenerator.new()
  rng.seed = 199825+39541*form

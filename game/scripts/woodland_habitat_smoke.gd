@@ -4073,7 +4073,7 @@ func _wetland_scenery(map: WoodlandWorld) -> void:
  var peat := bog.get_node_or_null(^"FibrousPeatBanks") as MeshInstance3D
  var log := bog.get_node_or_null(^"BogMarginDeadfall") as MeshInstance3D
  _check(peat!=null and int(peat.get_meta("shore_patches",0))>=8 and peat.get_child_count()==0
-  and log!=null and log.has_node(^"DeadfallMoss") and log.get_child_count()>=2,
+  and log!=null and bog.has_node(^"DeadfallFernMoss_00") and log.get_child_count()>=2,
   "Sphagnum Bog has low exposed peat banks and a moss-covered log on the wooded margin")
  var fibres := bog.get_node_or_null(^"ExposedPeatFibres") as MeshInstance3D
  var fringe := 0
@@ -4087,6 +4087,44 @@ func _wetland_scenery(map: WoodlandWorld) -> void:
   lip_fit = banks.position.y<-.01 and banks.end.y>.04 and banks.end.y<.19
  _check(lip_fit and fibres!=null and fibres.mesh.get_aabb().size.y>.036 and fibres.get_child_count()==0 and fringe>=20,
   "Low peat lips cross the waterline in both bog basins with exposed fibres and living moss fringes")
+
+func _bog_nurse_log(map: WoodlandWorld) -> void:
+ const NurseLog = WoodlandWorld.WoodlandWetlands.Bog.Deadfall
+ var bog := map.get_node(^"WoodlandExpansion/WoodlandWetlands/SphagnumBog")
+ var log := bog.get_node_or_null(^"BogMarginDeadfall") as MeshInstance3D
+ if not log:
+  _check(false,"Bog nurse log carries moss and young black spruce")
+  return
+ var counts := {}
+ var rooted := true
+ for species: String in ["Black spruce","Delicate fern moss"]:
+  var count := 0
+  var notes: Array = map.field_guide.fixed_by_species.get(species,[])
+  for note: Dictionary in notes:
+   var base: Vector3 = note.base
+   var point := Vector2(base.x,base.z)
+   var axis := Geometry2D.get_closest_point_to_segment(point,NurseLog.START,NurseLog.END)
+   if point.distance_to(axis)>.20 or float(note.height)>.30:
+    continue
+   var at := map.to_global(base)
+   var ray := PhysicsRayQueryParameters3D.create(at+Vector3.UP*.11,at-Vector3.UP*.055,1)
+   var hit := map.get_world_3d().direct_space_state.intersect_ray(ray)
+   rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+   rooted = rooted and not hit.is_empty() and hit.collider.get_parent()==log
+   rooted = rooted and species in map.field_guide.nearby(base,map.global_position,.032)
+   count += 1
+  counts[species] = count
+ var young := bog.get_node_or_null(^"NurseLogBlackSpruce_00") as MultiMeshInstance3D
+ var branched := bog.get_node_or_null(^"NurseLogBlackSpruce_01") as MultiMeshInstance3D
+ var bark := log.get_node_or_null(^"PeelingBark") as MeshInstance3D
+ var roots := log.get_node_or_null(^"NurseSpruceRoots") as MeshInstance3D
+ var litter := bog.get_node_or_null(^"NurseLogBarkLitter") as MeshInstance3D
+ var stages := young!=null and branched!=null and young.multimesh.mesh.get_aabb().end.y<.095
+ stages = stages and branched.multimesh.mesh.get_aabb().end.y>.18
+ _check(rooted and counts["Black spruce"]==NurseLog.NURSERY.size() and counts["Delicate fern moss"]>=23,
+  "Bog seedlings and fern moss root on the same physical nurse-log surface and appear in the Field Guide")
+ _check(stages and bark!=null and roots!=null and litter!=null and litter.get_child_count()==0,
+  "Bog nurse log has peeling bark, settled bark litter, exposed fine roots and two spruce seedling forms")
 
 func _swamp_snags(map: WoodlandWorld) -> void:
  const Logs = WoodlandWorld.WoodlandExpansion.Deadwood
@@ -4180,7 +4218,10 @@ func _swamp_fern_moss(map: WoodlandWorld) -> void:
   populations[label] = count
  var bank_count: int = populations.FernMossRootMounds
  var log_count: int = populations.FernMossOnDeadwood
- var sightings: Array = map.field_guide.fixed_by_species.get("Delicate fern moss",[])
+ var sightings: Array = map.field_guide.fixed_by_species.get("Delicate fern moss",[]).filter(
+  func(note: Dictionary) -> bool:
+   var base: Vector3 = note.base
+   return map.wildlife_habitats.region_at(Vector2(base.x,base.z))==&"maple_swamp")
  var on_support := true
  for index in sightings.size():
   var base: Vector3 = sightings[index].base
@@ -5500,7 +5541,8 @@ func _bog_black_spruces(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var margin := expansion.get_node(^"WoodlandWetlands/SphagnumBog/BlackSpruceMargin")
  var stems := margin.find_children("BlackSpruceTrunk_*","StaticBody3D",false,false)
- var records: Array = map.field_guide.fixed_by_species.get("Black spruce",[])
+ var records: Array = map.field_guide.fixed_by_species.get("Black spruce",[]).filter(
+  func(note: Dictionary) -> bool: return note.height>1.0)
  var rooted := margin.has_node(^"ShallowRoots") and stems.size()==records.size() and stems.size()==6
  for stem: StaticBody3D in stems:
   var foot := stem.position
@@ -6405,6 +6447,7 @@ func _run() -> void:
  _fen_starry_moss(game.woodland)
  _wetland_hillside(game.woodland)
  _wetland_scenery(game.woodland)
+ _bog_nurse_log(game.woodland)
  _swamp_snags(game.woodland)
  _swamp_fungi(game.woodland)
  _swamp_fern_moss(game.woodland)

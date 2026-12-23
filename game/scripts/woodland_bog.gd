@@ -10,6 +10,7 @@ const BlackSpruce = preload("res://scripts/woodland_black_spruce.gd")
 const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
 const Moss = preload("res://scripts/woodland_sphagnum.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
+const Deadfall = preload("res://scripts/woodland_bog_deadfall.gd")
 const Bladderwort = preload("res://scripts/woodland_bladderwort.gd")
 const Cottongrass = preload("res://scripts/woodland_cottongrass.gd")
 
@@ -42,7 +43,6 @@ const PEAT_EDGES := [Vector2(14.84,-40.02),Vector2(15.47,-39.43),
  Vector2(17.12,-39.02),Vector2(15.75,-41.63),Vector2(16.97,-41.52),
  Vector2(14.48,-42.77),Vector2(12.71,-43.77),Vector2(17.30,-44.77),
  Vector2(12.84,-46.77),Vector2(13.31,-47.77)]
-const MARGIN_LOG := [Vector2(16.55,-43.13),Vector2(18.05,-42.86)]
 const BLADDERWORT_FREEBOARD := .003
 const BLADDERWORT_CLEARANCE := .019
 const BLADDERWORT_COVES := [
@@ -146,7 +146,7 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
  _black_spruces(habitat,terrain_at,batch_at,reflection_layer,open_bog,trail_cover,bark,canopy_skin)
  _peat_edges(habitat,terrain_at,trail_cover,batch_at,reflection_layer,sundews)
- _margin_deadfall(habitat,terrain_at,bark,reflection_layer)
+ Deadfall.add_to(habitat,terrain_at,batch_at,bark,reflection_layer)
  _bladderwort(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,floating_skin)
  _cottongrass(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,
   plants+leatherleaf+laurels,sundews)
@@ -387,25 +387,6 @@ static func _peat_fibres(surface: SurfaceTool, lip: Vector3, face: Vector3, uphi
   var color := Color("#694c35").lerp(Color("#ae8c60"),rng.randf_range(.12,.79))
   var width := rng.randf_range(.00055,.00107)
   Forms.tube(surface,[root,knee,end],[width,width*.63,width*.21],color,4,1.0,.12)
-
-static func _margin_deadfall(habitat: Node3D, terrain_at: Callable, bark: Material, layer: int) -> void:
- var root: Transform3D = terrain_at.call(MARGIN_LOG[0])
- var tip: Transform3D = terrain_at.call(MARGIN_LOG[1])
- var base := root.origin+Vector3.UP*.102
- var end := tip.origin+Vector3.UP*.036
- var profile := Vector4(base.distance_to(end),.139,.079,.89)
- const SEED := 50719
- var log := Deadwood.add_piece(habitat,"BogMarginDeadfall",base,end,profile,SEED,.51,bark,layer)
- log.create_convex_collision()
- var up := log.basis.inverse()*Vector3.UP
- var moss := MeshInstance3D.new()
- moss.name = "DeadfallMoss"
- moss.mesh = Deadwood.moss_cushions(profile,SEED,atan2(up.x,up.z))
- var moss_skin := ShaderMaterial.new()
- moss_skin.shader = preload("res://shaders/woodland_moss.gdshader")
- moss.material_override = moss_skin
- moss.layers |= layer
- log.add_child(moss)
 
 static func _tamaracks(habitat: Node3D, terrain_at: Callable, batch_at: Callable,
                        reflection_layer: int, open_bog: Callable) -> void:
