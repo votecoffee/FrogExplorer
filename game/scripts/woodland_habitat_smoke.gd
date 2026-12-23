@@ -5494,6 +5494,51 @@ func _bog_tamaracks(map: WoodlandWorld) -> void:
   crowns = crowns and bark!=null and bark.shader==Tamarack.BARK
  _check(crowns,"Tamaracks have narrow crowns with modeled needles, thin bark scales and mature-tree cones")
 
+func _bog_black_spruces(map: WoodlandWorld) -> void:
+ const Bog = WoodlandWorld.WoodlandWetlands.Bog
+ const Spruce = Bog.BlackSpruce
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var margin := expansion.get_node(^"WoodlandWetlands/SphagnumBog/BlackSpruceMargin")
+ var stems := margin.find_children("BlackSpruceTrunk_*","StaticBody3D",false,false)
+ var records: Array = map.field_guide.fixed_by_species.get("Black spruce",[])
+ var rooted := margin.has_node(^"ShallowRoots") and stems.size()==records.size() and stems.size()==6
+ for stem: StaticBody3D in stems:
+  var foot := stem.position
+  var point := Vector2(foot.x,foot.z)
+  var center := stem.global_position
+  var bed: Transform3D = expansion.terrain_pose(point)
+  rooted = rooted and map.wildlife_habitats.region_at(point)==&"sphagnum_bog"
+  rooted = rooted and not is_finite(map.water_level_at(center.x,center.z)) and Bog.basin_radius(point)>.73
+  rooted = rooted and absf(foot.y-bed.origin.y)<.018 and Trails.cover(point)<=.065
+  rooted = rooted and stem.get_child(0) is CollisionShape3D
+ _check(rooted,"Black spruce roots on six dry peat shoulders clear of paths and open bog water")
+
+ var crowns := true
+ for form in Spruce.HEIGHTS.size():
+  var stand := margin.get_node_or_null(NodePath("BlackSpruce_%02d"%form)) as MultiMeshInstance3D
+  if not stand:
+   crowns = false
+   continue
+  var tree := stand.multimesh.mesh
+  var bark := tree.surface_get_material(0) as ShaderMaterial
+  var cards := tree.surface_get_material(1) as ShaderMaterial
+  var bounds := tree.get_aabb()
+  var crown := stand.get_child(0) as MeshInstance3D
+  crowns = crowns and stand.multimesh.instance_count==stand.get_child_count() and crown!=null
+  crowns = crowns and tree.get_surface_count()==3 and bounds.size.x<Spruce.HEIGHTS[form]*.66
+  crowns = crowns and absf(bounds.end.y-Spruce.HEIGHTS[form])<.24
+  crowns = crowns and bark!=null and bark.shader==Spruce.Trees.BARK_SHADER
+  crowns = crowns and cards!=null and bool(cards.get_shader_parameter("fade_close_atlas"))
+  if crown:
+   var needle_surface := crown.mesh.get_surface_count()-1
+   var leaves: PackedVector3Array = crown.mesh.surface_get_arrays(needle_surface)[Mesh.ARRAY_VERTEX]
+   crowns = crowns and leaves.size()>2000
+  if tree.get_surface_count()==3:
+   var cones: PackedVector3Array = tree.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
+   for tip in cones:
+    crowns = crowns and tip.y>Spruce.HEIGHTS[form]*.52
+ _check(crowns,"Black spruce has tapered spires, photo bark, individually modeled needles near the camera, and upper-crown cones")
+
 func _bog_shrubs(map: WoodlandWorld) -> void:
  const Bog = WoodlandWorld.WoodlandWetlands.Bog
  const Shrubs = Bog.Shrubs
@@ -6378,6 +6423,7 @@ func _run() -> void:
  _bog_shrubs(game.woodland)
  _bog_clubmoss(game.woodland)
  _bog_tamaracks(game.woodland)
+ _bog_black_spruces(game.woodland)
  _four_toed_salamanders(game.woodland)
  _ebony_jewelwings(game.woodland)
  _marsh_blackbirds(game.woodland)

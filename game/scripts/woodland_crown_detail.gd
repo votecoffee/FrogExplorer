@@ -27,10 +27,14 @@ static func finish_cards(cards: SurfaceTool, tree: ArrayMesh = null) -> ArrayMes
   mesh.set_meta(CROWN, cards.get_meta(CROWN))
  return mesh
 
-static func attach_modeled_foliage(tree: ArrayMesh, leaves: SurfaceTool) -> void:
+static func attach_modeled_foliage(tree: ArrayMesh, leaves: SurfaceTool, twigs: SurfaceTool = null) -> void:
  var recipe := CrownRecipe.new()
+ var model: ArrayMesh
+ if twigs:
+  twigs.set_material(_crown_twigs())
+  model = Forms.finish(twigs)
  leaves.set_material(_crown_blades())
- recipe.mesh = Forms.finish(leaves)
+ recipe.mesh = Forms.finish(leaves,model)
  tree.set_meta(CROWN,recipe)
 
 static func add_instance(parent: Node3D, source: Mesh, pose: Transform3D, layers: int) -> MeshInstance3D:
@@ -59,13 +63,16 @@ static func _make_mesh(boughs: Array[Dictionary]) -> ArrayMesh:
  for bough in boughs:
   rng.seed = bough.seed
   _model_bough(wood, leaves, bough, rng)
+ wood.set_material(_crown_twigs())
+ leaves.set_material(_crown_blades())
+ return Forms.finish(leaves, Forms.finish(wood))
+
+static func _crown_twigs() -> StandardMaterial3D:
  if _twig_skin == null:
   _twig_skin = StandardMaterial3D.new()
   _twig_skin.vertex_color_use_as_albedo = true
   _twig_skin.roughness = .90
- wood.set_material(_twig_skin)
- leaves.set_material(_crown_blades())
- return Forms.finish(leaves, Forms.finish(wood))
+ return _twig_skin
 
 static func _crown_blades() -> ShaderMaterial:
  if _blade_skin == null:

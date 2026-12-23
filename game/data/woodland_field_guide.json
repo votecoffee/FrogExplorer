@@ -6377,6 +6377,90 @@
         }
       ]
     },
+    "Black spruce": {
+      "scientific_name": "Picea mariana",
+      "content": [
+        {
+          "type": "photo",
+          "file": "black-spruce-crown.jpg",
+          "credit": "Louis Imbeau",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/42381063",
+          "text": "Black spruce rises in narrow spires above the low vegetation of a peatland.",
+          "detail": "crown"
+        },
+        {
+          "type": "photo",
+          "file": "black-spruce-bark.jpg",
+          "credit": "Famartin",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:2025-06-12_11_30_15_Black_Spruce_bark_within_the_Fritz_Run_Bog_in_Coolbaugh_Township,_Monroe_County,_Pennsylvania.jpg",
+          "text": "Thin gray-brown scales break away from the trunk in irregular flakes.",
+          "detail": "bark"
+        },
+        {
+          "type": "photo",
+          "file": "black-spruce-foliage.jpg",
+          "credit": "Douglas Goldman",
+          "license": "CC BY-SA 4.0",
+          "url": "https://www.inaturalist.org/photos/172573169",
+          "text": "Short blue-green needles radiate singly around the branching shoots.",
+          "detail": "foliage"
+        },
+        {
+          "type": "photo",
+          "file": "black-spruce-needles.jpg",
+          "credit": "Syd Cannings",
+          "license": "CC BY 4.0",
+          "url": "https://www.inaturalist.org/photos/511104349",
+          "text": "The close-up shows pale lines along the four-sided needles and fine hairs on the reddish twig.",
+          "detail": "needle and twig"
+        },
+        {
+          "type": "photo",
+          "file": "black-spruce-cones.jpg",
+          "credit": "Lisa Hupp / USFWS",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Black_spruce_cones_(Picea_mariana)._-_52827863106.jpg",
+          "text": "Small, egg-shaped seed cones can stay clustered on the branches for several years.",
+          "detail": "fruit"
+        },
+        {
+          "type": "photo",
+          "file": "black-spruce-seed.jpg",
+          "credit": "Steve Hurst / USDA NRCS PLANTS Database",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Picea_mariana_seeds.jpg",
+          "text": "Each small seed has a thin wing that helps it travel on the wind.",
+          "detail": "seed"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "Look for scattered black spruce on raised peat beside tamarack along the wooded margin of the Sphagnum Bog. In New York this native evergreen grows in cool wetlands, including the early bog forest at Zurich Bog in Wayne County."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The narrow crown has short branches that dip before turning up near their tips. The stiff, blue-green needles attach singly to short woody pegs. Look for thin, scaly bark and small, round-tipped cones that often cluster near the top."
+        },
+        {
+          "type": "link",
+          "title": "Cornell University · Zurich Bog plant communities",
+          "url": "https://bhort.bh.cornell.edu/bogtrip/zurich.htm"
+        },
+        {
+          "type": "link",
+          "title": "US Forest Service · Black spruce ecology",
+          "url": "https://research.fs.usda.gov/feis/species-reviews/picmar"
+        },
+        {
+          "type": "link",
+          "title": "Oregon State University · Bark, needles and cones",
+          "url": "https://landscapeplants.oregonstate.edu/plants/picea-mariana"
+        }
+      ]
+    },
     "Red spruce": {
       "scientific_name": "Picea rubens",
       "content": [

@@ -197,7 +197,7 @@ func _ready() -> void:
  var bladderwort := _floating_skin()
  bladderwort.set_shader_parameter("wind_strength",.018)
  bladderwort.set_shader_parameter("leaf_gloss",.28)
- Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog,deadwood_bark,trail_cover,bladderwort)
+ Bog.plant(self,terrain_at,batch_at,REFLECTION_SOURCES,open_bog,deadwood_bark,trail_cover,bladderwort,canopy_material)
 
 func _water() -> void:
  var extent := AREA.size*.5

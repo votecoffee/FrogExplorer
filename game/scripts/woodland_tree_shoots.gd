@@ -11,6 +11,7 @@ const HEMLOCK_PROFILE := [Vector2(0,.22),Vector2(.125,.28),Vector2(.24,.90),
  Vector2(.62,1.0),Vector2(.88,.81),Vector2(.971,.46),Vector2(1,.13)]
 const FIR := &"BalsamFir"
 const SPRUCE := &"RedSpruce"
+const BLACK_SPRUCE := &"BlackSpruce"
 const CEDAR := &"NorthernWhiteCedar"
 const CEDAR_SCALE_UV := 12.0
 const BEECH := &"AmericanBeech"
@@ -97,7 +98,7 @@ static func append(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, headin
  Forms.tube(wood,[root,elbow,tip],radii,twig,5,1.0,.025)
  match species:
   FIR: _fir_needles(wood,leaves,root,elbow,tip,tone,rng)
-  SPRUCE: _spruce_needles(wood,leaves,root,elbow,tip,tone,twig,rng)
+  SPRUCE: spruce_needles(wood,leaves,root,elbow,tip,tone,twig,rng)
   _: _broad_leaves(wood,leaves,root,elbow,tip,direction,across,tone,twig,species,rng)
  if species==TULIP:
   _tulip_bud(wood,tip,(tip-elbow).normalized(),across)
@@ -234,10 +235,12 @@ static func crown_twig(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, ti
  species: StringName, tone: Color, rng: RandomNumberGenerator) -> void:
  var forward := root.direction_to(tip)
  var across := forward.cross(Vector3.UP if absf(forward.y)<.92 else Vector3.RIGHT).normalized()
- var elbow := root.lerp(tip,.52) + Vector3.UP*.018
- var twig := Color("#776447").lerp(tone,.19)
- Forms.tube(wood,[root,elbow,tip],[.0048,.0029,.0010],twig,4,1.0,.036)
- if species in [PINE,HEMLOCK,FIR,SPRUCE,CEDAR]:
+ var black_spruce := species==BLACK_SPRUCE
+ var elbow := root.lerp(tip,.52)+Vector3.UP*(.007 if black_spruce else .018)
+ var twig := Color("#84634f") if black_spruce else Color("#776447").lerp(tone,.19)
+ var radii := [.0018,.00112,.00042] if black_spruce else [.0048,.0029,.0010]
+ Forms.tube(wood,[root,elbow,tip],radii,twig,4,1.0,.036)
+ if species in [PINE,HEMLOCK,FIR,SPRUCE,BLACK_SPRUCE,CEDAR]:
   _crown_needles(leaves,root,elbow,tip,forward,across,species,tone,rng)
  else:
   _broad_leaves(wood,leaves,root,elbow,tip,forward,across,tone,twig,species,rng,true)
@@ -274,10 +277,12 @@ static func _crown_needles(leaves: SurfaceTool, root: Vector3, elbow: Vector3, t
  forward: Vector3, across: Vector3, species: StringName, tone: Color, rng: RandomNumberGenerator) -> void:
  var pine := species==PINE
  var cedar := species==CEDAR
- var spruce := species==SPRUCE
- var size := .098 if pine else .0072 if cedar else .021 if species==FIR else .015
- var width := .00105 if pine else .00195 if cedar else .00132
- var count := 7 if pine else clampi(roundi(root.distance_to(tip)/(.0058 if cedar else .008)),12,35)
+ var black_spruce := species==BLACK_SPRUCE
+ var spruce := species in [SPRUCE,BLACK_SPRUCE]
+ var size := .098 if pine else .0072 if cedar else .021 if species==FIR else (.0118 if black_spruce else .015)
+ var width := .00105 if pine or black_spruce else .00195 if cedar else .00132
+ var interval := .0058 if cedar else (.0033 if black_spruce else .008)
+ var count := 7 if pine else clampi(roundi(root.distance_to(tip)/interval),12,52 if black_spruce else 35)
  var leaf_code := PINE_NEEDLE_UV if pine else CEDAR_SCALE_UV if cedar else HEMLOCK_NEEDLE_UV if species==HEMLOCK else 0.0
  var phase := rng.randf_range(0.0,TAU)
  leaves.set_uv(Vector2(1,leaf_code))
@@ -298,6 +303,10 @@ static func _crown_needles(leaves: SurfaceTool, root: Vector3, elbow: Vector3, t
    var end := joint+aim*length-Vector3.UP*length*.073
    var ridge := shoulder+wing.cross(aim).normalized()*width*.46
    var tint := tone.lightened(rng.randf_range(.11,.36))
+   if black_spruce:
+    Forms.leaf_triangle(leaves,joint,shoulder+wing,end,Vector2(.5,0),Vector2(1,.33),Vector2(.5,1),tint)
+    Forms.leaf_triangle(leaves,joint,end,shoulder-wing,Vector2(.5,0),Vector2(.5,1),Vector2(0,.33),tint.darkened(.07))
+    continue
    for edge: float in [-1.0,1.0]:
     var rim := Vector2(.5+edge*.5,.33)
     Forms.leaf_triangle(leaves,joint,shoulder+wing*edge,ridge,Vector2(.5,0),rim,Vector2(.5,.33),tint)
@@ -687,25 +696,29 @@ static func _hemlock_blade(leaves: SurfaceTool, base: Vector3, aim: Vector3, len
   left = next_left
   right = next_right
 
-static func _spruce_needles(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, elbow: Vector3,
-                           tip: Vector3, tone: Color, twig: Color, rng: RandomNumberGenerator) -> void:
+static func spruce_needles(wood: SurfaceTool, leaves: SurfaceTool, root: Vector3, elbow: Vector3,
+ tip: Vector3, tone: Color, twig: Color, rng: RandomNumberGenerator, black_spruce := false) -> void:
  var forward := root.direction_to(tip)
- var across := forward.cross(Vector3.UP).normalized()
- for index in 53:
-  var t := lerpf(.085,.970,index/52.0)
+ var across := forward.cross(Vector3.UP if not black_spruce or absf(forward.y)<.93 else Vector3.RIGHT).normalized()
+ var count := clampi(roundi(root.distance_to(tip)/.0055),11,30) if black_spruce else 53
+ for index in count:
+  var t := lerpf(.085,.970,float(index)/(count-1))
   var outward := across.rotated(forward,index*2.399963)
   var center := _shoot_position(root,elbow,tip,t)
   var foot := center+outward*lerpf(.0025,.0008,t)
   var base := foot+outward*.0017+forward*.0008
-  Forms.tube(wood,[foot,base],[.00072,.00054],twig.lightened(.11),4,1.0,0.0)
+  Forms.tube(wood,[foot,base],[.00072,.00054],twig.lightened(.11),3 if black_spruce else 4,1.0,0.0)
   var direction := (outward*.71+forward*.92+Vector3.UP*.20).normalized()
-  var length := rng.randf_range(.0118,.0163)
+  var length := rng.randf_range(.0068,.0121) if black_spruce else rng.randf_range(.0118,.0163)
   var side := direction.cross(forward).normalized()
   var spine := side.cross(direction)
   var shoulder := base+direction*length*.32
   var points := PackedVector3Array([spine*.00078,side*.00070,-spine*.00072,-side*.00070])
-  var apex := base+direction*length+Vector3.UP*.0021
-  var green := tone.lerp(Color("#597640"),rng.randf_range(.27,.59))
+  if black_spruce:
+   for corner in points.size():
+    points[corner] *= .73
+  var apex := base+direction*length+Vector3.UP*(.00086 if black_spruce else .0021)
+  var green := tone.lerp(Color("#668c79") if black_spruce else Color("#597640"),rng.randf_range(.27,.59))
   leaves.set_uv(Vector2(1,0))
   leaves.set_smooth_group(-1)
   for face in 4:
@@ -714,6 +727,12 @@ static func _spruce_needles(wood: SurfaceTool, leaves: SurfaceTool, root: Vector
    var uv0 := face*.25
    var uv1 := (face+1)*.25
    var color := green.lightened(.12 if face<2 else .02)
+   if black_spruce:
+    Forms.leaf_triangle(leaves,base+edge*.79,apex+edge*.13,apex+next*.13,
+     Vector2(uv0,0),Vector2(uv0,1),Vector2(uv1,1),color)
+    Forms.leaf_triangle(leaves,base+edge*.79,apex+next*.13,base+next*.79,
+     Vector2(uv0,0),Vector2(uv1,1),Vector2(uv1,0),color)
+    continue
    Forms.leaf_triangle(leaves,base+edge*.35,shoulder+edge,shoulder+next,
     Vector2(uv0,0),Vector2(uv0,.32),Vector2(uv1,.32),color)
    Forms.leaf_triangle(leaves,base+edge*.35,shoulder+next,base+next*.35,

@@ -28,6 +28,7 @@ PHOTOS = {
     "balsam-fir": ("balsam-fir-bark", (.292, .28, .577, .68), (138, 137, 119)),
     "eastern-cottonwood": ("eastern-cottonwood-bark", (.52, .20, .78, .66), (108, 102, 94)),
     "red-spruce": ("red-spruce-bark", (.08, .05, .92, .49), (119, 104, 93)),
+    "black-spruce": ("black-spruce-bark", (.18, .44, .83, .94), (111, 102, 92)),
     "american-basswood": ("american-basswood-bark", (.11, .16, .83, .86), (119, 112, 101)),
 }
 

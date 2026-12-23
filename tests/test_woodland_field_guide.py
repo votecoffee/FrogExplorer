@@ -114,5 +114,6 @@ class WoodlandFieldGuideTests(unittest.TestCase):
                      "Virginia opossum", "White-tailed deer", "Eastern cottontail", "Golden retriever"):
             self.assertTrue({"track", "scat"} <= roles[name], name)
         self.assertTrue({"head", "scales"} <= roles["Black rat snake"])
-        for name in ("White oak", "Paper birch", "Eastern white pine", "American sycamore", "Eastern cottonwood"):
+        for name in ("White oak", "Paper birch", "Eastern white pine", "American sycamore",
+                     "Eastern cottonwood", "Black spruce"):
             self.assertTrue({"bark", "foliage", "fruit", "seed"} <= roles[name], name)

@@ -6,6 +6,7 @@ const Pitcher = preload("res://scripts/woodland_pitcher.gd")
 const Sundew = preload("res://scripts/woodland_sundew.gd")
 const Shrubs = preload("res://scripts/woodland_bog_shrubs.gd")
 const Tamarack = preload("res://scripts/woodland_tamarack.gd")
+const BlackSpruce = preload("res://scripts/woodland_black_spruce.gd")
 const Clubmoss = preload("res://scripts/woodland_clubmoss.gd")
 const Moss = preload("res://scripts/woodland_sphagnum.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
@@ -28,6 +29,10 @@ const HUMMOCKS := [
 const TAMARACK_SITES := [
  [Vector4(18.5,-43.0,.41,1.0),Vector4(11.5,-48.0,2.93,.92)],
  [Vector4(14.0,-39.0,1.86,.97),Vector4(18.0,-49.0,4.12,1.08)]
+]
+const SPRUCE_SITES := [
+ [Vector4(11.590,-43.79,1.10,1.00),Vector4(13.415,-48.79,.67,.94),Vector4(19.255,-47.79,2.37,.97)],
+ [Vector4(12.685,-41.79,2.00,.83),Vector4(16.700,-49.79,5.25,1.01),Vector4(19.255,-40.79,3.40,.97)]
 ]
 const CLUBMOSS_BANK := Vector2(.013,.078)
 const MOSS_DETAIL_RANGE := 18.0
@@ -106,7 +111,7 @@ static func pitcher_layout(terrain_at: Callable) -> Array[Transform3D]:
 
 static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, reflection_layer: int,
                    open_bog: Callable, bark: Material, trail_cover: Callable,
-                   floating_skin: Material) -> void:
+                   floating_skin: Material, canopy_skin: Material) -> void:
  var habitat := Node3D.new()
  habitat.name = "SphagnumBog"
  parent.add_child(habitat)
@@ -139,6 +144,7 @@ static func plant(parent: Node3D, terrain_at: Callable, batch_at: Callable, refl
  _clubmoss(habitat,terrain_at,batch_at,reflection_layer,open_bog,
   plants+cranberries+leatherleaf+laurels,mat+sundews)
  _tamaracks(habitat,terrain_at,batch_at,reflection_layer,open_bog)
+ _black_spruces(habitat,terrain_at,batch_at,reflection_layer,open_bog,trail_cover,bark,canopy_skin)
  _peat_edges(habitat,terrain_at,trail_cover,batch_at,reflection_layer,sundews)
  _margin_deadfall(habitat,terrain_at,bark,reflection_layer)
  _bladderwort(habitat,terrain_at,open_bog,trail_cover,batch_at,reflection_layer,floating_skin)
@@ -446,6 +452,58 @@ static func _tamaracks(habitat: Node3D, terrain_at: Callable, batch_at: Callable
   base.material_override = Tamarack.bark_material()
   base.layers |= reflection_layer
   group.add_child(base)
+
+static func _black_spruces(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
+ open_bog: Callable, trail_cover: Callable, bark: Material, canopy_skin: Material) -> void:
+ var group := Node3D.new()
+ group.name = "BlackSpruceMargin"
+ habitat.add_child(group)
+ var roots := Forms.start()
+ var bark_skin := BlackSpruce.bark_material(bark)
+ var ground := func(x: float,z: float) -> float:
+  var soil: Transform3D = terrain_at.call(Vector2(x,z))
+  return soil.origin.y
+ for form in SPRUCE_SITES.size():
+  var poses: Array[Transform3D] = []
+  for site: Vector4 in SPRUCE_SITES[form]:
+   var point := Vector2(site.x,site.y)
+   var soil: Transform3D = terrain_at.call(point)
+   if basin_radius(point)<.73 or not contains_surface(point) or not open_bog.call(point):
+    continue
+   if soil.origin.y<.139 or soil.basis.y.y<.77 or float(trail_cover.call(point))>.065:
+    continue
+   var foot := soil.origin-Vector3.UP*.013
+   var axis := Basis(Vector3.UP,site.z).scaled(Vector3.ONE*site.w)
+   poses.append(Transform3D(axis,foot))
+   var radius: float = BlackSpruce.RADII[form]*site.w
+   Forms.roots(roots,foot,radius,5,int(site.x*193.0-site.y*127.0),ground,
+    Color("#777063"),Vector3(1.29,.67,.95))
+   var trunk := StaticBody3D.new()
+   trunk.name = "BlackSpruceTrunk_%d_%d"%[form,poses.size()]
+   trunk.position = foot
+   var cylinder := CylinderShape3D.new()
+   cylinder.height = BlackSpruce.HEIGHTS[form]*site.w*.72
+   cylinder.radius = radius*.82
+   var contact := CollisionShape3D.new()
+   contact.shape = cylinder
+   contact.position.y = cylinder.height*.5
+   trunk.add_child(contact)
+   group.add_child(trunk)
+  if not poses.is_empty():
+   var mesh := BlackSpruce.prototype(form,bark_skin,canopy_skin)
+   var label := StringName("BlackSpruce_%02d"%form)
+   var trees: MultiMeshInstance3D = batch_at.call(group,label,mesh,poses,BlackSpruce.SPECIES)
+   trees.layers |= layer
+   trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+   for detail: MeshInstance3D in trees.get_children():
+    detail.layers |= layer
+ if group.get_child_count()>0:
+  var root_mesh := MeshInstance3D.new()
+  root_mesh.name = "ShallowRoots"
+  root_mesh.mesh = Forms.finish(roots)
+  root_mesh.material_override = bark_skin
+  root_mesh.layers |= layer
+  group.add_child(root_mesh)
 
 static func _clubmoss(habitat: Node3D, terrain_at: Callable, batch_at: Callable, layer: int,
                       open_bog: Callable, taller: Array[Transform3D], moss: PackedVector2Array) -> void:
