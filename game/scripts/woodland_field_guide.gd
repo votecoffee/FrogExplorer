@@ -86,6 +86,7 @@ const ANIMAL_NAMES := {
  "NorthernHarrier":"Northern harrier", "NorthernWaterthrush":"Northern waterthrush", "RedWingedBlackbird":"Red-winged blackbird",
  "PipingPlover":"Piping plover",
  "Shiner":"Golden shiner", "Crawdad":"Virile crayfish", "GreatBlueHeron":"Great blue heron",
+ "MarshRamshorn":"Marsh ramshorn",
  "Muskrat":"Muskrat", "TigerSwallowtail":"Eastern tiger swallowtail",
  "CanadianTigerSwallowtail":"Canadian tiger swallowtail",
  "SpottedSalamander":"Spotted salamander", "WaterStrider":"Water strider",
@@ -177,6 +178,9 @@ func lily_cover(point: Vector3, facing: Vector3, size: float) -> float:
 
 func add_fungus(species: StringName, base: Vector3, height: float, width: float) -> void:
  _add_fixed(FUNGUS_NAMES[species],base,height,width)
+
+func add_animal_trace(species: StringName, base: Vector3, height: float, width: float) -> void:
+ _add_fixed(ANIMAL_NAMES[String(species)],base,height,width)
 
 func _add_fixed(common: String, base: Vector3, height: float, width: float) -> void:
  max_width = maxf(max_width,width)

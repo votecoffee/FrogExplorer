@@ -2193,6 +2193,7 @@ func _fen() -> void:
  fen.terrain_at = terrain_pose
  fen.batch_at = _batch
  fen.route_cover = Trails.cover
+ fen.field_guide = field_guide
  fen.cedar_bark = Trees.bark_material(Trees.CEDAR,bark_color,bark_normal,bark_moss,true)
  fen.canopy_material = canopy_material
  fen.floor_material = floor_material

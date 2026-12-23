@@ -6,6 +6,9 @@ See the [asset credits](../ASSET_CREDITS.md#woodland-field-guide-photos) for the
 
 | Species and bundled image | Creator and source | License |
 | --- | --- | --- |
+| Marsh ramshorn<br>`marsh-ramshorn-whorls.jpg` | Naturalis Biodiversity Center, RMNH.MOL.238855 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.MOL.238855_-_Helisoma_trivolvis_(Say,_1817)_-_Planorbidae_-_Mollusc_shell.jpeg), cropped and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Marsh ramshorn<br>`marsh-ramshorn-weathered-shells.jpg` | Naturalis Biodiversity Center, ZMA.MOLL.372943 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_ZMA.MOLL.372943_-_Helisoma_trivolvis_(Say,_1817)_-_Planorbidae_-_Mollusc_shell.jpeg), resized and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Marsh ramshorn<br>`marsh-ramshorn-living.jpg` | Scott Bauer, USDA Agricultural Research Service · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Planorbella_trivolvis.jpg), resized and re-encoded | Public domain |
 | Delicate fern moss<br>`fern-moss-habit.jpg` | Fungus Guy · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Common_fern_moss_(St_Joseph_Twp).JPG), resized and re-encoded | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | Delicate fern moss<br>`fern-moss-capsule.jpg` | Hermann Schachner · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Thuidium_delicatulum_(c,_144924-481523)_4197.JPG) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Yellow starry feather-moss<br>`starry-feather-moss-habit.jpg` | Hermann Schachner · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Campylium_stellatum_(a,_144747-474813)_2608.JPG), resized and re-encoded | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

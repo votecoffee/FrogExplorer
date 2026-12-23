@@ -14,6 +14,8 @@ const FernMoss = preload("res://scripts/woodland_fern_moss.gd")
 const Goldthread = preload("res://scripts/woodland_goldthread.gd")
 const DwarfRaspberry = preload("res://scripts/woodland_dwarf_raspberry.gd")
 const GrassPink = preload("res://scripts/woodland_grass_pink.gd")
+const Ramshorn = preload("res://scripts/woodland_ramshorn_shell.gd")
+const FieldGuide = preload("res://scripts/woodland_field_guide.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -86,6 +88,12 @@ const MARL_CHIP_BEDS := [
  Vector2(2.27,-23.53),Vector2(2.48,-26.50),Vector2(-3.68,-24.22),
  Vector2(-4.93,-29.64),Vector2(-.17,-29.02),Vector2(1.05,-22.17)
 ]
+const SHELL_BANK := Vector2(-.090,.039)
+const SHELL_BEDS := [
+ Vector3(1.05,-23.10,.70),Vector3(2.37,-24.24,.74),Vector3(-.25,-26.27,.74),
+ Vector3(1.67,-28.18,.81),Vector3(-3.56,-24.96,.86),Vector3(-4.17,-27.88,.89),
+ Vector3(-8.68,-24.29,.98)
+]
 const MOSS_BANK := Vector2(.005,.11)
 const MOSS_COVER := Rect2(-11.0,-31.0,15.0,10.0)
 const MOSS_BEDS := [
@@ -123,6 +131,7 @@ var cedar_bark: Material
 var canopy_material: Material
 var floor_material: Material
 var water_material: ShaderMaterial
+var field_guide: FieldGuide
 var turtlehead_leaves: Array[PackedVector3Array] = []
 var mint_nectar := PackedVector3Array()
 
@@ -257,7 +266,8 @@ func _ready() -> void:
  _water()
  _limestone_seep()
  _seep_gravel()
- _marl_floor(marsh)
+ var limestone_chips := _marl_floor(marsh)
+ _marl_shells(marsh,limestone_chips)
  _stonewort_beds(marsh)
  _starry_moss_beds(marsh)
  _cedars(woods)
@@ -422,7 +432,7 @@ func seep_gravel_placements(bounds: Array[AABB]) -> Array[Dictionary]:
    groups[variant].wetness.append(Color(water-origin.y,rng.randf_range(.79,1.12),0,0))
  return groups
 
-func _marl_floor(marl: Node3D) -> void:
+func _marl_floor(marl: Node3D) -> Array[AABB]:
  var random := RandomNumberGenerator.new()
  random.seed = 400741
  for index in LIMESTONE_SHELVES.size():
@@ -467,7 +477,7 @@ func _marl_floor(marl: Node3D) -> void:
    chips.append(Transform3D((soil.basis*spin).scaled_local(plan),soil.origin+soil.basis.y*.005))
    colors.append(Color(.38,.34,.26).lerp(Color(.62,.59,.49),random.randf_range(.08,.89)))
  if chips.is_empty():
-  return
+  return []
  var grain := Stone.rock_mesh(2,3.72,1)
  var skin := Stone.material(2,.04,-100.0,-1.12,true)
  grain.surface_set_material(0,skin)
@@ -475,6 +485,93 @@ func _marl_floor(marl: Node3D) -> void:
   PackedColorArray(),colors)
  gravel.visibility_range_end = 18.0
  gravel.visibility_range_end_margin = 2.0
+ var chip_bounds: Array[AABB] = []
+ for pose in chips:
+  chip_bounds.append((pose*grain.get_aabb()).grow(.015))
+ return chip_bounds
+
+func _marl_shells(marl: Node3D, chip_bounds: Array[AABB]) -> void:
+ var skin := StandardMaterial3D.new()
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.roughness = .70
+ skin.albedo_color = Color(.87,.84,.79)
+ var shells: Array[ArrayMesh] = []
+ var vertices: Array[PackedVector3Array] = []
+ for kind in Ramshorn.KINDS:
+  var shell := Ramshorn.mesh(kind,skin)
+  shells.append(shell)
+  vertices.append(shell.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 302781
+ var placed: Array[Vector2] = []
+ for index in SHELL_BEDS.size():
+  var site: Vector3 = SHELL_BEDS[index]
+  var groups: Array[Array] = [[],[],[]]
+  var tints: Array[PackedColorArray] = [PackedColorArray(),PackedColorArray(),PackedColorArray()]
+  var counts := Vector2i.ZERO
+  var center := Vector2(site.x,site.y)
+  var pivot: Transform3D = terrain_at.call(center)
+  var bearing := Vector2(pivot.basis.y.z,-pivot.basis.y.x).angle()
+  var phase := rng.randf_range(0.0,TAU)
+  for attempt in 140:
+   var spread := Vector2.from_angle(phase+attempt*2.399963)*sqrt(float(attempt)/139.0)
+   var point := center+(spread*Vector2(site.z,site.z*.61)).rotated(bearing)
+   if not habitat_contains(point,MARL) or _edge(point,_basins(point))>1.03 or float(route_cover.call(point))>.09:
+    continue
+   var bed: Transform3D = terrain_at.call(point)
+   var bank := bed.origin.y-grade(point.y)
+   if bank<SHELL_BANK.x or bank>SHELL_BANK.y or bed.basis.y.y<.91:
+    continue
+   var zone := 0 if bank<0.0 else 1
+   if counts[zone]>=(12 if zone==0 else 9):
+    continue
+   if LIMESTONE_SHELVES.any(func(shelf: Vector4) -> bool:
+    return point.distance_squared_to(Vector2(shelf.x,shelf.y))<shelf.z*shelf.z):
+    continue
+   if chip_bounds.any(func(rock: AABB) -> bool: return rock.has_point(bed.origin)):
+    continue
+   if placed.any(func(other: Vector2) -> bool: return other.distance_squared_to(point)<.032*.032):
+    continue
+   var age := rng.randf()
+   var kind := Ramshorn.WHOLE if age<.35 else (Ramshorn.CHIPPED if age<.68 else Ramshorn.FRAGMENT)
+   var size := rng.randf_range(.011,.027)
+   var roll := rng.randf_range(-.56,.56)
+   if rng.randf()<.30:
+    roll += PI
+   var attitude := Basis(Vector3.UP,rng.randf_range(0.0,TAU))*Basis(Vector3.FORWARD,roll)
+   var local := attitude.scaled(Vector3.ONE*size)
+   var shell_center := shells[kind].get_aabb().get_center()
+   var horizontal := Vector3(shell_center.x,0,shell_center.z)
+   var lowest := INF
+   for vertex in vertices[kind]:
+    lowest = minf(lowest,(local*(vertex-horizontal)).y)
+   var embed := size*rng.randf_range(.073,.121)
+   var basis := bed.basis*local
+   var origin := bed.origin+bed.basis.y*(-lowest-embed)-basis*horizontal
+   groups[kind].append(Transform3D(basis,origin))
+   var tint := Color("#ceb594").lerp(Color("#feecd0"),age)
+   if kind==Ramshorn.WHOLE and bank<0.0:
+    tint = tint.lerp(Color("#a4a28a"),rng.randf_range(.21,.57))
+   var colors := tints[kind]
+   colors.append(tint)
+   tints[kind] = colors
+   if field_guide and kind!=Ramshorn.FRAGMENT:
+    field_guide.add_animal_trace(Ramshorn.SPECIES,bed.origin,size*.40,size*.46)
+   placed.append(point)
+   counts[zone] += 1
+   if counts.x==12 and counts.y==9:
+    break
+  # Small groups cull by their own bank as the frog moves around the fen.
+  for kind in Ramshorn.KINDS:
+   var label := StringName("MarlRamshornShells_%02d_%02d"%[index,kind])
+   var batch: MultiMeshInstance3D = batch_at.call(marl,label,shells[kind],groups[kind],&"",
+    PackedColorArray(),tints[kind])
+   if batch:
+    batch.visibility_range_end = 5.0
+    batch.visibility_range_end_margin = .7
+    batch.set_meta("terrain_placements",groups[kind])
 
 func _stonewort_beds(marl: Node3D) -> void:
  var rng := RandomNumberGenerator.new()

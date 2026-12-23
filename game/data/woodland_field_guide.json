@@ -8262,6 +8262,58 @@
         }
       ]
     },
+    "Marsh ramshorn": {
+      "scientific_name": "Planorbella trivolvis",
+      "content": [
+        {
+          "type": "photo",
+          "file": "marsh-ramshorn-whorls.jpg",
+          "credit": "Naturalis Biodiversity Center · RMNH.MOL.238855",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.MOL.238855_-_Helisoma_trivolvis_(Say,_1817)_-_Planorbidae_-_Mollusc_shell.jpeg",
+          "text": "The whorls coil into a flattened disk. The last whorl broadens toward the shell opening.",
+          "detail": "shell whorls"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "This native freshwater snail grazes on plants in quiet ponds, marshes, lake margins and backwaters. In Woodland, its empty shells collect on the pale sediment around quiet Marl Fen pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "The low, disk-shaped shell has a recessed center and an opening at the end of its broad outer whorl. Living shells are often brown or olive. Empty shells can bleach, wear down and break into curved fragments."
+        },
+        {
+          "type": "photo",
+          "file": "marsh-ramshorn-weathered-shells.jpg",
+          "credit": "Naturalis Biodiversity Center · ZMA.MOLL.372943",
+          "license": "CC0 1.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_ZMA.MOLL.372943_-_Helisoma_trivolvis_(Say,_1817)_-_Planorbidae_-_Mollusc_shell.jpeg",
+          "text": "Weathered specimens range from intact flat coils to worn and chipped shells.",
+          "detail": "weathered shells"
+        },
+        {
+          "type": "photo",
+          "file": "marsh-ramshorn-living.jpg",
+          "credit": "Scott Bauer · USDA Agricultural Research Service",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Planorbella_trivolvis.jpg",
+          "text": "Two living ramshorns cling to submerged vegetation.",
+          "detail": "living snails"
+        },
+        {
+          "type": "link",
+          "title": "University of Florida · Marsh rams-horn identification and habitat",
+          "url": "https://ask.ifas.ufl.edu/publication/in1234"
+        },
+        {
+          "type": "link",
+          "title": "American Museum of Natural History · Marl in New York",
+          "url": "https://www.amnh.org/exhibitions/permanent/nys-environment/plants-geology-soil/marl"
+        }
+      ]
+    },
     "Virile crayfish": {
       "scientific_name": "Faxonius virilis",
       "content": [

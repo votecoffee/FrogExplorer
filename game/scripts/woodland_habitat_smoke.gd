@@ -4258,6 +4258,54 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _marl_ramshorn_shells(map: WoodlandWorld) -> void:
+ const Ramshorn = Fen.Ramshorn
+ const NAME := "Marsh ramshorn"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var marl := fen.get_node(^"MarlFen")
+ var complete := 0
+ var fragments := 0
+ var submerged := 0
+ var exposed := 0
+ var seated := true
+ var hollow := true
+ for stand: MultiMeshInstance3D in marl.find_children("MarlRamshornShells_*","MultiMeshInstance3D",false,false):
+  var kind := String(stand.name).get_slice("_",2).to_int()
+  var mesh := stand.multimesh.mesh
+  var center := mesh.get_aabb().get_center()
+  var arrays := mesh.surface_get_arrays(0)
+  var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+  var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+  var has_interior := Array(colors).any(func(c: Color) -> bool: return c.r<.36 and c.g<.31)
+  hollow = hollow and has_interior==(kind!=Ramshorn.FRAGMENT)
+  if kind==Ramshorn.FRAGMENT:
+   fragments += stand.multimesh.instance_count
+  else:
+   complete += stand.multimesh.instance_count
+  # The headless rendering driver only retains the MultiMesh instance count.
+  for pose: Transform3D in stand.get_meta("terrain_placements"):
+   var at := pose*Vector3(center.x,0,center.z)
+   var point := Vector2(at.x,at.z)
+   var bed: Transform3D = expansion.terrain_pose(point)
+   var bank := bed.origin.y-Fen.grade(point.y)
+   var bottom := INF
+   for vertex in positions:
+    bottom = minf(bottom,(pose*vertex-bed.origin).dot(bed.basis.y))
+   seated = seated and bottom>-.005 and bottom<.002 and Fen.habitat_contains(point,Fen.MARL)
+   seated = seated and bank>=Fen.SHELL_BANK.x-.004 and bank<=Fen.SHELL_BANK.y+.004
+   seated = seated and float(fen.route_cover.call(point))<=.095
+   if is_finite(map.water_level_at(point.x,point.y)):
+    submerged += 1
+   else:
+    exposed += 1
+ _check(seated and submerged>=12 and exposed>=12 and fragments>=12,
+  "Ramshorn coils and fragments rest in marl on both sides of the quiet pool waterline")
+ var notes: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ var nearby := not notes.is_empty() and NAME in map.field_guide.nearby(notes[0].base,map.global_position,.07)
+ _check(hollow and complete>=20 and complete==notes.size() and nearby and map.field_guide.has_subject(NAME),
+  "Intact ramshorn shells have hollow apertures and can be identified in the Field Guide")
+
 func _marl_grass_pink(map: WoodlandWorld) -> void:
  const NAME := "Tuberous grass-pink"
  var expansion := map.get_node(^"WoodlandExpansion")
@@ -5940,6 +5988,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _marl_ramshorn_shells(game.woodland)
  _marl_grass_pink(game.woodland)
  _cedar_goldthread(game.woodland)
  _cedar_dwarf_raspberry(game.woodland)
