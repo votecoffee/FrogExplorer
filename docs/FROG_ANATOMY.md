@@ -672,6 +672,23 @@ The sculpt and texture bake use Python with NumPy, SciPy, and Pillow.
 python scripts/frogs/refine_red_eye_blink_and_contour.py INPUT_GLB OUTPUT_GLB
 ```
 
+The brow rounds into the sloping nasal bridge and the cheek softens
+below the eye. A short, rounded edge at the front
+retains the narrow squared outline from above. The shaping fits the
+back of the chin over the front rim of the throat, reducing the bright
+second line below the mouth. The existing jaw morphs carry the new
+chin contour into feeding poses.
+
+[Bernard Gagnon's live side profile](https://commons.wikimedia.org/wiki/File:Red-eyed_tree_frog_in_Costa_Rica_01.jpg) ·
+[Stephanie LeBlanc's three-quarter view at La Paz](https://unsplash.com/photos/JLMEZxBcXCU) ·
+[Hans Hillewaert's eye and cheek detail](https://commons.wikimedia.org/wiki/File:Agalychnis_callidryas_(eye_detail).jpg)
+
+Start with the original red-eyed tree frog GLB from commit `9fd0aeb0`.
+
+```text
+python scripts/frogs/refine_red_eye_profile.py INPUT_GLB OUTPUT_GLB
+```
+
 ## Red-eyed tree frog toes and folded rest
 
 The forefeet have four distinct digit lengths and the hind feet have
