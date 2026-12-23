@@ -11,6 +11,7 @@ const CedarLitter = preload("res://scripts/woodland_cedar_litter.gd")
 const CedarSeedling = preload("res://scripts/woodland_cedar_seedling.gd")
 const Deadwood = preload("res://scripts/woodland_deadwood.gd")
 const FernMoss = preload("res://scripts/woodland_fern_moss.gd")
+const Goldthread = preload("res://scripts/woodland_goldthread.gd")
 
 const MARL := &"marl_fen"
 const CEDARS := &"northern_white_cedar_swamp"
@@ -23,6 +24,8 @@ const CEDAR_CENTER := Vector2(.0,-34.1)
 const CEDAR_RADII := Vector2(2.9,4.4)
 const CEDAR_LITTER_BANK := Vector2(.014,.57)
 const CEDAR_SUNKEN_DEPTH := Vector2(.045,.118)
+const GOLDTHREAD_BANK := Vector2(.056,.345)
+const GOLDTHREAD_SPACING := .16
 const CEDAR_WINDFALLS := [
  {"label":"NurseCedar","start":Vector2(-2.74,-34.09),"end":Vector2(-1.02,-34.62),
   "radii":Vector2(.195,.112),"decay":.80,"seed":1849},
@@ -883,6 +886,7 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
  _plant_bloom_beds(groups[0])
  _plant_bloom_beds(groups[1],CEDARS)
  _cinquefoil(marl,groups[0])
+ _goldthread(woods,groups[1])
  var leaves := Plants.material()
  for i in groups.size():
   var group: Node3D = marl if i==0 else woods
@@ -899,6 +903,61 @@ func _plant_floor(marl: Node3D, woods: Node3D) -> void:
       turtlehead_leaves.append(PackedVector3Array([pose*host[0],pose*host[1],pose*host[2]]))
      for head in nectar:
       mint_nectar.append(pose*head)
+
+func _goldthread(woods: Node3D, floor_plants: Dictionary) -> void:
+ var rng := RandomNumberGenerator.new()
+ rng.seed = 970431
+ var existing: Array[Vector2] = []
+ for species: StringName in floor_plants:
+  for pose: Transform3D in floor_plants[species]:
+   existing.append(Vector2(pose.origin.x,pose.origin.z))
+ var colonies: Array[Array] = [[],[],[]]
+ var planted: Array[Vector2] = []
+ for mound: Vector4 in MOUNDS:
+  var center := Vector2(mound.x,mound.y)
+  var phase := rng.randf_range(0.0,TAU)
+  var count := 0
+  for sample in 80:
+   var heading := Vector2.from_angle(phase+sample*2.399963)
+   var reach := lerpf(.40,1.34,sqrt(float(sample)/79.0))
+   var point := center+heading*mound.z*reach
+   if not habitat_contains(point,CEDARS) or float(route_cover.call(point))>.08:
+    continue
+   var support: Transform3D = terrain_at.call(point)
+   var elevation := support.origin.y
+   var above := elevation-grade(point.y)
+   if above<GOLDTHREAD_BANK.x or above>GOLDTHREAD_BANK.y or support.basis.y.y<.86:
+    continue
+   if cedar_duff(point,elevation)<.19 or _under_cedar_windfall(support):
+    continue
+   if existing.any(func(p: Vector2) -> bool: return point.distance_squared_to(p)<.20*.20):
+    continue
+   if planted.any(func(p: Vector2) -> bool: return point.distance_squared_to(p)<GOLDTHREAD_SPACING*GOLDTHREAD_SPACING):
+    continue
+   var maturity := rng.randf()
+   var stage := Goldthread.FOLIAGE
+   if maturity>.70:
+    stage = Goldthread.FRUIT
+   elif maturity>.31:
+    stage = Goldthread.FLOWER
+   colonies[stage].append(Plants.planting_pose(support,rng.randf_range(0.0,TAU),rng.randf_range(.88,1.15),.005))
+   planted.append(point)
+   count += 1
+   if count==9:
+    break
+ var skin := StandardMaterial3D.new()
+ skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+ skin.vertex_color_use_as_albedo = true
+ skin.vertex_color_is_srgb = true
+ skin.albedo_color = Color(.80,.86,.79)
+ skin.roughness = .59
+ for stage in Goldthread.FORMS:
+  var label := StringName("%s_%02d"%[Goldthread.SPECIES,stage])
+  var batch: MultiMeshInstance3D = batch_at.call(woods,label,Goldthread.colony(stage,skin),
+   colonies[stage],Goldthread.SPECIES)
+  if batch:
+   batch.visibility_range_end = 13.0
+   batch.visibility_range_end_margin = 1.5
 
 func _cinquefoil(marl: Node3D, floor_plants: Dictionary) -> void:
  var seed := RandomNumberGenerator.new()

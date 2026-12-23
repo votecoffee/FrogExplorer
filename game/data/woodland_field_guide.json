@@ -7365,6 +7365,58 @@
         }
       ]
     },
+    "Threeleaf goldthread": {
+      "scientific_name": "Coptis trifolia",
+      "content": [
+        {
+          "type": "photo",
+          "file": "goldthread-flower.jpg",
+          "credit": "Jomegat",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Coptis_trifolia_1407.JPG",
+          "text": "The white sepals surround tiny golden petals and a brush of pale stamens.",
+          "detail": "flower"
+        },
+        {
+          "type": "text",
+          "title": "Habitat",
+          "text": "A small evergreen of cool, moist woods and wooded wetlands. In Woodland it grows along the damp shoulders of shaded cedar hummocks above the pools."
+        },
+        {
+          "type": "text",
+          "title": "Identification",
+          "text": "Each glossy basal leaf is divided into three scalloped leaflets. A single spring flower rises on a leafless stalk. After flowering, several slender, beaked pods spread from the tip of the stalk. The name comes from its slender yellow underground stems."
+        },
+        {
+          "type": "photo",
+          "file": "goldthread-fruit.jpg",
+          "credit": "Gilles Ayotte",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Coptis_trifolia_15-p.bot-coptis.groen-019.jpg",
+          "text": "Beaked seed pods rise above a low patch of shiny three-part leaves.",
+          "detail": "foliage and fruit"
+        },
+        {
+          "type": "photo",
+          "file": "goldthread-rhizome.jpg",
+          "credit": "Charles de Mille-Isles",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Fleur,_feuilles_et_racines_du_Coptide_du_Groenland_(5732345388).jpg",
+          "text": "The bright yellow rhizomes are shown alongside the leaf and flower.",
+          "detail": "rhizome"
+        },
+        {
+          "type": "link",
+          "title": "Wild Adirondacks · Goldthread identification and habitats",
+          "url": "https://www.wildadirondacks.org/adirondack-wildflowers-goldthread-coptis-trifolia.html"
+        },
+        {
+          "type": "link",
+          "title": "US Army Corps of Engineers · Wooded swamp field guide",
+          "url": "https://www.mvp.usace.army.mil/Portals/57/docs/regulatory/WetlandBook/WetlandBook2016/Part%206%20-%20Wooded%20Swamps.pdf#page=47"
+        }
+      ]
+    },
     "Sphagnum moss": {
       "scientific_name": "Sphagnum",
       "content": [

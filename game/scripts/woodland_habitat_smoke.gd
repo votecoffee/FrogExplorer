@@ -4258,6 +4258,47 @@ func _marl_fen(map: WoodlandWorld) -> void:
   and fen.has_node(^"MarlFen/WhiteTurtlehead") and woods.has_node(^"SensitiveFern"),
   "Rooted white cedars stand on dry mounds beside shaded fern patches and a planted fen edge")
 
+func _cedar_goldthread(map: WoodlandWorld) -> void:
+ const Goldthread = Fen.Goldthread
+ const NAME := "Threeleaf goldthread"
+ var expansion := map.get_node(^"WoodlandExpansion")
+ var fen: Fen = expansion.get_node(^"WoodlandFen")
+ var woods := fen.get_node(^"CedarSwamp")
+ var total := 0
+ var distinct := true
+ for stage in Goldthread.FORMS:
+  var name := NodePath("%s_%02d"%[Goldthread.SPECIES,stage])
+  var stand := woods.get_node_or_null(name) as MultiMeshInstance3D
+  if not stand:
+   distinct = false
+   continue
+  var mesh := stand.multimesh.mesh
+  var height := mesh.get_aabb().end.y
+  var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  var has_sepals := Array(colors).any(func(tone: Color) -> bool:
+   return tone.r>.9 and tone.g>.9 and tone.b>.8)
+  distinct = distinct and has_sepals==(stage==Goldthread.FLOWER)
+  distinct = distinct and (height<.067 if stage==Goldthread.FOLIAGE else height>.076 and height<.125)
+  total += stand.multimesh.instance_count
+ var notes: Array = map.field_guide.fixed_by_species.get(NAME,[])
+ var rooted := true
+ for note: Dictionary in notes:
+  var foot: Vector3 = note.base
+  var point := Vector2(foot.x,foot.z)
+  var bed: Transform3D = expansion.terrain_pose(point)
+  var above := bed.origin.y-Fen.grade(point.y)
+  rooted = rooted and foot.distance_to(bed.origin)<.007 and Fen.habitat_contains(point,Fen.CEDARS)
+  rooted = rooted and above>=Fen.GOLDTHREAD_BANK.x and above<=Fen.GOLDTHREAD_BANK.y
+  rooted = rooted and not is_finite(map.water_level_at(point.x,point.y)) and float(fen.route_cover.call(point))<=.08
+ _check(rooted and total>=50 and total==notes.size(),
+  "Goldthread colonies are rooted on damp cedar hummocks above the waterline")
+ var discoverable := false
+ if not notes.is_empty():
+  var foot: Vector3 = notes.front().base
+  discoverable = NAME in map.field_guide.nearby(foot,map.global_position,.08)
+ _check(distinct and discoverable and map.field_guide.has_subject(NAME),
+  "Goldthread has leafy, flowering and fruiting stages indexed in the Field Guide")
+
 func _cedar_pool_detail(map: WoodlandWorld) -> void:
  var expansion := map.get_node(^"WoodlandExpansion")
  var fen: Fen = expansion.get_node(^"WoodlandFen")
@@ -5817,6 +5858,7 @@ func _run() -> void:
  _regional_roster(game.woodland)
  _habitat_encounters(game.woodland)
  _marl_fen(game.woodland)
+ _cedar_goldthread(game.woodland)
  _cedar_pool_detail(game.woodland)
  _cedar_windfalls(game.woodland)
  _cedar_swamp_litter(game.woodland)
